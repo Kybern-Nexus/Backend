@@ -1,21 +1,27 @@
-import uuid
-from sqlalchemy import Column, String, Boolean, Numeric, Integer, DateTime, JSON
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.sql import func
-from ...database.db import Base
+#!/usr/bin/python3
 
 
-class Product(Base):
-    __tablename__ = "products"
+import sqlalchemy
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, nullable=False)
-    name = Column(String, nullable=False)
-    description = Column(String, nullable=True)
-    price = Column(Numeric(10, 2), nullable=False)  # Example: 999.99
-    quantity = Column(Integer, nullable=False)
-    seller_id = Column(UUID(as_uuid=True), nullable=False)  # Foreign key to seller (not enforced in model)
-    category = Column(String, nullable=True)
-    images = Column(JSON, default=[])  # Store image URLs as JSON array
-    is_active = Column(Boolean, default=True, nullable=False)
-    created_at = Column(DateTime, server_default=func.now(), nullable=False)
-    updated_at = Column(DateTime, onupdate=func.now(), nullable=True)
+from ...database.db import metadata
+from ..models.enums import ProductStatus
+
+
+product = sqlalchemy.Table(
+    "products",
+    metadata,
+    sqlalchemy.Column("id", sqlalchemy.Integer, primary_key=True),
+    sqlalchemy.Column("description", sqlalchemy.Text),
+    sqlalchemy.Column("photo_url", sqlalchemy.String(250), nullable=False),
+    sqlalchemy.Column("quantity", sqlalchemy.Integer, nullable=False),
+    sqlalchemy.Column("amount", sqlalchemy.Float, nullable=False),
+    sqlalchemy.Column("category", sqlalchemy.Text),
+    sqlalchemy.Column("created_at", sqlalchemy.DateTime, server_default=sqlalchemy.text("timezone('UTC', now())"),
+                      nullable=True),
+    sqlalchemy.Column("updated_at", sqlalchemy.DateTime, onupdate=sqlalchemy.text("timezone('UTC', now())"),
+                      nullable=True),
+    sqlalchemy.Column("status", sqlalchemy.Enum(ProductStatus), server_default=ProductStatus.available.name, nullable=False),
+    sqlalchemy.Column("merchant_id", sqlalchemy.ForeignKey("users.id"), nullable=False),
+    sqlalchemy.Column("merchant_store_id", sqlalchemy.ForeignKey("stores.id"), nullable=False)
+)
+
