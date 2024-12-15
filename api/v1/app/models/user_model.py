@@ -17,5 +17,12 @@ user = sqlalchemy.Table(
     sqlalchemy.Column("password", sqlalchemy.String, nullable=False),
     sqlalchemy.Column("phone", sqlalchemy.String),
     sqlalchemy.Column("role", sqlalchemy.Enum(RoleType), server_default=RoleType.merchant.name, nullable=False),
-    sqlalchemy.Column("store_name", sqlalchemy.String)
+    sqlalchemy.Column("store_name", sqlalchemy.String),
+    sqlalchemy.Column("created_at", sqlalchemy.DateTime, server_default=sqlalchemy.text("timezone('UTC', now())"),
+                      nullable=True),
+    sqlalchemy.Column("deleted_at", sqlalchemy.DateTime, server_default=sqlalchemy.text("timezone('UTC', now())"),
+                      nullable=True),
+    sqlalchemy.Column("updated_at", sqlalchemy.DateTime, onupdate=sqlalchemy.text("timezone('UTC', now())"),
+                      nullable=True),
+
 )
