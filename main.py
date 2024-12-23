@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 import uvicorn
 from starlette.middleware.cors import CORSMiddleware
-
+from prometheus_fastapi_instrumentator import Instrumentator
 from api.v1.app.router.routers import api_router
 ORIGINS = [
     "http://localhost",
@@ -14,6 +14,8 @@ ORIGINS = [
 app = FastAPI(title="MartPlaza Backend")
 app.include_router(api_router)
 
+# Instrument FastAPI
+Instrumentator().instrument(app).expose(app)
 
 @app.get("/")
 async def index():

@@ -30,6 +30,7 @@ idna==3.10
 multidict==6.1.0
 packaging==24.2
 postgrest==0.18.0
+prometheus-fastapi-instrumentator
 propcache==0.2.1
 psycopg2-binary
 pydantic==2.10.3
