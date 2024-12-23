@@ -15,11 +15,14 @@ WORKDIR /app
 
 RUN apk add --no-cache libffi && \
     addgroup -g 1000 appuser && \
-    adduser -u 1000 -G appuser -h /home/appuser -D appuser
+    adduser -u 1000 -G appuser -h /home/appuser -D appuser && \
+    mkdir -p /app/logs && \
+    chown -R appuser:appuser /app/logs
 
 COPY --from=builder /app/venv /app/venv
 COPY --chown=appuser:appuser --chmod=755 api/ ./api/
 COPY --chown=appuser:appuser --chmod=755 main.py .
+# COPY --chown=appuser:appuser --chmod=755 .env .
 
 USER appuser
 
