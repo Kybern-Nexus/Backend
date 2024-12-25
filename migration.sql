@@ -57,5 +57,17 @@ CREATE UNIQUE INDEX ix_users_email ON users (email);
 
 UPDATE alembic_version SET version_num='8cb825b7e37e' WHERE alembic_version.version_num = '33abefe81181';
 
+-- Running upgrade 8cb825b7e37e -> cd0a45b2d390
+
+UPDATE alembic_version SET version_num='cd0a45b2d390' WHERE alembic_version.version_num = '8cb825b7e37e';
+
+-- Running upgrade cd0a45b2d390 -> c997d1146d92
+
+UPDATE alembic_version SET version_num='c997d1146d92' WHERE alembic_version.version_num = 'cd0a45b2d390';
+
+-- Running upgrade c997d1146d92 -> 47f2a390a7cc
+
+UPDATE alembic_version SET version_num='47f2a390a7cc' WHERE alembic_version.version_num = 'c997d1146d92';
+
 COMMIT;
 
