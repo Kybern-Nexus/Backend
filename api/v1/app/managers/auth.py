@@ -3,6 +3,7 @@ from fastapi import HTTPException, status
 from ....supabase.supabase_client import supabase
 from dotenv import load_dotenv
 import logging
+from ...utils.logger import logger
 
 # Load environment variables
 load_dotenv()
@@ -44,7 +45,7 @@ class AuthManager:
         Creates a new user in Supabase Auth.
         """
         try:
-            auth_table = supabase.auth.sign_up({
+            response = supabase.auth.sign_up({
                 "email": user_data["email"],
                 "password": user_data["hashed_password"],
                 "phone": user_data["phone"],
@@ -59,12 +60,12 @@ class AuthManager:
                 }
             })
             
-            if not auth_table.user:
+            if not response.user:
                 raise HTTPException(status_code=400, detail="Failed to create user in Supabase Auth.")
 
             return {
                 "message": "User created successfully",
-                "user_data": auth_table.user.user_metadata
+                "user_data": response.user.user_metadata
             }
         except Exception as e:
             logger.error(f"Error creating user: {str(e)}")
