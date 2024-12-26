@@ -71,3 +71,4 @@ UPDATE alembic_version SET version_num='47f2a390a7cc' WHERE alembic_version.vers
 
 COMMIT;
 
+
