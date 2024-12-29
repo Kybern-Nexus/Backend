@@ -11,8 +11,8 @@ class AdminRegister(BaseModel):
     last_name: str
     email: EmailStr
     password: str
-    photo_url: str
-    role: str
+    photo_url: str = None
+    role: str = None
     phone: str
     location: str
 
@@ -23,10 +23,10 @@ class AdminSignIn(BaseModel):
 
 
 class AdminUpdateProfile(BaseModel):
-    first_name: str
-    last_name: str
-    email: EmailStr
-    phone: str
-    role: RoleType
-    location: str
+    first_name: str = None
+    last_name: str = None
+    email: EmailStr = None
+    phone: str = None
+    role: RoleType = None
+    location: str = None
 
