@@ -14,31 +14,33 @@ class StoreStatus(PyEnum):
     INACTIVE = 'inactive'
     SUSPENDED = 'suspended'
 
+
 class Store(Base):
     __tablename__ = 'stores'
 
     # Primary key using UUID
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    
+
     # Basic store information
-    store_name = Column(String(100), unique=True, nullable=False) # Required, must be unique
-    description = Column(Text, nullable=True) # Optional text field
-    owner_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False) # Links to users table
-    logo_url = Column(String(255), nullable=True) # Optional URL field
-    
+    store_name = Column(String(100), unique=True, nullable=False, comment="Store name, must be unique.")
+    description = Column(Text, nullable=True, comment="Optional store description.")
+    owner_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False, comment="Links to the User who owns the store.")
+    logo_url = Column(String(255), nullable=True, comment="Optional logo URL.")
+
     # Store status using Enum
     store_status = Column(
-        Enum(StoreStatus), # Uses custom enum class (active/inactive/suspended)
+        Enum(StoreStatus),
         default=StoreStatus.ACTIVE,
-        nullable=False
+        nullable=False,
+        comment="Store status (active/inactive/suspended)."
     )
-    
-    # Timestamps for tracking
-    created_at = Column(DateTime, default=datetime.now) # Set when created
-    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now) # Updates automatically
 
-   # Relationship with User model
-    owner = relationship("User", back_populates="stores")  # Enables store.owner access
+    # Timestamps for tracking
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, comment="Store creation timestamp.")
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False, comment="Store update timestamp.")
+
+    # Relationship with User model
+    owner = relationship("User", back_populates="stores")
 
     # Indexes
     __table_args__ = (

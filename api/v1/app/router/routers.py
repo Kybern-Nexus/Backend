@@ -13,7 +13,7 @@ api_router.include_router(user_resources.router)
 api_router.include_router(admin.router)
 
 # Update the tag to "Store" here for store_router
-api_router.include_router(store_router, tags=["Store Management Endpoins"])  # Adding tag "Store" to the router
+api_router.include_router(store_router, tags=["Store Management Endpoints"])  # Adding tag "Store" to the router
 
 
 

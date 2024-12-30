@@ -6,7 +6,7 @@ from ..models.user_model import User
 from ...database.db import get_db 
 from ...utils.config import settings
 
-# OAuth2 password bearer token
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
