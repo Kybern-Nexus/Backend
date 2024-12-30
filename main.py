@@ -7,8 +7,8 @@ from contextlib import asynccontextmanager
 import uvicorn, os
 from starlette.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
-# from Backend.api.v1.app.router.routers import api_router
-from api.v1.app.router.routers import api_router
+from Backend.api.v1.app.router.routers import api_router
+# from api.v1.app.router.routers import api_router
 
 
 # Setup CORS origins
