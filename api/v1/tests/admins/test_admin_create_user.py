@@ -5,7 +5,7 @@ from random import randint
 
 from fastapi.testclient import TestClient
 
-from Backend.main import app
+from .....main import app
 
 client = TestClient(app)
 
