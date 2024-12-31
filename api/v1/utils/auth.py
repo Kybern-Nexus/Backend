@@ -65,4 +65,10 @@ def get_current_user(token: str = Security(security)) -> User:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incomplete user data in token."
         )
+    
+    if user_data["role"] not in ["merchant", "admin"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User role is not authorized."
+        )
     return User(**user_data)
