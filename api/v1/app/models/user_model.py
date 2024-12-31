@@ -4,6 +4,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from ...database.db import Base
 from ..models.enums import RoleType
+from sqlalchemy.orm import relationship
 
 
 class User(Base):
@@ -18,7 +19,7 @@ class User(Base):
     email = Column(String(100), unique=True, index=True, nullable=False, comment="Unique user email address.")
     hashed_password = Column(String(128), nullable=False, comment="Hashed user password.")
     location = Column(String(100), nullable=False, comment="User's location.")
-    
+
     # Optional Fields
     photo_url = Column(String(250), nullable=True, comment="Optional photo URL for the user.")
     phone = Column(String(20), nullable=True, comment="Optional phone number.")
@@ -32,3 +33,6 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     deleted_at = Column(DateTime(timezone=True), nullable=True, comment="Soft delete timestamp.")
+
+    # Relationships
+    stores = relationship("Store", back_populates="owner", cascade="all, delete-orphan")
