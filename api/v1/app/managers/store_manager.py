@@ -1,0 +1,188 @@
+from supabase import create_client
+from fastapi import HTTPException, status
+from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest, StoreStatusEnum
+from ...utils.auth import User
+from ...utils.logging import log_audit_event, log_application_event
+from ....supabase.supabase_client import supabase
+
+class StoreManagement:
+    def __init__(self, current_user: User):
+        self.current_user = current_user
+
+    def create_store(self, store_data: StoreCreateRequest):
+        """
+        Handles the creation of a store using Supabase.
+        """
+        log_application_event(
+            user_id=self.current_user.id,
+            event="Attempting to create a store",
+            data=store_data.model_dump()
+        )
+
+        # Check if a store with the same name exists
+        response = supabase.table("stores").select("*").eq("store_name", store_data.store_name).execute()
+        if response.data:
+            log_audit_event(
+                user_id=self.current_user.id,
+                action="create_store",
+                status="failure",
+                reason="Store with the same name exists"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A store with this name already exists."
+            )
+
+        # Insert new store
+        store_payload = {
+            "store_name": store_data.store_name,
+            "description": store_data.description,
+            "logo_url": store_data.logo_url,
+            "store_status": store_data.store_status,
+            "owner_id": self.current_user.id
+        }
+
+        response = supabase.table("stores").insert(store_payload).execute()
+
+        if not response.data:
+            log_audit_event(
+                user_id=self.current_user.id,
+                action="create_store",
+                status="failure",
+                reason="Failed to create store"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to create store."
+            )
+
+        log_audit_event(
+            user_id=self.current_user.id,
+            action="create_store",
+            status="success",
+            data=store_payload
+        )
+
+        return response.data[0]
+
+    def update_store(self, store_id: str, update_data: StoreUpdateRequest):
+        """
+        Handles updating a store's information using Supabase.
+        """
+        log_application_event(
+            user_id=self.current_user.id,
+            event="Attempting to update store",
+            data={"store_id": store_id, **update_data.model_dump(exclude_unset=True)}
+        )
+
+        # Check if the store exists and belongs to the current user
+        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id", self.current_user.id).execute()
+        if not response.data:
+            log_audit_event(
+                user_id=self.current_user.id,
+                action="update_store",
+                status="failure",
+                reason="Store not found or unauthorized"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Store not found or you are not authorized to update it."
+            )
+
+        # Update the store
+        update_payload = update_data.model_dump(exclude_unset=True)
+        response = supabase.table("stores").update(update_payload).eq("id", store_id).execute()
+
+        if not response.data:
+            log_audit_event(
+                user_id=self.current_user.id,
+                action="update_store",
+                status="failure",
+                reason="Failed to update store"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to update store."
+            )
+
+        log_audit_event(
+            user_id=self.current_user.id,
+            action="update_store",
+            status="success",
+            data=update_payload
+        )
+
+        return response.data[0]
+
+    def list_stores(self):
+        """
+        Fetch all stores owned by the current user using Supabase.
+        """
+        log_application_event(
+            user_id=self.current_user.id,
+            event="Fetching all stores"
+        )
+
+        response = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).execute()
+
+        if not response.data:
+            log_audit_event(
+                user_id=self.current_user.id,
+                action="list_stores",
+                status="failure",
+                reason="No stores found"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No stores found for the current user."
+            )
+
+        return response.data
+
+    def delete_store(self, store_id: str):
+        """
+        Soft delete a store by changing its status using Supabase.
+        """
+        log_application_event(
+            user_id=self.current_user.id,
+            event="Attempting to delete store",
+            data={"store_id": store_id}
+        )
+
+        # Check if the store exists and belongs to the current user
+        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id", self.current_user.id).execute()
+        if not response.data:
+            log_audit_event(
+                user_id=self.current_user.id,
+                action="delete_store",
+                status="failure",
+                reason="Store not found or unauthorized"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Store not found or you are not authorized to delete it."
+            )
+
+        # Soft delete by updating the status
+        response = supabase.table("stores").update({"store_status": StoreStatusEnum.inactive}).eq("id", store_id).execute()
+
+        if not response.data:
+            log_audit_event(
+                user_id=self.current_user.id,
+                action="delete_store",
+                status="failure",
+                reason="Failed to delete store"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to delete store."
+            )
+
+        log_audit_event(
+            user_id=self.current_user.id,
+            action="delete_store",
+            status="success",
+            data={"store_id": store_id}
+        )
+
+        return {"message": "Store deleted successfully."}
