@@ -36,8 +36,8 @@ class Store(Base):
     )
 
     # Timestamps for tracking
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, comment="Store creation timestamp.")
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False, comment="Store update timestamp.")
+    created_at = Column(DateTime, default=datetime.now, nullable=False, comment="Store creation timestamp.")
+    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False, comment="Store update timestamp.")
 
     # Relationship with User model
     owner = relationship("User", back_populates="stores")

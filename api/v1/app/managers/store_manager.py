@@ -1,16 +1,16 @@
 from supabase import create_client
 from fastapi import HTTPException, status
 from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest, StoreStatusEnum
-from ...utils.auth import User
+from ...utils.auth2 import User
 from ...utils.logging import log_audit_event, log_application_event
 from ....supabase.supabase_client import supabase
-
+from pydantic import HttpUrl
 
 class StoreManagement:
     def __init__(self, current_user: User):
         self.current_user = current_user
-        print(f"From StoreManager {current_user.json()}")
-
+        print(f"From StoreManager {self.current_user}")
+        
     def create_store(self, store_data: StoreCreateRequest):
         """
         Handles the creation of a store using Supabase.
@@ -40,9 +40,12 @@ class StoreManagement:
             "store_name": store_data.store_name,
             "description": store_data.description,
             "logo_url": store_data.logo_url,
-            "store_status": store_data.store_status,
+            "store_status": store_data.store_status.value,
             "owner_id": self.current_user.id
         }
+        for key, value in store_payload.items():
+            if isinstance(value, HttpUrl):
+                store_payload[key] = str(value)
 
         response = supabase.table("stores").insert(store_payload).execute()
 

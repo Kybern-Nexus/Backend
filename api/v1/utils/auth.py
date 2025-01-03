@@ -13,7 +13,7 @@ class User(BaseModel):
     id: str
     email: str
     role: str
-    metadata: Dict[str, Any]
+    # metadata: Dict[str, Any]
 
 
 def decode_jwt(token: str) -> Dict[str, Any]:
