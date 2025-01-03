@@ -7,9 +7,11 @@ from ...utils.logger import logger
 
 router = APIRouter(prefix="/api", tags=["User Authentication"])
 
+
 # Pydantic Model for email input (used in sign-in OTP endpoint)
 class EmailInput(BaseModel):
     email: EmailStr
+
 
 @router.post("/user", status_code=status.HTTP_201_CREATED, summary="Create a new user")
 async def create_user(user_details: UserRegister) -> dict:
@@ -21,6 +23,7 @@ async def create_user(user_details: UserRegister) -> dict:
     except ValueError as e:
         logger.error(f"Error creating user: {str(e)}")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
 
 @router.patch("/user/update", status_code=status.HTTP_200_OK, summary="Fetch or update user profile")
 async def update_user_profile(user_id: str, request: Request) -> Any:
@@ -35,6 +38,7 @@ async def update_user_profile(user_id: str, request: Request) -> Any:
         logger.error(f"Unexpected error: {str(e)}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
 @router.post("/user/sign-in/password-email", status_code=status.HTTP_200_OK, summary="Sign in using email and password")
 async def sign_in_user_with_password_email(user_details: SignInUser) -> Any:
     try:
@@ -43,6 +47,7 @@ async def sign_in_user_with_password_email(user_details: SignInUser) -> Any:
     except ValueError as e:
         logger.error(f"Authentication failed: {str(e)}")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+
 
 @router.post("/user/reset-password", status_code=status.HTTP_200_OK, summary="Reset user password")
 async def reset_password(email: EmailStr) -> Any:

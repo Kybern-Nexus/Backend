@@ -15,6 +15,7 @@ class User(BaseModel):
     role: str
     metadata: Dict[str, Any]
 
+
 def decode_jwt(token: str) -> Dict[str, Any]:
     """
     Decodes a JWT and returns the payload.
@@ -22,6 +23,7 @@ def decode_jwt(token: str) -> Dict[str, Any]:
     """
     try:
         payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.ALGORITHM])
+        print(payload)
         # Check for expired token
         exp = payload.get("exp")
         if exp and datetime.fromtimestamp(exp) < datetime.now():
@@ -45,30 +47,42 @@ def decode_jwt(token: str) -> Dict[str, Any]:
             detail="Invalid or expired token."
         )
 
+
 def get_current_user(token: str = Security(security)) -> User:
     """
     Validates the current user based on the JWT token.
     Extracts user data and returns a User object.
     """
-    decoded_token = decode_jwt(token.credentials)
-    print(f"Decoded Token: {decoded_token}") 
-    
+    if not token or not hasattr(token, "credentials") or not token.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing or invalid token."
+        )
+
+    try:
+        decoded_token = decode_jwt(str(token.credentials))
+        print(f"Decoded Token: {decoded_token}")
+    except HTTPException as e:
+        raise e  # Re-raise JWT errors for proper handling
+
     user_data = {
         "id": decoded_token.get("sub"),
         "email": decoded_token.get("email"),
-        "role": decoded_token.get("user_metadata", {}).get("role", "buyer"),
+        "role": decoded_token.get("user_metadata", {}).get("role"),
         "metadata": decoded_token.get("user_metadata", {}),
     }
+
     # Validate extracted user data
     if not user_data["id"] or not user_data["email"]:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incomplete user data in token."
         )
-    
+
     if user_data["role"] not in ["merchant", "admin"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User role is not authorized."
         )
+
     return User(**user_data)
