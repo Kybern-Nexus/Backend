@@ -5,9 +5,11 @@ from ...utils.auth import User
 from ...utils.logging import log_audit_event, log_application_event
 from ....supabase.supabase_client import supabase
 
+
 class StoreManagement:
     def __init__(self, current_user: User):
         self.current_user = current_user
+        print(f"From StoreManager {current_user.json()}")
 
     def create_store(self, store_data: StoreCreateRequest):
         """
@@ -76,7 +78,8 @@ class StoreManagement:
         )
 
         # Check if the store exists and belongs to the current user
-        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id", self.current_user.id).execute()
+        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id",
+                                                                              self.current_user.id).execute()
         if not response.data:
             log_audit_event(
                 user_id=self.current_user.id,
@@ -150,7 +153,8 @@ class StoreManagement:
         )
 
         # Check if the store exists and belongs to the current user
-        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id", self.current_user.id).execute()
+        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id",
+                                                                              self.current_user.id).execute()
         if not response.data:
             log_audit_event(
                 user_id=self.current_user.id,
@@ -164,7 +168,8 @@ class StoreManagement:
             )
 
         # Soft delete by updating the status
-        response = supabase.table("stores").update({"store_status": StoreStatusEnum.inactive}).eq("id", store_id).execute()
+        response = supabase.table("stores").update({"store_status": StoreStatusEnum.inactive}).eq("id",
+                                                                                                  store_id).execute()
 
         if not response.data:
             log_audit_event(
