@@ -1,4 +1,4 @@
-from supabase import create_client
+import uuid
 from fastapi import HTTPException, status
 from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest, StoreStatusEnum
 from ...utils.auth2 import User
@@ -37,10 +37,11 @@ class StoreManagement:
 
         # Insert new store
         store_payload = {
+            "id": str(uuid.uuid4()),
             "store_name": store_data.store_name,
             "description": store_data.description,
             "logo_url": store_data.logo_url,
-            "store_status": store_data.store_status.value,
+            "store_status": store_data.store_status.value.upper(),
             "owner_id": self.current_user.id
         }
         for key, value in store_payload.items():
