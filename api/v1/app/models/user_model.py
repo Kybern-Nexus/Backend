@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Boolean, DateTime, Enum
+from sqlalchemy import Column, String, Boolean, DateTime, Enum, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from ...database.db import Base
@@ -8,7 +8,7 @@ from sqlalchemy.orm import relationship
 
 
 class User(Base):
-    __tablename__ = "users"
+    __tablename__ = 'users'
 
     # Primary Key
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, nullable=False)
@@ -36,3 +36,9 @@ class User(Base):
 
     # Relationships
     stores = relationship("Store", back_populates="owner", cascade="all, delete-orphan")
+
+    # Foreign key reference to the `auth.users` table
+    __table_args__ = (
+        ForeignKey("auth.users.id", ondelete="CASCADE"),
+    )
+
