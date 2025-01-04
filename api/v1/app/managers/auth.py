@@ -1,9 +1,17 @@
-import os
-from fastapi import HTTPException, status
-from ....supabase.supabase_client import supabase
-from dotenv import load_dotenv
 import logging
+import os
+
+from asyncpg import UniqueViolationError
+from dotenv import load_dotenv
+from fastapi import HTTPException, status
+from passlib.context import CryptContext
+
 from ...utils.logger import logger
+from ....supabase.supabase_client import supabase
+from ..models.user_model import User
+from ...database.db import database
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Load environment variables
 load_dotenv()
@@ -12,6 +20,7 @@ EMAIL_SIGN_UP_REDIRECT_URL = f"{os.getenv('SITE_HOST')}:{os.getenv('SITE_PORT')}
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
 
 class AuthManager:
     @staticmethod
@@ -59,7 +68,17 @@ class AuthManager:
                     }
                 }
             })
-            
+
+            user_data["hashed_password"] = pwd_context.hash(user_data["hashed_password"])
+
+            try:
+                user_id = await database.execute(User.insert().values(**user_data))
+                print(user_id)
+                # await database.fetch_one(User.select().where(User.c.id == user_id))
+
+            except UniqueViolationError:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Email already exists")
+
             if not response.user:
                 raise HTTPException(status_code=400, detail="Failed to create user in Supabase Auth.")
 
@@ -83,7 +102,7 @@ class AuthManager:
             current_user = supabase.auth.get_user()
             if not current_user:
                 raise HTTPException(status_code=404, detail="User not found.")
-    
+
             # Extract current data
             current_data = {
                 "email": current_user.user.email,
@@ -94,17 +113,17 @@ class AuthManager:
                 "phone": current_user.user.user_metadata.get("phone", ""),
                 "role": current_user.user.user_metadata.get("role", None),
             }
-    
+
             # If no update data is provided, return the current user data
             if data_to_update is None:
                 return current_data
-    
+
             # Merge current data with the update data, preserving existing values
             updated_data = {
                 key: data_to_update.get(key) if data_to_update.get(key) not in [None, ""] else value
                 for key, value in current_data.items()
             }
-    
+
             # Proceed to update user data
             response = supabase.auth.update_user({
                 "email": updated_data["email"],
@@ -117,10 +136,10 @@ class AuthManager:
                     "role": updated_data["role"],
                 }
             })
-    
+
             if not response.user:
                 raise HTTPException(status_code=400, detail="Failed to update user in Supabase Auth.")
-    
+
             return {
                 "message": "User updated successfully",
                 "user_data": response.user.user_metadata
@@ -128,7 +147,6 @@ class AuthManager:
         except Exception as e:
             logger.error(f"Error in get_and_update_user: {str(e)}")
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
-
 
     @staticmethod
     async def sign_in_user_with_passwd_and_email(user_data: dict) -> dict:

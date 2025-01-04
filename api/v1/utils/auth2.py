@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 FORBIDDEN_MESSAGE = "You are not allowed to perform this operation"
 
+
 class User(BaseModel):
     id: str
     email: str
@@ -25,6 +26,7 @@ class User(BaseModel):
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
     deleted_at: Optional[str] = None
+
 
 class CustomHTTPBearer(HTTPBearer):
     async def __call__(self, request: Request) -> User:
@@ -72,10 +74,12 @@ class CustomHTTPBearer(HTTPBearer):
         except Exception as ex:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Internal server error"
+                detail=f"Internal server error {ex}"
             )
 
+
 oauth2_schema = CustomHTTPBearer()
+
 
 # Role-based authorization functions
 def is_buyer(request: Request):
@@ -84,11 +88,13 @@ def is_buyer(request: Request):
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )
 
+
 def is_merchant(request: Request):
     if request.state.user.get("role") != RoleType.merchant:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )
+
 
 def is_admin(request: Request):
     if request.state.user.get("role") != RoleType.admin:
