@@ -38,7 +38,4 @@ class User(Base):
     stores = relationship("Store", back_populates="owner", cascade="all, delete-orphan")
 
     # Foreign key reference to the `auth.users` table
-    __table_args__ = (
-        ForeignKey("auth.users.id", ondelete="CASCADE"),
-    )
-
+    # auth_user_id = Column(UUID(as_uuid=True), ForeignKey("auth.users.id", ondelete="CASCADE"), nullable=True)
