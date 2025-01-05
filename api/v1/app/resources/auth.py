@@ -1,9 +1,11 @@
-from fastapi import APIRouter, HTTPException, status, Request
+from fastapi import APIRouter, HTTPException, status, Request, Depends
 from pydantic import EmailStr, BaseModel
 from typing import Any
+from sqlalchemy.orm import Session
 from ..managers.auth import AuthManager
 from ..schemas.requests.user import UserRegister, SignInUser
 from ...utils.logger import logger
+from ...database.db import get_db
 
 router = APIRouter(prefix="/api", tags=["User Authentication"])
 
@@ -14,10 +16,10 @@ class EmailInput(BaseModel):
 
 
 @router.post("/user", status_code=status.HTTP_201_CREATED, summary="Create a new user")
-async def create_user(user_details: UserRegister) -> dict:
+async def create_user(user_details: UserRegister, db: Session = Depends(get_db)) -> dict:
     try:
         logger.info("Creating a new user.")
-        result = await AuthManager.create_user(user_details.model_dump())
+        result = await AuthManager.create_user(user_details.model_dump(), db)
         logger.info("User created successfully.")
         return result
     except ValueError as e:
