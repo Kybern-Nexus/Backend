@@ -5,7 +5,7 @@ from asyncpg import UniqueViolationError
 from dotenv import load_dotenv
 from fastapi import HTTPException, status
 from passlib.context import CryptContext
-
+from sqlalchemy.future import select
 from ...utils.logger import logger
 from ....supabase.supabase_client import supabase
 from ..models.user_model import User
@@ -72,8 +72,9 @@ class AuthManager:
             user_data["hashed_password"] = pwd_context.hash(user_data["hashed_password"])
 
             try:
-                user_id = await database.execute(User.insert().values(**user_data))
-                print(user_id)
+                async with database.transaction():
+                    new_user = User(**user_data)
+                    database.execute(User.__table__.insert().values(new_user.__dict__))
                 # await database.fetch_one(User.select().where(User.c.id == user_id))
 
             except UniqueViolationError:
