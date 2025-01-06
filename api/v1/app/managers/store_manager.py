@@ -177,8 +177,7 @@ class StoreManagement:
             )
 
         # Soft delete by updating the status
-        response = supabase.table("stores").update({"store_status": StoreStatusEnum.INACTIVE.value.upper()}).eq("id",
-                                                                                                  store_id).execute()
+        response = supabase.table("stores").delete().eq("id", store_id).execute()
 
         if not response.data:
             log_audit_event(
@@ -200,3 +199,37 @@ class StoreManagement:
         )
 
         return {"message": "Store deleted successfully."}
+
+    def suspend_store(self, store_id: str):
+        """
+        Suspend a store by changing its status using Supabase.
+        """
+        log_application_event(
+            user_id=self.current_user.id,
+            event="Admin attempting to suspend store",
+            data={"store_id": store_id}
+        )
+
+        response = supabase.table("stores").update({"store_status": StoreStatusEnum.SUSPENDED.value.upper()}).eq("id",
+                                                                                                  store_id).execute()
+
+        if not response.data:
+            log_audit_event(
+                user_id=self.current_user.id,
+                action="suspend_store",
+                status="failure",
+                reason="Failed to suspend store"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to suspend store."
+            )
+
+        log_audit_event(
+            user_id=self.current_user.id,
+            action="suspend",
+            status="success",
+            data={"store_id": store_id}
+        )
+
+        return {"message": "Store suspended successfully."}
