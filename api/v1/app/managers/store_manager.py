@@ -98,6 +98,11 @@ class StoreManagement:
 
         # Update the store
         update_payload = update_data.model_dump(exclude_unset=True)
+        if "logo_url" in update_payload:
+            update_payload["logo_url"] = str(update_payload["logo_url"])
+        if "store_status" in update_payload:
+            update_payload["store_status"] = update_data.store_status.value.upper()
+            
         response = supabase.table("stores").update(update_payload).eq("id", store_id).execute()
 
         if not response.data:
@@ -172,7 +177,7 @@ class StoreManagement:
             )
 
         # Soft delete by updating the status
-        response = supabase.table("stores").update({"store_status": StoreStatusEnum.inactive}).eq("id",
+        response = supabase.table("stores").update({"store_status": StoreStatusEnum.INACTIVE.value.upper()}).eq("id",
                                                                                                   store_id).execute()
 
         if not response.data:
