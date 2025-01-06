@@ -6,11 +6,12 @@ from ...utils.logging import log_audit_event, log_application_event
 from ....supabase.supabase_client import supabase
 from pydantic import HttpUrl
 
+
 class StoreManagement:
     def __init__(self, current_user: User):
         self.current_user = current_user
         print(f"From StoreManager {self.current_user}")
-        
+
     def create_store(self, store_data: StoreCreateRequest):
         """
         Handles the creation of a store using Supabase.
