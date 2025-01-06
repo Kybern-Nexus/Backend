@@ -95,8 +95,6 @@ app.add_middleware(LoggingMiddleware)
 def on_shutdown():
     logger.info("Gracefully shutting down Uvicorn.")
 
-signal.signal(signal.SIGINT, lambda sig, frame: on_shutdown())
-signal.signal(signal.SIGTERM, lambda sig, frame: on_shutdown())
 
 if __name__ == "__main__":
     uvicorn.run("main:app", reload=True)

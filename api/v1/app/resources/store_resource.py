@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, status, Request
 from ..managers.store_manager import StoreManagement
 from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest
-from ...utils.auth2 import is_merchant, oauth2_schema, User
+from ...utils.auth2 import is_merchant, oauth2_schema, User, is_admin
 
 router = APIRouter(prefix="/api/store", tags=["Store Management Endpoints"])
 
@@ -15,7 +15,7 @@ async def create_store(
     return manager.create_store(store_data)
 
 
-@router.put("/update/{store_id}", status_code=status.HTTP_200_OK, summary="Update store data")
+@router.patch("/update/{store_id}", status_code=status.HTTP_200_OK, summary="Update store data")
 async def update_store(
         store_id: str,
         update_data: StoreUpdateRequest,
@@ -47,3 +47,13 @@ async def delete_store(
     is_merchant(request)
     manager = StoreManagement(current_user)
     return manager.delete_store(store_id)
+
+@router.put("suspend/{store_id}", status_code=status.HTTP_200_OK, summary="Suspend a store")
+async def suspend_store(
+    store_id: str,
+    request: Request,
+    current_user: User = Depends(oauth2_schema),
+):
+    is_admin(request)
+    manager = StoreManagement(current_user)
+    return manager.suspend_store(store_id)
