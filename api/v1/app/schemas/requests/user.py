@@ -37,12 +37,16 @@ class UserRegister(BaseModel):
 
 # Update User Schema
 class UpdateUser(BaseModel):
-    email: Optional[EmailStr] = Field(None, description="User's updated email address.")
+    # email: Optional[EmailStr] = Field(None, description="User's updated email address.")
     first_name: Optional[str] = Field(None, description="User's updated first name.")
     last_name: Optional[str] = Field(None, description="User's updated last name.")
     photo_url: Optional[str] = Field(None, description="Updated photo URL.")
     phone: Optional[str] = Field(None, description="Updated phone number.")
     location: Optional[str] = Field(None, description="Updated location.")
+
+    # class Config:
+    #     from_attributes = True
+
 
 # Sign In Schema
 class SignInUser(BaseModel):

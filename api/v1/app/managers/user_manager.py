@@ -1,8 +1,12 @@
 #!/usr/bin/python3
 
-from ....supabase.supabase_client import supabase
 from fastapi import HTTPException, status
+from fastapi.encoders import jsonable_encoder
+
+from ..schemas.requests.user import UpdateUser
 from ...utils.logger import logger
+from ....supabase.supabase_client import supabase
+
 
 class UserManager:
     """This class is going to handle all user related logic"""
@@ -21,7 +25,7 @@ class UserManager:
         return
 
     @staticmethod
-    async def get_and_update_user(user_id: str, data_to_update: dict = None) -> dict:
+    async def get_and_update_user(data_to_update: dict) -> dict:
         """
         Fetches current user data and optionally updates their profile in Supabase Auth.
         If `data_to_update` is None, returns the current user data. If fields in `data_to_update`
@@ -32,16 +36,17 @@ class UserManager:
             current_user = supabase.auth.get_user()
             if not current_user:
                 raise HTTPException(status_code=404, detail="User not found.")
+            current_user_data = current_user.user
 
             # Extract current data
             current_data = {
-                "email": current_user.user.email,
-                "first_name": current_user.user.user_metadata.get("first_name", ""),
-                "last_name": current_user.user.user_metadata.get("last_name", ""),
-                "location": current_user.user.user_metadata.get("location", ""),
-                "photo_url": current_user.user.user_metadata.get("photo_url", ""),
-                "phone": current_user.user.user_metadata.get("phone", ""),
-                "role": current_user.user.user_metadata.get("role", None),
+                "email": current_user_data.email,
+                "first_name": current_user_data.user_metadata.get("first_name", ""),
+                "last_name": current_user_data.user_metadata.get("last_name", ""),
+                "location": current_user_data.user_metadata.get("location", ""),
+                "photo_url": current_user_data.user_metadata.get("photo_url", ""),
+                "phone": current_user_data.user_metadata.get("phone", ""),
+                "role": current_user_data.user_metadata.get("role", None),
             }
 
             # If no update data is provided, return the current user data
