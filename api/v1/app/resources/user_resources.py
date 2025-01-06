@@ -16,7 +16,7 @@ async def get_user_profile():
     return await UserManager.get_user_profile()
 
 
-@router.patch("/user/update", status_code=status.HTTP_200_OK, summary="Fetch or update user profile")
+@router.patch("/update", status_code=status.HTTP_200_OK, summary="Fetch or update user profile")
 async def update_user_profile(user_data: UpdateUser) -> Any:
     try:
         result = await UserManager.get_and_update_user(user_data.model_dump())
