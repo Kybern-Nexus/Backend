@@ -3,13 +3,15 @@ import os
 
 from asyncpg import UniqueViolationError
 from dotenv import load_dotenv
-from fastapi import HTTPException, status
+from fastapi import HTTPException, status, Depends
 from passlib.context import CryptContext
-from sqlalchemy.future import select
+from sqlalchemy.orm import Session
+
 from ...utils.logger import logger
 from ....supabase.supabase_client import supabase
 from ..models.user_model import User
-from ...database.db import database
+from ...utils.crud import add_user
+from ...database.db import get_db
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -49,7 +51,7 @@ class AuthManager:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     @staticmethod
-    async def create_user(user_data: dict) -> dict:
+    async def create_user(user_data: dict, db: Session) -> dict:
         """
         Creates a new user in Supabase Auth.
         """
@@ -70,15 +72,13 @@ class AuthManager:
             })
 
             user_data["hashed_password"] = pwd_context.hash(user_data["hashed_password"])
+            new_user = User(**user_data)
 
-            try:
-                async with database.transaction():
-                    new_user = User(**user_data)
-                    database.execute(User.__table__.insert().values(new_user.__dict__))
-                # await database.fetch_one(User.select().where(User.c.id == user_id))
+            # add a new user to the database
 
-            except UniqueViolationError:
-                raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Email already exists")
+            db.add(new_user)
+            db.commit()
+            db.refresh(new_user)
 
             if not response.user:
                 raise HTTPException(status_code=400, detail="Failed to create user in Supabase Auth.")
