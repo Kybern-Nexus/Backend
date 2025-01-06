@@ -2,7 +2,7 @@ FROM python:3-alpine AS builder
 
 WORKDIR /app
 
-RUN apk add --no-cache gcc libffi-dev musl-dev py3-virtualenv
+RUN apk add --no-cache gcc libffi-dev musl-dev postgresql-dev py3-virtualenv
 
 COPY requirements.txt . 
 
@@ -22,7 +22,7 @@ RUN apk add --no-cache libffi && \
 COPY --from=builder /app/venv /app/venv
 COPY --chown=appuser:appuser --chmod=755 api/ ./api/
 COPY --chown=appuser:appuser --chmod=755 main.py .
-# COPY --chown=appuser:appuser --chmod=755 .env .
+COPY --chown=appuser:appuser --chmod=755 .env .
 
 USER appuser
 

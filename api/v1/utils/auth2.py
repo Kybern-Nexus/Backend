@@ -1,4 +1,4 @@
-from fastapi import HTTPException, status
+from fastapi import HTTPException, status, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from starlette.requests import Request
 import jwt
@@ -6,27 +6,9 @@ from typing import Optional
 from .config import settings
 from ...supabase.supabase_client import service_client
 from ..app.models.enums import RoleType
-from pydantic import BaseModel
+from ..app.models.user_model import User
 
 FORBIDDEN_MESSAGE = "You are not allowed to perform this operation"
-
-
-class User(BaseModel):
-    id: str
-    email: str
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    role: str
-    hashed_password: Optional[str] = None
-    location: Optional[str] = None
-    phone: Optional[str] = None
-    photo_url: Optional[str] = None
-    store_name: Optional[str] = None
-    is_active: Optional[bool] = True
-    created_at: Optional[str] = None
-    updated_at: Optional[str] = None
-    deleted_at: Optional[str] = None
-
 
 class CustomHTTPBearer(HTTPBearer):
     async def __call__(self, request: Request) -> User:
@@ -83,21 +65,22 @@ oauth2_schema = CustomHTTPBearer()
 
 # Role-based authorization functions
 def is_buyer(request: Request):
-    if request.state.user.get("role") != RoleType.buyer:
+    user = getattr(request.state, "user", None)
+    if not user or user.role != RoleType.buyer:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )
-
 
 def is_merchant(request: Request):
-    if request.state.user.get("role") != RoleType.merchant:
+    user = getattr(request.state, "user", None)
+    if not user or user.role != RoleType.merchant:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )
 
-
 def is_admin(request: Request):
-    if request.state.user.get("role") != RoleType.admin:
+    user = getattr(request.state, "user", None)
+    if not user or user.role != RoleType.admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )

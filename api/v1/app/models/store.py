@@ -5,7 +5,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from enum import Enum as PyEnum
-
+from sqlalchemy.sql import func
 from ...database.db import Base
 
 
@@ -36,8 +36,9 @@ class Store(Base):
     )
 
     # Timestamps for tracking
-    created_at = Column(DateTime, default=datetime.now, nullable=False, comment="Store creation timestamp.")
-    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False, comment="Store update timestamp.")
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, default=datetime.now)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), default=datetime.now)
+    deleted_at = Column(DateTime(timezone=True), nullable=True, comment="Soft delete timestamp.")
 
     # Relationship with User model
     owner = relationship("User", back_populates="stores")
