@@ -1,12 +1,12 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, Request
 from ..managers.store_manager import StoreManagement
 from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest
 from ...utils.auth2 import is_merchant, oauth2_schema, User
 
-router = APIRouter(prefix="/api", tags=["Store Management Endpoints"])
+router = APIRouter(prefix="/api/store", tags=["Store Management Endpoints"])
 
 
-@router.post("/store/create", status_code=status.HTTP_201_CREATED, summary="Create new store", )
+@router.post("/create", status_code=status.HTTP_201_CREATED, summary="Create new store", )
 async def create_store(
         store_data: StoreCreateRequest,
         current_user=Depends(oauth2_schema),
@@ -15,26 +15,35 @@ async def create_store(
     return manager.create_store(store_data)
 
 
-@router.put("/store/update/{store_id}", status_code=status.HTTP_200_OK, summary="Update store data")
+@router.put("/update/{store_id}", status_code=status.HTTP_200_OK, summary="Update store data")
 async def update_store(
         store_id: str,
         update_data: StoreUpdateRequest,
-        current_user: User = Depends(is_merchant),
+        request: Request,
+        current_user: User = Depends(oauth2_schema),
 ):
+    is_merchant(request)
     manager = StoreManagement(current_user)
     return manager.update_store(store_id, update_data)
 
 
-@router.get("/store/list", status_code=status.HTTP_200_OK, summary="Get store details")
-async def list_stores(current_user: User = Depends(is_merchant)):
+@router.get("/list", status_code=status.HTTP_200_OK, summary="Get store details")
+async def list_stores(
+    request: Request,
+    current_user: User = Depends(oauth2_schema),
+    ):
+    is_merchant(request)
     manager = StoreManagement(current_user)
     return manager.list_stores()
 
 
-@router.delete("/store/delete/{store_id}", status_code=status.HTTP_200_OK, summary="Delete a store")
+@router.delete("/delete/{store_id}", status_code=status.HTTP_200_OK, summary="Delete a store")
 async def delete_store(
         store_id: str,
-        current_user: User = Depends(is_merchant),
+        request: Request,
+        current_user: User = Depends(oauth2_schema),
+
 ):
+    is_merchant(request)
     manager = StoreManagement(current_user)
     return manager.delete_store(store_id)
