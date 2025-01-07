@@ -1,18 +1,13 @@
-from datetime import datetime
 import uuid
+from datetime import datetime
+
 from sqlalchemy import Column, String, Text, ForeignKey, DateTime, Enum, Index
-from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
-from enum import Enum as PyEnum
 from sqlalchemy.sql import func
+
+from .enums import StoreStatus
 from ...database.db import Base
-
-
-class StoreStatus(PyEnum):
-    ACTIVE = 'active'
-    INACTIVE = 'inactive'
-    SUSPENDED = 'suspended'
 
 
 class Store(Base):
@@ -42,6 +37,11 @@ class Store(Base):
 
     # Relationship with User model
     owner = relationship("User", back_populates="stores")
+
+    # This line establishes a relationship between the User and the Product, so we can get the products created by
+    # a user with one query like:
+    # result = session.query(Product).all()
+    product = relationship("Product", back_populates="store", cascade="all, delete-orphan")
 
     # Indexes
     __table_args__ = (
