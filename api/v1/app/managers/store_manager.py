@@ -1,5 +1,7 @@
+from typing import Optional
 import uuid
-from fastapi import HTTPException, status
+from fastapi import HTTPException, Query, status
+from fastapi.responses import JSONResponse
 from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest, StoreStatusEnum
 from ...utils.auth2 import User
 from ...utils.logging import log_audit_event, log_application_event
@@ -127,30 +129,63 @@ class StoreManagement:
 
         return response.data[0]
 
-    def list_stores(self):
+
+    def __init__(self, current_user: User):
+        self.current_user = current_user
+
+    def list_stores(self, status: Optional[str] = None):
         """
-        Fetch all stores owned by the current user using Supabase.
+        Fetch all stores owned by the current user with optional filtering by status.
         """
+        # Log the event for debugging or auditing
         log_application_event(
             user_id=self.current_user.id,
-            event="Fetching all stores"
+            event="Fetching stores with optional status filter",
+            data={"status_filter": status}
         )
 
-        response = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).execute()
+        print(f"Received status: {status}")  # Debugging
 
+        # Define valid statuses
+        valid_statuses = {"active", "suspended", "inactive"}
+
+        # Ensure status is a string and convert it to lowercase for consistent comparison
+        if isinstance(status, str):
+            status = status.lower()  # Convert to lowercase for consistent comparison
+            if status not in valid_statuses:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid status filter. Valid options are 'active', 'suspended', or 'inactive'."
+                )
+
+        # Initialize the base query for fetching stores
+        query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id)
+
+        # Apply filters based on the status
+        if status:
+            if status == "active":
+                query = query.eq("store_status", "ACTIVE").is_("deleted_at", None)  # Check for NULL (not deleted)
+            elif status == "suspended":
+                query = query.eq("store_status", "SUSPENDED").is_("deleted_at", None)  # Check for NULL (not deleted)
+            elif status == "inactive":
+                query = query.eq("store_status", "INACTIVE").is_("deleted_at", None)  # Check for NULL (not deleted)
+
+        print(f"Query with filters: {query}")  # Debugging
+
+        # Execute the query and fetch the results
+        response = query.execute()
+        print(f"Raw response from Supabase: {response}")  # Debugging
+
+        # Handle empty responses
         if not response.data:
-            log_audit_event(
-                user_id=self.current_user.id,
-                action="list_stores",
-                status="failure",
-                reason="No stores found"
-            )
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="No stores found for the current user."
+                detail="No stores found for the current user with the specified filter."
             )
 
-        return response.data
+        # Return the response data
+        return JSONResponse(content=response.data)
+
 
     def delete_store(self, store_id: str):
         """
