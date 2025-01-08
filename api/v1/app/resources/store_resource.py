@@ -30,14 +30,10 @@ async def update_store(
 
 @router.get("/list", status_code=status.HTTP_200_OK, summary="Get store details")
 async def list_stores(
-    request: Request,
-    current_user: User = Depends(oauth2_schema),
-    status: Optional[str] = Query(None, description="Filter by store status (active, suspended, inactive)")
+
+        request: Request,
+        current_user: User = Depends(oauth2_schema),
 ):
-    """
-    This route returns a list of stores for the current user, optionally filtered by status.
-    """
-    # Ensure the current user is a merchant
     is_merchant(request)
 
     # Create an instance of StoreManagement with the current user
@@ -67,11 +63,12 @@ async def delete_store(
     # Calling the delete_store method, passing the reason if provided
     return manager.delete_store(store_id, reason=reason)
 
+
 @router.put("suspend/{store_id}", status_code=status.HTTP_200_OK, summary="Suspend a store")
 async def suspend_store(
-    store_id: str,
-    request: Request,
-    current_user: User = Depends(oauth2_schema),
+        store_id: str,
+        request: Request,
+        current_user: User = Depends(oauth2_schema),
 ):
     is_admin(request)
     manager = StoreManagement(current_user)
