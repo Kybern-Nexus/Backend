@@ -17,7 +17,6 @@ class Product(Base):
     __tablename__ = 'products'
 
     product_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-
     name = Column(String(100), nullable=False, comment="Product name and it's required")
     image_url = Column(Text, nullable=False, comment="Product image and it's required")
     description = Column(Text, nullable=True, comment="Optional product description.")
