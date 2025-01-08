@@ -28,6 +28,7 @@ class ProductManager:
             img_url=img_url,
             user_id=user_id
         )
-        response = supabase.table("stores").insert(product_payload).execute()
+        print(product_payload)
+        response = supabase.table("products").insert(product_payload).execute()
         return response
 
