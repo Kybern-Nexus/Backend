@@ -29,9 +29,9 @@ async def update_store(
 
 @router.get("/list", status_code=status.HTTP_200_OK, summary="Get store details")
 async def list_stores(
-    request: Request,
-    current_user: User = Depends(oauth2_schema),
-    ):
+        request: Request,
+        current_user: User = Depends(oauth2_schema),
+):
     is_merchant(request)
     manager = StoreManagement(current_user)
     return manager.list_stores()
@@ -48,11 +48,12 @@ async def delete_store(
     manager = StoreManagement(current_user)
     return manager.delete_store(store_id)
 
+
 @router.put("suspend/{store_id}", status_code=status.HTTP_200_OK, summary="Suspend a store")
 async def suspend_store(
-    store_id: str,
-    request: Request,
-    current_user: User = Depends(oauth2_schema),
+        store_id: str,
+        request: Request,
+        current_user: User = Depends(oauth2_schema),
 ):
     is_admin(request)
     manager = StoreManagement(current_user)

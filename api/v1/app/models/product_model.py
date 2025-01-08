@@ -26,7 +26,10 @@ class Product(Base):
     price = Column(Integer, nullable=False, comment="The price of the product.")
     stock = Column(Integer, comment="How many of the product is in the store. It's optional.")
     category = Column(String(50), nullable=False, comment="The category the product belongs to.")
-    owner_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False, comment="Links to the User who owns the store.")
+    owner_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False,
+                      comment="Links to the User who owns the store.")
+    store_id = Column(UUID(as_uuid=True), ForeignKey('stores.id'), nullable=False,
+                      comment="Links the Store which the product is uploaded")
 
     # Store status using Enum
     product_status = Column(
