@@ -23,7 +23,6 @@ async def create_product(
         current_user=Depends(oauth2_schema)
 ):
     try:
-
         product_data = ProductCreate(name=name, description=description, price=price, category=category, stock=stock)
     except Exception as ex:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(ex))
