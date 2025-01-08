@@ -11,6 +11,7 @@ api_router.include_router(auth.router)
 api_router.include_router(user_resources.router)
 api_router.include_router(admin.router)
 api_router.include_router(store_resource.router)
+api_router.include_router(product_resource.router)
 
 
 
