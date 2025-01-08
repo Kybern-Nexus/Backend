@@ -187,19 +187,21 @@ class StoreManagement:
         return JSONResponse(content=response.data)
 
 
-    def delete_store(self, store_id: str):
+    def __init__(self, current_user: User):
+        self.current_user = current_user
+
+    def delete_store(self, store_id: str, reason: Optional[str] = None):
         """
-        Soft delete a store by changing its status using Supabase.
+        Soft delete a store by changing its status to 'inactive' and store the reason.
         """
         log_application_event(
             user_id=self.current_user.id,
             event="Attempting to delete store",
-            data={"store_id": store_id}
+            data={"store_id": store_id, "reason": reason}
         )
 
         # Check if the store exists and belongs to the current user
-        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id",
-                                                                              self.current_user.id).execute()
+        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id", self.current_user.id).execute()
         if not response.data:
             log_audit_event(
                 user_id=self.current_user.id,
@@ -212,29 +214,30 @@ class StoreManagement:
                 detail="Store not found or you are not authorized to delete it."
             )
 
-        # Soft delete by updating the status
-        response = supabase.table("stores").delete().eq("id", store_id).execute()
+        # Soft delete by updating the store's status to 'inactive' and adding the reason
+        update_data = {"store_status": "INACTIVE", "delete_reason": reason}
+        response = supabase.table("stores").update(update_data).eq("id", store_id).execute()
 
         if not response.data:
             log_audit_event(
                 user_id=self.current_user.id,
                 action="delete_store",
                 status="failure",
-                reason="Failed to delete store"
+                reason="Failed to update store status to inactive"
             )
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to delete store."
+                detail="Failed to update store status to inactive."
             )
 
         log_audit_event(
             user_id=self.current_user.id,
             action="delete_store",
             status="success",
-            data={"store_id": store_id}
+            data={"store_id": store_id, "reason": reason}
         )
 
-        return {"message": "Store deleted successfully."}
+        return {"message": "Store has been marked as inactive and is no longer visible to the user.", "reason": reason}
 
     def suspend_store(self, store_id: str):
         """

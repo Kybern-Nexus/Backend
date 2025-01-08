@@ -27,6 +27,8 @@ class Store(Base):
         comment="Store status (active/inactive/suspended)."
     )
 
+    delete_reason = Column(Text, nullable=True, comment="Reason for soft deleting the store (optional).")  # New column added
+
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, default=datetime.now)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), default=datetime.now)
     deleted_at = Column(DateTime(timezone=True), nullable=True, comment="Soft delete timestamp.")
@@ -41,4 +43,3 @@ class Store(Base):
         Index('idx_stores_owner', 'owner_id'),
         Index('idx_stores_status', 'store_status'),
     )
-
