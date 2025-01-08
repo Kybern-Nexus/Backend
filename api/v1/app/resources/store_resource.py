@@ -50,14 +50,22 @@ async def list_stores(
 
 @router.delete("/delete/{store_id}", status_code=status.HTTP_200_OK, summary="Delete a store")
 async def delete_store(
-        store_id: str,
-        request: Request,
-        current_user: User = Depends(oauth2_schema),
-
+    store_id: str,
+    request: Request,
+    current_user: User = Depends(oauth2_schema),
+    reason: Optional[str] = Query(None, description="Optional reason for deleting the store.")
 ):
+    """
+    Endpoint to soft delete a store by marking it as inactive, with an optional reason.
+    """
+    # Ensuring the current user is a merchant
     is_merchant(request)
+
+    # Creating an instance of StoreManagement with the current user
     manager = StoreManagement(current_user)
-    return manager.delete_store(store_id)
+
+    # Calling the delete_store method, passing the reason if provided
+    return manager.delete_store(store_id, reason=reason)
 
 @router.put("suspend/{store_id}", status_code=status.HTTP_200_OK, summary="Suspend a store")
 async def suspend_store(
