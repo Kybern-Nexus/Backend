@@ -21,6 +21,7 @@ class Store(Base):
     description = Column(Text, nullable=True, comment="Optional store description.")
     owner_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False, comment="Links to the User who owns the store.")
     logo_url = Column(String(255), nullable=True, comment="Optional logo URL.")
+    location = Column(String(250), nullable=False, comment="This holds the address of the store")
 
     # Store status using Enum
     store_status = Column(

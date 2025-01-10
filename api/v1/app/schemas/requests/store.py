@@ -14,6 +14,7 @@ class StoreCreateRequest(BaseModel):
     description: Optional[str] = None
     logo_url: Optional[HttpUrl] = None
     store_status: Optional[StoreStatusEnum] = StoreStatusEnum.ACTIVE  # Default to 'active'
+    location: Optional[str] = None
 
     class Config:
         from_attributes = True
