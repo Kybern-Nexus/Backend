@@ -26,7 +26,6 @@ class UserRegister(BaseModel):
     hashed_password: str = Field(..., min_length=8, max_length=128, description="Password must be strong.")
     first_name: str = Field(..., description="User's first name.")
     last_name: str = Field(..., description="User's last name.")
-    location: str = Field(..., description="User's location.")
     phone: Optional[str] = Field(None, description="Optional phone number.")
     role: str = Field(default=RoleType.buyer.name, description="User role. Defaults to 'buyer'.")
 
@@ -42,7 +41,6 @@ class UpdateUser(BaseModel):
     last_name: Optional[str] = Field(None, description="User's updated last name.")
     photo_url: Optional[str] = Field(None, description="Updated photo URL.")
     phone: Optional[str] = Field(None, description="Updated phone number.")
-    location: Optional[str] = Field(None, description="Updated location.")
 
     # class Config:
     #     from_attributes = True
