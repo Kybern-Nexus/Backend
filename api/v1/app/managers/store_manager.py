@@ -13,6 +13,7 @@ class StoreManagement:
         print(f"From StoreManager {self.current_user}")
 
     def create_store(self, store_data: StoreCreateRequest):
+        print(store_data.json())
         """
         Handles the creation of a store using Supabase.
         """
