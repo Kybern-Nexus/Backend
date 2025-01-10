@@ -11,13 +11,17 @@ class ProductBase(BaseModel):
     name: str = Field(..., max_length=255)
     description: Optional[str] = None
     price: Decimal = Field(..., ge=0)
-    quantity: int = Field(..., ge=0)
-    category: Optional[str] = Field(None, max_length=100)
-    images: Optional[List[str]] = []
+    stock: int = Field(..., ge=0)
+    category: str = Field(..., max_length=100)
 
 
 class ProductCreate(ProductBase):
     pass
+
+
+class UploadProductDb(ProductBase):
+    image_url: str
+    user_id: UUID
 
 
 class ProductUpdate(BaseModel):
