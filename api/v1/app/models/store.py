@@ -47,7 +47,7 @@ class Store(Base):
     # This line establishes a relationship between the User and the Product, so we can get the products created by
     # a user with one query like:
     # result = session.query(Product).all()
-    product = relationship("Product", back_populates="store", cascade="all, delete-orphan")
+    # product = relationship("Product", back_populates="store", cascade="all, delete-orphan")
 
     # Indexes for fast lookups
     __table_args__ = (
