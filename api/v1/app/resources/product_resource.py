@@ -3,10 +3,10 @@
 
 from typing import List, Optional
 
-from fastapi import APIRouter, status, File, UploadFile, Depends, Form, HTTPException
+from fastapi import APIRouter, status, File, UploadFile, Depends, Form, HTTPException, Query
 
 from ..managers.product_manager import ProductManager
-from ..schemas.requests.product import ProductRead, UploadProductDb, ProductUpdate
+from ..schemas.requests.product import ProductUpdate, ProductCreate
 from ...utils.auth2 import oauth2_schema
 
 router = APIRouter(prefix="/api/product", tags=["Product Endpoints"])
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/product", tags=["Product Endpoints"])
 
 @router.post("/create", status_code=status.HTTP_201_CREATED)
 async def create_product(
-        product_info: UploadProductDb,
+        product_info: ProductCreate,
         current_user=Depends(oauth2_schema)
 ):
 
@@ -59,3 +59,12 @@ async def delete_product(product_id):
     """Delete a product (Seller only)."""
     return await ProductManager.delete_product(product_id)
 
+@router.get("/filter/{query}", status_code=status.HTTP_200_OK)
+async def filter_(
+        name: Optional[str] = Query(None),
+        category: Optional[str] = Query(None),
+        price_min: Optional[int] = Query(None),
+        price_max: Optional[int] = Query(None),
+        current_user=Depends(oauth2_schema)
+):
+    return await ProductManager.filter_product(name=name, category=category,price_min=price_min, price_max=price_max, user_id=current_user.id)

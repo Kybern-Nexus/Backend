@@ -1,8 +1,6 @@
 #!/usr/bin/python3
 
 from fastapi import HTTPException, status
-# from api.v1.utils.upload_product_img import upload_product_img
-from ...app.schemas.requests.product import UploadProductDb, ProductCreate
 from ....supabase.supabase_client import supabase, service_client
 
 
@@ -11,10 +9,10 @@ class ProductManager:
     @staticmethod
     async def upload_product(user_id, product_data):
 
-        store_id = supabase.table("stores").select('*').eq("owner_id", user_id).execute()
+        store_id = service_client.table("stores").select('*').eq("owner_id", user_id).execute()
         # Extract the data from the response
         if store_id.data:
-            store_id = store_id.data[0].get("id")  # Assuming the store ID is in the "id" field
+            store_id = store_id.data[0].get("id")
         else:
             raise HTTPException(
                 status_code=404,
@@ -23,34 +21,10 @@ class ProductManager:
         product_data["store_id"] = store_id
         product_data["owner_id"] = user_id
         # Log the data for debugging
-        print("Product Data:", product_data)
 
         response = service_client.table("products").insert(product_data).execute()
         return response
 
-    # if file == None:
-    #     pass
-    # response = await upload_product_img(file=file)
-    # if response["data"]["error"] == "null":
-    #     raise HTTPException(status_code=status.HTTP_409_CONFLICT,
-    #                         detail="We are not able to upload the image, try again")
-    # img_url = response["data"]["fullPath"]
-
-    # validate the data to be uploaded to the db and the image_url
-    # print(type(product_data))
-
-    # product_payload = UploadProductDb(
-    #     name=product_data.name,
-    #     description=product_data.description,
-    #     price=product_data.price,
-    #     stock=product_data.stock,
-    #     category=product_data.category,
-    #     image_url=product_data.image_url,
-    #     user_id=user_id
-    # )
-    # payload = product_data
-
-    # print()
     @staticmethod
     async def get_all_products(user_id):
         result = service_client.table("products").select("*").eq("owner_id", user_id).execute()
@@ -95,3 +69,29 @@ class ProductManager:
 
         response = service_client.table("products").update(product_data).eq("product_id", product_id).execute()
         return response
+
+    @staticmethod
+    async def filter_product(name, category, price_min, price_max, user_id):
+        try:
+            query = supabase.table("products").select("*").eq("owner_id", user_id)
+            if name:
+                query = query.ilike("name", f"%{name}%")
+            if category:
+                query = query.eq("category", category)
+            if price_min is not None:
+                query = query.gte("price", price_min)
+            if price_max is not None:
+                query = query.lte("price", price_max)
+                response = query.execute()
+                if response.data:
+                    return response.data
+                else:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="No products found matching the criteria."
+                    )
+        except Exception as ex:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=str(ex)
+            )
