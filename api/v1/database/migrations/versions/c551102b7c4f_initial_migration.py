@@ -1,8 +1,8 @@
-"""Modified the User and Store models
+"""initial migration
 
-Revision ID: 52d14f076731
-Revises: 1f6ded311d0c
-Create Date: 2025-01-09 17:26:26.392616
+Revision ID: c551102b7c4f
+Revises: 
+Create Date: 2025-01-10 14:21:40.497013
 
 """
 from typing import Sequence, Union
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '52d14f076731'
-down_revision: Union[str, None] = '1f6ded311d0c'
+revision: str = 'c551102b7c4f'
+down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -77,8 +77,8 @@ def upgrade() -> None:
     sa.Column('price', sa.Integer(), nullable=False, comment='The price of the product.'),
     sa.Column('stock', sa.Integer(), nullable=True, comment="How many of the product is in the store. It's optional."),
     sa.Column('category', sa.String(length=50), nullable=False, comment='The category the product belongs to.'),
-    sa.Column('store_id', sa.UUID(), nullable=False, comment='Links to the Store.'),
-    sa.Column('owner_id', sa.UUID(), nullable=False, comment='Links to the User who owns the product.'),
+    sa.Column('owner_id', sa.UUID(), nullable=False, comment='Links to the User who owns the store.'),
+    sa.Column('store_id', sa.UUID(), nullable=False, comment='Links the Store which the product is uploaded'),
     sa.Column('product_status', sa.Enum('available', 'unavailable', 'limited', name='productstatus'), nullable=False, comment='Store status (available/unavailable/limited).'),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
