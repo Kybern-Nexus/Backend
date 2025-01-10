@@ -158,37 +158,39 @@ class StoreManagement:
                     detail="Invalid status filter. Valid options are 'active', 'suspended', or 'inactive'."
                 )
 
+        print(f"stores:{StoreStatusEnum.ACTIVE.name}")
         # Initialize the base query for fetching stores
-        query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id)
+        query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).execute()
+        
 
         # Apply filters based on the status
-        if status:
-            if status == "active":
-                query = query.eq("store_status", "ACTIVE").is_("deleted_at", None)  # Check for NULL (not deleted)
-            elif status == "suspended":
-                query = query.eq("store_status", "SUSPENDED").is_("deleted_at", None)  # Check for NULL (not deleted)
-            elif status == "inactive":
-                query = query.eq("store_status", "INACTIVE").is_("deleted_at", None)  # Check for NULL (not deleted)
+        # if status:
+        #     if status == "active":
+        #         query = query.eq("store_status", "ACTIVE").is_("deleted_at", None)  # Check for NULL (not deleted)
+        #     elif status == "suspended":
+        #         query = query.eq("store_status", "SUSPENDED").is_("deleted_at", None)  # Check for NULL (not deleted)
+        #     elif status == "inactive":
+        #         query = query.eq("store_status", "INACTIVE").is_("deleted_at", None)  # Check for NULL (not deleted)
 
-        print(f"Query with filters: {query}")  # Debugging
+        # print(f"Query with filters: {query}")  # Debugging
 
-        # Execute the query and fetch the results
-        response = query.execute()
-        print(f"Raw response from Supabase: {response}")  # Debugging
+        # # Execute the query and fetch the results
+        # response = query.execute()
+        # print(f"Raw response from Supabase: {response}")  # Debugging
 
-        # Handle empty responses
-        if not response.data:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="No stores found for the current user with the specified filter."
-            )
+        # # Handle empty responses
+        # if not response.data:
+        #     raise HTTPException(
+        #         status_code=status.HTTP_404_NOT_FOUND,
+        #         detail="No stores found for the current user with the specified filter."
+        #     )
 
-        # Return the response data
-        return JSONResponse(content=response.data)
+        # # Return the response data
+        return query.data
 
 
-    def __init__(self, current_user: User):
-        self.current_user = current_user
+    # def __init__(self, current_user: User):
+    #     self.current_user = current_user
 
     def delete_store(self, store_id: str, reason: Optional[str] = None):
         """
@@ -272,3 +274,6 @@ class StoreManagement:
         )
 
         return {"message": "Store suspended successfully."}
+    
+
+   

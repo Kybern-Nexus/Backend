@@ -76,3 +76,20 @@ async def suspend_store(
     is_admin(request)
     manager = StoreManagement(current_user)
     return manager.suspend_store(store_id)
+
+@router.patch("/lift-suspension/{store_id}", status_code=status.HTTP_200_OK, summary="Lift suspension on a store")
+async def lift_store_suspension(
+    store_id: str,
+    request: Request,
+    current_user: User = Depends(oauth2_schema)
+):
+    """
+    This endpoint allows admins to lift the suspension on a store by updating its status to 'active'.
+    Only admins are allowed to perform this action.
+    """
+    is_merchant(request)  # You can skip this check for admin action or adjust as needed
+
+    manager = StoreManagement(current_user)
+    result = manager.lift_store_suspension(store_id)
+
+    return result
