@@ -20,7 +20,7 @@ class User(Base):
     last_name = Column(String(50), nullable=False, comment="User's last name.")
     email = Column(String(100), unique=True, index=True, nullable=False, comment="Unique user email address.")
     hashed_password = Column(String(128), nullable=False, comment="Hashed user password.")
-    location = Column(String(100), nullable=False, comment="User's location.")
+    # location = Column(String(100), nullable=False, comment="User's location.")
 
     # Optional Fields
     photo_url = Column(String(250), nullable=True, comment="Optional photo URL for the user.")
@@ -38,7 +38,7 @@ class User(Base):
 
     # Relationships
     stores = relationship("Store", back_populates="owner", cascade="all, delete-orphan")
-    is_admin = Column(Boolean, default=False, nullable=False, comment="Just for the is_admin to work.")
+    # is_admin = Column(Boolean, default=False, nullable=False, comment="Just for the is_admin to work.")
 
     # Foreign key reference to the `auth.users` table
     # auth_user_id = Column(UUID(as_uuid=True), ForeignKey("auth.users.id", ondelete="CASCADE"), nullable=True)
