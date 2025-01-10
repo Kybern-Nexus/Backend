@@ -45,4 +45,4 @@ class Product(Base):
     deleted_at = Column(DateTime(timezone=True), comment="Soft delete timestamp.")
 
     # Relationship with User model
-    # store = relationship("Store", back_populates="product")
+    store = relationship("Store", back_populates="product")
