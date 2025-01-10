@@ -1,8 +1,8 @@
-"""Update the timestamps tracking section of store model
+"""adding relationship
 
-Revision ID: b9f3ebb95f2c
-Revises: 5f98f5492396
-Create Date: 2025-01-06 13:04:38.237264
+Revision ID: dd5ac18478f3
+Revises: c551102b7c4f
+Create Date: 2025-01-10 14:39:14.818336
 
 """
 from typing import Sequence, Union
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'b9f3ebb95f2c'
-down_revision: Union[str, None] = '5f98f5492396'
+revision: str = 'dd5ac18478f3'
+down_revision: Union[str, None] = 'c551102b7c4f'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
