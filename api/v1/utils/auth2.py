@@ -2,6 +2,7 @@ from fastapi import HTTPException, status, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from starlette.requests import Request
 import jwt
+from jwt import ImmatureSignatureError,InvalidAudienceError, InvalidAlgorithmError, InvalidIssuedAtError, ExpiredSignatureError
 from typing import Optional
 from .config import settings
 from ...supabase.supabase_client import service_client
@@ -53,7 +54,12 @@ class CustomHTTPBearer(HTTPBearer):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED, detail=f"{ex}"
             )
+        except jwt.InvalidKeyError as ex:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail=f"{ex} InvalidKeyError"
+            )
         except Exception as ex:
+            print(f"Here is the error: {ex}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Internal server error {ex}"

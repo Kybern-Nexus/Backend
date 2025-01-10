@@ -1,4 +1,3 @@
-
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from api.v1.database.db import Base
@@ -8,6 +7,7 @@ from api.v1.utils.config import settings
 from alembic import context
 from api.v1.app.models.store import Store
 from api.v1.app.models.product_model import Product
+
 # from logging.config import fileConfig
 # from sqlalchemy import engine_from_config, pool
 # from ...database.db import Base
@@ -28,15 +28,18 @@ if config.config_file_name is not None:
 # Set the target metadata for Alembic
 target_metadata = Base.metadata
 
+
 # Database URL from settings
 def get_url():
     return settings.DATABASE_URL
+
 
 # Database connection configuration
 def run_migrations_offline():
     context.configure(url=get_url(), target_metadata=target_metadata, literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
+
 
 def run_migrations_online():
     connectable = engine_from_config(
@@ -48,6 +51,7 @@ def run_migrations_online():
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()
+
 
 if context.is_offline_mode():
     run_migrations_offline()

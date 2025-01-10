@@ -35,12 +35,19 @@ class Store(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), default=datetime.now, comment="Store last updated timestamp.")
     deleted_at = Column(DateTime(timezone=True), nullable=True, comment="Soft delete timestamp.")
 
-    # Relationships with other tables
     owner = relationship("User", back_populates="store")  # User can own only one store
     products = relationship("Product", back_populates="store", cascade="all, delete-orphan")  # A store can have multiple products
 
     # Store location
     location = Column(String(255), nullable=False, comment="Store's physical location.")
+
+    # Relationship with User model
+    owner = relationship("User", back_populates="stores")
+
+    # This line establishes a relationship between the User and the Product, so we can get the products created by
+    # a user with one query like:
+    # result = session.query(Product).all()
+    product = relationship("Product", back_populates="store", cascade="all, delete-orphan")
 
     # Indexes for fast lookups
     __table_args__ = (
