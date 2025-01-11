@@ -24,6 +24,27 @@ class StoreManagement:
             data=store_data.model_dump()
         )
 
+        # Check if the user already has an active or suspended store
+        existing_store_query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).in_("store_status", ["ACTIVE", "SUSPENDED"]).execute()
+
+        # If the user already has an active or suspended store, raise an error
+        if existing_store_query.data:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="You already have an active or suspended store. You can only have one active or suspended store."
+            )
+
+        # Check if there is an inactive store (the user can still create a new store)
+        inactive_store_query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).eq("store_status", "INACTIVE").execute()
+
+        # If there is an inactive store, allow the user to create a new one
+        if inactive_store_query.data:
+            log_application_event(
+                user_id=self.current_user.id,
+                event="Creating a new store after previous store was marked inactive",
+                data={"store_name": store_data.store_name}
+            )
+
         # Check if a store with the same name exists
         response = supabase.table("stores").select("*").eq("store_name", store_data.store_name).execute()
         if response.data:
@@ -44,6 +65,7 @@ class StoreManagement:
             "store_name": store_data.store_name,
             "description": store_data.description,
             "logo_url": store_data.logo_url,
+            "location": store_data.location,  # Added location field
             "store_status": store_data.store_status.value.upper(),
             "owner_id": self.current_user.id
         }
@@ -73,6 +95,8 @@ class StoreManagement:
         )
 
         return response.data[0]
+
+
 
     def update_store(self, store_id: str, update_data: StoreUpdateRequest):
         """
@@ -130,67 +154,33 @@ class StoreManagement:
         return response.data[0]
 
 
-    def __init__(self, current_user: User):
-        self.current_user = current_user
-
-    def list_stores(self, status: Optional[str] = None):
+    def get_store(self):
         """
-        Fetch all stores owned by the current user with optional filtering by status.
+        Fetch the store owned by the current user, only if the store is active or suspended.
         """
         # Log the event for debugging or auditing
         log_application_event(
             user_id=self.current_user.id,
-            event="Fetching stores with optional status filter",
-            data={"status_filter": status}
+            event="Fetching store owned by the user",
+            data={"user_id": self.current_user.id}
         )
 
-        print(f"Received status: {status}")  # Debugging
+        print(f"Fetching store for user with ID: {self.current_user.id}")  # Debugging
 
-        # Define valid statuses
-        valid_statuses = {"active", "suspended", "inactive"}
+        # Adjust the query to use the correct enum values for store status (e.g., ACTIVE, SUSPENDED)
+        query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).in_("store_status", ["ACTIVE", "SUSPENDED"]).execute()
 
-        # Ensure status is a string and convert it to lowercase for consistent comparison
-        if isinstance(status, str):
-            status = status.lower()  # Convert to lowercase for consistent comparison
-            if status not in valid_statuses:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Invalid status filter. Valid options are 'active', 'suspended', or 'inactive'."
-                )
+        # Handle the case where no store is found or the store is inactive
+        if not query.data:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Store not found for the current user or the store is inactive."
+            )
 
-        print(f"stores:{StoreStatusEnum.ACTIVE.name}")
-        # Initialize the base query for fetching stores
-        query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).execute()
-        
-
-        # Apply filters based on the status
-        # if status:
-        #     if status == "active":
-        #         query = query.eq("store_status", "ACTIVE").is_("deleted_at", None)  # Check for NULL (not deleted)
-        #     elif status == "suspended":
-        #         query = query.eq("store_status", "SUSPENDED").is_("deleted_at", None)  # Check for NULL (not deleted)
-        #     elif status == "inactive":
-        #         query = query.eq("store_status", "INACTIVE").is_("deleted_at", None)  # Check for NULL (not deleted)
-
-        # print(f"Query with filters: {query}")  # Debugging
-
-        # # Execute the query and fetch the results
-        # response = query.execute()
-        # print(f"Raw response from Supabase: {response}")  # Debugging
-
-        # # Handle empty responses
-        # if not response.data:
-        #     raise HTTPException(
-        #         status_code=status.HTTP_404_NOT_FOUND,
-        #         detail="No stores found for the current user with the specified filter."
-        #     )
-
-        # # Return the response data
-        return query.data
+        # Return the user's store data
+        return query.data[0]  # Since the user can only have one store, return the first result
 
 
-    # def __init__(self, current_user: User):
-    #     self.current_user = current_user
 
     def delete_store(self, store_id: str, reason: Optional[str] = None):
         """
@@ -241,39 +231,39 @@ class StoreManagement:
 
         return {"message": "Store has been marked as inactive and is no longer visible to the user.", "reason": reason}
 
-    def suspend_store(self, store_id: str):
-        """
-        Suspend a store by changing its status using Supabase.
-        """
-        log_application_event(
-            user_id=self.current_user.id,
-            event="Admin attempting to suspend store",
-            data={"store_id": store_id}
-        )
+    # def suspend_store(self, store_id: str):
+    #     """
+    #     Suspend a store by changing its status using Supabase.
+    #     """
+    #     log_application_event(
+    #         user_id=self.current_user.id,
+    #         event="Admin attempting to suspend store",
+    #         data={"store_id": store_id}
+    #     )
 
-        response = supabase.table("stores").update({"store_status": StoreStatusEnum.SUSPENDED.value.upper()}).eq("id",
-                                                                                                  store_id).execute()
+    #     response = supabase.table("stores").update({"store_status": StoreStatusEnum.SUSPENDED.value.upper()}).eq("id",
+    #                                                                                               store_id).execute()
 
-        if not response.data:
-            log_audit_event(
-                user_id=self.current_user.id,
-                action="suspend_store",
-                status="failure",
-                reason="Failed to suspend store"
-            )
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to suspend store."
-            )
+    #     if not response.data:
+    #         log_audit_event(
+    #             user_id=self.current_user.id,
+    #             action="suspend_store",
+    #             status="failure",
+    #             reason="Failed to suspend store"
+    #         )
+    #         raise HTTPException(
+    #             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+    #             detail="Failed to suspend store."
+    #         )
 
-        log_audit_event(
-            user_id=self.current_user.id,
-            action="suspend",
-            status="success",
-            data={"store_id": store_id}
-        )
+    #     log_audit_event(
+    #         user_id=self.current_user.id,
+    #         action="suspend",
+    #         status="success",
+    #         data={"store_id": store_id}
+    #     )
 
-        return {"message": "Store suspended successfully."}
+    #     return {"message": "Store suspended successfully."}
     
 
    
