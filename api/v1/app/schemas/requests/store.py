@@ -13,6 +13,7 @@ class StoreCreateRequest(BaseModel):
     store_name: str = Field(..., min_length=1, max_length=100)  
     description: Optional[str] = None
     logo_url: Optional[HttpUrl] = None
+    location: str = Field(..., min_length=1, max_length=255)
     store_status: Optional[StoreStatusEnum] = StoreStatusEnum.ACTIVE  # Default to 'active'
 
     class Config:
@@ -23,7 +24,7 @@ class StoreUpdateRequest(BaseModel):
     store_name: Optional[str] = Field(None, min_length=1, max_length=100)  # Optional for updating
     description: Optional[str] = None
     logo_url: Optional[HttpUrl] = None
-    store_status: Optional[StoreStatusEnum] = None  
+    location: Optional[str] = Field(None, description="Updated location.")
 
     class Config:
         from_attributes = True
