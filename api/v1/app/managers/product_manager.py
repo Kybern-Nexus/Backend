@@ -20,7 +20,6 @@ class ProductManager:
             )
         product_data["store_id"] = store_id
         product_data["owner_id"] = user_id
-        # Log the data for debugging
 
         response = service_client.table("products").insert(product_data).execute()
         return response
@@ -59,6 +58,7 @@ class ProductManager:
 
     @staticmethod
     async def update_product(product_id, user_id, product_data):
+
         result = (service_client.table("products").select("*").eq("owner_id", user_id)
                   .eq("product_id", product_id).single().execute())
         if not result.data:
@@ -75,21 +75,29 @@ class ProductManager:
         try:
             query = supabase.table("products").select("*").eq("owner_id", user_id)
             if name:
+                # Case-insensitive match for name
                 query = query.ilike("name", f"%{name}%")
+
             if category:
-                query = query.eq("category", category)
+                # Case-insensitive match for category
+                query = query.ilike("category", f"%{category}%")
+
             if price_min is not None:
                 query = query.gte("price", price_min)
+
             if price_max is not None:
                 query = query.lte("price", price_max)
-                response = query.execute()
-                if response.data:
-                    return response.data
-                else:
-                    raise HTTPException(
-                        status_code=status.HTTP_404_NOT_FOUND,
-                        detail="No products found matching the criteria."
-                    )
+
+                # Execute the final query
+            response = query.execute()
+
+            if response.data:
+                return response.data
+            else:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="No products found matching the criteria."
+                )
         except Exception as ex:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

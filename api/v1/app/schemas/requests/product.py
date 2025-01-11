@@ -26,10 +26,5 @@ class ProductCreate(ProductBase):
 
 
 class ProductUpdate(ProductBase):
-    # name: Optional[str] = Field(None, max_length=255)
-    # description: Optional[str] = None
-    # price: Optional[int] = Field(None, ge=0)
-    # stock: Optional[int] = Field(None, ge=0)
-    # category: Optional[str] = Field(None, max_length=100)
-    # images: Optional[List[str]] = None
+
     pass
