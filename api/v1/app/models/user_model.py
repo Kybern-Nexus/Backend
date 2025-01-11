@@ -10,7 +10,7 @@ from sqlalchemy.orm import relationship
 
 
 class User(Base):
-    __tablename__ = 'users'
+    __tablename__ = "users"
 
     # Primary Key
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, nullable=False, comment="Unique user ID.")
@@ -35,4 +35,6 @@ class User(Base):
     deleted_at = Column(DateTime(timezone=True), nullable=True, comment="Soft delete timestamp.")
 
     # Relationships
-    store = relationship("Store", back_populates="owner", uselist=False, cascade="all, delete-orphan")
+    stores = relationship("Store", back_populates="owner", cascade="all, delete-orphan")
+
+

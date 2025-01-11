@@ -26,10 +26,8 @@ class Product(Base):
     price = Column(Integer, nullable=False, comment="The price of the product.")
     stock = Column(Integer, comment="How many of the product is in the store. It's optional.")
     category = Column(String(50), nullable=False, comment="The category the product belongs to.")
-    owner_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False,
-                      comment="Links to the User who owns the store.")
-    store_id = Column(UUID(as_uuid=True), ForeignKey('stores.id'), nullable=False,
-                      comment="Links the Store which the product is uploaded")
+    owner_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False, comment="Links to the User who owns the store.")
+    store_id = Column(UUID(as_uuid=True), ForeignKey('stores.id'), nullable=False, comment="Links the Store which the product is uploaded")
 
     # Store status using Enum
     product_status = Column(
@@ -44,5 +42,5 @@ class Product(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), default=datetime.now)
     deleted_at = Column(DateTime(timezone=True), comment="Soft delete timestamp.")
 
-    # Relationship with User model
-    store = relationship("Store", back_populates="product")
+    # Relationship with Store model
+    store = relationship("Store", back_populates="products")

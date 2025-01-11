@@ -4,7 +4,7 @@ from ..managers.store_manager import StoreManagement
 from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest
 from ...utils.auth2 import is_merchant, oauth2_schema, User, is_admin
 
-router = APIRouter(prefix="/api/store", tags=["Store Management Endpoints"])
+router = APIRouter(prefix="/api/v1/store", tags=["Store Management Endpoints"])
 
 
 @router.post("/create", status_code=status.HTTP_201_CREATED, summary="Create new store", )
@@ -28,21 +28,21 @@ async def update_store(
     return manager.update_store(store_id, update_data)
 
 
-@router.get("/list", status_code=status.HTTP_200_OK, summary="Get store details")
-async def list_stores(
-
-        request: Request,
-        current_user: User = Depends(oauth2_schema),
+@router.get("/store", status_code=status.HTTP_200_OK, summary="Get user store details")
+async def get_user_store(
+    request: Request,
+    current_user: User = Depends(oauth2_schema)
 ):
     is_merchant(request)
 
     # Create an instance of StoreManagement with the current user
     manager = StoreManagement(current_user)
 
-    # Fetch stores using the manager, passing the status filter if provided
-    stores = manager.list_stores(status=status)
-    
-    return stores
+    # Fetch the store for the current user (either active or suspended)
+    store = manager.get_store()
+
+    return store
+
 
 @router.delete("/delete/{store_id}", status_code=status.HTTP_200_OK, summary="Delete a store")
 async def delete_store(
@@ -64,12 +64,12 @@ async def delete_store(
     return manager.delete_store(store_id, reason=reason)
 
 
-@router.put("suspend/{store_id}", status_code=status.HTTP_200_OK, summary="Suspend a store")
-async def suspend_store(
-        store_id: str,
-        request: Request,
-        current_user: User = Depends(oauth2_schema),
-):
-    is_admin(request)
-    manager = StoreManagement(current_user)
-    return manager.suspend_store(store_id)
+# @router.put("suspend/{store_id}", status_code=status.HTTP_200_OK, summary="Suspend a store")
+# async def suspend_store(
+#         store_id: str,
+#         request: Request,
+#         current_user: User = Depends(oauth2_schema),
+# ):
+#     is_admin(request)
+#     manager = StoreManagement(current_user)
+#     return manager.suspend_store(store_id)
