@@ -11,6 +11,7 @@ class StoreResponse(BaseModel):
     store_name: str
     description: str | None = None
     logo_url: Optional[str]
+    location: str
     store_status: str
     created_at: datetime
     updated_at: datetime
