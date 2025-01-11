@@ -58,7 +58,6 @@ class AuthManager:
                     "data": {
                         "first_name": user_data.get("first_name"),
                         "last_name": user_data.get("last_name"),
-                        "location": user_data.get("location"),
                         "phone": user_data.get("phone"),
                         "role": user_data.get("role", "buyer")
                     }
