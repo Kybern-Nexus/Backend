@@ -43,7 +43,6 @@ class UserManager:
                 "email": current_user_data.email,
                 "first_name": current_user_data.user_metadata.get("first_name", ""),
                 "last_name": current_user_data.user_metadata.get("last_name", ""),
-                "location": current_user_data.user_metadata.get("location", ""),
                 "photo_url": current_user_data.user_metadata.get("photo_url", ""),
                 "phone": current_user_data.user_metadata.get("phone", ""),
                 "role": current_user_data.user_metadata.get("role", None),
@@ -65,7 +64,6 @@ class UserManager:
                 "data": {
                     "first_name": updated_data["first_name"],
                     "last_name": updated_data["last_name"],
-                    "location": updated_data["location"],
                     "photo_url": updated_data["photo_url"],
                     "phone": updated_data["phone"],
                     "role": updated_data["role"],
