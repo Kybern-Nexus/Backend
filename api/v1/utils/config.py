@@ -4,6 +4,8 @@ import secrets
 import os
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
+from pydantic import AnyHttpUrl
+from typing import List
 
 load_dotenv()
 
@@ -19,6 +21,12 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30)
     JWT_SECRET: str = os.getenv("JWT_SECRET")
+    CORS_ORIGINS: List[AnyHttpUrl] = [
+        "http://localhost",
+        "http://localhost:3000",
+        "http://127.0.0.1",
+    ]
+    DEBUG: bool = False
     class Config:
         env_file = ".env"
         extra = "allow"

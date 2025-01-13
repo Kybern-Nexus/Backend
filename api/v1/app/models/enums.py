@@ -23,6 +23,8 @@ class ProductStatus(str, Enum):
     limited = "limited"
 
 
-class StoreStatus(str, Enum):
-    active = "active"
-    inactive = "inactive"
+class StoreStatus(Enum):
+    ACTIVE = 'active'
+    INACTIVE = 'inactive'
+    SUSPENDED = 'suspended'
+

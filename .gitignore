@@ -31,7 +31,7 @@ logs/
 
 # Migrations (optional: exclude if you use Alembic migrations)
 migrations/versions/*.pyc
-migrations/versions/__pycache__/
+api/v1/database/migrations/versions/__pycache__/
 migrations/versions/*.py
 
 # Python egg files

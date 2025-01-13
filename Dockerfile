@@ -2,7 +2,7 @@ FROM python:3-alpine AS builder
 
 WORKDIR /app
 
-RUN apk add --no-cache gcc libffi-dev musl-dev py3-virtualenv
+RUN apk add --no-cache gcc libffi-dev musl-dev postgresql-dev py3-virtualenv
 
 COPY requirements.txt . 
 
@@ -13,7 +13,7 @@ FROM python:3-alpine
 
 WORKDIR /app
 
-RUN apk add --no-cache libffi && \
+RUN apk add --no-cache libffi libpq && \
     addgroup -g 1000 appuser && \
     adduser -u 1000 -G appuser -h /home/appuser -D appuser && \
     mkdir -p /app/logs && \
