@@ -1,4 +1,6 @@
 import uuid
+
+import sqlalchemy
 from sqlalchemy import Column, String, Boolean, DateTime, Enum, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
@@ -36,7 +38,3 @@ class User(Base):
     stores = relationship("Store", back_populates="owner", cascade="all, delete-orphan")
 
 
-
-
-    # Foreign key reference to the `auth.users` table
-    # auth_user_id = Column(UUID(as_uuid=True), ForeignKey("auth.users.id", ondelete="CASCADE"), nullable=True)

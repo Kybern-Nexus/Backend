@@ -7,7 +7,7 @@ from ..schemas.requests.user import UserRegister, SignInUser
 from ...utils.logger import logger
 from ...database.db import get_db
 
-router = APIRouter(prefix="/api/auth", tags=["User Authentication"])
+router = APIRouter(prefix="/api/v1/auth", tags=["User Authentication"])
 
 
 # Pydantic Model for email input (used in sign-in OTP endpoint)
@@ -45,3 +45,4 @@ async def reset_password(email: EmailStr) -> Any:
     except Exception as e:
         logger.error(f"Error resetting password: {str(e)}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
