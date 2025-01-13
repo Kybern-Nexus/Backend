@@ -1,4 +1,3 @@
-from Backend.api.v1.app.resources.dependencies import get_current_user
 from Backend.api.v1.database.db import get_db
 import pytest  # type: ignore
 from fastapi.testclient import TestClient
