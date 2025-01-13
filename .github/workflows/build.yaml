@@ -130,9 +130,12 @@ jobs:
     needs: build
     permissions:
         deployments: write
+        contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy to Render
         if: ${{ github.ref_name == 'development' }} && ${{ github.event.pull_request == 'merged' || github.event_name == 'push' }}

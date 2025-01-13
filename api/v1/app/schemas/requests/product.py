@@ -1,38 +1,30 @@
 #!/usr/bin/python3
 
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, HttpUrl
 from typing import Optional, List
 from uuid import UUID
 from decimal import Decimal
+from ...models.enums import ProductStatus
 
 
 class ProductBase(BaseModel):
-    name: str = Field(..., max_length=255)
+    name: str = Field(..., max_length=100)
+    image_url: HttpUrl
     description: Optional[str] = None
-    price: Decimal = Field(..., ge=0)
-    quantity: int = Field(..., ge=0)
-    category: Optional[str] = Field(None, max_length=100)
-    images: Optional[List[str]] = []
+    price: int = Field(..., ge=0)
+    stock: int = Field(..., ge=0)
+    category: str = Field(..., max_length=50)
+    product_status: ProductStatus
+
+    # owner_id: str = Field(...)
+    # store_id: str = Field(...)
 
 
 class ProductCreate(ProductBase):
     pass
 
 
-class ProductUpdate(BaseModel):
-    name: Optional[str] = Field(None, max_length=255)
-    description: Optional[str] = None
-    price: Optional[Decimal] = Field(None, ge=0)
-    quantity: Optional[int] = Field(None, ge=0)
-    category: Optional[str] = Field(None, max_length=100)
-    images: Optional[List[str]] = None
+class ProductUpdate(ProductBase):
 
-
-class ProductRead(ProductBase):
-    id: UUID
-    seller_id: UUID
-    is_active: bool
-
-    class Config:
-        from_attribute = True
+    pass

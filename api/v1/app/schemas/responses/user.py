@@ -11,7 +11,6 @@ class UserResponse(BaseModel):
     email: EmailStr
     first_name: str
     last_name: str
-    location: str
     photo_url: Optional[str]
     phone: Optional[str]
     role: str

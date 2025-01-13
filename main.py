@@ -7,22 +7,22 @@ from contextlib import asynccontextmanager
 import uvicorn, os
 from starlette.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
+from starlette.middleware.base import BaseHTTPMiddleware
+import signal
 from api.v1.app.router.routers import api_router
+from api.v1.utils.config import settings
 
 # Setup CORS origins
-ORIGINS = [
+ORIGINS = settings.CORS_ORIGINS if settings.CORS_ORIGINS else [
     "http://localhost",
     "http://localhost:8000"
 ]
 
 # Initialize logging
 def configure_logging():
-    # Create logger
     os.makedirs("logs", exist_ok=True)
     logger = logging.getLogger()
     logger.setLevel(logging.INFO)
-    logger.setLevel(logging.ERROR)
-    logger.setLevel(logging.WARNING)
 
     # Formatter
     formatter = logging.Formatter(
@@ -32,8 +32,6 @@ def configure_logging():
     # File Handler for application logs
     app_log_handler = RotatingFileHandler("logs/app.log", maxBytes=5 * 1024 * 1024, backupCount=5)
     app_log_handler.setLevel(logging.INFO)
-    app_log_handler.setLevel(logging.ERROR)
-    app_log_handler.setLevel(logging.WARNING)
     app_log_handler.setFormatter(formatter)
     logger.addHandler(app_log_handler)
 
@@ -42,7 +40,6 @@ def configure_logging():
     audit_log_handler.setLevel(logging.INFO)
     audit_log_handler.setFormatter(formatter)
     audit_logger = logging.getLogger("audit")
-    audit_logger.setLevel(logging.INFO)
     audit_logger.addHandler(audit_log_handler)
 
     return logger
@@ -57,19 +54,32 @@ async def lifespan(app: FastAPI):
     yield
     logger.info("MartPlaza Backend is shutting down.")
 
+# Middleware for logging requests and responses
+class LoggingMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        logger.info(f"Request: {request.method} {request.url}")
+        response = await call_next(request)
+        logger.info(f"Response status: {response.status_code}")
+        return response
+
 # Create FastAPI app
-app = FastAPI(title="MartPlaza Backend", lifespan=lifespan)
+app = FastAPI(
+    title="MartPlaza Backend",
+    lifespan=lifespan,
+    debug=settings.DEBUG
+)
 app.include_router(api_router)
 
 # Instrument FastAPI
 Instrumentator().instrument(app).expose(app)
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 async def index():
     return {
-        "message": "MartPlaza, is a work in progress, give us some time."
+        "message": "Welcome to the MartPlaza API."
     }
 
+# Add CORS Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ORIGINS,
@@ -77,6 +87,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+
+# Add Logging Middleware
+app.add_middleware(LoggingMiddleware)
+
+# Graceful Uvicorn Shutdown
+def on_shutdown():
+    logger.info("Gracefully shutting down Uvicorn.")
+
 
 if __name__ == "__main__":
     uvicorn.run("main:app", reload=True)
