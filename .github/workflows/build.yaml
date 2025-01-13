@@ -128,13 +128,13 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: build
-    # permissions:
-    #     deployments: write
+    permissions:
+        deployments: write
+        contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          repository: MartsPlaza/Backend
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy to Render
