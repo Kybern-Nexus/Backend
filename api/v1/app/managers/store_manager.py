@@ -1,8 +1,7 @@
 from typing import Optional
 import uuid
-from fastapi import HTTPException, Query, status
-from fastapi.responses import JSONResponse
-from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest, StoreStatusEnum
+from fastapi import HTTPException, status
+from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest
 from ...utils.auth2 import User
 from ...utils.logging import log_audit_event, log_application_event
 from ....supabase.supabase_client import supabase
@@ -65,7 +64,7 @@ class StoreManagement:
             "store_name": store_data.store_name,
             "description": store_data.description,
             "logo_url": store_data.logo_url,
-            "location": store_data.location,  # Added location field
+            "location": store_data.location,
             "store_status": store_data.store_status.value.upper(),
             "owner_id": self.current_user.id
         }
@@ -165,8 +164,6 @@ class StoreManagement:
             data={"user_id": self.current_user.id}
         )
 
-        print(f"Fetching store for user with ID: {self.current_user.id}")  # Debugging
-
         # Adjust the query to use the correct enum values for store status (e.g., ACTIVE, SUSPENDED)
         query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).in_("store_status", ["ACTIVE", "SUSPENDED"]).execute()
 
@@ -179,7 +176,6 @@ class StoreManagement:
 
         # Return the user's store data
         return query.data[0]  # Since the user can only have one store, return the first result
-
 
 
     def delete_store(self, store_id: str, reason: Optional[str] = None):
@@ -231,39 +227,6 @@ class StoreManagement:
 
         return {"message": "Store has been marked as inactive and is no longer visible to the user.", "reason": reason}
 
-    # def suspend_store(self, store_id: str):
-    #     """
-    #     Suspend a store by changing its status using Supabase.
-    #     """
-    #     log_application_event(
-    #         user_id=self.current_user.id,
-    #         event="Admin attempting to suspend store",
-    #         data={"store_id": store_id}
-    #     )
-
-    #     response = supabase.table("stores").update({"store_status": StoreStatusEnum.SUSPENDED.value.upper()}).eq("id",
-    #                                                                                               store_id).execute()
-
-    #     if not response.data:
-    #         log_audit_event(
-    #             user_id=self.current_user.id,
-    #             action="suspend_store",
-    #             status="failure",
-    #             reason="Failed to suspend store"
-    #         )
-    #         raise HTTPException(
-    #             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-    #             detail="Failed to suspend store."
-    #         )
-
-    #     log_audit_event(
-    #         user_id=self.current_user.id,
-    #         action="suspend",
-    #         status="success",
-    #         data={"store_id": store_id}
-    #     )
-
-    #     return {"message": "Store suspended successfully."}
     
 
    
