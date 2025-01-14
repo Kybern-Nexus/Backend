@@ -6,6 +6,8 @@ class AnonymousManager:
     @staticmethod
     async def create_user():
         response = supabase.auth.sign_in_anonymously(
-            {"options": {"captcha_token": ""}}
+            {"options": {"data": {
+
+            }}}
         )
         return response
