@@ -1,6 +1,6 @@
 from typing import Optional
 import uuid
-from fastapi import HTTPException, status
+from fastapi import HTTPException, Response, status
 from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest
 from ...utils.auth2 import User
 from ...utils.logging import log_audit_event, log_application_event
@@ -31,7 +31,7 @@ class StoreManagement:
         if existing_store_query.data:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="You already have an active or suspended store. You can only have one active or suspended store."
+                detail="You already have an active store"
             )
 
         # Check if there is an inactive store (the user can still create a new store)
@@ -94,7 +94,10 @@ class StoreManagement:
             data=store_payload
         )
 
-        return response.data[0]
+        return {
+        "message": "Store created successfully.",
+        "data": response.data[0]
+        }
 
 
 
@@ -151,7 +154,10 @@ class StoreManagement:
             data=update_payload
         )
 
-        return response.data[0]
+        return {
+        "message": "Store updated successfully.",
+        "data": response.data[0]
+        }
 
 
     def get_store(self):
@@ -172,7 +178,7 @@ class StoreManagement:
         if not query.data:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Store not found for the current user or the store is inactive."
+                detail="Store not found"
             )
 
         # Return the user's store data
@@ -226,7 +232,7 @@ class StoreManagement:
             data={"store_id": store_id, "reason": reason}
         )
 
-        return {"message": "Store has been marked as inactive and is no longer visible to the user.", "reason": reason}
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     
 
