@@ -36,7 +36,6 @@ class ProductManager:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="You have no products at the moment."
             )
-        print(result)
         response = check_many_items(result.model_dump())
         return response
 
@@ -52,8 +51,8 @@ class ProductManager:
         return response
 
     @staticmethod
-    async def delete_product(product_id):
-        result = supabase.table("products").select("*").eq("product_id", product_id).execute()
+    async def delete_product(product_id, user):
+        result = supabase.table("products").select("*").eq("product_id", product_id).eq("user_id", user).execute()
         if not result.data:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,

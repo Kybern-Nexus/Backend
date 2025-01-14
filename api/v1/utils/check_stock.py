@@ -18,15 +18,3 @@ def check_single_list(product_details):
         product_details["data"][0]["product_status"] = "limited"
     return product_details
 
-product = {
-  "name": "string",
-  "image_url": "https://example.com/",
-  "description": "string",
-  "price": 0,
-  "stock": 6,
-  "category": "string",
-  "product_status": "available"
-}
-
-# result = check_stock_availability(product_details=product)
-# print(result)
