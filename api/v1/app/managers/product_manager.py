@@ -1,7 +1,9 @@
 #!/usr/bin/python3
 
 from fastapi import HTTPException, status
-from ....supabase.supabase_client import supabase, service_client
+
+from ....supabase.supabase_client import supabase
+from ....v1.utils.check_stock import check_many_items, check_single_list
 
 
 class ProductManager:
@@ -9,7 +11,7 @@ class ProductManager:
     @staticmethod
     async def upload_product(user_id, product_data):
 
-        store_id = service_client.table("stores").select('*').eq("owner_id", user_id).execute()
+        store_id = supabase.table("stores").select('*').eq("owner_id", user_id).execute()
         # Extract the data from the response
         if store_id.data:
             store_id = store_id.data[0].get("id")
@@ -21,45 +23,50 @@ class ProductManager:
         product_data["store_id"] = store_id
         product_data["owner_id"] = user_id
 
-        response = service_client.table("products").insert(product_data).execute()
-        return response
+        response = supabase.table("products").insert(product_data).execute()
+        result = check_single_list(response)
+        return result
 
     @staticmethod
     async def get_all_products(user_id):
-        result = service_client.table("products").select("*").eq("owner_id", user_id).execute()
+        result = supabase.table("products").select("*").eq("owner_id", user_id).execute()
 
         if not result.data:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="You have no products at the moment."
             )
-        return result
+        print(result)
+        response = check_many_items(result.model_dump())
+        return response
 
     @staticmethod
     async def get_product_with_id(product_id):
-        result = service_client.table("products").select("*").eq("product_id", product_id).execute()
+        result = supabase.table("products").select("*").eq("product_id", product_id).execute()
         if not result.data:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="You don't have such product, we can't delete."
             )
-        return result
+        response = check_single_list(result.model_dump())
+        return response
 
     @staticmethod
     async def delete_product(product_id):
-        result = service_client.table("products").select("*").eq("product_id", product_id).execute()
+        result = supabase.table("products").select("*").eq("product_id", product_id).execute()
         if not result.data:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="You don't have such product, we can't delete."
             )
-        response = service_client.table('products').delete().eq('product_id', product_id).execute()
+        response = supabase.table('products').delete().eq('product_id', product_id).execute()
+        # result = check_stock_availability(response.model_dump())
         return response
 
     @staticmethod
     async def update_product(product_id, user_id, product_data):
 
-        result = (service_client.table("products").select("*").eq("owner_id", user_id)
+        result = (supabase.table("products").select("*").eq("owner_id", user_id)
                   .eq("product_id", product_id).single().execute())
         if not result.data:
             raise HTTPException(
@@ -67,8 +74,9 @@ class ProductManager:
                 detail="You don't have such product, we can't update."
             )
 
-        response = service_client.table("products").update(product_data).eq("product_id", product_id).execute()
-        return response
+        response = supabase.table("products").update(product_data).eq("product_id", product_id).execute()
+        result = check_single_list(response.model_dump())
+        return result
 
     @staticmethod
     async def filter_product(name, category, price_min, price_max, user_id):
@@ -92,7 +100,8 @@ class ProductManager:
             response = query.execute()
 
             if response.data:
-                return response.data
+                result = check_single_list(response.model_dump())
+                return result
             else:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
