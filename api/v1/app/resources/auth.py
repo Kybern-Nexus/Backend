@@ -46,3 +46,8 @@ async def reset_password(email: EmailStr) -> Any:
         logger.error(f"Error resetting password: {str(e)}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
+@router.get("/log_out")
+async def sign_out():
+    return await AuthManager.sign_out()
+
