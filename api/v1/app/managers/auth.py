@@ -94,3 +94,11 @@ class AuthManager:
         return await AuthManager._handle_request("reset_password_for_email", email, {
             "redirect_to": EMAIL_SIGN_UP_REDIRECT_URL
         })
+
+    @staticmethod
+    async def sign_out():
+        """
+        this logs out user
+        :return:
+        """
+        return supabase.auth.sign_out()
