@@ -1,9 +1,8 @@
 #!/usr/bin/python3
 
 from fastapi import HTTPException, status
-
-from ....supabase.supabase_client import supabase
 from ....v1.utils.check_stock import check_many_items, check_single_list
+from ....supabase.supabase_client import supabase
 
 
 class ProductManager:
@@ -26,6 +25,7 @@ class ProductManager:
         response = supabase.table("products").insert(product_data).execute()
         result = check_single_list(response)
         return result
+
 
     @staticmethod
     async def get_all_products(user_id):
@@ -59,7 +59,6 @@ class ProductManager:
                 detail="You don't have such product, we can't delete."
             )
         response = supabase.table('products').delete().eq('product_id', product_id).execute()
-        # result = check_stock_availability(response.model_dump())
         return response
 
     @staticmethod

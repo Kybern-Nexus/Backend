@@ -13,7 +13,7 @@ FROM python:3-alpine
 
 WORKDIR /app
 
-RUN apk add --no-cache libffi && \
+RUN apk add --no-cache libffi libpq && \
     addgroup -g 1000 appuser && \
     adduser -u 1000 -G appuser -h /home/appuser -D appuser && \
     mkdir -p /app/logs && \
@@ -22,7 +22,7 @@ RUN apk add --no-cache libffi && \
 COPY --from=builder /app/venv /app/venv
 COPY --chown=appuser:appuser --chmod=755 api/ ./api/
 COPY --chown=appuser:appuser --chmod=755 main.py .
-COPY --chown=appuser:appuser --chmod=755 .env .
+# COPY --chown=appuser:appuser --chmod=755 .env .
 
 USER appuser
 
