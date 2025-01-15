@@ -7,11 +7,15 @@ from ...utils.auth2 import is_merchant, oauth2_schema, User, is_admin
 router = APIRouter(prefix="/api/v1/store", tags=["Store Management Endpoints"])
 
 
-@router.post("/create", status_code=status.HTTP_201_CREATED, summary="Create new store", )
+@router.post("/create", status_code=status.HTTP_201_CREATED, summary="Create new store")
 async def create_store(
-        store_data: StoreCreateRequest,
-        current_user=Depends(oauth2_schema),
+    store_data: StoreCreateRequest,
+    request: Request ,# Include request to access the user's role
+    current_user=Depends(oauth2_schema),  # Get the current authenticated user
 ):
+    # Check if the user is a merchant
+    is_merchant(request)  # This will raise 403 Forbidden if the user is not a merchant
+
     manager = StoreManagement(current_user)
     return manager.create_store(store_data)
 
