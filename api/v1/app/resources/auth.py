@@ -49,5 +49,5 @@ async def reset_password(email: EmailStr) -> Any:
 
 @router.get("/log_out")
 async def sign_out():
-    return AuthManager.sign_out()
+    return await AuthManager.sign_out()
 
