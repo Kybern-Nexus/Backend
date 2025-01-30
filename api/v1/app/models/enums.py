@@ -17,6 +17,12 @@ class RoleType(str, Enum):
     admin = "admin"
 
 
+class DeliveryStatus(str, Enum):
+    pending = "pending"
+    shipped = "shipped"
+    delivered = "delivered"
+
+
 class ProductStatus(str, Enum):
     available = "available"
     unavailable = "unavailable"

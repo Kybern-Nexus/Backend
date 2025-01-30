@@ -11,12 +11,14 @@ from starlette.middleware.base import BaseHTTPMiddleware
 import signal
 from api.v1.app.router.routers import api_router
 from api.v1.utils.config import settings
+from api.v1.utils.auth2 import AnonymousUserMiddleware
 
 # Setup CORS origins
 ORIGINS = settings.CORS_ORIGINS if settings.CORS_ORIGINS else [
     "http://localhost",
     "http://localhost:8000"
 ]
+
 
 # Initialize logging
 def configure_logging():
@@ -44,8 +46,10 @@ def configure_logging():
 
     return logger
 
+
 # Configure the logger
 logger = configure_logging()
+
 
 # Lifespan context manager
 @asynccontextmanager
@@ -53,6 +57,7 @@ async def lifespan(app: FastAPI):
     logger.info("MartPlaza Backend is starting up.")
     yield
     logger.info("MartPlaza Backend is shutting down.")
+
 
 # Middleware for logging requests and responses
 class LoggingMiddleware(BaseHTTPMiddleware):
@@ -62,22 +67,28 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         logger.info(f"Response status: {response.status_code}")
         return response
 
+
 # Create FastAPI app
 app = FastAPI(
     title="MartPlaza Backend",
     lifespan=lifespan,
     debug=settings.DEBUG
 )
+
+# adding
+
 app.include_router(api_router)
 
 # Instrument FastAPI
 Instrumentator().instrument(app).expose(app)
+
 
 @app.get("/", include_in_schema=False)
 async def index():
     return {
         "message": "Welcome to the MartPlaza API."
     }
+
 
 # Add CORS Middleware
 app.add_middleware(
@@ -90,6 +101,10 @@ app.add_middleware(
 
 # Add Logging Middleware
 app.add_middleware(LoggingMiddleware)
+
+# add anonymous user middleware
+app.add_middleware(AnonymousUserMiddleware)
+
 
 # Graceful Uvicorn Shutdown
 def on_shutdown():
