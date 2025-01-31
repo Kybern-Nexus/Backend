@@ -21,7 +21,7 @@ class Order(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False,
                      comment="Links to the User who owns the order.")
     total_amount = Column(Float, nullable=False, comment="This indicate the total amount of all the goods bought.")
-
+    store_id = Column(UUID)
     # Order status using Enum
     order_status = Column(
         Enum(OrderStatus),
