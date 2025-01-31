@@ -107,29 +107,28 @@ class AnonymousUserMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         # Check if user is already authenticated
         user = getattr(request.state, "user", None)
-        if user:
-            # If authenticated, just continue
-            response = await call_next(request)
-            return response
-
-        # Try to get anonymous ID from cookie
-        anonymous_id = request.cookies.get(ANONYMOUS_USER_COOKIE)
-
+        if user and hasattr(user, "id"):
+            request.state.user_id = str(user.id)
+            print(f"Authenticated user: {request.state.user_id}")
+        else:
+            # Try to get anonymous ID from cookie
+            anonymous_id = request.cookies.get(ANONYMOUS_USER_COOKIE)
         # If no anonymous ID exists, create one
-        if not anonymous_id:
-            anonymous_id = str(uuid4())
+            if not anonymous_id:
+                anonymous_id = str(uuid4())
 
-        # Store anonymous ID in request state
-        request.state.anonymous_id = anonymous_id
+            # Store anonymous ID in request state
+            request.state.anonymous_id = anonymous_id
+            print(f"Anonymous user: {anonymous_id}")
 
         # Process the request
         response = await call_next(request)
 
-        # Ensure anonymous ID is set in cookie for future requests
-        if not request.cookies.get(ANONYMOUS_USER_COOKIE):
+        # Ensure anonymous ID is set in cookie for future requests if needed
+        if not user and not request.cookies.get(ANONYMOUS_USER_COOKIE):
             response.set_cookie(
                 key=ANONYMOUS_USER_COOKIE,
-                value=anonymous_id,
+                value=request.state.user_id,
                 max_age=COOKIE_MAX_AGE,
                 httponly=True,
                 samesite="lax"
@@ -143,9 +142,6 @@ def get_user_id(request: Request) -> str:
     Get either authenticated user ID or anonymous user ID.
     Returns the appropriate ID to use for the current request.
     """
-    user = getattr(request.state, "user", None)
-    if user:
-        return user.id
     return getattr(request.state, "anonymous_id", None)
 
 

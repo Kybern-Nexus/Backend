@@ -12,6 +12,7 @@ import signal
 from api.v1.app.router.routers import api_router
 from api.v1.utils.config import settings
 from api.v1.utils.auth2 import AnonymousUserMiddleware
+# from api.redis.redis_client import create_index
 
 # Setup CORS origins
 ORIGINS = settings.CORS_ORIGINS if settings.CORS_ORIGINS else [
@@ -50,6 +51,8 @@ def configure_logging():
 # Configure the logger
 logger = configure_logging()
 
+# this func create an index for redis add it should be called once
+# create_index()
 
 # Lifespan context manager
 @asynccontextmanager

@@ -1,7 +1,7 @@
-from fastapi import APIRouter, status, HTTPException, Request
+from fastapi import APIRouter, status, Request
 
 
-from ..managers.cart_manager import CartManager
+from ..managers.cart_manager import CartManagerRedis
 from ...utils.auth2 import get_user_id
 from ..schemas.requests.cart import CartItem
 
@@ -20,18 +20,26 @@ async def add_cart_items(request: Request, cart_data: CartItem):
     """
     # get anonymous user from the session id saved as a cookie.
     user_id = get_user_id(request=request)
-    return await CartManager.add_item_to_cart(user_id=user_id, cart_data=cart_data)
+    return await CartManagerRedis.store_item(user_id=user_id, item=cart_data)
 
 
-@router.get('')
+@router.get('', status_code=status.HTTP_200_OK)
 async def get_cart(request: Request):
     user_id = get_user_id(request=request)
-    return await CartManager.get_cart_data(user_id=user_id)
+    print(f"user_id: {user_id}\n Fetching cart for this user")
+    return await CartManagerRedis.get_cart(user_id=user_id)
 
 
-@router.delete('/remove')
-async def delete_cart(request: Request):
-    # get anonymous user from the session id saved as a cookie..
+@router.post('/remove', status_code=status.HTTP_200_OK)
+async def remove(request: Request, product_id: str):
+    # get anonymous user from the session id saved as a cookie.
     user_id = get_user_id(request=request)
-    return await CartManager.delete_cart(user_id=user_id)
+    return await CartManagerRedis.remove_from_cart(user_id=user_id, product_id=product_id)
+
+
+@router.delete("/delete", status_code=status.HTTP_204_NO_CONTENT)
+async def delete(request: Request):
+    user_id = get_user_id(request)
+    return await CartManagerRedis.clear_cart(user_id=user_id)
+
 
