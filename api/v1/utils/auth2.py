@@ -108,14 +108,14 @@ class AnonymousUserMiddleware(BaseHTTPMiddleware):
         # Check if user is already authenticated
         user = getattr(request.state, "user", None)
         if user and hasattr(user, "id"):
-            request.state.user_id = str(user.id)
+            request.state.user_id = user.id
             print(f"Authenticated user: {request.state.user_id}")
         else:
             # Try to get anonymous ID from cookie
             anonymous_id = request.cookies.get(ANONYMOUS_USER_COOKIE)
         # If no anonymous ID exists, create one
             if not anonymous_id:
-                anonymous_id = str(uuid4())
+                anonymous_id = uuid4()
 
             # Store anonymous ID in request state
             request.state.anonymous_id = anonymous_id
@@ -137,7 +137,7 @@ class AnonymousUserMiddleware(BaseHTTPMiddleware):
         return response
 
 
-def get_user_id(request: Request) -> str:
+def get_user_id(request: Request):
     """
     Get either authenticated user ID or anonymous user ID.
     Returns the appropriate ID to use for the current request.

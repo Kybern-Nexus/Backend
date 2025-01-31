@@ -20,6 +20,7 @@ async def add_cart_items(request: Request, cart_data: CartItem):
     """
     # get anonymous user from the session id saved as a cookie.
     user_id = get_user_id(request=request)
+
     return await CartManagerRedis.store_item(user_id=user_id, item=cart_data)
 
 
