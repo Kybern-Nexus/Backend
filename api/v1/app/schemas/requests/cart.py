@@ -3,10 +3,13 @@ from typing import List
 
 
 class CartItem(BaseModel):
-    product_id: int
-    name: str
-    price: float
-    quantity: int
+    user_id: str
+    product_id: str
+    product_name: str
+    store_id: str
+    store_name: str
+    quantity: int = 0
+    price: float = 0.0
 
 
 class Cart(BaseModel):

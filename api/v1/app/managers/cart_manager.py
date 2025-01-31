@@ -29,6 +29,7 @@ class CartManagerRedis:
     async def get_cart(user_id: str):
         cart_key = await get_cart_key(user_id=user_id)
         cart_data = await response.get(cart_key)
+        print(cart_key)
 
         if cart_data:
             return json.loads(cart_data)
