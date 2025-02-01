@@ -6,6 +6,9 @@ from ..models.order_model import Order
 from ..schemas.requests.order import OrderCreate
 from ..models.enums import OrderStatus
 from ....supabase.supabase_client import supabase
+from ..managers.websocket_manager import WebSocketManager
+
+websocket_manager = WebSocketManager()
 
 
 class OrderManager:
@@ -41,6 +44,13 @@ class OrderManager:
     async def get_order_details(order_id, user_id):
         try:
             order = supabase.table("orders").select("*").eq("order_id", order_id).eq("user_id", user_id).execute()
+            message = {
+                "notification": "You have successfully created an order.",
+                "order_id": order_id,
+                "status": order["data"]["order_status"]
+            }
+            await websocket_manager.send_notification(user_id=user_id, message=message)
+
             return order
         except Exception as ex:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"An error occur here: {ex}")
@@ -56,6 +66,12 @@ class OrderManager:
             )
 
         response = supabase.table("orders").update(order_status).eq("order_id", order_id).execute()
+        message = {
+            "notification": "Your order status has changed.",
+            "order_id": order_id,
+            "status": response["data"]["order_status"]
+        }
+        await websocket_manager.send_notification(user_id=user_id, message=message)
 
         return response
 
@@ -80,6 +96,13 @@ class OrderManager:
                 )
 
             response = supabase.table("orders").update({'is_cancel': True}).eq("order_id", order_id).execute()
+            message = {
+                "notification": "Your order status has changed.",
+                "order_id": order_id,
+                "status": response["data"]["order_status"]
+            }
+            await websocket_manager.send_notification(user_id=user_id, message=message)
+
             return response
         except Exception as ex:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"This is the issue: {ex}")
@@ -96,6 +119,13 @@ class OrderManager:
                 )
 
             response = supabase.table("orders").update({'is_deleted': True}).eq("order_id", order_id).execute()
+            message = {
+                "notification": "You have successfully deleted an order.",
+                "order_id": order_id,
+                "status": response["data"]["order_status"]
+            }
+            await websocket_manager.send_notification(user_id=user_id, message=message)
+
             return response
         except Exception as ex:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

@@ -1,15 +1,16 @@
 #!/usr/bin/python3
 
 from uuid import UUID
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
 from typing import List
 from ..schemas.requests.order import OrderRead
 from ..managers.order_manager import OrderManager
 from ...utils.auth2 import oauth2_schema, is_merchant, is_admin
 from ..models.user_model import User
 from ..schemas.requests.order import OrderCreate
+from ..managers.websocket_manager import WebSocketManager
 
-
+websocket_manager = WebSocketManager()
 router = APIRouter(prefix="/api/orders", tags=["Orders Resource"])
 
 
@@ -74,4 +75,15 @@ async def delete_order(order_id: UUID, user: User = Depends(oauth2_schema)):
     """Delete an order by its ID."""
 
     return await OrderManager.delete_order(order_id=order_id, user_id=user.id)
+
+
+@router.websocket("/notification/{user_id}")
+async def notification_endpoint(websocket: WebSocket, user_id: UUID):
+    """Websocket connection for real-time order updates"""
+    await websocket_manager.connect(user_id=user_id, websocket=websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        await websocket_manager.disconnect(user_id=user_id)
 
