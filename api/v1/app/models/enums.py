@@ -7,8 +7,9 @@ from enum import Enum
 class OrderStatus(str, Enum):
     pending = "pending"
     processing = "processing"
-    completed = "completed"
-    cancel = "canceled"
+    shipped = "shipped"
+    delivered = "delivered"
+    cancelled = "cancelled"
 
 
 class RoleType(str, Enum):
