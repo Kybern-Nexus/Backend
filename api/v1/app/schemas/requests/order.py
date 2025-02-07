@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel
 from uuid import UUID
@@ -13,11 +13,14 @@ from ...models.order_model import OrderStatus
 class Item(BaseModel):
     name: str
     price: float
+    product_id: UUID
 
 
 class OrderCreate(BaseModel):
-    customer_id: UUID
-    items: List[Item]  # List of items with name and price
+    total_amount: float
+    delivery_address: str
+    payment_details: dict
+    items: List[Item]  # List of items with name, id and price
 
 
 class OrderRead(BaseModel):
