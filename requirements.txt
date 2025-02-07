@@ -13,6 +13,7 @@ certifi==2024.8.30
 charset-normalizer==3.4.0
 click==8.1.7
 databases==0.9.0
+Deprecated==1.2.18
 deprecation==2.1.0
 dnspython==2.7.0
 ecdsa==0.19.0
@@ -20,6 +21,7 @@ email_validator==2.2.0
 exceptiongroup==1.2.2
 fastapi==0.115.6
 frozenlist==1.5.0
+gevent==24.11.1
 gotrue==2.11.0
 greenlet==3.1.1
 h11==0.14.0
@@ -40,7 +42,8 @@ postgrest==0.18.0
 prometheus-fastapi-instrumentator==7.0.0
 prometheus_client==0.21.1
 propcache==0.2.1
-
+psycopg2==2.9.10
+psycopg2-binary==2.9.10
 pyasn1==0.6.1
 pydantic==2.10.3
 pydantic-settings==2.6.1
@@ -51,10 +54,12 @@ pytest-mock==3.14.0
 python-dateutil==2.9.0.post0
 python-decouple==3.8
 python-dotenv==1.0.1
+python-jose==3.3.0
 python-json-logger==3.2.1
 python-logging-loki==0.3.1
 python-multipart==0.0.20
 realtime==2.0.6
+redis==4.2.0rc1
 requests==2.32.3
 requests-mock==1.12.1
 rfc3339==6.2
@@ -71,8 +76,9 @@ tomli==2.2.1
 typing_extensions==4.12.2
 urllib3==2.2.3
 uvicorn==0.32.1
+websocket==0.2.1
 websockets==13.1
+wrapt==1.17.2
 yarl==1.18.3
-
-psycopg2==2.9.10
-psycopg2-binary==2.9.10
+zope.event==5.0
+zope.interface==7.2
