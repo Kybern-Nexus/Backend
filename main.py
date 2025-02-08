@@ -11,7 +11,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 import signal
 from api.v1.app.router.routers import api_router
 from api.v1.utils.config import settings
-from api.v1.utils.auth2 import AnonymousUserMiddleware
+# from api.v1.utils.auth2 import AnonymousUserMiddleware
 # from api.redis.redis_client import create_index
 
 # Setup CORS origins
@@ -106,7 +106,7 @@ app.add_middleware(
 app.add_middleware(LoggingMiddleware)
 
 # add anonymous user middleware
-app.add_middleware(AnonymousUserMiddleware)
+# app.add_middleware(AnonymousUserMiddleware)
 
 
 # Graceful Uvicorn Shutdown

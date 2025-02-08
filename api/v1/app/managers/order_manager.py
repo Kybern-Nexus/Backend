@@ -15,13 +15,26 @@ class OrderManager:
 
     @staticmethod
     async def create_order(payload):
+        # Extract product IDs from the items list
+        product_ids = [item["product_id"] for item in payload["items"]]
+
+        # Update payload to include only product IDs in the items field
+        payload["items"] = product_ids
+
+        # Check if the user has already placed an order
+        result = supabase.table("orders").select("*").eq("user_id", payload["user_id"]).execute()
+
+        if result.data:
+            raise HTTPException(detail="You have already placed an order for this specific order.",
+                                status_code=status.HTTP_403_FORBIDDEN)
+
         try:
-            order = Order(**payload.model_dump())
-            return order
+            # Insert the order into Supabase
+            response = supabase.table("orders").insert(payload).execute()
+            return response
         except Exception as ex:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                                detail=f"Were are not able to process your order. Something happened here: {ex}")
-
+                                detail=f"We are not able to process your order. Something happened here: {ex}")
     @staticmethod
     async def get_filter_order(order_status, user_id, date_range = None):
         try:
@@ -79,6 +92,10 @@ class OrderManager:
     async def list_orders(user_id):
         try:
             orders = supabase.table("orders").select("*").eq("user_id", user_id).execute()
+            if not orders.count:
+                print(orders)
+                orders = []
+                return orders
             return orders
         except Exception as ex:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

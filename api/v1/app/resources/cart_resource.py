@@ -42,5 +42,3 @@ async def remove(request: Request, product_id: str):
 async def delete(request: Request):
     user_id = get_user_id(request)
     return await CartManagerRedis.clear_cart(user_id=user_id)
-
-

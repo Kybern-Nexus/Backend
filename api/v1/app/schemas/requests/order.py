@@ -13,10 +13,11 @@ from ...models.order_model import OrderStatus
 class Item(BaseModel):
     name: str
     price: float
-    product_id: UUID
+    product_id: str
 
 
 class OrderCreate(BaseModel):
+    user_id: Optional[str] = None
     total_amount: float
     delivery_address: str
     payment_details: dict
