@@ -19,7 +19,6 @@ FORBIDDEN_MESSAGE = "You are not allowed to perform this operation"
 class CustomHTTPBearer(HTTPBearer):
     async def __call__(self, request: Request) -> User:
         res = await super().__call__(request)
-
         try:
             token = jwt.decode(
                 res.credentials,
@@ -64,7 +63,6 @@ class CustomHTTPBearer(HTTPBearer):
                 status_code=status.HTTP_401_UNAUTHORIZED, detail=f"{ex} InvalidKeyError"
             )
         except Exception as ex:
-            print(f"Here is the error: {ex}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Internal server error {ex}"
@@ -143,5 +141,3 @@ def get_user_id(request: Request):
     Returns the appropriate ID to use for the current request.
     """
     return getattr(request.state, "anonymous_id", None)
-
-

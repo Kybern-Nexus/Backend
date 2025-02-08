@@ -19,12 +19,10 @@ class Order(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False, index=True,
                      comment="Links to the User who owns the order.")
     total_amount = Column(DECIMAL(10, 2), nullable=False, comment="Total cost of all purchased items.")
-    # store_id = Column(UUID(as_uuid=True), ForeignKey('stores.store_id'), nullable=False,
-    #                   comment="References the store from which the order was placed.")
     payment_details = Column(JSONB, nullable=False, comment="Stores payment details as JSON.")
     delivery_address = Column(String, nullable=False)
 
-    product_id = Column(ARRAY(UUID(as_uuid=True)), nullable=False, comment="Array of product UUIDs.")
+    items = Column(ARRAY(UUID(as_uuid=True)), nullable=False, comment="Array of product UUIDs.")
 
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False,
                         comment="Order creation timestamp.")
