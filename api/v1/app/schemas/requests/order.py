@@ -3,8 +3,8 @@
 
 from typing import List, Optional
 
-from pydantic import BaseModel
-from uuid import UUID
+from pydantic import BaseModel, UUID4
+# from uuid import UUID
 
 from ...models.order_model import OrderStatus
 
@@ -13,20 +13,23 @@ from ...models.order_model import OrderStatus
 class Item(BaseModel):
     name: str
     price: float
-    product_id: str
-
+    product_id: UUID4  # Use UUID4 for validation
 
 class OrderCreate(BaseModel):
     user_id: Optional[str] = None
     total_amount: float
     delivery_address: str
     payment_details: dict
-    items: List[Item]  # List of items with name, id and price
+    items: dict
+    order_status: str = "pending"  # Default value
+    delivery_status: str = "pending"  # Default value
+    is_cancelled: bool = False  # New field with a default value
+
 
 
 class OrderRead(BaseModel):
-    order_id: UUID
-    customer_id: UUID
+    order_id: UUID4
+    customer_id: UUID4
     items: List[Item]
     total_price: float
     status: OrderStatus
