@@ -16,17 +16,30 @@ router = APIRouter(prefix="/api/orders", tags=["Orders Resource"])
 
 @router.post("/create", status_code=status.HTTP_201_CREATED)
 async def create_order(order: OrderCreate, user=Depends(oauth2_schema)):
-    """
-    This sends the order data sent from the frontend to the OrderManager for processing and validations.
-    """
-    # Set the user ID from the authentication header if not provided
+    """This sends the order data sent from the frontend to the OrderManager for processing and validations."""
+    # Assign the authenticated user's ID if not provided in the request
     order.user_id = user.id
 
-    # Convert Pydantic model to dictionary and process items
-    order_data = order.model_dump()
+    # Serialize Pydantic model and ensure UUIDs are converted to strings
+    order_dict = order.model_dump()
+    order_dict["user_id"] = str(order_dict["user_id"])
+    order_dict["items"] = [
+        {
+            **item,
+            "product_id": str(item["product_id"])  # Ensure product_id is a string
+        }
+        for item in order_dict["items"]
+    ]
 
-    # Pass the processed data to the OrderManager
-    return await OrderManager.create_order(order_data)
+    # Ensure default values for `order_status`, `delivery_status`, and `is_cancelled`
+    order_dict.setdefault("order_status", "pending")
+    order_dict.setdefault("delivery_status", "pending")
+    order_dict.setdefault("is_cancelled", False)
+    order_dict.setdefault("is_deleted", False)
+
+    return await OrderManager.create_order(order_dict)
+
+
 
 # Get Order
 @router.get("", response_model=OrderRead, status_code=status.HTTP_200_OK)
@@ -37,7 +50,7 @@ async def get_order_with_filter(order_status, user: User = Depends(oauth2_schema
 
 
 # List Orders
-@router.get("/all", response_model=List[OrderRead], status_code=status.HTTP_200_OK)
+@router.get("/all", status_code=status.HTTP_200_OK)
 async def list_orders(user: User = Depends(oauth2_schema)):
     """List all orders."""
     return await OrderManager.list_orders(user_id=user.id)
