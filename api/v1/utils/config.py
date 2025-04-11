@@ -25,6 +25,7 @@ class Settings(BaseSettings):
         "http://localhost",
         "http://localhost:3000",
         "http://127.0.0.1",
+        "https://api.martsplaza.com"
     ]
     DEBUG: bool = False
     class Config:
