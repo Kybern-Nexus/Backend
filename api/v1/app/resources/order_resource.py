@@ -9,6 +9,7 @@ from ...utils.auth2 import oauth2_schema, is_merchant, is_admin
 from ..models.user_model import User
 from ..schemas.requests.order import OrderCreate
 from ..managers.websocket_manager import WebSocketManager
+from ...utils.config import settings
 
 websocket_manager = WebSocketManager()
 router = APIRouter(prefix="/api/orders", tags=["Orders Resource"])
@@ -53,6 +54,7 @@ async def get_order_with_filter(order_status, user: User = Depends(oauth2_schema
 @router.get("/all", status_code=status.HTTP_200_OK)
 async def list_orders(user: User = Depends(oauth2_schema)):
     """List all orders."""
+    print(f"This is the config {settings.REDIS_HOST}")
     return await OrderManager.list_orders(user_id=user.id)
 
 
@@ -60,6 +62,8 @@ async def list_orders(user: User = Depends(oauth2_schema)):
 @router.get("/{order_id}", status_code=status.HTTP_200_OK)
 async def get_order_details(order_id, user: User = Depends(oauth2_schema)):
     """Append items to the order's items list and recalculate total price."""
+    res = await OrderManager.get_order_details(order_id=order_id, user_id=user.id)
+
     return await OrderManager.get_order_details(order_id=order_id, user_id=user.id)
 
 
