@@ -1,7 +1,9 @@
 #!/usr/bin/python3
 
 from fastapi import HTTPException, status
+from uuid import UUID
 
+from .cart_manager import response
 from ..models.order_model import Order
 from ..schemas.requests.order import OrderCreate
 from ..models.enums import OrderStatus
@@ -21,6 +23,16 @@ class OrderManager:
         try:
             # Insert the order into Supabase
             response = supabase.table("orders").insert(payload).execute()
+            print(response)
+            message = {
+                "notification": "You have successfully created an order.",
+                "order_id": response.data[0]["order_id"],
+                "status": response.data[0]["order_status"]
+            }
+            user_id = UUID("fafdb7ce-7fa8-4ccf-be8e-0cfd8b5e537a")
+
+            await websocket_manager.send_notification(user_id=user_id, message=message)
+
             return response
         except Exception as ex:
             raise HTTPException(
@@ -49,13 +61,13 @@ class OrderManager:
     @staticmethod
     async def get_order_details(order_id, user_id):
         try:
-            order = supabase.table("orders").select("*").eq("order_id", order_id).eq("user_id", user_id).execute()
-            message = {
-                "notification": "You have successfully created an order.",
-                "order_id": order_id,
-                "status": order["data"]["order_status"]
-            }
-            await websocket_manager.send_notification(user_id=user_id, message=message)
+            order = supabase.table("orders").select("*").eq("order_id", order_id).eq("user_id", user_id).single().execute()
+            # message = {
+            #     "notification": "You have successfully created an order.",
+            #     "order_id": order_id,
+            #     "status": order.data["order_status"]
+            # }
+            # await websocket_manager.send_notification(user_id=user_id, message=message)
 
             return order
         except Exception as ex:
