@@ -33,7 +33,7 @@ class Order(Base):
                         comment="Order last updated timestamp.")
     is_deleted = Column(DateTime(timezone=True), nullable=True, comment="Soft delete timestamp.")
     is_cancelled = Column(Boolean, default=False, nullable=False)
-    # is_deleted = Column(Boolean, default=False, nullable=False)
+    # is_canceled = Column(Boolean, default=False, nullable=False)
 
     __table_args__ = (
         Index("idx_orders_user", "user_id"),  # Index for user_id

@@ -43,18 +43,24 @@ class OrderManager:
     @staticmethod
     async def get_filter_order(order_status, user_id, date_range = None):
         try:
+            print(order_status)
             query = supabase.table("orders").select("*").eq("user_id", user_id)
             if not query:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No orders found.")
             if order_status:
-                query.eq("order_status", order_status)
+
+                query.eq("order_status", str(order_status))
             result = query.execute()
+
+            if not result.data:
+                return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No {order_status} orders found.")
 
             if result.data:
                 return result
-            else:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No result that matches your query.")
+            # else:
+            #     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No result that matches your query.")
         except Exception as ex:
+            print(ex)
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                                 detail=f"Something unexpected happened, here: {ex}")
 
@@ -76,20 +82,20 @@ class OrderManager:
     @staticmethod
     async def update_order_status(order_status, order_id, user_id):
         result = (supabase.table("orders").select("*").eq("owner_id", user_id)
-                  .eq("order_id", order_id).single().execute())
-        if not result.data:
+                  .eq("order_id", order_id).single())
+        if not result:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="You don't have such order, we can not change the status."
             )
 
-        response = supabase.table("orders").update(order_status).eq("order_id", order_id).execute()
-        message = {
-            "notification": "Your order status has changed.",
-            "order_id": order_id,
-            "status": response["data"]["order_status"]
-        }
-        await websocket_manager.send_notification(user_id=user_id, message=message)
+        response = supabase.table("orders").update({"order_status": order_status}).eq("order_id", order_id).execute()
+        # message = {
+        #     "notification": "Your order status has changed.",
+        #     "order_id": order_id,
+        #     "status": response["data"]["order_status"]
+        # }
+        # await websocket_manager.send_notification(user_id=user_id, message=message)
 
         return response
 
@@ -137,12 +143,12 @@ class OrderManager:
                 )
 
             response = supabase.table("orders").update({'is_deleted': True}).eq("order_id", order_id).execute()
-            message = {
-                "notification": "You have successfully deleted an order.",
-                "order_id": order_id,
-                "status": response["data"]["order_status"]
-            }
-            await websocket_manager.send_notification(user_id=user_id, message=message)
+            # message = {
+            #     "notification": "You have successfully deleted an order.",
+            #     "order_id": order_id,
+            #     "status": response["data"]["order_status"]
+            # }
+            # await websocket_manager.send_notification(user_id=user_id, message=message)
 
             return response
         except Exception as ex:

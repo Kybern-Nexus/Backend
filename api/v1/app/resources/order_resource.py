@@ -5,11 +5,12 @@ from fastapi import APIRouter, Depends, Request, status, WebSocket, WebSocketDis
 from typing import List
 from ..schemas.requests.order import OrderRead
 from ..managers.order_manager import OrderManager
-from ...utils.auth2 import oauth2_schema, is_merchant, is_admin
+from ...utils.auth2 import oauth2_schema, is_merchant, is_admin, is_admin_or_merchant
 from ..models.user_model import User
 from ..schemas.requests.order import OrderCreate
 from ..managers.websocket_manager import WebSocketManager
 from ...utils.config import settings
+from ..models.enums import OrderStatus
 
 websocket_manager = WebSocketManager()
 router = APIRouter(prefix="/api/orders", tags=["Orders Resource"])
@@ -43,18 +44,17 @@ async def create_order(order: OrderCreate, user=Depends(oauth2_schema)):
 
 
 # Get Order
-@router.get("", response_model=OrderRead, status_code=status.HTTP_200_OK)
-async def get_order_with_filter(order_status, user: User = Depends(oauth2_schema)):
+@router.get("", status_code=status.HTTP_200_OK)
+async def get_order_with_filter(order_status: OrderStatus, user: User = Depends(oauth2_schema)):
     """Retrieve an order by its ID."""
     # to be concluded later as per the filtering based on date.
-    return await OrderManager.get_filter_order(user_id=user.id, order_status=order_status)
+    return await OrderManager.get_filter_order(user_id=user.id, order_status=order_status.name)
 
 
 # List Orders
 @router.get("/all", status_code=status.HTTP_200_OK)
 async def list_orders(user: User = Depends(oauth2_schema)):
     """List all orders."""
-    print(f"This is the config {settings.REDIS_HOST}")
     return await OrderManager.list_orders(user_id=user.id)
 
 
@@ -62,18 +62,18 @@ async def list_orders(user: User = Depends(oauth2_schema)):
 @router.get("/{order_id}", status_code=status.HTTP_200_OK)
 async def get_order_details(order_id, user: User = Depends(oauth2_schema)):
     """Append items to the order's items list and recalculate total price."""
-    res = await OrderManager.get_order_details(order_id=order_id, user_id=user.id)
+    # res = await OrderManager.get_order_details(order_id=order_id, user_id=user.id)
 
     return await OrderManager.get_order_details(order_id=order_id, user_id=user.id)
 
 
 # Update Specific Item in Order
-@router.put("/{order_id}/status", status_code=status.HTTP_201_CREATED)
-async def update_order_status(request: Request, order_id, user_id, status):
+@router.put("/{order_id}/status", status_code=status.HTTP_200_OK)
+async def update_order_status(request: Request, order_id, user_id, status: OrderStatus, user = Depends(oauth2_schema)):
     """Update a specific item in the order's items list and recalculate total price."""
-    is_merchant(request)
-    is_admin(request)
-    return await OrderManager.update_order_status(order_id=order_id, user_id=user_id, order_status=status)
+    is_admin_or_merchant(request)
+    # is_admin(user)
+    return await OrderManager.update_order_status(order_id=order_id, user_id=user_id, order_status=status.name)
 
 
 # Remove Specific Item from Order
@@ -96,7 +96,7 @@ async def cancel_order(order_id: UUID, user: User = Depends(oauth2_schema)):
 async def delete_order(order_id: UUID, user: User = Depends(oauth2_schema)):
     """Delete an order by its ID."""
 
-    return await OrderManager.delete_order(order_id=order_id, user_id=user.id)
+    return await OrderManager.delete_order(order_id=str(order_id), user_id=user.id)
 
 
 @router.websocket("/notification/{user_id}")
