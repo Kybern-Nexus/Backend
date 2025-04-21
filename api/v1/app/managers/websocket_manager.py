@@ -1,6 +1,7 @@
 from uuid import UUID
 from fastapi import WebSocket
 from typing import Dict
+import logging
 
 
 class WebSocketManager:
@@ -20,6 +21,8 @@ class WebSocketManager:
         """Send a message to a connected user."""
         if user_id in self.active_connections:
             await self.active_connections[user_id].send_json(message)
-
+            logging.info(f"Notification sent to {user_id}")
+        else:
+            logging.warning(f"No active WebSocket connection for user_id: {user_id}")
 
 

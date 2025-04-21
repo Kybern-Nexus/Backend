@@ -6,7 +6,7 @@ from ...utils.auth2 import get_user_id
 from ..schemas.requests.cart import CartItem
 
 
-router = APIRouter(tags=["Cart Endpoints"], prefix="/cart")
+router = APIRouter(tags=["Cart Endpoints"], prefix="/api/v1/cart")
 
 
 @router.post("/add", status_code=status.HTTP_200_OK)
