@@ -13,7 +13,7 @@ from ...utils.config import settings
 from ..models.enums import OrderStatus
 
 websocket_manager = WebSocketManager()
-router = APIRouter(prefix="/api/orders", tags=["Orders Resource"])
+router = APIRouter(prefix="/api/v1/orders", tags=["Orders Resource"])
 
 
 @router.post("/create", status_code=status.HTTP_201_CREATED)
@@ -37,7 +37,7 @@ async def create_order(order: OrderCreate, user=Depends(oauth2_schema)):
     order_dict.setdefault("order_status", "pending")
     order_dict.setdefault("delivery_status", "pending")
     order_dict.setdefault("is_cancelled", False)
-    order_dict.setdefault("is_deleted", False)
+    order_dict.setdefault("is_deleted", None)
 
     return await OrderManager.create_order(order_dict)
 

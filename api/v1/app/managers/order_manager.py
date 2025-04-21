@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 from fastapi import HTTPException, status
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from .cart_manager import response
 from ..models.order_model import Order
@@ -19,6 +19,7 @@ class OrderManager:
     async def create_order(payload):
         # Convert all UUIDs to strings
         payload["user_id"] = str(payload["user_id"])
+        payload["order_id"] = str(uuid4())
         payload["items"] = [str(item["product_id"]) for item in payload["items"]]
         try:
             # Insert the order into Supabase
@@ -68,12 +69,12 @@ class OrderManager:
     async def get_order_details(order_id, user_id):
         try:
             order = supabase.table("orders").select("*").eq("order_id", order_id).eq("user_id", user_id).single().execute()
-            # message = {
-            #     "notification": "You have successfully created an order.",
-            #     "order_id": order_id,
-            #     "status": order.data["order_status"]
-            # }
-            # await websocket_manager.send_notification(user_id=user_id, message=message)
+            message = {
+                "notification": "You have successfully created an order.",
+                "order_id": order_id,
+                "status": order.data["order_status"]
+            }
+            await websocket_manager.send_notification(user_id=user_id, message=message)
 
             return order
         except Exception as ex:
@@ -81,23 +82,38 @@ class OrderManager:
 
     @staticmethod
     async def update_order_status(order_status, order_id, user_id):
-        result = (supabase.table("orders").select("*").eq("owner_id", user_id)
-                  .eq("order_id", order_id).single())
-        if not result:
+        # First, check if the order exists and belongs to the user
+        result = (supabase.table("orders")
+                .select("*")
+                .eq("user_id", user_id)
+                .eq("order_id", order_id)
+                .single()
+                .execute())
+        
+        if not result.data:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="You don't have such order, we can not change the status."
             )
 
-        response = supabase.table("orders").update({"order_status": order_status}).eq("order_id", order_id).execute()
-        # message = {
-        #     "notification": "Your order status has changed.",
-        #     "order_id": order_id,
-        #     "status": response["data"]["order_status"]
-        # }
-        # await websocket_manager.send_notification(user_id=user_id, message=message)
+        # Update the order
+        response = (supabase.table("orders")
+                    .update({"order_status": order_status})
+                    .eq("order_id", order_id)
+                    .execute())
 
-        return response
+        updated_order = response.data[0]  # Because .data is a list of updated rows
+
+        # Send notification
+        message = {
+            "notification": "Your order status has changed.",
+            "order_id": order_id,
+            "status": updated_order["order_status"]
+        }
+        await websocket_manager.send_notification(user_id=user_id, message=message)
+
+        return updated_order
+
 
     @staticmethod
     async def list_orders(user_id):
@@ -123,7 +139,7 @@ class OrderManager:
             message = {
                 "notification": "Your order status has changed.",
                 "order_id": order_id,
-                "status": response["data"]["order_status"]
+                "status": response.data["order_status"]
             }
             await websocket_manager.send_notification(user_id=user_id, message=message)
 
@@ -143,12 +159,12 @@ class OrderManager:
                 )
 
             response = supabase.table("orders").update({'is_deleted': True}).eq("order_id", order_id).execute()
-            # message = {
-            #     "notification": "You have successfully deleted an order.",
-            #     "order_id": order_id,
-            #     "status": response["data"]["order_status"]
-            # }
-            # await websocket_manager.send_notification(user_id=user_id, message=message)
+            message = {
+                "notification": "You have successfully deleted an order.",
+                "order_id": order_id,
+                "status": response.data["order_status"]
+            }
+            await websocket_manager.send_notification(user_id=user_id, message=message)
 
             return response
         except Exception as ex:

@@ -7,7 +7,7 @@ from ..managers.user_manager import UserManager
 from ..schemas.requests.user import UpdateUser
 
 
-router = APIRouter(prefix="/user", tags=["User Related Endpoints"])
+router = APIRouter(prefix="/api/v1/user", tags=["User Related Endpoints"])
 
 
 @router.get("/me")
