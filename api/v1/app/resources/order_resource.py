@@ -37,7 +37,7 @@ async def create_order(order: OrderCreate, user=Depends(oauth2_schema)):
     order_dict.setdefault("order_status", "pending")
     order_dict.setdefault("delivery_status", "pending")
     order_dict.setdefault("is_cancelled", False)
-    order_dict.setdefault("is_deleted", None)
+    order_dict.setdefault("is_deleted", False)
 
     return await OrderManager.create_order(order_dict)
 
@@ -55,6 +55,7 @@ async def get_order_with_filter(order_status: OrderStatus, user: User = Depends(
 @router.get("/all", status_code=status.HTTP_200_OK)
 async def list_orders(user: User = Depends(oauth2_schema)):
     """List all orders."""
+    print(f"the user's ID: {user.id}")
     return await OrderManager.list_orders(user_id=user.id)
 
 
