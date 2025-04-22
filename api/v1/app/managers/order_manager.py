@@ -119,6 +119,7 @@ class OrderManager:
     async def list_orders(user_id):
         try:
             orders = supabase.table("orders").select("*").eq("user_id", user_id).execute()
+            print(orders)
             return orders
         except Exception as ex:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -127,23 +128,37 @@ class OrderManager:
     @staticmethod
     async def cancel_order(order_id, user_id):
         try:
-            result = (supabase.table("orders").select("*").eq("user_id", user_id)
-                      .eq("order_id", order_id).single().execute())
+            # First, check if the order exists and belongs to the user
+            result = (supabase.table("orders")
+                      .select("*")
+                      .eq("user_id", user_id)
+                      .eq("order_id", order_id)
+                      .single()
+                      .execute())
+
             if not result.data:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
-                    detail="You don't have such order, we can not change the status."
+                    detail="You don't have such order, we can not cancel the order."
                 )
 
-            response = supabase.table("orders").update({'is_cancel': True}).eq("order_id", order_id).execute()
+            # Update the order
+            response = (supabase.table("orders")
+                        .update({"is_cancelled": True})
+                        .eq("order_id", order_id)
+                        .execute())
+
+            updated_order = response.data[0]  # Because .data is a list of updated rows
+
+            # Send notification
             message = {
-                "notification": "Your order status has changed.",
+                "notification": "Your order has been cancelled successfully.",
                 "order_id": order_id,
-                "status": response.data["order_status"]
+                "status": updated_order["order_status"]
             }
             await websocket_manager.send_notification(user_id=user_id, message=message)
 
-            return response
+            return updated_order
         except Exception as ex:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"This is the issue: {ex}")
 

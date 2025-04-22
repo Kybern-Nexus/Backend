@@ -31,7 +31,7 @@ class Order(Base):
     delivery_status = Column(Enum(DeliveryStatus), default=DeliveryStatus.pending.name, nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
                         comment="Order last updated timestamp.")
-    is_deleted = Column(DateTime(timezone=True), nullable=True, comment="Soft delete timestamp.")
+    is_deleted = Column(Boolean, default=False, nullable=False, comment="Soft delete.")
     is_cancelled = Column(Boolean, default=False, nullable=False)
     # is_canceled = Column(Boolean, default=False, nullable=False)
 
