@@ -88,7 +88,6 @@ async def auth_callback(
 
         # Success redirect with token
         return RedirectResponse(
-            user_data,
             url=f"{FRONTEND_CALLBACK_URL}?access_token={session.session.access_token}"
             f"&refresh_token={session.session.refresh_token}"
             f"&provider={session.user.app_metadata.get('provider', 'unknown')}"
