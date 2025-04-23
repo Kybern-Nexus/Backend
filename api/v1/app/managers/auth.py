@@ -6,6 +6,7 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 from ...utils.logger import logger
 from ....supabase.supabase_client import supabase
+import secrets
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -102,3 +103,59 @@ class AuthManager:
         :return:
         """
         return supabase.auth.sign_out()
+
+
+    @staticmethod
+    def scial_auth_login(provider: str):
+        """
+        Initiates social login with the specified provider.
+        """
+        if provider not in ["google", "facebook"]:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid provider")
+
+        # Generate a random state parameter for CSRF protection
+        state = secrets.token_urlsafe(16)
+
+        # Initialize social auth with Supabase
+        auth_response = supabase.auth.sign_in_with_oauth({
+            "provider": provider,
+            "options": {
+                "redirect_to": EMAIL_SIGN_UP_REDIRECT_URL,
+                "scopes": "email profile",
+                "query_params": {
+                    "state": state,
+                    "access_type": "offline",
+                    "prompt": "consent"
+                }
+            }
+        })
+
+        if not auth_response.url:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to initialize social authentication")
+
+        logger.info(f"Initiating {provider} authentication")
+        return auth_response.url
+    
+
+    @staticmethod
+    def social_auth_callback(code: str, state: str, error: str, error_description: str):
+        """
+        Handles the OAuth callback from social providers.
+        """
+        session = supabase.auth.exchange_code_for_session(code, state)
+        if not session or not session.user:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Failed to authenticate user")
+      
+        # Construct user data
+        user_data = {
+            "id": session.user.id,
+            "email": session.user.email,
+            "ful_name": session.user.user_metadata.get("full_name"),
+            "phone": session.user.user_metadata.get("phone"),
+            "role": session.user.user_metadata.get("role", "buyer"),
+            "access_token": session.session.access_token,
+            "refresh_token": session.session.refresh_token,
+            "expires_at": session.session.expires_at,
+        }
+        logger.info(f"User authenticated successfully: {user_data}")
+        return user_data
