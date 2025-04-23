@@ -84,7 +84,6 @@ async def auth_callback(
             "id": session.user.id,
             "email": session.user.email,
             "full_name": session.user.user_metadata.get("full_name"),
-            "avatar_url": session.user.user_metadata.get("avatar_url")
         }
 
         # Success redirect with token
