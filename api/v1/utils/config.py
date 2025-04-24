@@ -26,6 +26,7 @@ class Settings(BaseSettings):
         "http://localhost",
         "http://localhost:3000",
         "http://127.0.0.1",
+        "https://api.martsplaza.com"
     ]
     REDIS_HOST: str = REDIS_CLOUD_HOST
     REDIS_PASSWORD: str = REDIS_CLOUD_PASSWORD
