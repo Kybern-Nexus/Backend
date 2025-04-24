@@ -20,24 +20,26 @@ router = APIRouter(prefix="/api/v1/orders", tags=["Orders Resource"])
 async def create_order(order: OrderCreate, user=Depends(oauth2_schema)):
     """This sends the order data sent from the frontend to the OrderManager for processing and validations."""
     # Assign the authenticated user's ID if not provided in the request
-    order.user_id = user.id
+    order_dict = order.model_dump()
+    order_dict["user_id"] = user.id
 
     # Serialize Pydantic model and ensure UUIDs are converted to strings
-    order_dict = order.model_dump()
-    order_dict["user_id"] = str(order_dict["user_id"])
-    order_dict["items"] = [
-        {
-            **item,
-            "product_id": str(item["product_id"])  # Ensure product_id is a string
-        }
-        for item in order_dict["items"]
-    ]
-
-    # Ensure default values for `order_status`, `delivery_status`, and `is_cancelled`
-    order_dict.setdefault("order_status", "pending")
-    order_dict.setdefault("delivery_status", "pending")
-    order_dict.setdefault("is_cancelled", False)
-    order_dict.setdefault("is_deleted", False)
+    # order_dict = order.model_dump()
+    # print(order_dict)
+    # order_dict["user_id"] = str(order_dict["user_id"])
+    # order_dict["items"] = [
+    #     {
+    #         **item,
+    #         "product_id": str(item["product_id"])  # Ensure product_id is a string
+    #     }
+    #     for item in order_dict["items"]
+    # ]
+    #
+    # # Ensure default values for `order_status`, `delivery_status`, and `is_cancelled`
+    # order_dict.setdefault("order_status", "pending")
+    # order_dict.setdefault("delivery_status", "pending")
+    # order_dict.setdefault("is_cancelled", False)
+    # order_dict.setdefault("is_deleted", False)
 
     return await OrderManager.create_order(order_dict)
 
