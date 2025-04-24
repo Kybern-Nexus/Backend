@@ -20,11 +20,11 @@ class OrderManager:
         # Convert all UUIDs to strings
         payload["user_id"] = str(payload["user_id"])
         payload["order_id"] = str(uuid4())
-        payload["items"] = [str(item["product_id"]) for item in payload["items"]]
+        payload["items"] = [{**item, "product_id": str(item["product_id"])} for item in payload["items"]]
+        # payload["items"] = [str(item["product_id"]) for item in payload["items"]]
         try:
             # Insert the order into Supabase
             response = supabase.table("orders").insert(payload).execute()
-            print(response)
             message = {
                 "notification": "You have successfully created an order.",
                 "order_id": response.data[0]["order_id"],

@@ -35,3 +35,10 @@ class StoreStatus(Enum):
     INACTIVE = 'inactive'
     SUSPENDED = 'suspended'
 
+
+class PaymentStatus(str, Enum):
+    pending = "pending"
+    processing = "processing"
+    successful = "successful"
+    failed = "failed"
+
