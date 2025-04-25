@@ -103,38 +103,38 @@ ANONYMOUS_USER_COOKIE = "anonymous_user_id"
 COOKIE_MAX_AGE = 30 * 24 * 60 * 60  # 30 days in seconds
 
 
-class AnonymousUserMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        # Check if user is already authenticated
-        user = getattr(request.state, "user", None)
-        if user and hasattr(user, "id"):
-            request.state.user_id = user.id
-            print(f"Authenticated user: {request.state.user_id}")
-        else:
-            # Try to get anonymous ID from cookie
-            anonymous_id = request.cookies.get(ANONYMOUS_USER_COOKIE)
-        # If no anonymous ID exists, create one
-            if not anonymous_id:
-                anonymous_id = uuid4()
-
-            # Store anonymous ID in request state
-            request.state.anonymous_id = anonymous_id
-            print(f"Anonymous user: {anonymous_id}")
-
-        # Process the request
-        response = await call_next(request)
-
-        # Ensure anonymous ID is set in cookie for future requests if needed
-        if not user and not request.cookies.get(ANONYMOUS_USER_COOKIE):
-            response.set_cookie(
-                key=ANONYMOUS_USER_COOKIE,
-                value=request.state.user_id,
-                max_age=COOKIE_MAX_AGE,
-                httponly=True,
-                samesite="lax"
-            )
-
-        return response
+# class AnonymousUserMiddleware(BaseHTTPMiddleware):
+#     async def dispatch(self, request: Request, call_next):
+#         # Check if user is already authenticated
+#         user = getattr(request.state, "user", None)
+#         if user and hasattr(user, "id"):
+#             request.state.user_id = user.id
+#             print(f"Authenticated user: {request.state.user_id}")
+#         else:
+#             # Try to get anonymous ID from cookie
+#             anonymous_id = request.cookies.get(ANONYMOUS_USER_COOKIE)
+#         # If no anonymous ID exists, create one
+#             if not anonymous_id:
+#                 anonymous_id = uuid4()
+#
+#             # Store anonymous ID in request state
+#             request.state.anonymous_id = anonymous_id
+#             print(f"Anonymous user: {anonymous_id}")
+#
+#         # Process the request
+#         response = await call_next(request)
+#
+#         # Ensure anonymous ID is set in cookie for future requests if needed
+#         if not user and not request.cookies.get(ANONYMOUS_USER_COOKIE):
+#             response.set_cookie(
+#                 key=ANONYMOUS_USER_COOKIE,
+#                 value=request.state.user_id,
+#                 max_age=COOKIE_MAX_AGE,
+#                 httponly=True,
+#                 samesite="lax"
+#             )
+#
+#         return response
 
 
 def get_user_id(request: Request):

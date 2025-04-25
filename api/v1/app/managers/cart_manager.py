@@ -1,18 +1,18 @@
 import json
-from uuid import UUID
+from uuid import UUID, uuid4
 from redis import asyncio as aioredis
-from fastapi import HTTPException
+from fastapi import HTTPException, Request, Response
 
 
-from ..schemas.requests.cart import Cart, CartItem
+from ..schemas.requests.cart import Cart
 
 
 response = aioredis.Redis(
-    host='redis-19994.c341.af-south-1-1.ec2.redns.redis-cloud.com',
-    port=19994,
+    host='redis-17201.c81.us-east-1-2.ec2.redns.redis-cloud.com',
+    port=17201,
     decode_responses=True,
     username="default",
-    password="A3a4Hz79EZNIqIJikmcMOB36r0HVO8kG"
+    password="OYNQOkpB79cklZoZt6a4eBnCvAX452zj"
 )
 
 
@@ -26,32 +26,57 @@ async def get_cart_key(user_id: UUID) -> str:
 class CartManagerRedis:
 
     @staticmethod
-    async def get_cart(user_id: UUID):
-        cart_key = await get_cart_key(user_id=user_id)
-        cart_data = await response.get(cart_key)
-        print(cart_key)
+    async def get_cart(cart_id):
+        if not cart_id:
+            raise HTTPException(status_code=404, detail="No cart ID found in cookies")
 
-        if cart_data:
-            return json.loads(cart_data)
-        return {"items": []}
+        # Construct the Redis key as done in store_item
+        redis_key = f"cart:{cart_id}"
 
+        # Get all items in the cart using HGETALL since we're dealing with a hash
+        cart_data = await response.hgetall(redis_key)
+
+        if not cart_data:
+            return {"message": "Cart is empty"}
+
+        # Format the cart data for better readability
+        formatted_items = {}
+        for field, quantity in cart_data.items():
+            # Extract product_id from the field (product:{product_id})
+            product_id = field.split(':')[1] if ':' in field else field
+            formatted_items[product_id] = int(quantity)
+
+        return {"cart_id": cart_id, "items": formatted_items}
     @staticmethod
-    async def store_item(user_id: UUID, item: CartItem):
-        cart_key = await get_cart_key(user_id)
-        cart_data = await response.get(cart_key)
+    async def store_item(request: Request, cart_item):
+        cart_id = request.cookies.get("cart_id")
+        print(cart_id)
+        resp = Response()
+        if not cart_id:
+            cart_id = str(uuid4())
+            resp.set_cookie(key="cart_id", value=cart_id, max_age=2592000, httponly=True, samesite="lax")  # 30 days
+            print(f"Setting cookie: cart_id={cart_id}")
+        redis_key = f"cart:{cart_id}"
+        print(redis_key)
+        await response.hincrby(redis_key, f"product:{cart_item.product_id}", cart_item.quantity)
+        await response.expire(redis_key, 60 * 60 * 24 * 30)  # Reset TTL
+        return {"message": "Item added to cart", "items": cart_item}
 
-        cart = Cart(items=[]) if not cart_data else Cart(**json.loads(cart_data))
-
-        # Check if item exists, update quantity if so
-        for existing_item in cart.items:
-            if existing_item.product_id == item.product_id:
-                existing_item.quantity += item.quantity
-                break
-        else:
-            cart.items.append(item)  # Add new item
-
-        await response.set(cart_key, cart.json(), ex=CART_EXPIRATION)
-        return {"message": "Item added", "cart": cart}
+        # cart_key = await get_cart_key(user_id)
+        # cart_data = await response.get(cart_key)
+        #
+        # cart = Cart(items=[]) if not cart_data else Cart(**json.loads(cart_data))
+        #
+        # # Check if item exists, update quantity if so
+        # for existing_item in cart.items:
+        #     if existing_item.product_id == item.product_id:
+        #         existing_item.quantity += item.quantity
+        #         break
+        # else:
+        #     cart.items.append(item)  # Add new item
+        #
+        # await response.set(cart_key, cart.json(), ex=CART_EXPIRATION)
+        # return {"message": "Item added", "cart": cart}
 
     @staticmethod
     async def remove_from_cart(user_id: UUID, product_id: UUID):

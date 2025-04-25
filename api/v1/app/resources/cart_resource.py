@@ -5,11 +5,11 @@ from ..managers.cart_manager import CartManagerRedis
 from ...utils.auth2 import get_user_id
 from ..schemas.requests.cart import CartItem
 
-
+# I am thinking of writing a separate route for an authenticated users, we will discuss this later.
 router = APIRouter(tags=["Cart Endpoints"], prefix="/cart")
 
 
-@router.post("/add", status_code=status.HTTP_200_OK)
+@router.post("/items/", status_code=status.HTTP_200_OK)
 async def add_cart_items(request: Request, cart_data: CartItem):
     """
     This will get the user_id if the user is authenticated and if the user is no authenticated, the function will set a
@@ -19,19 +19,19 @@ async def add_cart_items(request: Request, cart_data: CartItem):
     :return user_id be it an authenticated user an anonymous user.:
     """
     # get anonymous user from the session id saved as a cookie.
-    user_id = get_user_id(request=request)
+    # user_id = get_user_id(request=request)
 
-    return await CartManagerRedis.store_item(user_id=user_id, item=cart_data)
+    return await CartManagerRedis.store_item(cart_item=cart_data, request=request)
 
 
-@router.get('', status_code=status.HTTP_200_OK)
+@router.get('/items/', status_code=status.HTTP_200_OK)
 async def get_cart(request: Request):
-    user_id = get_user_id(request=request)
-    print(f"user_id: {user_id}\n Fetching cart for this user")
-    return await CartManagerRedis.get_cart(user_id=user_id)
+    cart_id = request.cookies.get("cart_id")
+    print(f"Cart ID: {cart_id}\nFetching cart for this user")
+    return await CartManagerRedis.get_cart(cart_id=cart_id)
 
 
-@router.post('/remove', status_code=status.HTTP_200_OK)
+@router.delete('/items/{product_id}', status_code=status.HTTP_200_OK)
 async def remove(request: Request, product_id: str):
     # get anonymous user from the session id saved as a cookie.
     user_id = get_user_id(request=request)
