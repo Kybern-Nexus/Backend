@@ -3,7 +3,7 @@
 
 import uuid
 from sqlalchemy import (
-    Column, String, ForeignKey, Enum, DECIMAL, DateTime, Index, ARRAY, Boolean
+    Column, String, ForeignKey, Enum, DECIMAL, DateTime, Index, Boolean
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.sql import func
@@ -34,7 +34,7 @@ class Order(Base):
     payment_status = Column(Enum(PaymentStatus), default=OrderStatus.pending.name, nullable=False)
     is_deleted = Column(Boolean, default=False, nullable=False, comment="Soft delete.")
     is_cancelled = Column(Boolean, default=False, nullable=False)
-    # is_canceled = Column(Boolean, default=False, nullable=False)
+    cancellation_reason = Column(JSONB, nullable=True, comment="Reason for order cancellation.")
 
     __table_args__ = (
         Index("idx_orders_user", "user_id"),  # Index for user_id

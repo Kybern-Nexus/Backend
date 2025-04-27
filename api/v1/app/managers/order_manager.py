@@ -126,7 +126,7 @@ class OrderManager:
                                 detail=f"An error occur here: {ex}")
 
     @staticmethod
-    async def cancel_order(order_id, user_id):
+    async def cancel_order(order_id, user_id, reason):
         try:
             # First, check if the order exists and belongs to the user
             result = (supabase.table("orders")
@@ -144,7 +144,7 @@ class OrderManager:
 
             # Update the order
             response = (supabase.table("orders")
-                        .update({"is_cancelled": True})
+                        .update({"is_cancelled": True, "cancellation_reason": reason})
                         .eq("order_id", order_id)
                         .execute())
 
@@ -157,9 +157,10 @@ class OrderManager:
                 "status": updated_order["order_status"]
             }
             await websocket_manager.send_notification(user_id=user_id, message=message)
-
+            print(updated_order)
             return updated_order
         except Exception as ex:
+            print(ex)
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"This is the issue: {ex}")
 
     @staticmethod
@@ -174,12 +175,12 @@ class OrderManager:
                 )
 
             response = supabase.table("orders").update({'is_deleted': True}).eq("order_id", order_id).execute()
-            message = {
-                "notification": "You have successfully deleted an order.",
-                "order_id": order_id,
-                "status": response.data["order_status"]
-            }
-            await websocket_manager.send_notification(user_id=user_id, message=message)
+            # message = {
+            #     "notification": "You have successfully deleted an order.",
+            #     "order_id": order_id,
+            #     "status": response.data["order_status"]
+            # }
+            # await websocket_manager.send_notification(user_id=user_id, message=message)
 
             return response
         except Exception as ex:

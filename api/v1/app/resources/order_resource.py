@@ -7,7 +7,7 @@ from ..schemas.requests.order import OrderRead
 from ..managers.order_manager import OrderManager
 from ...utils.auth2 import oauth2_schema, is_merchant, is_admin, is_admin_or_merchant
 from ..models.user_model import User
-from ..schemas.requests.order import OrderCreate
+from ..schemas.requests.order import OrderCreate, CancelOrderRequest
 from ..managers.websocket_manager import WebSocketManager
 from ...utils.config import settings
 from ..models.enums import OrderStatus
@@ -22,25 +22,6 @@ async def create_order(order: OrderCreate, user=Depends(oauth2_schema)):
     # Assign the authenticated user's ID if not provided in the request
     order_dict = order.model_dump()
     order_dict["user_id"] = user.id
-
-    # Serialize Pydantic model and ensure UUIDs are converted to strings
-    # order_dict = order.model_dump()
-    # print(order_dict)
-    # order_dict["user_id"] = str(order_dict["user_id"])
-    # order_dict["items"] = [
-    #     {
-    #         **item,
-    #         "product_id": str(item["product_id"])  # Ensure product_id is a string
-    #     }
-    #     for item in order_dict["items"]
-    # ]
-    #
-    # # Ensure default values for `order_status`, `delivery_status`, and `is_cancelled`
-    # order_dict.setdefault("order_status", "pending")
-    # order_dict.setdefault("delivery_status", "pending")
-    # order_dict.setdefault("is_cancelled", False)
-    # order_dict.setdefault("is_deleted", False)
-
     return await OrderManager.create_order(order_dict)
 
 
@@ -57,7 +38,6 @@ async def get_order_with_filter(order_status: OrderStatus, user: User = Depends(
 @router.get("/all", status_code=status.HTTP_200_OK)
 async def list_orders(user: User = Depends(oauth2_schema)):
     """List all orders."""
-    print(f"the user's ID: {user.id}")
     return await OrderManager.list_orders(user_id=user.id)
 
 
@@ -66,7 +46,6 @@ async def list_orders(user: User = Depends(oauth2_schema)):
 async def get_order_details(order_id, user: User = Depends(oauth2_schema)):
     """Append items to the order's items list and recalculate total price."""
     # res = await OrderManager.get_order_details(order_id=order_id, user_id=user.id)
-
     return await OrderManager.get_order_details(order_id=order_id, user_id=user.id)
 
 
@@ -88,17 +67,18 @@ async def update_order_status(request: Request, order_id, user_id, status: Order
 
 # Cancel Order
 @router.put("/{order_id}/cancel", status_code=status.HTTP_200_OK)
-async def cancel_order(order_id: UUID, user: User = Depends(oauth2_schema)):
+async def cancel_order(order_id: UUID, reason: CancelOrderRequest, user: User = Depends(oauth2_schema)):
     """Cancel an order by updating its status."""
-
-    return await OrderManager.cancel_order(order_id=order_id, user_id=user.id)
+    res = await OrderManager.cancel_order(order_id=order_id, user_id=user.id, reason=reason.model_dump())
+    print(res)
+    return res
+    # return await OrderManager.cancel_order(order_id=order_id, user_id=user.id, reason=reason)
 
 
 # Delete Order
 @router.delete("/{order_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_order(order_id: UUID, user: User = Depends(oauth2_schema)):
     """Delete an order by its ID."""
-
     return await OrderManager.delete_order(order_id=str(order_id), user_id=user.id)
 
 
