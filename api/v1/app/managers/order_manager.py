@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+from pickletools import read_stringnl
 
 from fastapi import HTTPException, status
 from uuid import UUID, uuid4
@@ -30,10 +31,12 @@ class OrderManager:
                 "order_id": response.data[0]["order_id"],
                 "status": response.data[0]["order_status"]
             }
+            "to test the user websocket"
             user_id = UUID("fafdb7ce-7fa8-4ccf-be8e-0cfd8b5e537a")
 
             await websocket_manager.send_notification(user_id=user_id, message=message)
 
+            # items: Dict[str, Any]  # or List[Dict[str, Any]] if it's a list
             return response
         except Exception as ex:
             raise HTTPException(

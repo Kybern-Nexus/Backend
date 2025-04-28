@@ -52,21 +52,3 @@ class CancelOrderRequest(BaseModel):
             if model.other_reason:
                 raise ValueError("Custom reason should only be provided when 'Other' is selected.")
         return model
-
-
-class OrderResponse(BaseModel):
-    order_id: UUID4
-    total_amount: Decimal
-    delivery_address: str
-    items: dict
-    created_at: datetime
-    order_status: str
-    is_cancelled: bool
-    cancellation_reason: Optional[str] = None
-
-    @model_validator(mode='after')
-    def hide_cancellation_reason(cls, model):
-        if not model.is_cancelled:
-            model.cancellation_reason = None
-        return model
-
