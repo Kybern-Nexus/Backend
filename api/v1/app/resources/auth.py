@@ -64,7 +64,7 @@ async def social_login(provider: str):
             detail=f"Invalid provider. Allowed providers are: {', '.join(ALLOWED_PROVIDERS)}"
         )
     try:
-        url = AuthManager.scial_auth_login(provider)
+        url = AuthManager.social_auth_login(provider)
         return RedirectResponse(url=url)
     except Exception as e:
         logger.error(f"Error initiating social auth: {str(e)}")
