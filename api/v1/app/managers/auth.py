@@ -106,7 +106,7 @@ class AuthManager:
 
 
     @staticmethod
-    def scial_auth_login(provider: str):
+    def social_auth_login(provider: str):
         """
         Initiates social login with the specified provider.
         """
@@ -159,3 +159,4 @@ class AuthManager:
         }
         logger.info(f"User authenticated successfully: {user_data}")
         return user_data
+
