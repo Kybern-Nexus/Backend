@@ -1,20 +1,24 @@
-from fastapi import HTTPException, status, Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from starlette.requests import Request
 import jwt
-from jwt import ImmatureSignatureError,InvalidAudienceError, InvalidAlgorithmError, InvalidIssuedAtError, ExpiredSignatureError
+from fastapi import HTTPException, status
+from fastapi.security import HTTPBearer
+from starlette.requests import Request
+from fastapi import Response
+from starlette.middleware.base import BaseHTTPMiddleware
+from uuid import uuid4
 from typing import Optional
+import time
+
 from .config import settings
-from ...supabase.supabase_client import service_client
 from ..app.models.enums import RoleType
 from ..app.models.user_model import User
+from ...supabase.supabase_client import service_client
 
 FORBIDDEN_MESSAGE = "You are not allowed to perform this operation"
+
 
 class CustomHTTPBearer(HTTPBearer):
     async def __call__(self, request: Request) -> User:
         res = await super().__call__(request)
-
         try:
             token = jwt.decode(
                 res.credentials,
@@ -59,7 +63,6 @@ class CustomHTTPBearer(HTTPBearer):
                 status_code=status.HTTP_401_UNAUTHORIZED, detail=f"{ex} InvalidKeyError"
             )
         except Exception as ex:
-            print(f"Here is the error: {ex}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Internal server error {ex}"
@@ -77,12 +80,16 @@ def is_buyer(request: Request):
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )
 
+
 def is_merchant(request: Request):
+    print(request)
     user = getattr(request.state, "user", None)
     if not user or user.role != RoleType.merchant:
+        print(user)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )
+
 
 def is_admin(request: Request):
     user = getattr(request.state, "user", None)
@@ -90,3 +97,56 @@ def is_admin(request: Request):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )
+
+
+def is_admin_or_merchant(request: Request):
+    user = getattr(request.state, "user", None)
+    if not user or user.role not in [RoleType.admin, RoleType.merchant]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
+        )
+
+ANONYMOUS_USER_COOKIE = "anonymous_user_id"
+COOKIE_MAX_AGE = 30 * 24 * 60 * 60  # 30 days in seconds
+
+
+class AnonymousUserMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        # Check if user is already authenticated
+        user = getattr(request.state, "user", None)
+        if user and hasattr(user, "id"):
+            request.state.user_id = user.id
+            print(f"Authenticated user: {request.state.user_id}")
+        else:
+            # Try to get anonymous ID from cookie
+            anonymous_id = request.cookies.get(ANONYMOUS_USER_COOKIE)
+        # If no anonymous ID exists, create one
+            if not anonymous_id:
+                anonymous_id = uuid4()
+
+            # Store anonymous ID in request state
+            request.state.anonymous_id = anonymous_id
+            print(f"Anonymous user: {anonymous_id}")
+
+        # Process the request
+        response = await call_next(request)
+
+        # Ensure anonymous ID is set in cookie for future requests if needed
+        if not user and not request.cookies.get(ANONYMOUS_USER_COOKIE):
+            response.set_cookie(
+                key=ANONYMOUS_USER_COOKIE,
+                value=request.state.user_id,
+                max_age=COOKIE_MAX_AGE,
+                httponly=True,
+                samesite="lax"
+            )
+
+        return response
+
+
+def get_user_id(request: Request):
+    """
+    Get either authenticated user ID or anonymous user ID.
+    Returns the appropriate ID to use for the current request.
+    """
+    return getattr(request.state, "anonymous_id", None)

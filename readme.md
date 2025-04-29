@@ -21,6 +21,8 @@ Generate secret key in .env
 
 chmod +x secret_key_gen.py
 ./secret_key_gen.py
+
+follow this link to set-up redis: https://medium.com/@kasunaratthanage/setting-up-the-redis-server-in-your-local-machine-11eca70ebf65
 Start environment with command:
 
 python3 app.py
