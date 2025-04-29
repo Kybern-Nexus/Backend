@@ -3,7 +3,7 @@ from pydantic import EmailStr
 from ..schemas.requests.admin import AdminRegister, AdminSignIn, AdminUpdateProfile
 from ..managers.auth import AdminAuthManager
 
-router = APIRouter(prefix="/admin/auth", tags=["Admin Endpoints"])
+router = APIRouter(prefix="/admin/v1/auth", tags=["Admin Endpoints"])
 
 
 @router.post("/user")

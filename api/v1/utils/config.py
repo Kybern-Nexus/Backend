@@ -14,7 +14,8 @@ DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_HOST = os.getenv("DB_HOST")
 DB_NAME = os.getenv("DB_NAME")
-
+REDIS_CLOUD_PASSWORD = os.getenv("REDIS_CLOUD_PASSWORD")
+REDIS_CLOUD_HOST = os.getenv("REDIS_CLOUD_HOST")
 class Settings(BaseSettings):
     DATABASE_URL: str = f"postgresql+psycopg2://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?sslmode=require"
     SECRET_KEY: str = os.getenv("SECRET_KEY", secrets.token_hex(32))
@@ -27,6 +28,9 @@ class Settings(BaseSettings):
         "http://127.0.0.1",
         "https://api.martsplaza.com"
     ]
+    REDIS_HOST: str = REDIS_CLOUD_HOST
+    REDIS_PASSWORD: str = REDIS_CLOUD_PASSWORD
+
     DEBUG: bool = False
     class Config:
         env_file = ".env"
