@@ -150,7 +150,7 @@ class AuthManager:
         user_data = {
             "id": session.user.id,
             "email": session.user.email,
-            "ful_name": session.user.user_metadata.get("full_name"),
+            "full_name": session.user.user_metadata.get("full_name"),
             "phone": session.user.user_metadata.get("phone"),
             "role": session.user.user_metadata.get("role", "buyer"),
             "access_token": session.session.access_token,
