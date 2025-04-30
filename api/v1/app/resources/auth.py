@@ -6,10 +6,11 @@ from ..managers.auth import AuthManager
 from ..schemas.requests.user import UserRegister, SignInUser
 from ...utils.logger import logger
 from ...database.db import get_db
+from fastapi.responses import RedirectResponse
 
 router = APIRouter(prefix="/api/v1/auth", tags=["User Authentication"])
 
-
+ALLOWED_PROVIDERS = ["google", "facebook"]
 # Pydantic Model for email input (used in sign-in OTP endpoint)
 class EmailInput(BaseModel):
     email: EmailStr
@@ -51,3 +52,34 @@ async def reset_password(email: EmailStr) -> Any:
 async def sign_out():
     return await AuthManager.sign_out()
 
+
+
+@router.get("/login/{provider}", status_code=status.HTTP_302_FOUND, summary="Social login")
+async def social_login(provider: str):
+    """initiate social login with the specified provider."""
+
+    if provider not in ALLOWED_PROVIDERS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid provider. Allowed providers are: {', '.join(ALLOWED_PROVIDERS)}"
+        )
+    try:
+        url = AuthManager.social_auth_login(provider)
+        return RedirectResponse(url=url)
+    except Exception as e:
+        logger.error(f"Error initiating social auth: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+
+
+@router.get("/callback")
+async def auth_callback(
+    code: str = None,
+    state: str = None,
+    error: str = None,
+    error_description: str = None,
+):
+    return AuthManager.social_auth_callback(code, state, error, error_description)
