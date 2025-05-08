@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field,field_validator, FilePath
+from pydantic import BaseModel, EmailStr, Field,field_validator
 from string import punctuation
 from ...models.enums import RoleType
 
@@ -57,7 +57,3 @@ class PasswordResetEmail(BaseModel):
 class PasswordUpdate(BaseModel):
     hashed_password: str = Field(..., description="User's new password.")
     confirm_password: str = Field(..., description="Confirmation of the new password.")
-
-
-class UpdateAvatar(BaseModel):
-    photo_url: FilePath = Field(..., description="Updated photo URL.")
