@@ -17,7 +17,8 @@ from api.v1.utils.config import settings
 # Setup CORS origins
 ORIGINS = settings.CORS_ORIGINS if settings.CORS_ORIGINS else [
     "http://localhost",
-    "http://localhost:8000"
+    "http://localhost:8000",
+    "http://localhost:3000"
 ]
 
 
