@@ -6,7 +6,7 @@ from ...utils.auth2 import get_user_id
 from ..schemas.requests.cart import CartItem
 
 
-router = APIRouter(tags=["Cart Endpoints"], prefix="/cart")
+router = APIRouter(tags=["Cart Endpoints"], prefix="/api/v1/cart")
 
 
 @router.post("/add", status_code=status.HTTP_200_OK)
@@ -42,5 +42,3 @@ async def remove(request: Request, product_id: str):
 async def delete(request: Request):
     user_id = get_user_id(request)
     return await CartManagerRedis.clear_cart(user_id=user_id)
-
-
