@@ -15,10 +15,17 @@ from api.v1.utils.config import settings
 # from api.redis.redis_client import create_index
 
 # Setup CORS origins
-ORIGINS = settings.CORS_ORIGINS if settings.CORS_ORIGINS else [
+# ORIGINS = settings.CORS_ORIGINS if settings.CORS_ORIGINS else [
+#     "http://localhost",
+#     "http://localhost:8000",
+#     "http://localhost:3000"
+# ]
+
+ORIGINS = [
     "http://localhost",
     "http://localhost:8000",
-    "http://localhost:3000"
+    "http://localhost:3000",
+    "https://api.martplaza.com"
 ]
 
 
