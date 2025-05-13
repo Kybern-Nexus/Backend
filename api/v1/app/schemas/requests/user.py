@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field,field_validator
 from string import punctuation
 from ...models.enums import RoleType
 
@@ -49,3 +49,11 @@ class UpdateUser(BaseModel):
 class SignInUser(BaseModel):
     email: EmailStr = Field(..., description="User's email for sign-in.")
     hashed_password: str = Field(..., description="User's password for sign-in.")
+
+
+class PasswordResetEmail(BaseModel):
+    email: EmailStr = Field(..., description="User's email for password reset.")
+
+class PasswordUpdate(BaseModel):
+    hashed_password: str = Field(..., description="User's new password.")
+    confirm_password: str = Field(..., description="Confirmation of the new password.")

@@ -3,16 +3,18 @@ from uuid import UUID
 from redis import asyncio as aioredis
 from fastapi import HTTPException
 
-
 from ..schemas.requests.cart import Cart, CartItem
+from ...utils.config import settings
 
+
+# response = aioredis.Redis(host="localhost", port=6379, db=0, decode_responses=True)
 
 response = aioredis.Redis(
-    host='redis-19994.c341.af-south-1-1.ec2.redns.redis-cloud.com',
-    port=19994,
+    host=settings.REDIS_HOST,
+    port=17201,
     decode_responses=True,
     username="default",
-    password="REMOVED"
+    password=settings.REDIS_PASSWORD
 )
 
 
