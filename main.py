@@ -25,7 +25,11 @@ ORIGINS = [
     "http://localhost",
     "http://localhost:8000",
     "http://localhost:3000",
-    "https://api.martplaza.com"
+    "https://api.martplaza.com",
+    "https://martsplaza-frontend.onrender.com",
+    "https://martsplaza.com",
+    "https://www.martplaza.com",
+    "https://app.martsplaza.com"
 ]
 
 
