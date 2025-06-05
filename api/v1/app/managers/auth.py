@@ -12,12 +12,10 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Load environment variables
 load_dotenv()
-EMAIL_SIGN_UP_REDIRECT_URL = f"{os.getenv('SITE_HOST')}:{os.getenv('SITE_PORT')}"
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
 
 class AuthManager:
     @staticmethod
@@ -56,6 +54,7 @@ class AuthManager:
                 "password": user_data["hashed_password"],
                 "phone": user_data["phone"],
                 "options": {
+                    "email_redirect_to": "https://martsplaza-frontend.onrender.com/verifysuccessful",
                     "data": {
                         "first_name": user_data.get("first_name"),
                         "last_name": user_data.get("last_name"),
@@ -87,14 +86,14 @@ class AuthManager:
             "password": user_data["hashed_password"]
         })
 
-    @staticmethod
-    async def reset_password(email: str) -> dict:
-        """
-        Sends a password reset email to the user.
-        """
-        return await AuthManager._handle_request("reset_password_for_email", email, {
-            "redirect_to": EMAIL_SIGN_UP_REDIRECT_URL
-        })
+    # @staticmethod
+    # async def reset_password(email: str) -> dict:
+    #     """
+    #     Sends a password reset email to the user.
+    #     """
+    #     return await AuthManager._handle_request("reset_password_for_email", email, {
+    #         "redirect_to": "http://localhost:3000/resetpassword"
+    #     })
 
     @staticmethod
     async def sign_out():
@@ -120,7 +119,7 @@ class AuthManager:
         auth_response = supabase.auth.sign_in_with_oauth({
             "provider": provider,
             "options": {
-                "redirect_to": EMAIL_SIGN_UP_REDIRECT_URL,
+                "redirect_to": "https://martsplaza-frontend.onrender.com", 
                 "scopes": "email profile",
                 "query_params": {
                     "state": state,

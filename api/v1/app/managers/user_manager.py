@@ -8,8 +8,6 @@ from ..schemas.requests.user import UpdateUser
 from ...utils.logger import logger
 from ....supabase.supabase_client import supabase
 
-PASSWORD_RESET_REDIRECT_URL = f"{os.getenv('SITE_HOST')}:{os.getenv('SITE_PORT')}/password/reset/new_password"
-
 class UserManager:
     """This class is going to handle all user related logic"""
 
@@ -89,7 +87,7 @@ class UserManager:
 
         # send user a email with a link to reset their password
         try:
-            supabase.auth.reset_password_for_email(email, {"redirect_to": PASSWORD_RESET_REDIRECT_URL})
+            supabase.auth.reset_password_for_email(email, {"redirect_to": "https://martsplaza-frontend.onrender.com/resetpassword"})
             return {
                 "message": "Password reset link sent successfully",
                 "user_data": email
