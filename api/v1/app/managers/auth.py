@@ -107,15 +107,6 @@ class AuthManager:
             "password": user_data["hashed_password"]
         })
 
-    # @staticmethod
-    # async def reset_password(email: str) -> dict:
-    #     """
-    #     Sends a password reset email to the user.
-    #     """
-    #     return await AuthManager._handle_request("reset_password_for_email", email, {
-    #         "redirect_to": "http://localhost:3000/resetpassword"
-    #     })
-
     @staticmethod
     async def sign_out():
         """
@@ -140,7 +131,7 @@ class AuthManager:
         auth_response = supabase.auth.sign_in_with_oauth({
             "provider": provider,
             "options": {
-                "redirect_to": "https://martsplaza-frontend.onrender.com", 
+                "redirect_to": f"https://martsplaza-frontend.onrender.com/auth/callback?state={state}",
                 "scopes": "email profile",
                 "query_params": {
                     "state": state,
@@ -154,29 +145,27 @@ class AuthManager:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to initialize social authentication")
 
         logger.info(f"Initiating {provider} authentication")
-        return auth_response.url
+        return auth_response.url, state
     
 
     @staticmethod
-    def social_auth_callback(code: str, state: str, error: str, error_description: str):
+    def get_user_from_token(access_token: str) -> dict:
         """
-        Handles the OAuth callback from social providers.
+        Retrieves user information from the access token.
         """
-        session = supabase.auth.exchange_code_for_session(code, state)
-        if not session or not session.user:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Failed to authenticate user")
-      
-        # Construct user data
-        user_data = {
-            "id": session.user.id,
-            "email": session.user.email,
-            "full_name": session.user.user_metadata.get("full_name"),
-            "phone": session.user.user_metadata.get("phone"),
-            "role": session.user.user_metadata.get("role", "buyer"),
-            "access_token": session.session.access_token,
-            "refresh_token": session.session.refresh_token,
-            "expires_at": session.session.expires_at,
-        }
-        logger.info(f"User authenticated successfully: {user_data}")
-        return user_data
+        try:
+            user = supabase.auth.get_user(access_token)
+            if not user or not user.user:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            return {
+                "id": user.user.id,
+                "email": user.user.email,
+                "phone": user.user.phone,
+                "first_name": user.user.user_metadata.get("first_name"),
+                "last_name": user.user.user_metadata.get("last_name"),
+                "role": user.user.user_metadata.get("role", "buyer")
+            }
+        except Exception as e:
+            logger.error(f"Error retrieving user from token: {str(e)}")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
