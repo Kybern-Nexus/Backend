@@ -37,15 +37,14 @@ async def login(user_details: SignInUser) -> Any:
         logger.error(f"Authentication failed: {str(e)}")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
 
-
-@router.post("/reset_password", status_code=status.HTTP_200_OK, summary="Reset user password")
-async def reset_password(email: EmailStr) -> Any:
+@router.post("/resend_verification_email", status_code=status.HTTP_200_OK, summary="Resend verification email")
+async def resend_verification_email(user_data: EmailInput) -> Any:
     try:
-        logger.info("Resetting password.")
-        return await AuthManager.reset_password(email)
-    except Exception as e:
-        logger.error(f"Error resetting password: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        logger.info("Resending verification email.")
+        return await AuthManager.resend_verification_email(user_data.model_dump())
+    except ValueError as e:
+        logger.error(f"Error resending verification email: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @router.get("/log_out")

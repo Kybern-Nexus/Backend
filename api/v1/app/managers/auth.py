@@ -75,7 +75,28 @@ class AuthManager:
             logger.error(f"Error creating user: {str(e)}")
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
-
+    @staticmethod
+    async def resend_verification_email(user_data: dict) -> dict:
+        """
+        Resends the verification email to the user.
+        """
+        try:
+            response = supabase.auth.resend(
+                {
+                    "type": "signup",
+                    "email": user_data["email"],
+                    "options": {
+                        "email_redirect_to": "https://martsplaza-frontend.onrender.com/verifysuccessful"
+                    }
+                }
+            )
+            if response.error:
+                print(f"Error resending confirmation email: {response.error}")
+            else:
+                print("Confirmation email resent successfully!")
+        except Exception as e:
+            print(f"An unexpected error occurred: {e}")
+            
     @staticmethod
     async def login(user_data: dict) -> dict:
         """
