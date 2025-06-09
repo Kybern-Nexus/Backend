@@ -16,6 +16,7 @@ class ProductBase(BaseModel):
     stock: int = Field(..., ge=0)
     category: str = Field(..., max_length=50)
     product_status: ProductStatus
+    sku: Optional[str] = Field(None, max_length=30, description="Custom SKU if provided")
 
     # owner_id: str = Field(...)
     # store_id: str = Field(...)
