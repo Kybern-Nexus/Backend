@@ -2,6 +2,7 @@
 
 from fastapi import HTTPException, status
 from ....v1.utils.check_stock import check_many_items, check_single_list
+from ....v1.utils.sku import generate_sku
 from ....supabase.supabase_client import supabase
 
 
@@ -9,22 +10,30 @@ class ProductManager:
 
     @staticmethod
     async def upload_product(user_id, product_data):
+        store = supabase.table("stores").select('*').eq("owner_id", user_id).execute()
 
-        store_id = supabase.table("stores").select('*').eq("owner_id", user_id).execute()
-        # Extract the data from the response
-        if store_id.data:
-            store_id = store_id.data[0].get("id")
+        if store.data:
+            store_id = store.data[0].get("id")
         else:
-            raise HTTPException(
-                status_code=404,
-                detail="Store not found for the this user."
-            )
+            raise HTTPException(status_code=404, detail="Store not found for the user.")
+
         product_data["store_id"] = store_id
         product_data["owner_id"] = user_id
 
+        # Handle SKU: use provided or generate
+        if not product_data.get("sku"):
+            # Optional: Prefix based on store or category
+            prefix = product_data["category"][:3].upper()
+            product_data["sku"] = generate_sku(prefix)
+
+        # Check for SKU uniqueness (optional but recommended)
+        existing_sku = supabase.table("products").select("sku").eq("sku", product_data["sku"]).execute()
+        if existing_sku.data:
+            raise HTTPException(status_code=400, detail="SKU already exists. Please provide a unique SKU.")
+
         response = supabase.table("products").insert(product_data).execute()
-        result = check_single_list(response)
-        return result
+        return check_single_list(response)
+
 
 
     @staticmethod
@@ -77,7 +86,7 @@ class ProductManager:
         return result
 
     @staticmethod
-    async def filter_product(name, category, price_min, price_max, user_id):
+    async def filter_product(name, category, price_min, price_max, user_id, sku):
         try:
             query = supabase.table("products").select("*").eq("owner_id", user_id)
             if name:
@@ -93,6 +102,9 @@ class ProductManager:
 
             if price_max is not None:
                 query = query.lte("price", price_max)
+                
+            if sku:
+                query = query.eq("sku", sku)
 
                 # Execute the final query
             response = query.execute()
