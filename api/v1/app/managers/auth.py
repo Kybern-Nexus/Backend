@@ -49,6 +49,10 @@ class AuthManager:
         Creates a new user in Supabase Auth.
         """
         try:
+            existing_user =  supabase.table("users").select("*").eq("email", user_data["email"]).execute()
+            if existing_user.data:
+                logger.warning(f"User with email {user_data['email']} already exists.")
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User with this email already exists.")
             response = supabase.auth.sign_up({
                 "email": user_data["email"],
                 "password": user_data["hashed_password"],
