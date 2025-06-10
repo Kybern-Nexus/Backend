@@ -1,6 +1,6 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, status, Request
-from ..managers.store_manager import StoreManagement
+from ..managers.store_manager import StoreManager
 from ..schemas.requests.store import StoreCreateRequest, StoreUpdateRequest
 from ...utils.auth2 import is_merchant, oauth2_schema, User, is_admin
 
@@ -16,7 +16,7 @@ async def create_store(
     # Check if the user is a merchant
     is_merchant(request)  # This will raise 403 Forbidden if the user is not a merchant
 
-    manager = StoreManagement(current_user)
+    manager = StoreManager(current_user)
     return manager.create_store(store_data)
 
 
@@ -28,7 +28,7 @@ async def update_store(
         current_user: User = Depends(oauth2_schema),
 ):
     is_merchant(request)
-    manager = StoreManagement(current_user)
+    manager = StoreManager(current_user)
     return manager.update_store(store_id, update_data)
 
 
@@ -39,8 +39,8 @@ async def get_user_store(
 ):
     is_merchant(request)
 
-    # Create an instance of StoreManagement with the current user
-    manager = StoreManagement(current_user)
+    # Create an instance of StoreManager with the current user
+    manager = StoreManager(current_user)
 
     # Fetch the store for the current user (either active or suspended)
     store = manager.get_store()
@@ -61,8 +61,8 @@ async def delete_store(
     # Ensuring the current user is a merchant
     is_merchant(request)
 
-    # Creating an instance of StoreManagement with the current user
-    manager = StoreManagement(current_user)
+    # Creating an instance of StoreManager with the current user
+    manager = StoreManager(current_user)
 
     # Calling the delete_store method, passing the reason if provided
     return manager.delete_store(store_id, reason=reason)
@@ -75,5 +75,5 @@ async def delete_store(
 #         current_user: User = Depends(oauth2_schema),
 # ):
 #     is_admin(request)
-#     manager = StoreManagement(current_user)
+#     manager = StoreManager(current_user)
 #     return manager.suspend_store(store_id)
