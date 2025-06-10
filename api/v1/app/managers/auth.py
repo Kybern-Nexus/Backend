@@ -67,10 +67,17 @@ class AuthManager:
     @staticmethod
     @service_handler("Login user")
     async def login(user_data: dict) -> dict:
-        return await AuthManager._handle_request("sign_in_with_password", {
+        response = supabase.auth.sign_in_with_password({
             "email": user_data["email"],
             "password": user_data["hashed_password"]
         })
+        if not response.user:
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        return {
+            "message": "User logged in successfully",
+            "user_data": response.user.__dict__ if response.user else None,
+            "session": response.session.__dict__ if response.session else None
+        }
 
     @staticmethod
     @service_handler("Logout user")
@@ -118,22 +125,3 @@ class AuthManager:
             "role": user.user.user_metadata.get("role", "buyer")
         }
 
-    @staticmethod
-    async def _handle_request(method_name, *args, **kwargs):
-        """
-        Central handler for Supabase auth method calls.
-        """
-        try:
-            method = getattr(supabase.auth, method_name)
-            response = method(*args, **kwargs)
-
-            if hasattr(response, "user") or hasattr(response, "session"):
-                return {
-                    "user": response.user.__dict__ if response.user else None,
-                    "session": response.session.__dict__ if response.session else None
-                }
-
-            return response
-        except Exception as e:
-            logger.exception(f"AuthManager.{method_name} failed.")
-            raise HTTPException(status_code=400, detail=str(e))

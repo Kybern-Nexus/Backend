@@ -28,7 +28,7 @@ class Product(Base):
     category = Column(String(50), nullable=False, comment="The category the product belongs to.")
     owner_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False, comment="Links to the User who owns the store.")
     store_id = Column(UUID(as_uuid=True), ForeignKey('stores.id'), nullable=False, comment="Links the Store which the product is uploaded")
-    sku = Column(String(30), nullable=True, unique=True, comment="Unique SKU for the product")
+    sku = Column(String(30), nullable=False, unique=True, comment="Unique SKU for the product")
     # Store status using Enum
     product_status = Column(
         Enum(ProductStatus),
