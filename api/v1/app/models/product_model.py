@@ -4,7 +4,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, String, Text, ForeignKey, DateTime, Enum, Index, Integer, UniqueConstraint
+from sqlalchemy import Column, String, Text, ForeignKey, DateTime, Enum, Boolean, Integer, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -29,6 +29,8 @@ class Product(Base):
     owner_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False, comment="Links to the User who owns the store.")
     store_id = Column(UUID(as_uuid=True), ForeignKey('stores.id'), nullable=False, comment="Links the Store which the product is uploaded")
     sku = Column(String(30), nullable=False, unique=True, comment="Unique SKU for the product")
+    negotiable = Column(Boolean, default=False, nullable=False, comment="Indicates if the product price is negotiable.")
+    min_price = Column(Integer, nullable=True, comment="Minimum price for negotiable products.")
     # Store status using Enum
     product_status = Column(
         Enum(ProductStatus),

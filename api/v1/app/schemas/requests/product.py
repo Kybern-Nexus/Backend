@@ -17,6 +17,8 @@ class ProductBase(BaseModel):
     category: str = Field(..., max_length=50)
     product_status: ProductStatus
     sku: Optional[str] = Field(None, max_length=30, description="Custom SKU if provided")
+    negotiable: bool = Field(default=False, description="Indicates if the product price is negotiable")
+    min_price: Optional[int] = Field(None, ge=0, description="Minimum price for negotiable products")
 
     # owner_id: str = Field(...)
     # store_id: str = Field(...)
