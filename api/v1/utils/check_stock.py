@@ -12,9 +12,11 @@ def check_many_items(product_details):
 
 
 def check_single_list(product_details):
-    if product_details["data"][0]["stock"] <= 0:
+    stock = product_details["data"][0]["stock"]
+    if stock <= 0:
         product_details["data"][0]["product_status"] = "unavailable"
-    if product_details["data"][0]["stock"] <= 5:
+    elif stock <= 5:
         product_details["data"][0]["product_status"] = "limited"
+    else:
+        product_details["data"][0]["product_status"] = "available"
     return product_details
-
