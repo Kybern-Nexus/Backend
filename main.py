@@ -77,10 +77,15 @@ async def lifespan(app: FastAPI):
 # Middleware for logging requests and responses
 class LoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
-        logger.info(f"Request: {request.method} {request.url}")
-        response = await call_next(request)
-        logger.info(f"Response status: {response.status_code}")
-        return response
+        try:
+            logger.info(f"Request: {request.method} {request.url}")
+            response = await call_next(request)
+            logger.info(f"Response status: {response.status_code}")
+            return response
+        except Exception as e:
+            logger.exception(f"Unhandled exception during request: {request.method} {request.url}")
+            raise e
+
 
 
 # Create FastAPI app
