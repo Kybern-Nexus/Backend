@@ -33,7 +33,15 @@ class ProductManager:
             existing_sku = supabase.table("products").select("sku").eq("sku", product_data["sku"]).execute()
             if existing_sku.data:
                 raise HTTPException(status_code=400, detail="SKU already exists. Please provide a unique SKU.")
-
+            
+        # Validate pricing logic
+        if product_data.get("negotiable"):
+            if not product_data.get("min_price"):
+                raise HTTPException(status_code=400, detail="Minimum acceptable price required when negotiation is enabled.")
+            if product_data.get("min_price") >= product_data.get("price"):
+                raise HTTPException(status_code=400, detail="Minimum price must be less than the original price.")
+        else:
+            product_data["min_price"] = None # Set min_price to None if not negotiable
         response = supabase.table("products").insert(product_data).execute()
         return check_single_list({"message": "Product uploaded successfully.", "data": response.data})
 
@@ -72,12 +80,20 @@ class ProductManager:
                   .execute())
         if not result.data:
             raise HTTPException(status_code=404, detail="You don't have such product.")
+        # Validate negotiation logic
+        if product_data.get("negotiable"):
+            if not product_data.get("min_price"):
+                raise HTTPException(status_code=400, detail="Minimum acceptable price is required when negotiation is enabled.")
+            if product_data.get("min_price") >= product_data.get("price"):
+                raise HTTPException(status_code=400, detail="Minimum price must be less than the listed price.")
+        else:
+            product_data["min_price"] = None
         response = supabase.table("products").update(product_data).eq("product_id", product_id).execute()
         return check_single_list({"data": response.data})
 
     @staticmethod
     @service_handler("Filter products")
-    async def filter_product(name, category, price_min, price_max, user_id, sku):
+    async def filter_product(name, category, price_min, price_max, user_id, sku, negotiable):
         query = supabase.table("products").select("*").eq("owner_id", user_id)
         if name:
             query = query.ilike("name", f"%{name}%")
@@ -89,6 +105,8 @@ class ProductManager:
             query = query.lte("price", price_max)
         if sku:
             query = query.eq("sku", sku)
+        if negotiable is not None:
+            query = query.eq("negotiable", negotiable)
 
         response = query.execute()
         if not response.data:

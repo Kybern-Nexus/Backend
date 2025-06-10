@@ -59,7 +59,8 @@ async def filter_(
         price_min: Optional[int] = Query(None),
         price_max: Optional[int] = Query(None),
         sku: Optional[str] = Query(None),
+        negotiable: Optional[bool] = Query(None),
         current_user=Depends(oauth2_schema)
 ):
-    return await ProductManager.filter_product(name=name, category=category, price_min=price_min, price_max=price_max, sku=sku,
+    return await ProductManager.filter_product(name=name, category=category, price_min=price_min, price_max=price_max, sku=sku, negotiable=negotiable,
                                                user_id=current_user.id)
