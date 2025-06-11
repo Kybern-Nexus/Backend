@@ -91,11 +91,11 @@ class AuthManager:
             raise HTTPException(status_code=400, detail="Invalid provider")
 
         state = secrets.token_urlsafe(16)
-
+        redirect_url = os.getenv("SUPABASE_URL")
         auth_response = supabase.auth.sign_in_with_oauth({
             "provider": provider,
             "options": {
-                "redirect_to": f"https://martsplaza-frontend.onrender.com/auth/callback?state={state}",
+                "redirect_to": f"{redirect_url}/auth/v1/callback?state={state}",
                 "scopes": "email profile",
                 "query_params": {
                     "state": state,
