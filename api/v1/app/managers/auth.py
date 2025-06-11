@@ -84,31 +84,31 @@ class AuthManager:
     async def sign_out():
         return supabase.auth.sign_out()
 
-    @staticmethod
-    @service_handler("Social auth login")
-    def social_auth_login(provider: str):
-        if provider not in ["google", "facebook"]:
-            raise HTTPException(status_code=400, detail="Invalid provider")
+    # @staticmethod
+    # @service_handler("Social auth login")
+    # def social_auth_login(provider: str):
+    #     if provider not in ["google", "facebook"]:
+    #         raise HTTPException(status_code=400, detail="Invalid provider")
 
-        state = secrets.token_urlsafe(16)
-        redirect_url = os.getenv("SUPABASE_URL")
-        auth_response = supabase.auth.sign_in_with_oauth({
-            "provider": provider,
-            "options": {
-                "redirect_to": f"{redirect_url}/auth/v1/callback?state={state}",
-                "scopes": "email profile",
-                "query_params": {
-                    "state": state,
-                    "access_type": "offline",
-                    "prompt": "consent"
-                }
-            }
-        })
+    #     state = secrets.token_urlsafe(16)
+    #     redirect_url = os.getenv("SUPABASE_URL")
+    #     auth_response = supabase.auth.sign_in_with_oauth({
+    #         "provider": provider,
+    #         "options": {
+    #             "redirect_to": f"{redirect_url}/auth/v1/callback?state={state}",
+    #             "scopes": "email profile",
+    #             "query_params": {
+    #                 "state": state,
+    #                 "access_type": "offline",
+    #                 "prompt": "consent"
+    #             }
+    #         }
+    #     })
 
-        if not auth_response.url:
-            raise HTTPException(status_code=500, detail="Failed to initialize social authentication")
+    #     if not auth_response.url:
+    #         raise HTTPException(status_code=500, detail="Failed to initialize social authentication")
 
-        return auth_response.url, state
+    #     return auth_response.url, state
 
     @staticmethod
     @service_handler("Get user from token")

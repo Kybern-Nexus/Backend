@@ -19,7 +19,7 @@ class User(Base):
     first_name = Column(String(50), nullable=False, comment="User's first name.")
     last_name = Column(String(50), nullable=False, comment="User's last name.")
     email = Column(String(100), unique=True, index=True, nullable=False, comment="Unique user email address.")
-    hashed_password = Column(String(128), nullable=False, comment="Hashed user password.")
+    hashed_password = Column(String(128), nullable=True, comment="Hashed user password.")
 
     # Optional Fields
     photo_url = Column(String(250), nullable=True, comment="Optional photo URL for the user.")

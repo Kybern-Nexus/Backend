@@ -48,41 +48,34 @@ async def resend_verification_email(user_data: EmailInput) -> Any:
 async def sign_out():
     return await AuthManager.sign_out()
 
-@router.get("/login/{provider}", status_code=status.HTTP_302_FOUND, summary="Social login")
-async def social_login(provider: str):
-    """initiate social login with the specified provider."""
+# @router.get("/login/{provider}", status_code=status.HTTP_302_FOUND, summary="Social login")
+# async def social_login(provider: str):
+#     """initiate social login with the specified provider."""
 
-    if provider not in ALLOWED_PROVIDERS:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid provider. Allowed providers are: {', '.join(ALLOWED_PROVIDERS)}"
-        )
-    try:
-        url, state = AuthManager.social_auth_login(provider)
-        response = RedirectResponse(url=url)
-        response.set_cookie("oauth_state", state, httponly=True, secure=True, samesite="Lax", max_age=600)
-        return response
-    except Exception as e:
-        logger.error(f"Error initiating social auth: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
-        )
+#     if provider not in ALLOWED_PROVIDERS:
+#         raise HTTPException(
+#             status_code=status.HTTP_400_BAD_REQUEST,
+#             detail=f"Invalid provider. Allowed providers are: {', '.join(ALLOWED_PROVIDERS)}"
+#         )
+#     try:
+#         url, state = AuthManager.social_auth_login(provider)
+#         response = RedirectResponse(url=url)
+#         response.set_cookie("oauth_state", state, httponly=True, secure=True, samesite="Lax", max_age=600)
+#         return response
+#     except Exception as e:
+#         logger.error(f"Error initiating social auth: {str(e)}")
+#         raise HTTPException(
+#             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+#             detail=str(e)
+#         )
 
 class TokenData(BaseModel):
     access_token: str
-    state: str
 @router.post("/verify_token", status_code=status.HTTP_200_OK, summary="Verify social auth token")
-async def verify_token(token_data: TokenData, request: Request):
+async def verify_token(token_data: TokenData):
     """
     Verify the social auth token and return user data.
     """
-    stored_state = request.cookies.get("oauth_state")
-    if not stored_state or token_data.state != stored_state:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or missing state parameter (possible CSRF attempt)"
-        )
     try:
         access_token = token_data.access_token
         if not access_token:
@@ -92,7 +85,6 @@ async def verify_token(token_data: TokenData, request: Request):
             )
         user = AuthManager.get_user_from_token(access_token)
         response = JSONResponse(content={"message": "Token verified successfully", "user_data": user})
-        response.delete_cookie("oauth_state")
         return response
     except ValueError as e:
         logger.error(f"Error verifying social auth token: {str(e)}")
