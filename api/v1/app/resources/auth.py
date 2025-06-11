@@ -6,7 +6,7 @@ from ..managers.auth import AuthManager
 from ..schemas.requests.user import UserRegister, SignInUser
 from ...utils.logger import logger
 from ...database.db import get_db
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
 
 router = APIRouter(prefix="/api/v1/auth", tags=["User Authentication"])
 
@@ -91,10 +91,9 @@ async def verify_token(token_data: TokenData, request: Request):
                 detail="Access token is required"
             )
         user = AuthManager.get_user_from_token(access_token)
-        return {
-            "message": "Token verified successfully",
-            "user_data": user
-        }
+        response = JSONResponse(content={"message": "Token verified successfully", "user_data": user})
+        response.delete_cookie("oauth_state")
+        return response
     except ValueError as e:
         logger.error(f"Error verifying social auth token: {str(e)}")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
