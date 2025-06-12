@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 from ...utils.decorators import service_handler
-from ....supabase.supabase_client import supabase
+from ....supabase.supabase_client import supabase, service_client
 
 # Password hashing context
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -84,31 +84,38 @@ class AuthManager:
     async def sign_out():
         return supabase.auth.sign_out()
 
-    # @staticmethod
-    # @service_handler("Social auth login")
-    # def social_auth_login(provider: str):
-    #     if provider not in ["google", "facebook"]:
-    #         raise HTTPException(status_code=400, detail="Invalid provider")
+    @staticmethod
+    @service_handler("Complete social auth login profile")
+    async def complete_social_auth_profile(user_data: dict) -> dict:
+        access_token = user_data.get("access_token")
+        if not access_token:
+            raise HTTPException(status_code=400, detail="Access token is required")
 
-    #     state = secrets.token_urlsafe(16)
-    #     redirect_url = os.getenv("SUPABASE_URL")
-    #     auth_response = supabase.auth.sign_in_with_oauth({
-    #         "provider": provider,
-    #         "options": {
-    #             "redirect_to": f"{redirect_url}/auth/v1/callback?state={state}",
-    #             "scopes": "email profile",
-    #             "query_params": {
-    #                 "state": state,
-    #                 "access_type": "offline",
-    #                 "prompt": "consent"
-    #             }
-    #         }
-    #     })
+        user = supabase.auth.get_user(access_token)
+        if not user or not user.user:
+            raise HTTPException(status_code=404, detail="User not found")
 
-    #     if not auth_response.url:
-    #         raise HTTPException(status_code=500, detail="Failed to initialize social authentication")
+        user_metadata = {
+            "first_name": user_data.get("first_name"),
+            "last_name": user_data.get("last_name"),
+            "phone": user_data.get("phone"),
+            "role": user_data.get("role", "buyer"),
+            "photo_url": user_data.get("photo_url"),
+            "hashed_password": user_data.get("hashed_password")   
+        }
 
-    #     return auth_response.url, state
+        updated_user = service_client.auth.admin.update_user_by_id(
+            user.user.id, {"data": user_metadata}
+        )
+        
+        if updated_user.error:
+            raise HTTPException(status_code=400, detail=updated_user.error.message)
+
+        return {
+            "message": "Profile updated successfully",
+            "user_data": updated_user.data
+        }
+
 
     @staticmethod
     @service_handler("Get user from token")
