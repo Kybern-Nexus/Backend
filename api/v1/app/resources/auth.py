@@ -3,7 +3,7 @@ from pydantic import EmailStr, BaseModel
 from typing import Any
 from sqlalchemy.orm import Session
 from ..managers.auth import AuthManager
-from ..schemas.requests.user import UserRegister, SignInUser
+from ..schemas.requests.user import UserRegister, SignInUser, CompleteProfileData
 from ...utils.logger import logger
 from ...database.db import get_db
 from fastapi.responses import RedirectResponse, JSONResponse
@@ -48,26 +48,17 @@ async def resend_verification_email(user_data: EmailInput) -> Any:
 async def sign_out():
     return await AuthManager.sign_out()
 
-# @router.get("/login/{provider}", status_code=status.HTTP_302_FOUND, summary="Social login")
-# async def social_login(provider: str):
-#     """initiate social login with the specified provider."""
-
-#     if provider not in ALLOWED_PROVIDERS:
-#         raise HTTPException(
-#             status_code=status.HTTP_400_BAD_REQUEST,
-#             detail=f"Invalid provider. Allowed providers are: {', '.join(ALLOWED_PROVIDERS)}"
-#         )
-#     try:
-#         url, state = AuthManager.social_auth_login(provider)
-#         response = RedirectResponse(url=url)
-#         response.set_cookie("oauth_state", state, httponly=True, secure=True, samesite="Lax", max_age=600)
-#         return response
-#     except Exception as e:
-#         logger.error(f"Error initiating social auth: {str(e)}")
-#         raise HTTPException(
-#             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-#             detail=str(e)
-#         )
+@router.post("/complete_profile", status_code=status.HTTP_200_OK, summary="Complete user profile")
+async def complete_social_auth_profile(complete_profile_data: CompleteProfileData, db: Session = Depends(get_db)) -> dict:
+    """
+    Complete user profile after registration.
+    """
+    try:
+        logger.info("Completing user profile.")
+        return await AuthManager.complete_social_auth_profile(complete_profile_data.model_dump(), db)
+    except Exception as e:
+        logger.error(f"Error completing profile: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 class TokenData(BaseModel):
     access_token: str
