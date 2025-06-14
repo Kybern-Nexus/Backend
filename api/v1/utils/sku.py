@@ -1,7 +1,7 @@
 import random
 import string
 from api.v1.database.db import SessionLocal
-from api.v1.app.models.product_model import Product
+from api.v1.app.models.negotiation import Negotiation
 
 db = SessionLocal()
 def generate_sku(prefix="PRD", length=8):
@@ -17,9 +17,9 @@ def generate_sku(prefix="PRD", length=8):
 #     product.sku = new_sku
 #     db.add(product)
     
-products = db.query(Product).filter(Product.auto_counter_enabled == None).all()
+products = db.query(Negotiation).filter(Negotiation.negotiation_round == None).all()
 for product in products:
-    product.auto_counter_enabled = True
+    product.negotiation_round = 1
     db.add(product)
 db.commit()
 db.close()

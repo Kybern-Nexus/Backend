@@ -2,7 +2,7 @@ import pytest, logging, logging_loki
 from fastapi.testclient import TestClient
 from unittest.mock import AsyncMock, patch
 from main import app
-from api.v1.app.managers.auth import AuthManager
+from api.v1.app.managers.auth_manager import AuthManager
 
 client = TestClient(app)
 

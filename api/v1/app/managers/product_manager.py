@@ -51,7 +51,7 @@ class ProductManager:
         result = supabase.table("products").select("*").eq("owner_id", user_id).execute()
         if not result.data:
             raise HTTPException(status_code=404, detail="You have no products at the moment.")
-        return check_many_items({"message": "Products fetched successfully.", "data": result.data})
+        return check_many_items({"message": "Products fetched successfully.", "count": len(result.data), "data": result.data})
 
     @staticmethod
     @service_handler("Get product by ID")
