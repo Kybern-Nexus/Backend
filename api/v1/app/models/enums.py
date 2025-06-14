@@ -51,12 +51,12 @@ class CancellationReasonEnum(str, Enum):
     ITEM_NOT_NEEDED_ANYMORE = "Item not needed anymore"
     OTHER = "Other"
 
-class CounterStrategy(Enum):
+class CounterStrategy(str, Enum):
     conservative = "conservative" # Offers slight price decrease, LAP = 8000, counter = 9500
     aggressive = "aggressive" # Offer reduced more significantly, Closer to LAP quickly	LAP = 8000, counter = 8500
     fixed_step = "fixed_step" # Always subtracts a fixed amount from the current price	-500 on each counter.
     
-class NegotiationStatus(Enum):
+class NegotiationStatus(str, Enum):
     ACTIVE = "active"
     CONCLUDED = "concluded"
     CANCELLED = "cancelled"

@@ -18,7 +18,7 @@ class ProductBase(BaseModel):
     product_status: ProductStatus
     sku: Optional[str] = Field(None, max_length=30, description="Custom SKU if provided")
     negotiable: bool = Field(default=False, description="Indicates if the product price is negotiable")
-    least_accepeted_price: Optional[int] = Field(None, ge=0, description="Minimum price for negotiable products")
+    least_accepted_price: Optional[int] = Field(None, ge=0, description="Minimum price for negotiable products")
     auto_counter_enabled: bool = Field(default=True, description="Enable auto-counter offers instead of manual seller intervention")
     counter_strategy: Optional[CounterStrategy] = Field(
         default=CounterStrategy.conservative,
