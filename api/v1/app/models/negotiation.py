@@ -18,7 +18,7 @@ class Negotiation(Base):
     finalized_price = Column(Integer, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, default=datetime.now)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), default=datetime.now)
-
+    negotiation_round = Column(Integer, default=1, nullable=False)
     # relationships
     product = relationship("Product", back_populates="negotiations")
     bids = relationship("NegotiationBid", back_populates="negotiation")

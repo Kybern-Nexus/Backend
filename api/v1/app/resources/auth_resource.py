@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, status, Request, Depends
 from pydantic import EmailStr, BaseModel
 from typing import Any
 from sqlalchemy.orm import Session
-from ..managers.auth import AuthManager
+from ..managers.auth_manager import AuthManager
 from ..schemas.requests.user import UserRegister, SignInUser, CompleteProfileData
 from ...utils.logger import logger
 from ...database.db import get_db
