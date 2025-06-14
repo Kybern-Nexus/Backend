@@ -86,7 +86,7 @@ class AuthManager:
 
     @staticmethod
     @service_handler("Complete social auth login profile")
-    async def complete_social_auth_profile(user_data: dict) -> dict:
+    async def complete_social_auth_profile(user_data: dict, db: Session) -> dict:
         access_token = user_data.get("access_token")
         if not access_token:
             raise HTTPException(status_code=400, detail="Access token is required")
@@ -101,11 +101,11 @@ class AuthManager:
             "phone": user_data.get("phone"),
             "role": user_data.get("role", "buyer"),
             "photo_url": user_data.get("photo_url"),
-            "hashed_password": user_data.get("hashed_password")   
+            # "hashed_password": user_data.get("hashed_password")   
         }
 
         updated_user = service_client.auth.admin.update_user_by_id(
-            user.user.id, {"data": user_metadata}
+            user.user.id, {"password": user_data.get("hashed_password"), "data": user_metadata}
         )
         
         if updated_user.error:

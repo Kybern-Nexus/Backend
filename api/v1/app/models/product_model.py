@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
-from .enums import ProductStatus
+from .enums import ProductStatus, CounterStrategy
 from ...database.db import Base
 
 
@@ -30,13 +30,20 @@ class Product(Base):
     store_id = Column(UUID(as_uuid=True), ForeignKey('stores.id'), nullable=False, comment="Links the Store which the product is uploaded")
     sku = Column(String(30), nullable=False, unique=True, comment="Unique SKU for the product")
     negotiable = Column(Boolean, default=False, nullable=False, comment="Indicates if the product price is negotiable.")
-    min_price = Column(Integer, nullable=True, comment="Minimum price for negotiable products.")
+    least_accepted_price = Column(Integer, nullable=True, comment="Minimum price for negotiable products.")
+    auto_counter_enabled = Column(Boolean, default=True, nullable=True, comment="Enable auto-counter offers instead of manual seller intervention.")
     # Store status using Enum
     product_status = Column(
         Enum(ProductStatus),
         default=ProductStatus.available.name,
         nullable=False,
         comment="Store status (available/unavailable/limited)."
+    )
+    counter_strategy = Column(
+        Enum(CounterStrategy),
+        default=CounterStrategy.conservative.name,
+        nullable=True,
+        comment="Auto-counter behavior strategy (conservative, aggressive, fixed_step)"
     )
 
     # Timestamps for tracking
