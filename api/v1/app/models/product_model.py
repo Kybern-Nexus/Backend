@@ -31,7 +31,7 @@ class Product(Base):
     sku = Column(String(30), nullable=False, unique=True, comment="Unique SKU for the product")
     negotiable = Column(Boolean, default=False, nullable=False, comment="Indicates if the product price is negotiable.")
     least_accepted_price = Column(Integer, nullable=True, comment="Minimum price for negotiable products.")
-    auto_counter_enabled = Column(Boolean, default=True, nullable=True, comment="Enable auto-counter offers instead of manual seller intervention.")
+    auto_counter_enabled = Column(Boolean, default=True, nullable=False, comment="Enable auto-counter offers instead of manual seller intervention.")
     # Store status using Enum
     product_status = Column(
         Enum(ProductStatus),
@@ -53,6 +53,7 @@ class Product(Base):
 
     # Relationship with Store model
     store = relationship("Store", back_populates="products")
+    negotiations = relationship("Negotiation", back_populates="product")
     __table_args__ = (
         UniqueConstraint("sku", name="uq_product_sku"),
     )
