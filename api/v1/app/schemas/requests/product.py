@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, HttpUrl
 from typing import Optional, List
 from uuid import UUID
 from decimal import Decimal
-from ...models.enums import ProductStatus
+from ...models.enums import ProductStatus, CounterStrategy
 
 
 class ProductBase(BaseModel):
@@ -18,7 +18,12 @@ class ProductBase(BaseModel):
     product_status: ProductStatus
     sku: Optional[str] = Field(None, max_length=30, description="Custom SKU if provided")
     negotiable: bool = Field(default=False, description="Indicates if the product price is negotiable")
-    min_price: Optional[int] = Field(None, ge=0, description="Minimum price for negotiable products")
+    least_accepeted_price: Optional[int] = Field(None, ge=0, description="Minimum price for negotiable products")
+    auto_counter_enabled: bool = Field(default=True, description="Enable auto-counter offers instead of manual seller intervention")
+    counter_strategy: Optional[CounterStrategy] = Field(
+        default=CounterStrategy.conservative,
+        description="Auto-counter behavior strategy (conservative, aggressive, fixed_step)"
+    )
 
     # owner_id: str = Field(...)
     # store_id: str = Field(...)
