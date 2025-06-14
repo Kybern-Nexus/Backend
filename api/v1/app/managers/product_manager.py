@@ -36,12 +36,12 @@ class ProductManager:
             
         # Validate pricing logic
         if product_data.get("negotiable"):
-            if not product_data.get("min_price"):
+            if not product_data.get("least_accepeted_price"):
                 raise HTTPException(status_code=400, detail="Minimum acceptable price required when negotiation is enabled.")
-            if product_data.get("min_price") >= product_data.get("price"):
+            if product_data.get("least_accepeted_price") >= product_data.get("price"):
                 raise HTTPException(status_code=400, detail="Minimum price must be less than the original price.")
         else:
-            product_data["min_price"] = None # Set min_price to None if not negotiable
+            product_data["least_accepeted_price"] = None # Set least_accepeted_price to None if not negotiable
         response = supabase.table("products").insert(product_data).execute()
         return check_single_list({"message": "Product uploaded successfully.", "data": response.data})
 
@@ -82,12 +82,12 @@ class ProductManager:
             raise HTTPException(status_code=404, detail="You don't have such product.")
         # Validate negotiation logic
         if product_data.get("negotiable"):
-            if not product_data.get("min_price"):
+            if not product_data.get("least_accepeted_price"):
                 raise HTTPException(status_code=400, detail="Minimum acceptable price is required when negotiation is enabled.")
-            if product_data.get("min_price") >= product_data.get("price"):
+            if product_data.get("least_accepeted_price") >= product_data.get("price"):
                 raise HTTPException(status_code=400, detail="Minimum price must be less than the listed price.")
         else:
-            product_data["min_price"] = None
+            product_data["least_accepeted_price"] = None
         response = supabase.table("products").update(product_data).eq("product_id", product_id).execute()
         return check_single_list({"data": response.data})
 
