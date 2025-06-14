@@ -8,6 +8,7 @@ from alembic import context
 from api.v1.app.models.store import Store
 from api.v1.app.models.product_model import Product
 from api.v1.app.models.order_model import Order
+from api.v1.app.models.negotiation import Negotiation, NegotiationBid
 
 # from logging.config import fileConfig
 # from sqlalchemy import engine_from_config, pool

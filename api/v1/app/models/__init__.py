@@ -2,3 +2,4 @@ from .user_model import User, Base
 from .store import Store, Base
 from .product_model import Product, Base
 from .order_model import Order, Base
+from .negotiation import Negotiation, NegotiationBid, Base
