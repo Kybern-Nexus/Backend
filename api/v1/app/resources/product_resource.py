@@ -32,7 +32,7 @@ async def list_products(current_user=Depends(oauth2_schema)):
 
 
 @router.get("/{product_id}")
-async def get_product(product_id):
+async def get_product(product_id, current_user=Depends(oauth2_schema)):
     """Get details of a single product."""
     return await ProductManager.get_product_with_id(product_id)
 

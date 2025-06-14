@@ -51,7 +51,7 @@ class ProductManager:
         result = supabase.table("products").select("*").eq("owner_id", user_id).execute()
         if not result.data:
             raise HTTPException(status_code=404, detail="You have no products at the moment.")
-        return check_many_items({"data": result.data})
+        return check_many_items({"message": "Products fetched successfully.", "data": result.data})
 
     @staticmethod
     @service_handler("Get product by ID")
@@ -59,7 +59,7 @@ class ProductManager:
         result = supabase.table("products").select("*").eq("product_id", product_id).execute()
         if not result.data:
             raise HTTPException(status_code=404, detail="You don't have such product.")
-        return check_single_list({"data": result.data})
+        return check_single_list({"message": "Product fetched successfully.", "data": result.data})
 
     @staticmethod
     @service_handler("Delete product")
@@ -89,7 +89,7 @@ class ProductManager:
         else:
             product_data["least_accepted_price"] = None
         response = supabase.table("products").update(product_data).eq("product_id", product_id).execute()
-        return check_single_list({"data": response.data})
+        return check_single_list({"message": "Product updated successfully", "data": response.data})
 
     @staticmethod
     @service_handler("Filter products")
@@ -111,4 +111,4 @@ class ProductManager:
         response = query.execute()
         if not response.data:
             raise HTTPException(status_code=404, detail="No products found matching the criteria.")
-        return check_single_list({"data": response.data})
+        return check_single_list({"message": "Product fetched successfully.", "data": response.data})
