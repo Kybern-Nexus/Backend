@@ -6,6 +6,7 @@ class NegotiationCreate(BaseModel):
     product_id: UUID4 = Field(..., description="Unique identifier for the product involved in the negotiation.")
     buyer_id: UUID4 = Field(..., description="Unique identifier for the buyer initiating the negotiation.")
     initial_offer: Optional[int] = Field(None, description="Initial offer price made by the buyer in the negotiation.")
+    negotiation_round: Optional[int] = Field(1, description="The round number of the negotiation, starting from 1.")
     
 class NegotiationBidCreate(BaseModel):
     sender_id: UUID4 = Field(..., description="Unique identifier for the user who is sending the bid.")
