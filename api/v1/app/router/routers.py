@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 from fastapi import APIRouter
-from ..resources import auth_resource, order_resource, product_resource, user_resources, store_resource, anonymous_auth, cart_resource, negotiation_resource
+from ..resources import auth_resource, order_resource, product_resource, user_resources, store_resource, anonymous_auth, cart_resource, negotiation_resource, notification_resource
 from ..admin.resources import admin
 
 api_router = APIRouter()
@@ -16,3 +16,4 @@ api_router.include_router(product_resource.router)
 api_router.include_router(cart_resource.router)
 api_router.include_router(order_resource.router)
 api_router.include_router(negotiation_resource.router)
+api_router.include_router(notification_resource.router)
