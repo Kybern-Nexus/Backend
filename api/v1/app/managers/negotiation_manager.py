@@ -318,6 +318,7 @@ class NegotiationManager:
             "updated_at": datetime.now().isoformat()
         }).eq("negotiation_id", negotiation_id).execute()
 
+        # Create in-app notifications
         await NotificationManager.create_notification({
             "user_id": product["owner_id"],
             "title": "Negotiation Finalized",
@@ -330,24 +331,19 @@ class NegotiationManager:
             "body": f"You secured {product['name']} at ₦{final_price}.",
             "type": "negotiation"
         })
-        
-        buyer = supabase.table("users").select("email").eq("id", negotiation["buyer_id"]).single().execute().data
-        seller = supabase.table("users").select("email").eq("id", product["owner_id"]).single().execute().data
 
-        if buyer:
-            await send_email(
-                to_email=buyer["email"],
-                subject="Your Offer Was Accepted 🎉",
-                body=f"Your offer for '{product['name']}' at ₦{final_price} was accepted. Visit your dashboard to proceed."
-            )
+        # Email notifications via abstraction
+        await NotificationManager.send_email_notification(
+            user_id=negotiation["buyer_id"],
+            subject="Your Offer Was Accepted 🎉",
+            body=f"Your offer for '{product['name']}' at ₦{final_price} was accepted. Visit your dashboard to proceed."
+        )
+        await NotificationManager.send_email_notification(
+            user_id=product["owner_id"],
+            subject="Negotiation Finalized 🛍️",
+            body=f"The buyer accepted the final price of ₦{final_price} for '{product['name']}'."
+        )
 
-        if seller:
-            await send_email(
-                to_email=seller["email"],
-                subject="Negotiation Finalized 🛍️",
-                body=f"The buyer accepted the final price of ₦{final_price} for '{product['name']}'."
-            )
-        
         return {
             "message": "Negotiation finalized successfully.",
             "final_price": final_price
