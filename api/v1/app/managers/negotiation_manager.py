@@ -6,6 +6,7 @@ from uuid import uuid4
 from datetime import datetime
 from ....supabase.supabase_client import supabase
 from ...utils.decorators import service_handler
+from ...utils.email_sender import send_email
 from ..models.enums import NegotiationStatus
 from typing import Optional
 from .notification_manager import NotificationManager
@@ -71,7 +72,6 @@ class NegotiationManager:
 
             supabase.table("negotiations").insert(negotiation_data).execute()
             supabase.table("negotiation_bids").insert(bid_data).execute()
-            
             await NotificationManager.create_notification({
                 "user_id": product["owner_id"],
                 "title": "Negotiation Accepted Automatically",
@@ -85,6 +85,8 @@ class NegotiationManager:
                 "body": f"Your offer of ₦{offer_price} for {product['name']} was accepted automatically.",
                 "type": "negotiation"
             })
+            logger.info(f"Negotiation auto-accepted: {negotiation_id} for product {product_id}")
+            
             return {
                 "message": "Offer accepted and negotiation concluded automatically.",
                 "status": "accepted",
@@ -328,6 +330,23 @@ class NegotiationManager:
             "body": f"You secured {product['name']} at ₦{final_price}.",
             "type": "negotiation"
         })
+        
+        buyer = supabase.table("users").select("email").eq("id", negotiation["buyer_id"]).single().execute().data
+        seller = supabase.table("users").select("email").eq("id", product["owner_id"]).single().execute().data
+
+        if buyer:
+            await send_email(
+                to_email=buyer["email"],
+                subject="Your Offer Was Accepted 🎉",
+                body=f"Your offer for '{product['name']}' at ₦{final_price} was accepted. Visit your dashboard to proceed."
+            )
+
+        if seller:
+            await send_email(
+                to_email=seller["email"],
+                subject="Negotiation Finalized 🛍️",
+                body=f"The buyer accepted the final price of ₦{final_price} for '{product['name']}'."
+            )
         
         return {
             "message": "Negotiation finalized successfully.",
