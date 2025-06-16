@@ -1,6 +1,7 @@
 # resources/notifications.py
 from fastapi import APIRouter, Depends, Query
 from ..schemas.requests.notification import NotificationCreate
+from ..schemas.responses.notification import NotificationResponse, MessageResponse
 from ..managers.notification_manager import NotificationManager
 from ...utils.auth2 import oauth2_schema
 
@@ -25,14 +26,14 @@ async def send_email_notification(
 ):
     return await NotificationManager.send_email_notification(user_id, subject, body)
 
-@router.post("/read", status_code=200)
+@router.post("/read", status_code=200, response_model=MessageResponse)
 async def mark_notification_as_read(
     notification_id: str,
     current_user=Depends(oauth2_schema)
 ):
     return await NotificationManager.mark_notification_as_read(notification_id, str(current_user.id))
 
-@router.post("/read_all", status_code=200)
+@router.post("/read_all", status_code=200, response_model=MessageResponse)
 async def mark_all_notifications_as_read(
     current_user=Depends(oauth2_schema)
 ):
