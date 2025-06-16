@@ -32,6 +32,12 @@ async def mark_notification_as_read(
 ):
     return await NotificationManager.mark_notification_as_read(notification_id, str(current_user.id))
 
+@router.post("/read_all", status_code=200)
+async def mark_all_notifications_as_read(
+    current_user=Depends(oauth2_schema)
+):
+    return await NotificationManager.mark_all_notifications_as_read(str(current_user.id))
+
 @router.delete("/delete/{notification_id}", status_code=204)
 async def delete_notification(
     notification_id: str,
