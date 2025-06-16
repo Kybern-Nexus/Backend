@@ -44,3 +44,36 @@ class NotificationManager:
             return
         # Send email
         await send_email(to_email=email, subject=subject, body=body)
+        return {"message": "Email notification sent successfully."}
+    
+    @staticmethod
+    @service_handler("Mark Notification as Read")
+    async def mark_notification_as_read(notification_id: str, user_id: str) -> dict:
+        # Check if the notification exists and belongs to the user
+        notify = supabase.table("notifications").select("*").eq("id", notification_id).single().execute()
+        if not notify.data or notify.data["user_id"] != user_id:
+            raise HTTPException(status_code=403, detail="Notification not found or does not belong to the user.")
+        
+        # Update the notification status to read
+        result = supabase.table("notifications").update({"read": True}).eq("id", notification_id).execute()
+        
+        return {"message": "Notification marked as read successfully."}
+    
+    @staticmethod
+    @service_handler("Delete Notification")
+    async def delete_notification(notification_id: str, user_id: str) -> None:
+        # Check if the notification exists and belongs to the user
+        notify = supabase.table("notifications").select("*").eq("id", notification_id).single().execute()
+        if not notify.data or notify.data["user_id"] != user_id:
+            raise HTTPException(status_code=403, detail="Notification not found or does not belong to the user.")
+        
+        # Delete the notification
+        result = supabase.table("notifications").delete().eq("id", notification_id).execute()
+        return {"message": "Notification deleted successfully."}
+    
+    @staticmethod
+    @service_handler("Delete All Notifications")
+    async def delete_all_notifications(user_id: str) -> None:
+        # Delete all notifications for the user
+        result = supabase.table("notifications").delete().eq("user_id", user_id).execute()
+        return {"message": "All notifications deleted successfully."}
