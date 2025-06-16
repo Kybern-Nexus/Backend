@@ -30,6 +30,8 @@ class NotificationManager:
         if unread_only:
             query = query.eq("read", False)
         result = query.execute()
+        if not result.data:
+            return {"message": "No unread notifications found."}
         return {"message": "Notification retrived successfully.", "notifications": result.data}
 
     @staticmethod
@@ -57,7 +59,14 @@ class NotificationManager:
         # Update the notification status to read
         result = supabase.table("notifications").update({"read": True}).eq("id", notification_id).execute()
         
-        return {"message": "Notification marked as read successfully."}
+        return {"message": "Notification marked as read successfully.", "data": result.data}
+    
+    @staticmethod
+    @service_handler("Mark All Notifications as Read")
+    async def mark_all_notifications_as_read(user_id: str) -> dict:
+        # Update all notifications for the user to read
+        result = supabase.table("notifications").update({"read": True}).eq("user_id", user_id).execute()
+        return {"message": "All notifications marked as read successfully.", "data": result.data}
     
     @staticmethod
     @service_handler("Delete Notification")
