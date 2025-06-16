@@ -14,3 +14,6 @@ class NotificationResponse(BaseModel):
 
     class Config:
         orm_mode = True
+        
+class MessageResponse(BaseModel):
+    message: str = Field(..., description="Response message indicating the result of the operation")
