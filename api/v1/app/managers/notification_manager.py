@@ -4,8 +4,9 @@ from ...utils.decorators import service_handler
 from ...utils.email_sender import send_email
 from fastapi import HTTPException
 from datetime import datetime
-import uuid
+import uuid, logging
 
+logger = logging.getLogger(__name__)
 class NotificationManager:
 
     @staticmethod

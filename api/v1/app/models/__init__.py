@@ -4,3 +4,5 @@ from .product_model import Product, Base
 from .order_model import Order, Base
 from .negotiation import Negotiation, NegotiationBid, Base
 from .notification import Notification, Base
+from .transaction import Transaction, Base
+from .wallet import Wallet, WalletTransaction, Base

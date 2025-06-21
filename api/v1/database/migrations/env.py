@@ -10,7 +10,8 @@ from api.v1.app.models.product_model import Product
 from api.v1.app.models.order_model import Order
 from api.v1.app.models.negotiation import Negotiation, NegotiationBid
 from api.v1.app.models.notification import Notification
-
+from api.v1.app.models.transaction import Transaction
+from api.v1.app.models.wallet import Wallet, WalletTransaction
 # Alembic Config object
 config = context.config
 

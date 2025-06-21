@@ -1,6 +1,9 @@
-from fastapi import APIRouter, status, Request
-
-
+from fastapi import APIRouter, status, Request, Depends
+from ..managers.checkout_manager import CheckoutManager
+from ..schemas.requests.checkout import CheckoutRequest
+from ..schemas.responses.checkout import CheckoutResponse
+from ...utils.auth2 import oauth2_schema
+from ..models.user_model import User
 from ..managers.cart_manager import CartManagerRedis
 from ...utils.auth2 import get_user_id
 from ..schemas.requests.cart import CartItem
@@ -42,3 +45,7 @@ async def remove(request: Request, product_id: str):
 async def delete(request: Request):
     user_id = get_user_id(request)
     return await CartManagerRedis.clear_cart(user_id=user_id)
+
+@router.post("/checkout", response_model=CheckoutResponse)
+async def checkout_cart(payload: CheckoutRequest, user: User = Depends(oauth2_schema)):
+    return await CheckoutManager.checkout(user.id, payload)

@@ -62,3 +62,14 @@ class NegotiationStatus(str, Enum):
     CANCELLED = "cancelled"
     EXPIRED = "expired"
     DISPUTED = "disputed"
+
+class TransactionStatus(str, Enum):
+    pending = "pending"
+    confirmed = "confirmed"
+    released = "released"
+    failed = "failed"
+    
+class WalletTransactionType(str, Enum):
+    credit = "credit"
+    debit = "debit"
+    withdrawal = "withdrawal"
