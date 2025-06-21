@@ -1,11 +1,13 @@
 from uuid import UUID
 from redis import asyncio as aioredis
 from fastapi import HTTPException
-import json
+import json, logging
 
 from ..schemas.requests.cart import Cart, CartItem
 from ...utils.config import settings
 from ...utils.decorators import service_handler
+
+logger = logging.getLogger(__name__)
 
 # Redis setup
 response = aioredis.Redis(

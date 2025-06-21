@@ -10,3 +10,4 @@ class CartItemClass:
     store_name: str
     quantity: int = 0
     price: float = 0.0
+    seller_id: str

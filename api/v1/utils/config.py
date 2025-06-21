@@ -16,6 +16,7 @@ DB_HOST = os.getenv("DB_HOST")
 DB_NAME = os.getenv("DB_NAME")
 REDIS_PASSWORD = os.getenv("REDIS_CLOUD_PASSWORD")
 REDIS_HOST = os.getenv("REDIS_CLOUD_HOST")
+PAYSTACK_SECRET_KEY= os.getenv("PAYSTACK_SECRET_KEY")
 class Settings(BaseSettings):
     DATABASE_URL: str = f"postgresql+psycopg2://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?sslmode=require"
     SECRET_KEY: str = os.getenv("SECRET_KEY", secrets.token_hex(32))
@@ -30,6 +31,8 @@ class Settings(BaseSettings):
     ]
     REDIS_HOST: str = REDIS_HOST
     REDIS_PASSWORD: str = REDIS_PASSWORD
+    PAYSTACK_SECRET_KEY: str = PAYSTACK_SECRET_KEY
+    
 
     DEBUG: bool = False
     class Config:

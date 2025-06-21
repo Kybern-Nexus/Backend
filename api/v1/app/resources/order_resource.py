@@ -9,6 +9,7 @@ from ...utils.auth2 import oauth2_schema, is_merchant, is_admin, is_admin_or_mer
 from ..models.user_model import User
 from ..schemas.requests.order import OrderCreate, CancelOrderRequest
 from ..managers.websocket_manager import WebSocketManager
+from ..managers.payment_manager import PaymentManager
 from ...utils.config import settings
 from ..models.enums import OrderStatus
 
@@ -81,12 +82,16 @@ async def delete_order(order_id: UUID, user: User = Depends(oauth2_schema)):
     """Delete an order by its ID."""
     return await OrderManager.delete_order(order_id=str(order_id), user_id=user.id)
 
+@router.post("/{order_id}/release", status_code=status.HTTP_200_OK)
+async def confirm_delivery_and_release_payment(order_id: UUID, user: User = Depends(oauth2_schema)):
+    """Buyer confirms delivery — releases payment to seller's wallet."""
+    return await PaymentManager.release_payment(order_id=order_id, buyer_id=user.id)
 
 @router.websocket("/notification/{user_id}")
 async def notification_endpoint(websocket: WebSocket, user_id: UUID):
     """Websocket connection for real-time order updates"""
     await websocket_manager.connect(user_id=user_id, websocket=websocket)
-    try:
+    try: 
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:

@@ -21,7 +21,7 @@ class Order(Base):
     total_amount = Column(DECIMAL(10, 2), nullable=False, comment="Total cost of all purchased items.")
     payment_details = Column(JSONB, nullable=False, comment="order payment details as JSON.")
     delivery_address = Column(String, nullable=False)
-
+    seller_id = Column(UUID(as_uuid=True), ForeignKey('users.id'), comment="The seller identifier")
     items = Column(JSONB, nullable=False, comment="dict of product details.")
 
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False,
