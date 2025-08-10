@@ -2,7 +2,7 @@ from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 import uuid
-from ...database.db import Base
+from api.v1.database.db import Base
 
 class Notification(Base):
     __tablename__ = "notifications"

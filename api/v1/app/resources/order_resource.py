@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Request, status, WebSocket, WebSocketDis
 from typing import List
 from ..schemas.requests.order import OrderRead
 from ..managers.order_manager import OrderManager
-from ...utils.auth2 import oauth2_schema, is_merchant, is_admin, is_admin_or_merchant
+from ...utils.auth2 import oauth2_schema, is_merchant, is_admin, is_admin_or_merchant, is_buyer, is_order_owner
 from ..models.user_model import User
 from ..schemas.requests.order import OrderCreate, CancelOrderRequest
 from ..managers.websocket_manager import WebSocketManager
@@ -82,8 +82,13 @@ async def delete_order(order_id: UUID, user: User = Depends(oauth2_schema)):
     """Delete an order by its ID."""
     return await OrderManager.delete_order(order_id=str(order_id), user_id=user.id)
 
-@router.post("/{order_id}/release", status_code=status.HTTP_200_OK)
-async def confirm_delivery_and_release_payment(order_id: UUID, user: User = Depends(oauth2_schema)):
+@router.post(
+    "/{order_id}/release",
+    status_code=status.HTTP_200_OK,
+    summary="Confirm delivery and release payment",
+    description="Allows the buyer to confirm the delivery of an order, which triggers the release of payment to the seller's wallet."
+)
+async def confirm_delivery_and_release_payment(order_id: UUID, user: User = Depends(oauth2_schema), _=Depends(is_buyer)):
     """Buyer confirms delivery — releases payment to seller's wallet."""
     return await PaymentManager.release_payment(order_id=order_id, buyer_id=user.id)
 

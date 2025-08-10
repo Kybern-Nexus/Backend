@@ -1,7 +1,6 @@
 # managers/negotiation_manager.py
 
 import logging, random
-from fastapi import HTTPException
 from uuid import uuid4
 from datetime import datetime
 from ....supabase.supabase_client import supabase
@@ -10,6 +9,7 @@ from ...utils.email_sender import send_email
 from ..models.enums import NegotiationStatus
 from typing import Optional
 from .notification_manager import NotificationManager
+from ...utils.exceptions import ProductNotFound, NegotiationNotFound, InvalidCredentials
 
 logger = logging.getLogger(__name__)
 
@@ -26,10 +26,10 @@ class NegotiationManager:
         product_resp = supabase.table("products").select("*").eq("product_id", product_id).single().execute()
         product = product_resp.data
         if not product:
-            raise HTTPException(status_code=404, detail="Product not found.")
+            raise ProductNotFound(detail="Product not found.")
 
         if not product["negotiable"]:
-            raise HTTPException(status_code=400, detail="This product is not open for negotiation.")
+            raise InvalidCredentials(detail="This product is not open for negotiation.")
 
         # Check for existing active negotiation
         existing_neg = supabase.table("negotiations") \
@@ -39,7 +39,7 @@ class NegotiationManager:
             .eq("status", NegotiationStatus.ACTIVE.value.upper()) \
             .execute()
         if existing_neg.data:
-            raise HTTPException(status_code=400, detail="You already have an active negotiation for this product.")
+            raise InvalidCredentials(detail="You already have an active negotiation for this product.")
 
         # Prepare negotiation record
         negotiation_id = str(uuid4())
@@ -65,11 +65,6 @@ class NegotiationManager:
 
         # Auto-accept if offer >= LAP
         if offer_price >= product["least_accepted_price"]:
-            negotiation_data["status"] = NegotiationStatus.CONCLUDED.value.upper()
-            negotiation_data["finalized_price"] = offer_price
-            negotiation_data["negotiation_round"] = 1
-            # Finalize cart logic here if needed
-
             supabase.table("negotiations").insert(negotiation_data).execute()
             supabase.table("negotiation_bids").insert(bid_data).execute()
             await NotificationManager.create_notification({
@@ -169,17 +164,17 @@ class NegotiationManager:
         negotiation_resp = supabase.table("negotiations").select("*").eq("negotiation_id", negotiation_id).single().execute()
         negotiation = negotiation_resp.data
         if not negotiation:
-            raise HTTPException(status_code=404, detail="Negotiation not found.")
+            raise NegotiationNotFound(detail="Negotiation not found.")
         
         if negotiation["status"] != NegotiationStatus.ACTIVE.value.upper():
-            raise HTTPException(status_code=400, detail="This negotiation is no longer active.")
+            raise InvalidCredentials(detail="This negotiation is no longer active.")
         
         # Get product
         product_id = negotiation["product_id"]
         product_resp = supabase.table("products").select("*").eq("product_id", product_id).single().execute()
         product = product_resp.data
         if not product:
-            raise HTTPException(status_code=404, detail="Product not found.")
+            raise ProductNotFound(detail="Product not found.")
         
         offer_price = bid_data["offer_price"]
         sender_id = str(bid_data["sender_id"])
@@ -197,7 +192,7 @@ class NegotiationManager:
         # Determine new round
         round_number = negotiation.get("negotiation_round", 1) + 1
 
-        # Auto-accept if ≥ LAP
+        # Auto-accept if >= LAP
         if offer_price >= product["least_accepted_price"]:
             supabase.table("negotiation_bids").insert(new_bid).execute()
             supabase.table("negotiations").update({
@@ -291,25 +286,25 @@ class NegotiationManager:
         negotiation_resp = supabase.table("negotiations").select("*").eq("negotiation_id", negotiation_id).single().execute()
         negotiation = negotiation_resp.data
         if not negotiation:
-            raise HTTPException(status_code=404, detail="Negotiation not found.")
+            raise NegotiationNotFound(detail="Negotiation not found.")
 
         if negotiation["status"] != NegotiationStatus.ACTIVE.value.upper():
-            raise HTTPException(status_code=400, detail="Negotiation is already finalized or inactive.")
+            raise InvalidCredentials(detail="Negotiation is already finalized or inactive.")
 
         # Only buyer or seller can finalize
         product_resp = supabase.table("products").select("*").eq("product_id", negotiation["product_id"]).single().execute()
         product = product_resp.data
         if not product:
-            raise HTTPException(status_code=404, detail="Product not found.")
+            raise ProductNotFound(detail="Product not found.")
 
         is_buyer = str(negotiation["buyer_id"]) == user_id
         is_seller = str(product["owner_id"]) == user_id
         if not (is_buyer or is_seller):
-            raise HTTPException(status_code=403, detail="You are not authorized to finalize this negotiation.")
+            raise InvalidCredentials(detail="You are not authorized to finalize this negotiation.")
 
         final_price = negotiation.get("current_offer")
         if final_price is None:
-            raise HTTPException(status_code=400, detail="No current offer available to finalize.")
+            raise InvalidCredentials(detail="No current offer available to finalize.")
 
         # Finalize
         supabase.table("negotiations").update({

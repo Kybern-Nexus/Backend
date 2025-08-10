@@ -2,7 +2,7 @@ from sqlalchemy import Column, Float, ForeignKey, Enum, String, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from uuid import uuid4
-from ...database.db import Base
+from api.v1.database.db import Base
 from .enums import WalletTransactionType
 
 class Wallet(Base):

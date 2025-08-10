@@ -1,6 +1,7 @@
 from ....supabase.supabase_client import supabase
 from ...utils.decorators import service_handler
 import logging
+from ...utils.exceptions import WalletNotFound
 
 logger = logging.getLogger(__name__)
 

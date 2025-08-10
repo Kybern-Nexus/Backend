@@ -10,12 +10,9 @@ router = APIRouter(prefix="/api/v1/store", tags=["Store Management Endpoints"])
 @router.post("/create", status_code=status.HTTP_201_CREATED, summary="Create new store")
 async def create_store(
     store_data: StoreCreateRequest,
-    request: Request ,# Include request to access the user's role
-    current_user=Depends(oauth2_schema),  # Get the current authenticated user
+    current_user: User = Depends(oauth2_schema),
+    _=Depends(is_merchant),
 ):
-    # Check if the user is a merchant
-    is_merchant(request)  # This will raise 403 Forbidden if the user is not a merchant
-
     manager = StoreManager(current_user)
     return manager.create_store(store_data)
 
@@ -48,19 +45,21 @@ async def get_user_store(
     return store
 
 
-@router.delete("/delete/{store_id}", status_code=status.HTTP_200_OK, summary="Delete a store")
+@router.delete(
+    "/delete/{store_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Soft delete a store",
+    description="Soft deletes a store by marking its status as 'INACTIVE'. Only the store owner can delete their store."
+)
 async def delete_store(
     store_id: str,
-    request: Request,
     current_user: User = Depends(oauth2_schema),
-    reason: Optional[str] = Query(None, description="Optional reason for deleting the store.")
+    reason: Optional[str] = Query(None, description="Optional reason for deleting the store."),
+    _=Depends(is_merchant),
 ):
     """
     Endpoint to soft delete a store by marking it as inactive, with an optional reason.
     """
-    # Ensuring the current user is a merchant
-    is_merchant(request)
-
     # Creating an instance of StoreManager with the current user
     manager = StoreManager(current_user)
 
@@ -77,3 +76,4 @@ async def delete_store(
 #     is_admin(request)
 #     manager = StoreManager(current_user)
 #     return manager.suspend_store(store_id)
+

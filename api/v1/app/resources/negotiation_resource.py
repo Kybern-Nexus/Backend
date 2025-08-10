@@ -35,7 +35,12 @@ async def finalize_negotiation(
 
 from fastapi import Query
 
-@router.get("/history", status_code=status.HTTP_200_OK)
+@router.get(
+    "/history",
+    status_code=status.HTTP_200_OK,
+    summary="Fetch negotiation history",
+    description="Retrieves the negotiation history for the authenticated user, with optional filtering by status and pagination."
+)
 async def negotiation_history(
     current_user=Depends(oauth2_schema),
     status: Optional[str] = Query(None, description="Filter by status (e.g., active, concluded)"),
