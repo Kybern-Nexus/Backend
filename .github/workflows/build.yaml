@@ -87,13 +87,13 @@ jobs:
           PAYSTACK_SECRET_KEY: test-key
       
       - name: Generate coverage badge
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development'
         run: |
           pip install coverage-badge
           coverage-badge -o coverage.svg -f
       
       - name: Upload coverage reports to Codecov
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event.pull_request== 'merged' && github.ref == 'refs/heads/development'
         uses: codecov/codecov-action@v5
         with:
           files: ./coverage.xml
@@ -117,7 +117,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: MishaKav/pytest-coverage-comment@main
         with:
-          pytest-coverage-path: coverage.xml
+          pytest-coverage-path: ./coverage.xml
           github-token: ${{ secrets.GITHUB_TOKEN }}
           report-only-changed-files: true
 
