@@ -117,7 +117,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: MishaKav/pytest-coverage-comment@main
         with:
-          pytest-coverage-path: ./coverage.txt
+          pytest-coverage-path: coverage.txt
           github-token: ${{ secrets.GITHUB_TOKEN }}
           report-only-changed-files: true
 
