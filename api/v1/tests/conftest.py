@@ -21,21 +21,23 @@ def mock_supabase_client():
                                     with patch("api.v1.app.managers.anonymous_user.supabase") as mock_anonymous_user_supabase:
                                         with patch("api.v1.utils.auth2.service_client") as mock_auth2_service_client:
                                             with patch("api.v1.app.managers.auth_manager.service_client") as mock_auth_manager_service_client:
+                                                with patch("api.v1.app.admin.managers.auth.admin_auth_client") as mock_admin_auth_client:
 
-                                                # Create a single mock object that can be configured for all patched instances
-                                                mock_client = MagicMock()
+                                                    # Create a single mock object that can be configured for all patched instances
+                                                    mock_client = MagicMock()
 
-                                                # Assign the same mock_client to all patched supabase instances
-                                                mock_auth_manager_supabase.return_value = mock_client
-                                                mock_user_manager_supabase.return_value = mock_client
-                                                mock_store_manager_supabase.return_value = mock_client
-                                                mock_product_manager_supabase.return_value = mock_client
-                                                mock_negotiation_manager_supabase.return_value = mock_client
-                                                mock_notification_manager_supabase.return_value = mock_client
-                                                mock_payment_manager_supabase.return_value = mock_client
-                                                mock_wallet_manager_supabase.return_value = mock_client
-                                                mock_anonymous_user_supabase.return_value = mock_client
-                                                mock_auth2_service_client.return_value = mock_client
-                                                mock_auth_manager_service_client.return_value = mock_client
+                                                    # Assign the same mock_client to all patched supabase instances
+                                                    mock_auth_manager_supabase.return_value = mock_client
+                                                    mock_user_manager_supabase.return_value = mock_client
+                                                    mock_store_manager_supabase.return_value = mock_client
+                                                    mock_product_manager_supabase.return_value = mock_client
+                                                    mock_negotiation_manager_supabase.return_value = mock_client
+                                                    mock_notification_manager_supabase.return_value = mock_client
+                                                    mock_payment_manager_supabase.return_value = mock_client
+                                                    mock_wallet_manager_supabase.return_value = mock_client
+                                                    mock_anonymous_user_supabase.return_value = mock_client
+                                                    mock_auth2_service_client.return_value = mock_client
+                                                    mock_auth_manager_service_client.return_value = mock_client
+                                                    mock_admin_auth_client.return_value = mock_client
 
-                                                yield mock_client
+                                                    yield mock_client
