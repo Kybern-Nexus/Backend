@@ -65,7 +65,7 @@ jobs:
       
       - name: Run tests with coverage
         run: |
-          python -m pytest api/v1/tests/ -v --tb=short --cov=api --cov-report=xml:coverage.xml --cov-report=html --cov-report=term
+          python -m pytest api/v1/tests/ -v --tb=short --cov=api --cov-report=xml:coverage.xml --cov-report=html --cov-report=term | tee pytest-coverage.txt
         env:
           PYTHONPATH: .
           TEST_MODE: true
@@ -117,7 +117,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: MishaKav/pytest-coverage-comment@main
         with:
-          pytest-coverage-path: ./coverage.xml
+          pytest-coverage-path: ./coverage.txt
           github-token: ${{ secrets.GITHUB_TOKEN }}
           report-only-changed-files: true
 
