@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from pydantic import EmailStr
-from ..schemas.requests.admin import AdminRegister, AdminSignIn, AdminUpdateProfile
+from ..schemas.requests.admin import AdminRegister, AdminSignIn, AdminUpdateProfile, AdminInvite
 from ..managers.auth import AdminAuthManager
 
 router = APIRouter(prefix="/admin/v1/auth", tags=["Admin Endpoints"])
@@ -23,9 +23,9 @@ async def delete_user(user_id):
     return await AdminAuthManager.delete_user(user_id)
 
 
-@router.post("/user/invite")
-async def invite_user(email: EmailStr):
-    return await AdminAuthManager.invite_a_user(email)
+@router.put("/invite")
+async def invite_user(payload: AdminInvite):
+    return await AdminAuthManager.invite_a_user(payload.email)
 
 
 @router.get("/user/{user_id}")

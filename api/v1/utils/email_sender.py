@@ -8,9 +8,9 @@ logger = logging.getLogger(__name__)
 
 # Email configuration
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.zoho.com")
-SMTP_PORT = int(os.getenv("SMTP_PORT"))
-SMTP_USER = os.getenv("SMTP_USER")
-SMTP_PASS = os.getenv("SMTP_PASS") 
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))  # Default to 587
+SMTP_USER = os.getenv("SMTP_USER", "test@example.com")
+SMTP_PASS = os.getenv("SMTP_PASS", "test-password")
 
 async def send_email(to_email: str, subject: str, body: str):
     message = EmailMessage()
