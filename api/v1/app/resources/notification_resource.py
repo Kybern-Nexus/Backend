@@ -46,7 +46,12 @@ async def delete_notification(
 ):
     return await NotificationManager.delete_notification(notification_id, str(current_user.id))
 
-@router.delete("/delete_all", status_code=204)
+@router.delete(
+    "/delete_all",
+    status_code=204,
+    summary="Delete all notifications",
+    description="Deletes all notifications for the authenticated user."
+)
 async def delete_all_notifications(
     current_user=Depends(oauth2_schema)
 ):

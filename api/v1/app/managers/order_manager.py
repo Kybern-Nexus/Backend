@@ -1,7 +1,6 @@
 #!/usr/bin/python3
 from pickletools import read_stringnl
 
-from fastapi import HTTPException, status
 from uuid import UUID, uuid4
 
 from .cart_manager import response
@@ -10,6 +9,7 @@ from ..schemas.requests.order import OrderCreate
 from ..models.enums import OrderStatus
 from ....supabase.supabase_client import supabase
 from ..managers.websocket_manager import WebSocketManager
+from ...utils.exceptions import OrderNotFound, InvalidCredentials
 
 websocket_manager = WebSocketManager()
 
@@ -39,8 +39,7 @@ class OrderManager:
             # items: Dict[str, Any]  # or List[Dict[str, Any]] if it's a list
             return response
         except Exception as ex:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            raise InvalidCredentials(
                 detail=f"We are not able to process your order. Something happened here: {ex}"
             )
 
@@ -50,14 +49,14 @@ class OrderManager:
             print(order_status)
             query = supabase.table("orders").select("*").eq("user_id", user_id)
             if not query:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No orders found.")
+                raise OrderNotFound(detail="No orders found.")
             if order_status:
 
                 query.eq("order_status", str(order_status))
             result = query.execute()
 
             if not result.data:
-                return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No {order_status} orders found.")
+                raise OrderNotFound(detail=f"No {order_status} orders found.")
 
             if result.data:
                 return result
@@ -65,7 +64,7 @@ class OrderManager:
             #     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No result that matches your query.")
         except Exception as ex:
             print(ex)
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            raise InvalidCredentials(
                                 detail=f"Something unexpected happened, here: {ex}")
 
     @staticmethod
@@ -81,7 +80,7 @@ class OrderManager:
 
             return order
         except Exception as ex:
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"An error occur here: {ex}")
+            raise InvalidCredentials(detail=f"An error occur here: {ex}")
 
     @staticmethod
     async def update_order_status(order_status, order_id, user_id):
@@ -94,8 +93,7 @@ class OrderManager:
                 .execute())
         
         if not result.data:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
+            raise OrderNotFound(
                 detail="You don't have such order, we can not change the status."
             )
 
@@ -125,7 +123,7 @@ class OrderManager:
             print(orders)
             return orders
         except Exception as ex:
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            raise InvalidCredentials(
                                 detail=f"An error occur here: {ex}")
 
     @staticmethod
@@ -140,8 +138,7 @@ class OrderManager:
                       .execute())
 
             if not result.data:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
+                raise OrderNotFound(
                     detail="You don't have such order, we can not cancel the order."
                 )
 
@@ -164,7 +161,7 @@ class OrderManager:
             return updated_order
         except Exception as ex:
             print(ex)
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"This is the issue: {ex}")
+            raise InvalidCredentials(detail=f"This is the issue: {ex}")
 
     @staticmethod
     async def delete_order(user_id, order_id):
@@ -172,8 +169,7 @@ class OrderManager:
             result = (supabase.table("orders").select("*").eq("user_id", user_id)
                       .eq("order_id", order_id).single().execute())
             if not result.data:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
+                raise OrderNotFound(
                     detail="You don't have such order, we can not change the status."
                 )
 
@@ -187,11 +183,9 @@ class OrderManager:
 
             return response
         except Exception as ex:
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                                detail=f"This is the issue: {ex}")
+            raise InvalidCredentials(detail=f"This is the issue: {ex}")
 
     @staticmethod
     async def delivery_service(response):
 
         pass
-

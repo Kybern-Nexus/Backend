@@ -4,7 +4,7 @@ from uuid import UUID
 from ...utils.decorators import service_handler
 import logging
 from .wallet_manager import WalletManager
-from fastapi import HTTPException
+from ...utils.exceptions import OrderNotFound, InvalidCredentials
 
 logger = logging.getLogger(__name__)
 
@@ -43,20 +43,20 @@ class PaymentManager:
         # Step 1: Fetch order
         order_res = supabase.table("orders").select("*").eq("order_id", order_id).eq("user_id", buyer_id).single().execute()
         if not order_res.data:
-            raise HTTPException(status_code=404, detail="Order not found or not authorized.")
+            raise OrderNotFound(detail="Order not found or not authorized.")
 
         order = order_res.data
         if order["order_status"] == "completed":
-            raise HTTPException(status_code=400, detail="Order already completed.")
+            raise InvalidCredentials(detail="Order already completed.")
 
         # Step 2: Get transaction for the order
         tx_res = supabase.table("transactions").select("*").eq("order_id", order_id).single().execute()
         if not tx_res.data:
-            raise HTTPException(status_code=404, detail="No transaction found for this order.")
+            raise OrderNotFound(detail="No transaction found for this order.")
 
         transaction = tx_res.data
         if transaction["status"] == "released":
-            raise HTTPException(status_code=400, detail="Funds already released.")
+            raise InvalidCredentials(detail="Funds already released.")
 
         # Step 3: Update order status → completed
         supabase.table("orders").update({
@@ -73,7 +73,7 @@ class PaymentManager:
         seller_id = first_item.get("seller_id")  # This field must exist in your order items
 
         if not seller_id:
-            raise HTTPException(status_code=400, detail="Seller ID not found in order items.")
+            raise InvalidCredentials(detail="Seller ID not found in order items.")
 
         # Step 6: Calculate commission and seller payout
         total_amount = transaction["amount"]

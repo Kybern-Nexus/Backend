@@ -1,34 +1,59 @@
-#!/usr/bin/python3
-
-
-from random import randint
-
 from fastapi.testclient import TestClient
-
-from Backend.main import app
-
-client = TestClient(app)
+from unittest.mock import AsyncMock, MagicMock
 
 
-def test_create_user():
+def test_create_user_success(fastapi_app, mock_supabase_client: MagicMock):
+    client = TestClient(fastapi_app)
+    # Configure the mock Supabase client for a successful sign-up
+    mock_supabase_client.auth.sign_up.return_value = MagicMock(
+        user={
+            "email": "newuser@example.com",
+            "user_metadata": {
+                "first_name": "New",
+                "last_name": "User",
+                "phone": "1234567890",
+                "role": "buyer"
+            }
+        }
+    )
 
-    # I could not mock the database from I don't see a way to do it using supabase, you need to keep on
-    # changing the email for every test
-    # generate random number
-    # rand_num = randint(0, 1000)
-    # payload = {
-    #     "first_name": "Julius",
-    #     "last_name": "Yonwatode",
-    #     "email": f"juliusyonto{rand_num}@gmail.com",
-    #     "hashed_password": "Jayboy99%$",
-    #     "phone": "+2348146155907",
-    #     "store_name": "Dare",
-    #     "location": "Sango"
-    # }
-    # response = client.post("/api/user", json=payload)
-    # print(response.json())
-    # assert response.status_code == 201
-    # assert "message" in response.json()
-    # assert 'User created successfully' in response.json()["message"]
-    pass
+    payload = {
+        "first_name": "New",
+        "last_name": "User",
+        "email": "newuser@example.com",
+        "hashed_password": "StrongPass123!",
+        "phone": "1234567890",
+        "role": "buyer"
+    }
+    response = client.post("/api/v1/auth/register", json=payload)
 
+    assert response.status_code == 201
+    assert response.json() == {
+        "message": "User created successfully",
+        "user_data": {
+            "first_name": "New",
+            "last_name": "User",
+            "phone": "1234567890",
+            "role": "buyer"
+        }
+    }
+
+def test_create_user_email_exists(fastapi_app, mock_supabase_client: MagicMock):
+    client = TestClient(fastapi_app)
+    # Configure the mock Supabase client to simulate an existing user
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.execute.return_value = MagicMock(
+        data=[{"email": "existing@example.com"}]
+    )
+
+    payload = {
+        "first_name": "Existing",
+        "last_name": "User",
+        "email": "existing@example.com",
+        "hashed_password": "StrongPass123!",
+        "phone": "1234567890",
+        "role": "buyer"
+    }
+    response = client.post("/api/v1/auth/register", json=payload)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "User with this email already exists."}

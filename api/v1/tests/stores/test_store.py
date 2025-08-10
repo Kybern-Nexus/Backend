@@ -1,104 +1,221 @@
-from Backend.api.v1.database.db import get_db
-import pytest  # type: ignore
+from uuid import uuid4
 from fastapi.testclient import TestClient
 from unittest.mock import MagicMock
-from sqlalchemy.orm import Session
-from uuid import uuid4
-from Backend.main import app
-from Backend.api.v1.app.models.user_model import User, RoleType
-from Backend.api.v1.app.models.store import Store, StoreStatus
+import pytest
 
-client = TestClient(app)
-
-
-# Mock fixtures
-@pytest.fixture
-def mock_db():
-    db = MagicMock(spec=Session)
-    return db
-
+from api.v1.app.models.user_model import User
+from api.v1.app.models.enums import RoleType
 
 @pytest.fixture
-def mock_current_user_merchant():
-    return User(id=uuid4(), email="merchant@example.com", role=RoleType.merchant)
+def client(fastapi_app):
+    return TestClient(fastapi_app)
 
+def test_create_store_as_merchant(client: TestClient, mock_supabase_client: MagicMock):
+    merchant_user_id = str(uuid4())
+    
+    # Mock user authentication
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+        data={
+            "id": merchant_user_id,
+            "email": "merchant@example.com",
+            "role": RoleType.merchant.value # Use .value for enum comparison
+        }
+    )
 
-@pytest.fixture
-def mock_current_user_admin():
-    return User(id=uuid4(), email="admin@example.com", role=RoleType.admin)
+    # Mock existing store check
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.in_.return_value.execute.return_value = MagicMock(data=[])
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.execute.return_value = MagicMock(data=[])
 
-
-@pytest.fixture
-def mock_current_user_buyer():
-    return User(id=uuid4(), email="buyer@example.com", role=RoleType.buyer)
-
-
-# Cleanup overrides
-@pytest.fixture(autouse=True)
-def cleanup_overrides():
-    yield
-    app.dependency_overrides = {}
-
-
-# Test unauthorized access
-def test_create_store_unauthorized():
-    response = client.post("/api/store/create", json={})
-    assert response.status_code == 401
-    assert response.json() == {"detail": "Not authenticated"}
-
-
-# Test access for merchant
-def test_create_store_as_merchant(mock_db, mock_current_user_merchant):
-    app.dependency_overrides[get_db] = lambda: mock_db
-    app.dependency_overrides[get_current_user] = lambda: mock_current_user_merchant
+    # Mock the Supabase table insert for store creation
+    mock_supabase_client.table.return_value.insert.return_value.execute.return_value = MagicMock(
+        data=[{"id": str(uuid4()), "store_name": "Test Store", "owner_id": merchant_user_id}]
+    )
 
     store_data = {
         "store_name": "Test Store",
         "description": "A test store description",
         "logo_url": "http://example.com/logo.png",
+        "location": "Akure",
         "store_status": "active",
     }
 
-    mock_db.add.return_value = None
-    mock_db.commit.return_value = None
-
-    response = client.post("/api/store/create", json=store_data)
+    response = client.post("/api/v1/store/create", json=store_data, headers={"Authorization": "Bearer some_token"})
     assert response.status_code == 201
-    assert response.json()["store_name"] == "Test Store"
+    assert response.json()["data"]["store_name"] == "Test Store"
 
+def test_create_store_as_buyer_forbidden(client: TestClient, mock_supabase_client: MagicMock):
+    buyer_user_id = str(uuid4())
 
-# Test access for admin
-def test_create_store_as_admin(mock_db, mock_current_user_admin):
-    app.dependency_overrides[get_db] = lambda: mock_db
-    app.dependency_overrides[get_current_user] = lambda: mock_current_user_admin
-
-    store_data = {
-        "store_name": "Admin Store",
-        "description": "Managed by admin",
-        "logo_url": "http://example.com/logo.png",
-        "store_status": "active",
-    }
-
-    mock_db.add.return_value = None
-    mock_db.commit.return_value = None
-
-    response = client.post("/api/store/create", json=store_data)
-    assert response.status_code == 201
-    assert response.json()["store_name"] == "Admin Store"
-
-
-# Test forbidden access for buyer
-def test_create_store_as_buyer_forbidden(mock_db, mock_current_user_buyer):
-    app.dependency_overrides[get_db] = lambda: mock_db
-    app.dependency_overrides[get_current_user] = lambda: mock_current_user_buyer
+    # Mock user authentication
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+        data={
+            "id": buyer_user_id,
+            "email": "buyer@example.com",
+            "role": RoleType.buyer.value # Use .value for enum comparison
+        }
+    )
 
     store_data = {
         "store_name": "Forbidden Store",
         "description": "Should not be created",
         "logo_url": "http://example.com/logo.png",
+        "location": "Akure",
         "store_status": "active",
     }
 
-    response = client.post("/api/store/create", json=store_data)
+    response = client.post("/api/v1/store/create", json=store_data, headers={"Authorization": "Bearer some_token"})
     assert response.status_code == 403
-    assert response.json() == {"detail": "You do not have the required permissions."}
+    assert response.json() == {"detail": "You are not allowed to perform this operation"}
+
+def test_create_store_as_admin_forbidden(client: TestClient, mock_supabase_client: MagicMock):
+    admin_user_id = str(uuid4())
+
+    # Mock user authentication
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+        data={
+            "id": admin_user_id,
+            "email": "admin@example.com",
+            "role": RoleType.admin.value # Use .value for enum comparison
+        }
+    )
+
+    store_data = {
+        "store_name": "Admin Store",
+        "description": "Managed by admin",
+        "logo_url": "http://example.com/logo.png",
+        "location": "Akure",
+        "store_status": "active",
+    }
+
+    response = client.post("/api/v1/store/create", json=store_data, headers={"Authorization": "Bearer some_token"})
+    assert response.status_code == 403
+    assert response.json() == {"detail": "You are not allowed to perform this operation"}
+
+def test_update_store_as_merchant(client: TestClient, mock_supabase_client: MagicMock):
+    merchant_user_id = str(uuid4())
+    store_id = str(uuid4())
+
+    # Mock user authentication
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+        data={
+            "id": merchant_user_id,
+            "email": "merchant@example.com",
+            "role": RoleType.merchant.value
+        }
+    )
+    # Mock store existence check
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.eq.return_value.execute.return_value = MagicMock(
+        data=[{"id": store_id, "owner_id": merchant_user_id, "store_name": "Old Store"}]
+    )
+    # Mock store update
+    mock_supabase_client.table.return_value.update.return_value.eq.return_value.execute.return_value = MagicMock(
+        data=[{"id": store_id, "owner_id": merchant_user_id, "store_name": "Updated Store"}]
+    )
+
+    update_data = {
+        "store_name": "Updated Store",
+    }
+
+    response = client.patch(f"/api/v1/store/update/{store_id}", json=update_data, headers={"Authorization": "Bearer some_token"})
+    assert response.status_code == 200
+    assert response.json()["data"]["store_name"] == "Updated Store"
+
+def test_update_store_as_buyer_forbidden(client: TestClient, mock_supabase_client: MagicMock):
+    buyer_user_id = str(uuid4())
+    store_id = str(uuid4())
+
+    # Mock user authentication
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+        data={
+            "id": buyer_user_id,
+            "email": "buyer@example.com",
+            "role": RoleType.buyer.value
+        }
+    )
+
+    update_data = {
+        "store_name": "Forbidden Update",
+    }
+
+    response = client.patch(f"/api/v1/store/update/{store_id}", json=update_data, headers={"Authorization": "Bearer some_token"})
+    assert response.status_code == 403
+    assert response.json() == {"detail": "You are not allowed to perform this operation"}
+
+def test_get_user_store_as_merchant(client: TestClient, mock_supabase_client: MagicMock):
+    merchant_user_id = str(uuid4())
+    store_id = str(uuid4())
+
+    # Mock user authentication
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+        data={
+            "id": merchant_user_id,
+            "email": "merchant@example.com",
+            "role": RoleType.merchant.value
+        }
+    )
+    # Mock store retrieval
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.in_.return_value.execute.return_value = MagicMock(
+        data=[{"id": store_id, "owner_id": merchant_user_id, "store_name": "My Merchant Store"}]
+    )
+
+    response = client.get("/api/v1/store/store", headers={"Authorization": "Bearer some_token"})
+    assert response.status_code == 200
+    assert response.json()["data"]["store_name"] == "My Merchant Store"
+
+def test_get_user_store_as_buyer_forbidden(client: TestClient, mock_supabase_client: MagicMock):
+    buyer_user_id = str(uuid4())
+
+    # Mock user authentication
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+        data={
+            "id": buyer_user_id,
+            "email": "buyer@example.com",
+            "role": RoleType.buyer.value
+        }
+    )
+
+    response = client.get("/api/v1/store/store", headers={"Authorization": "Bearer some_token"})
+    assert response.status_code == 403
+    assert response.json() == {"detail": "You are not allowed to perform this operation"}
+
+def test_delete_store_as_merchant(client: TestClient, mock_supabase_client: MagicMock):
+    merchant_user_id = str(uuid4())
+    store_id = str(uuid4())
+
+    # Mock user authentication
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+        data={
+            "id": merchant_user_id,
+            "email": "merchant@example.com",
+            "role": RoleType.merchant.value
+        }
+    )
+    # Mock store existence check
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.eq.return_value.execute.return_value = MagicMock(
+        data=[{"id": store_id, "owner_id": merchant_user_id, "store_name": "Store to Delete"}]
+    )
+    # Mock store update (soft delete)
+    mock_supabase_client.table.return_value.update.return_value.eq.return_value.execute.return_value = MagicMock(
+        data=[{"id": store_id, "store_status": "INACTIVE"}]
+    )
+
+    response = client.delete(f"/api/v1/store/delete/{store_id}", headers={"Authorization": "Bearer some_token"})
+    assert response.status_code == 200
+    assert response.json() == {"message": "Store deleted (soft) successfully."}
+
+def test_delete_store_as_buyer_forbidden(client: TestClient, mock_supabase_client: MagicMock):
+    buyer_user_id = str(uuid4())
+    store_id = str(uuid4())
+
+    # Mock user authentication
+    mock_supabase_client.table.return_value.select.return_value.eq.return_value.single.return_value.execute.return_value = MagicMock(
+        data={
+            "id": buyer_user_id,
+            "email": "buyer@example.com",
+            "role": RoleType.buyer.value
+        }
+    )
+
+    response = client.delete(f"/api/v1/store/delete/{store_id}", headers={"Authorization": "Bearer some_token"})
+    assert response.status_code == 403
+    assert response.json() == {"detail": "You are not allowed to perform this operation"}
