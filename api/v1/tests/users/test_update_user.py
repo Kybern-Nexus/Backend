@@ -1,21 +1,59 @@
-#!/usr/bin/python3
-
-
 from fastapi.testclient import TestClient
+from unittest.mock import MagicMock
+import pytest
 
-from Backend.main import app
+@pytest.fixture
+def client(fastapi_app):
+    return TestClient(fastapi_app)
 
-client = TestClient(app)
+def test_update_user_profile_success(client: TestClient, mock_supabase_client: MagicMock):
+    test_user_id = "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+    
+    # Mock current user data
+    mock_supabase_client.auth.get_user.return_value = MagicMock(
+        user={
+            "email": "test@example.com",
+            "user_metadata": {
+                "first_name": "Old",
+                "last_name": "User",
+                "phone": "1112223333",
+                "role": "buyer"
+            }
+        }
+    )
 
+    # Mock update user response
+    mock_supabase_client.auth.update_user.return_value = MagicMock(
+        user={
+            "email": "test@example.com",
+            "user_metadata": {
+                "first_name": "New",
+                "last_name": "User",
+                "phone": "1112223333",
+                "role": "buyer"
+            }
+        }
+    )
 
-# this function only works when the user is logged in, so is very hard to test it, there should be another ways
-def test_update_user():
+    payload = {
+        "first_name": "New",
+        "last_name": "User"
+    }
+    response = client.patch("/api/v1/user/update", json=payload)
 
-    # payload = {
-    #     "user_id": "5d7489cc-2cf9-4e96-a855-47b07c0b956a",
-    # }
-    # response = client.patch("/api/user/update", params=payload)
-    # assert response.status_code == 200
-    # assert "message" in response.json()
-    pass
+    assert response.status_code == 200
+    assert response.json()["message"] == "User updated successfully"
+    assert response.json()["user_data"]["first_name"] == "New"
 
+def test_update_user_profile_not_found(client: TestClient, mock_supabase_client: MagicMock):
+    # Mock current user data to be None (user not found)
+    mock_supabase_client.auth.get_user.return_value = None
+
+    payload = {
+        "first_name": "New",
+        "last_name": "User"
+    }
+    response = client.patch("/api/v1/user/update", json=payload)
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "User not found."}

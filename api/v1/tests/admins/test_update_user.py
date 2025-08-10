@@ -1,35 +1,41 @@
-#!/usr/bin/python3
-
-from random import randint
-
 from fastapi.testclient import TestClient
+from unittest.mock import MagicMock
+import pytest
 
-from Backend.main import app
+@pytest.fixture
+def client(fastapi_app):
+    return TestClient(fastapi_app)
 
-client = TestClient(app)
+def test_admin_update_user_success(client: TestClient, mock_supabase_client: MagicMock):
+    user_id_to_update = "5d7489cc-2cf9-4e96-a855-47b07c0b956a"
+    updated_email = "updated_admin@example.com"
 
+    # Mock the Supabase admin update_user_by_id call
+    mock_supabase_client.auth.admin.update_user_by_id.return_value = MagicMock(
+        data=MagicMock(
+            user=MagicMock(
+                id=user_id_to_update,
+                email=updated_email,
+                user_metadata={
+                    "first_name": "Updated",
+                    "last_name": "User",
+                    "phone": "+2348123456789",
+                    "role": "admin"
+                }
+            )
+        )
+    )
 
-# this function only works when the user is logged in, so is very hard to test it, there should be another ways
-def test_update_user():
-    # generate random number
-    rand_num = randint(0, 1000)
-    # generate random phone number
-    rand_int = randint(10, 99)
-
-    user_id = "5d7489cc-2cf9-4e96-a855-47b07c0b956a"
     payload = {
-        "first_name": "Julius",
-        "last_name": "Yonwatode",
-        "email": f"juliusyonto{rand_num}@gmail.com",
-        "password": "Jayboy99%$",
-        "phone": f"+23481461{rand_int}907",
-        "store_name": "Dare",
-        "location": "Sango"
+        "first_name": "Updated",
+        "last_name": "User",
+        "email": updated_email,
+        "phone": "+2348123456789",
+        "role": "admin"
     }
-    response = client.put(f"/admin/auth/user/{user_id}", json=payload)
-    print(response.json())
+    response = client.put(f"/admin/v1/auth/user/{user_id_to_update}", json=payload)
+
     assert response.status_code == 200
     assert "user" in response.json()
     assert response.json()["user"]["user_metadata"]["first_name"] == payload["first_name"]
-
-
+    assert response.json()["user"]["email"] == updated_email

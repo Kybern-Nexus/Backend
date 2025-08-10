@@ -50,7 +50,12 @@ async def send_password_reset_link(email:str) -> Any:
         logger.error(f"Unexpected error: {str(e)}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
-@router.patch("/password/reset/new_password", status_code=status.HTTP_200_OK, summary="Update user password")
+@router.patch(
+    "/password/reset/new_password",
+    status_code=status.HTTP_200_OK,
+    summary="Update user password",
+    description="Sets a new password for the user after a successful password reset request."
+)
 async def update_user_password(request: PasswordUpdate) -> Any:
     try:
         result = await UserManager.update_user_password(request)

@@ -25,11 +25,11 @@ class StoreManager:
             data=store_data.model_dump()
         )
 
-        existing_store_query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id)            .in_("store_status", ["ACTIVE", "SUSPENDED"]).execute()
+        existing_store_query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).in_("store_status", ["ACTIVE", "SUSPENDED"]).execute()
         if existing_store_query.data:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You already have an active store")
 
-        inactive_store_query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id)            .eq("store_status", "INACTIVE").execute()
+        inactive_store_query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).eq("store_status", "INACTIVE").execute()
         if inactive_store_query.data:
             log_application_event(
                 user_id=self.current_user.id,
@@ -87,7 +87,7 @@ class StoreManager:
             data={"store_id": store_id, **update_data.model_dump(exclude_unset=True)}
         )
 
-        response = supabase.table("stores").select("*").eq("id", store_id)            .eq("owner_id", self.current_user.id).execute()
+        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id", self.current_user.id).execute()
         if not response.data:
             log_audit_event(
                 user_id=self.current_user.id,
@@ -134,7 +134,7 @@ class StoreManager:
             data={"user_id": self.current_user.id}
         )
 
-        query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id)            .in_("store_status", ["ACTIVE", "SUSPENDED"]).execute()
+        query = supabase.table("stores").select("*").eq("owner_id", self.current_user.id).in_("store_status", ["ACTIVE", "SUSPENDED"]).execute()
         if not query.data:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Store not found")
 
@@ -151,7 +151,7 @@ class StoreManager:
             data={"store_id": store_id, "reason": reason}
         )
 
-        response = supabase.table("stores").select("*").eq("id", store_id)            .eq("owner_id", self.current_user.id).execute()
+        response = supabase.table("stores").select("*").eq("id", store_id).eq("owner_id", self.current_user.id).execute()
         if not response.data:
             log_audit_event(
                 user_id=self.current_user.id,
@@ -159,8 +159,7 @@ class StoreManager:
                 status="failure",
                 reason="Store not found or unauthorized"
             )
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                                detail="Store not found or you are not authorized to delete it.")
+            raise StoreNotFound(detail="Store not found or you are not authorized to delete it.")
 
         update_data = {"store_status": "INACTIVE", "delete_reason": reason}
         response = supabase.table("stores").update(update_data).eq("id", store_id).execute()
