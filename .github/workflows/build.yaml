@@ -68,6 +68,23 @@ jobs:
           python -m pytest api/v1/tests/ -v --tb=short
         env:
           PYTHONPATH: .
+          TEST_MODE: true
+          JWT_SECRET: test-secret-key-for-testing-only-very-long-key
+          ALGORITHM: HS256
+          JWT_ALGORITHM: HS256
+          DATABASE_URL: sqlite:///./test.db
+          REDIS_URL: redis://localhost:6379
+          SUPABASE_URL: https://test.supabase.co
+          SUPABASE_ANON_KEY: test-anon-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          SUPABASE_SERVICE_ROLE_KEY: test-service-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          DB_PORT: 5432
+          DB_USER: test
+          DB_PASSWORD: test
+          DB_HOST: localhost
+          DB_NAME: test
+          REDIS_CLOUD_PASSWORD: test
+          REDIS_CLOUD_HOST: localhost
+          PAYSTACK_SECRET_KEY: test-key
       
       - name: Generate coverage badge
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -79,11 +96,12 @@ jobs:
         if: github.event_name == 'push'
         uses: codecov/codecov-action@v5
         with:
+          files: ./coverage.xml
           flags: unittests
           name: codecov-umbrella
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
-          slug: MartsPlaza/Backend
+          slug: ${{ github.repository }}
       
       - name: Upload coverage to artifacts
         uses: actions/upload-artifact@v4
