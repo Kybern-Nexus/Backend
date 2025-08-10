@@ -65,7 +65,7 @@ jobs:
       
       - name: Run tests with coverage
         run: |
-          python -m pytest api/v1/tests/ -v --tb=short --cov=api --cov-report=xml:coverage.xml --cov-report=html --cov-report=term | tee pytest-coverage.txt
+          python -m pytest api/v1/tests/ -v --tb=short --cov=api --cov-report=xml:coverage.xml --cov-report=html --cov-report=term | tee coverage.txt
         env:
           PYTHONPATH: .
           TEST_MODE: true
