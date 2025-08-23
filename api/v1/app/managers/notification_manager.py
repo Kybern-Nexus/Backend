@@ -2,9 +2,9 @@
 from ....supabase.supabase_client import supabase
 from ...utils.decorators import service_handler
 from ...utils.email_sender import send_email
+from fastapi import HTTPException
 from datetime import datetime
 import uuid, logging
-from ...utils.exceptions import NotificationNotFound, InvalidCredentials
 
 logger = logging.getLogger(__name__)
 class NotificationManager:
@@ -55,7 +55,7 @@ class NotificationManager:
         # Check if the notification exists and belongs to the user
         notify = supabase.table("notifications").select("*").eq("id", notification_id).single().execute()
         if not notify.data or notify.data["user_id"] != user_id:
-            raise NotificationNotFound(detail="Notification not found or does not belong to the user.")
+            raise HTTPException(status_code=403, detail="Notification not found or does not belong to the user.")
         
         # Update the notification status to read
         result = supabase.table("notifications").update({"read": True}).eq("id", notification_id).execute()
@@ -75,7 +75,7 @@ class NotificationManager:
         # Check if the notification exists and belongs to the user
         notify = supabase.table("notifications").select("*").eq("id", notification_id).single().execute()
         if not notify.data or notify.data["user_id"] != user_id:
-            raise NotificationNotFound(detail="Notification not found or does not belong to the user.")
+            raise HTTPException(status_code=403, detail="Notification not found or does not belong to the user.")
         
         # Delete the notification
         result = supabase.table("notifications").delete().eq("id", notification_id).execute()

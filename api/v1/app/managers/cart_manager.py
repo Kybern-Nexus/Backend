@@ -1,11 +1,11 @@
 from uuid import UUID
 from redis import asyncio as aioredis
+from fastapi import HTTPException
 import json, logging
 
 from ..schemas.requests.cart import Cart, CartItem
 from ...utils.config import settings
 from ...utils.decorators import service_handler
-from ...utils.exceptions import CartNotFound
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +61,7 @@ class CartManagerRedis:
         cart_data = await response.get(cart_key)
 
         if not cart_data:
-            raise CartNotFound()
+            raise HTTPException(status_code=404, detail="Cart not found")
 
         cart = Cart(**json.loads(cart_data))
         cart.items = [item for item in cart.items if item.product_id != product_id]

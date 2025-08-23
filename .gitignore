@@ -43,12 +43,8 @@ build/
 # Coverage reports
 htmlcov/
 .coverage
-.coverage.*
 *.cover
-coverage.xml
-coverage.json
-coverage.svg
-.pytest_cache/
+*.coverage.*
 
 # Pytest and testing cache
 .cache/

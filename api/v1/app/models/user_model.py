@@ -4,7 +4,7 @@ import sqlalchemy
 from sqlalchemy import Column, String, Boolean, DateTime, Enum, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
-from api.v1.database.db import Base
+from ...database.db import Base
 from ..models.enums import RoleType
 from sqlalchemy.orm import relationship
 
