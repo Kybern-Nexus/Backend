@@ -1,11 +1,14 @@
+#!/usr/bin/python3
+
+
 from fastapi.testclient import TestClient
-import pytest
 
-@pytest.fixture
-def client(fastapi_app):
-    return TestClient(fastapi_app)
+from Backend.main import app
 
-def test_read_main(client: TestClient):
+client = TestClient(app)
+
+
+def test_read_main():
     response = client.get("/")
     assert response.status_code == 200
-    assert response.json() == {"message": "Welcome to the MartPlaza API."}
+    assert response.json() == {"message":"MartPlaza, is a work in progress, give us some time."}

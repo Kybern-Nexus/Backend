@@ -62,12 +62,7 @@ async def complete_social_auth_profile(complete_profile_data: CompleteProfileDat
 
 class TokenData(BaseModel):
     access_token: str
-@router.post(
-    "/verify_token",
-    status_code=status.HTTP_200_OK,
-    summary="Verify social authentication token",
-    description="Verifies a social authentication token and returns user data if the token is valid."
-)
+@router.post("/verify_token", status_code=status.HTTP_200_OK, summary="Verify social auth token")
 async def verify_token(token_data: TokenData):
     """
     Verify the social auth token and return user data.

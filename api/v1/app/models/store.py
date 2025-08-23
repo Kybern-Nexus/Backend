@@ -7,7 +7,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from .enums import StoreStatus
-from api.v1.database.db import Base
+from ...database.db import Base
 
 
 class Store(Base):

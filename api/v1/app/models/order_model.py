@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.sql import func
 
 from .enums import OrderStatus, DeliveryStatus, PaymentStatus
-from api.v1.database.db import Base
+from ...database.db import Base
 
 
 class Order(Base):
