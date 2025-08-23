@@ -1,56 +1,35 @@
+#!/usr/bin/python3
+
+
+from random import randint
+
 from fastapi.testclient import TestClient
-from unittest.mock import MagicMock, patch
-import pytest
 
-@pytest.fixture
-def client(fastapi_app):
-    return TestClient(fastapi_app)
+from .....main import app
 
-def test_admin_create_user_success(client: TestClient, mock_supabase_client: MagicMock):
-    with patch("api.v1.app.admin.managers.auth.AdminAuthManager.create_user") as mock_create_user:
-        mock_create_user.return_value = {
-            "user": {
-                "email": "admin_test@example.com",
-                "user_metadata": {
-                    "first_name": "Admin",
-                    "last_name": "User",
-                    "phone": "+2348123456789",
-                    "role": "admin",
-                    "location": "Lagos"
-                }
-            }
-        }
+client = TestClient(app)
 
-        payload = {
-            "first_name": "Admin",
-            "last_name": "User",
-            "email": "admin_test@example.com",
-            "password": "AdminPass123!",
-            "phone": "+2348123456789",
-            "role": "admin",
-            "location": "Lagos"
-        }
-        response = client.post("/admin/v1/auth/user", json=payload)
 
-        assert response.status_code == 200
-        assert response.json()['user']["email"] == "admin_test@example.com"
-        assert response.json()['user']["user_metadata"]["first_name"] == payload["first_name"]
+def test_create_user():
 
-def test_admin_create_user_invalid_phone(client: TestClient, mock_supabase_client: MagicMock):
-    with patch("api.v1.app.admin.managers.auth.AdminAuthManager.create_user") as mock_create_user:
-        from fastapi import HTTPException, status
-        mock_create_user.side_effect = HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Phone number must be in E.164 format.")
+    # I could not mock the database from I don't see a way to do it using supabase, you need to keep on
+    # changing the email for every test
+    # generate random number
+    rand_num = randint(0, 1000)
+    # generate random phone number
+    rand_int = randint(10, 99)
 
-        payload = {
-            "first_name": "Admin",
-            "last_name": "User",
-            "email": "admin_test@example.com",
-            "password": "AdminPass123!",
-            "phone": "1234567890",  # Invalid phone format
-            "role": "admin",
-            "location": "Lagos"
-        }
-        response = client.post("/admin/v1/auth/user", json=payload)
+    payload = {
+        "first_name": "Julius",
+        "last_name": "Yonwatode",
+        "email": f"juliusyonto{rand_num}@gmail.com",
+        "password": "Jayboy99%$",
+        "phone": f"+23481461{rand_int}907",
+        "store_name": "Dare",
+        "location": "Sango"
+    }
+    response = client.post("/admin/auth/user", json=payload)
+    assert response.status_code == 200
+    assert "user" in response.json()
+    assert response.json()["user"]["user_metadata"]["first_name"] == payload["first_name"]
 
-        assert response.status_code == 409
-        assert "Phone number must be in E.164 format." in response.json()["detail"]

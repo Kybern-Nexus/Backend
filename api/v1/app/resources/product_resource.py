@@ -7,8 +7,7 @@ from fastapi import APIRouter, status, File, UploadFile, Depends, Form, HTTPExce
 
 from ..managers.product_manager import ProductManager
 from ..schemas.requests.product import ProductUpdate, ProductCreate
-from ...utils.auth2 import oauth2_schema, is_merchant
-
+from ...utils.auth2 import oauth2_schema
 
 router = APIRouter(prefix="/api/v1/product", tags=["Product Endpoints"])
 
@@ -48,17 +47,12 @@ async def update_product(product_id, product_data: ProductUpdate, current_user=D
 
 
 @router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_product(product_id, current_user=Depends(oauth2_schema), _=Depends(is_merchant)):
+async def delete_product(product_id, current_user=Depends(oauth2_schema)):
     """Delete a product (Seller only)."""
     return await ProductManager.delete_product(product_id=product_id, user_id=current_user.id)
 
 
-@router.get(
-    "/filter/{query}",
-    status_code=status.HTTP_200_OK,
-    summary="Filter products",
-    description="Filters products based on various criteria such as name, category, price range, SKU, and negotiability."
-)
+@router.get("/filter/{query}", status_code=status.HTTP_200_OK)
 async def filter_(
         name: Optional[str] = Query(None),
         category: Optional[str] = Query(None),
@@ -68,4 +62,5 @@ async def filter_(
         negotiable: Optional[bool] = Query(None),
         current_user=Depends(oauth2_schema)
 ):
-    return await ProductManager.filter_product(name=name, category=category, price_min=price_min, price_max=price_max, sku=sku, negotiable=negotiable, user_id=current_user.id)
+    return await ProductManager.filter_product(name=name, category=category, price_min=price_min, price_max=price_max, sku=sku, negotiable=negotiable,
+                                               user_id=current_user.id)

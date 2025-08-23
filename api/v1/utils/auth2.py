@@ -75,7 +75,7 @@ oauth2_schema = CustomHTTPBearer()
 # Role-based authorization functions
 def is_buyer(request: Request):
     user = getattr(request.state, "user", None)
-    if not user or user.role not in [RoleType.buyer, RoleType.merchant]:
+    if not user or user.role != RoleType.buyer:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )
@@ -106,26 +106,7 @@ def is_admin_or_merchant(request: Request):
             status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
         )
 
-from ..app.models.order_model import Order
-
-def is_order_owner(request: Request, order_id: str):
-    user = getattr(request.state, "user", None)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated"
-        )
-
-    response = service_client.table("orders").select("user_id").eq("id", order_id).single().execute()
-    if not response or not hasattr(response, "data") or not response.data:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Order not found"
-        )
-
-    order_data = response.data
-    if str(user.id) != str(order_data['user_id']):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
-        )
+ANONYMOUS_USER_COOKIE = "anonymous_user_id"
 COOKIE_MAX_AGE = 30 * 24 * 60 * 60  # 30 days in seconds
 
 

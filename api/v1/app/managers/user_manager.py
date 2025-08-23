@@ -1,22 +1,15 @@
 #!/usr/bin/python3
 
+from fastapi import HTTPException, status
 from fastapi.encoders import jsonable_encoder
 import os
 
 from ..schemas.requests.user import UpdateUser
 from ...utils.logger import logger
 from ....supabase.supabase_client import supabase
-from ...utils.exceptions import UserNotFound, InvalidCredentials
 
 class UserManager:
     """This class is going to handle all user related logic"""
-
-    @staticmethod
-    async def _get_current_user():
-        current_user = supabase.auth.get_user()
-        if not current_user:
-            raise UserNotFound()
-        return current_user.user
 
     @staticmethod
     async def get_user_profile():
@@ -24,7 +17,8 @@ class UserManager:
         This helps to get a logged-in user's profile.
         :return:
         """
-        return await UserManager._get_current_user()
+        response = supabase.auth.get_user()
+        return response
 
     @staticmethod
     async def set_up_preference():
@@ -39,7 +33,10 @@ class UserManager:
         """
         try:
             # Fetch current user data
-            current_user_data = await UserManager._get_current_user()
+            current_user = supabase.auth.get_user()
+            if not current_user:
+                raise HTTPException(status_code=404, detail="User not found.")
+            current_user_data = current_user.user
 
             # Extract current data
             current_data = {
@@ -75,7 +72,7 @@ class UserManager:
             
 
             if not response.user:
-                raise InvalidCredentials(detail="Failed to update user in Supabase Auth.")
+                raise HTTPException(status_code=400, detail="Failed to update user in Supabase Auth.")
 
             return {
                 "message": "User updated successfully",
@@ -83,7 +80,7 @@ class UserManager:
             }
         except Exception as e:
             logger.error(f"Error in get_and_update_user: {str(e)}")
-            raise InvalidCredentials(detail=str(e))
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
     @staticmethod
     def send_password_reset_link(email) -> dict:
@@ -97,7 +94,7 @@ class UserManager:
             }
         except Exception as e:
             logger.error(f"Error in send_password_reset_link: {str(e)}")
-            raise InvalidCredentials(detail=str(e))
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
         
 
     @staticmethod
@@ -113,7 +110,7 @@ class UserManager:
         if request.hashed_password == request.confirm_password:
             new_password = request.hashed_password
         else:
-            raise InvalidCredentials(detail="Passwords do not match.")
+            raise HTTPException(status_code=400, detail="Passwords do not match.")
         
         # Update the user's password in Supabase Auth
         try:
@@ -121,7 +118,7 @@ class UserManager:
                 "password": new_password
             })
             if not response.user:
-                raise InvalidCredentials(detail="Failed to update user password in Supabase Auth.")
+                raise HTTPException(status_code=400, detail="Failed to update user password in Supabase Auth.")
 
             return {
                 "message": "User password updated successfully",
@@ -131,4 +128,6 @@ class UserManager:
         # Handle any exceptions that occur during the update process
         except Exception as e:
             logger.error(f"Error in update_user_password: {str(e)}")
-            raise InvalidCredentials(detail=str(e))
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        
+   

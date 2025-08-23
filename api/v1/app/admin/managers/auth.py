@@ -32,10 +32,10 @@ class AdminAuthManager:
                         "role": user_data["role"],
                         "phone": user_data["phone"],
                         "location": user_data["location"]
-                    }
+                    } 
                 }
             )
-            return {"user": response.user.dict()}
+            return response
         except Exception as e:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
@@ -50,10 +50,7 @@ class AdminAuthManager:
 
             response = admin_auth_client.get_user_by_id(_id)
 
-            user_dict = response.user.dict()
-            user_dict["id"] = response.user.id
-
-            return {"user": user_dict}
+            return response
         except Exception as e:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
@@ -66,7 +63,7 @@ class AdminAuthManager:
         try:
             response = admin_auth_client.list_users()
 
-            return {"users": [user.dict() for user in response.users]}
+            return response
         except Exception as e:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
@@ -79,7 +76,7 @@ class AdminAuthManager:
         """
         try:
             response = admin_auth_client.delete_user(user_id, should_soft_delete=True)
-            return {"message": "User deleted successfully"}
+            return response
         except Exception as e:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
@@ -93,7 +90,7 @@ class AdminAuthManager:
         try:
             response = admin_auth_client.invite_user_by_email(user_email)
 
-            return {"message": f"Invitation email sent to {user_email}"}
+            return response
         except Exception as e:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
@@ -113,7 +110,7 @@ class AdminAuthManager:
                 {"user_metadata": user_data.model_dump()}
             )
 
-            return {"user": response.user.dict()}
+            return response
         except Exception as e:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
