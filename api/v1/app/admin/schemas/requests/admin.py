@@ -30,7 +30,3 @@ class AdminUpdateProfile(BaseModel):
     role: RoleType = None
     location: str = None
 
-
-class AdminInvite(BaseModel):
-    email: EmailStr
-

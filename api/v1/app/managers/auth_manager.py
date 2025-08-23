@@ -2,11 +2,11 @@ import logging
 import os
 import secrets
 from dotenv import load_dotenv
+from fastapi import HTTPException, status
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 from ...utils.decorators import service_handler
 from ....supabase.supabase_client import supabase, service_client
-from ...utils.exceptions import UserNotFound, InvalidCredentials
 
 # Password hashing context
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -24,7 +24,7 @@ class AuthManager:
     async def register(user_data: dict, db: Session) -> dict:
         existing_user = supabase.table("users").select("*").eq("email", user_data["email"]).execute()
         if existing_user.data:
-            raise InvalidCredentials(detail="User with this email already exists.")
+            raise HTTPException(status_code=400, detail="User with this email already exists.")
 
         response = supabase.auth.sign_up({
             "email": user_data["email"],
@@ -42,7 +42,7 @@ class AuthManager:
         })
 
         if not response.user:
-            raise InvalidCredentials(detail="Failed to create user in Supabase Auth.")
+            raise HTTPException(status_code=400, detail="Failed to create user in Supabase Auth.")
 
         return {
             "message": "User created successfully",
@@ -61,7 +61,7 @@ class AuthManager:
         })
 
         if response.error:
-            raise InvalidCredentials(detail=response.error.message)
+            raise HTTPException(status_code=400, detail=response.error.message)
         return {"message": "Verification email resent successfully."}
 
     @staticmethod
@@ -72,7 +72,7 @@ class AuthManager:
             "password": user_data["hashed_password"]
         })
         if not response.user:
-            raise InvalidCredentials()
+            raise HTTPException(status_code=401, detail="Invalid email or password")
         return {
             "message": "User logged in successfully",
             "user_data": response.user.__dict__ if response.user else None,
@@ -89,11 +89,11 @@ class AuthManager:
     async def complete_social_auth_profile(user_data: dict, db: Session) -> dict:
         access_token = user_data.get("access_token")
         if not access_token:
-            raise InvalidCredentials(detail="Access token is required")
+            raise HTTPException(status_code=400, detail="Access token is required")
 
         user = supabase.auth.get_user(access_token)
         if not user or not user.user:
-            raise UserNotFound()
+            raise HTTPException(status_code=404, detail="User not found")
 
         user_metadata = {
             "first_name": user_data.get("first_name"),
@@ -105,11 +105,11 @@ class AuthManager:
         }
 
         updated_user = service_client.auth.admin.update_user_by_id(
-            user.user.id, {"data": user_metadata}
+            user.user.id, {"password": user_data.get("hashed_password"), "data": user_metadata}
         )
         
         if updated_user.error:
-            raise InvalidCredentials(detail=updated_user.error.message)
+            raise HTTPException(status_code=400, detail=updated_user.error.message)
 
         return {
             "message": "Profile updated successfully",
@@ -122,7 +122,7 @@ class AuthManager:
     def get_user_from_token(access_token: str) -> dict:
         user = supabase.auth.get_user(access_token)
         if not user or not user.user:
-            raise UserNotFound()
+            raise HTTPException(status_code=404, detail="User not found")
         return {
             "id": user.user.id,
             "email": user.user.email,
@@ -131,3 +131,4 @@ class AuthManager:
             "last_name": user.user.user_metadata.get("last_name"),
             "role": user.user.user_metadata.get("role", "buyer")
         }
+

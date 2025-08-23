@@ -46,11 +46,6 @@ async def delete(request: Request):
     user_id = get_user_id(request)
     return await CartManagerRedis.clear_cart(user_id=user_id)
 
-@router.post(
-    "/checkout",
-    response_model=CheckoutResponse,
-    summary="Proceed to checkout",
-    description="Initiates the checkout process for the items in the user's cart, creating an order and payment initiation."
-)
+@router.post("/checkout", response_model=CheckoutResponse)
 async def checkout_cart(payload: CheckoutRequest, user: User = Depends(oauth2_schema)):
     return await CheckoutManager.checkout(user.id, payload)
