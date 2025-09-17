@@ -1,13 +1,8 @@
 #!/usr/bin/python3
-from pickletools import read_stringnl
 
 from fastapi import HTTPException, status
 from uuid import UUID, uuid4
 
-from .cart_manager import response
-from ..models.order_model import Order
-from ..schemas.requests.order import OrderCreate
-from ..models.enums import OrderStatus
 from ....supabase.supabase_client import supabase
 from ..managers.websocket_manager import WebSocketManager
 
