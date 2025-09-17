@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 from ..resources import auth_resource, order_resource, product_resource, user_resources, store_resource, anonymous_auth, \
     negotiation_resource, notification_resource
-from api.v1.app.cart.resources import cart_resource
+from api.v1.app.cart import cart_resource
 from ..admin.resources import admin
 
 api_router = APIRouter()
