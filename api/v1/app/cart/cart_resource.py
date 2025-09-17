@@ -6,7 +6,7 @@ from api.v1.app.schemas.requests.checkout import CheckoutRequest
 from api.v1.app.schemas.responses.checkout import CheckoutResponse
 from api.v1.utils.auth2 import oauth2_schema
 from api.v1.app.models.user_model import User
-from api.v1.app.cart.managers.cart_manager import CartManagerRedis
+from api.v1.app.cart.cart_manager import CartManagerRedis
 from api.v1.utils.auth2 import get_user_id
 from api.v1.app.schemas.requests.cart import CartItem
 from uuid import UUID
