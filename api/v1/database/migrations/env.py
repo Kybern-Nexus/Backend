@@ -5,7 +5,7 @@ from api.v1.app.admin.models.admin_model import User
 from api.v1.app.models.user_model import User
 from api.v1.utils.config import settings
 from alembic import context
-from api.v1.app.models.store import Store
+from api.v1.app.store.store_model import Store
 from api.v1.app.models.product_model import Product
 from api.v1.app.models.order_model import Order
 from api.v1.app.models.negotiation import Negotiation, NegotiationBid
