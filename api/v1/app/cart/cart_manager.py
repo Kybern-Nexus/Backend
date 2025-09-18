@@ -1,11 +1,13 @@
+"""cart manager."""
+
 from uuid import UUID
 from redis import asyncio as aioredis
 from fastapi import HTTPException
 import json, logging
 
-from ..schemas.requests.cart import Cart, CartItem
-from ...utils.config import settings
-from ...utils.decorators import service_handler
+from api.v1.app.schemas.requests.cart import Cart, CartItem
+from api.v1.utils.config import settings
+from api.v1.utils.decorators import service_handler
 
 logger = logging.getLogger(__name__)
 
@@ -15,20 +17,22 @@ response = aioredis.Redis(
     port=12215,
     decode_responses=True,
     username="default",
-    password=settings.REDIS_PASSWORD
+    password=settings.REDIS_PASSWORD,
 )
 
 CART_EXPIRATION = 86400
 
+
 async def get_cart_key(user_id: UUID) -> str:
+    """get cart key for a user."""
     return f"cart:user:{user_id}"
 
 
 class CartManagerRedis:
-
     @staticmethod
     @service_handler("Get user cart")
     async def get_cart(user_id: UUID):
+        """get cart for a user."""
         cart_key = await get_cart_key(user_id=user_id)
         cart_data = await response.get(cart_key)
 
@@ -39,6 +43,7 @@ class CartManagerRedis:
     @staticmethod
     @service_handler("Store cart item")
     async def store_item(user_id: UUID, item: CartItem):
+        """store item in cart."""
         cart_key = await get_cart_key(user_id)
         cart_data = await response.get(cart_key)
 
@@ -57,6 +62,7 @@ class CartManagerRedis:
     @staticmethod
     @service_handler("Remove cart item")
     async def remove_from_cart(user_id: UUID, product_id: UUID):
+        """remove item from cart.."""
         cart_key = await get_cart_key(user_id)
         cart_data = await response.get(cart_key)
 
@@ -76,6 +82,7 @@ class CartManagerRedis:
     @staticmethod
     @service_handler("Clear user cart")
     async def clear_cart(user_id: UUID):
+        """clear user cart."""
         cart_key = await get_cart_key(user_id)
         await response.delete(cart_key)
         return {"message": "Cart cleared"}
