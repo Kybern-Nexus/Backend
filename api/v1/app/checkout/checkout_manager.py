@@ -1,15 +1,21 @@
-from ...utils.paystack import PaystackService
-from ..managers.order_manager import OrderManager
-from ..schemas.responses.checkout import CheckoutResponse
-from ...utils.decorators import service_handler
+"""checkout manager."""
+
+from api.v1.utils.paystack import PaystackService
+from api.v1.app.order.order_manager import OrderManager
+from api.v1.app.schemas.responses.checkout import CheckoutResponse
+from api.v1.utils.decorators import service_handler
 import logging
 
 logger = logging.getLogger(__name__)
 
+
 class CheckoutManager:
+    """checkout manager class."""
+
     @staticmethod
     @service_handler("Checkout order")
     async def checkout(user_id: str, data):
+        """checkout order."""
         cart_items = data.items
         total_amount = data.total_amount
 
@@ -28,7 +34,12 @@ class CheckoutManager:
         payment_url, reference = await PaystackService.initiate_payment(
             email=data.email,
             amount=total_amount,
-            metadata={"order_id": order_id, "user_id": user_id}
+            metadata={"order_id": order_id, "user_id": user_id},
         )
 
-        return CheckoutResponse(order_id=order_id, amount=total_amount, payment_url=payment_url, reference=reference)
+        return CheckoutResponse(
+            order_id=order_id,
+            amount=total_amount,
+            payment_url=payment_url,
+            reference=reference,
+        )

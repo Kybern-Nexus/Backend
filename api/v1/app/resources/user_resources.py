@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 
 from ...utils.logger import logger
-from fastapi import APIRouter, HTTPException, status, Request
+from fastapi import APIRouter, HTTPException, status
 from typing import Any
-from ..managers.user_manager import UserManager
+from api.v1.app.user.user_manager import UserManager
 from ..schemas.requests.user import UpdateUser, PasswordUpdate
 router = APIRouter(prefix="/api/v1/user", tags=["User Related Endpoints"])
 

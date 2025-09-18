@@ -1,13 +1,11 @@
 #!/usr/bin/python3
 
-from datetime import datetime
 from typing import List, Optional, Dict
-from decimal import Decimal
 
 from pydantic import BaseModel, UUID4, Field, model_validator
 # from uuid import UUID
 
-from ...models.order_model import OrderStatus, PaymentStatus
+from api.v1.app.order.order_model import OrderStatus, PaymentStatus
 
 from ...models.enums import CancellationReasonEnum
 
