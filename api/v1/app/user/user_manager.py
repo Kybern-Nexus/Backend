@@ -1,12 +1,15 @@
+"""user manager."""
+
 #!/usr/bin/python3
 
 from fastapi import HTTPException, status
 from fastapi.encoders import jsonable_encoder
 import os
 
-from ..schemas.requests.user import UpdateUser
-from ...utils.logger import logger
-from ....supabase.supabase_client import supabase
+from api.v1.app.schemas.requests.user import UpdateUser
+from api.v1.utils.logger import logger
+from api.supabase.supabase_client import supabase
+
 
 class UserManager:
     """This class is going to handle all user related logic"""
@@ -54,48 +57,62 @@ class UserManager:
 
             # Merge current data with the update data, preserving existing values
             updated_data = {
-                key: data_to_update.get(key) if data_to_update.get(key) not in [None, ""] else value
+                key: data_to_update.get(key)
+                if data_to_update.get(key) not in [None, ""]
+                else value
                 for key, value in current_data.items()
             }
 
             # Proceed to update user data
-            response = supabase.auth.update_user({
-                "email": updated_data["email"],
-                "data": {
-                    "first_name": updated_data["first_name"],
-                    "last_name": updated_data["last_name"],
-                    "photo_url": updated_data["photo_url"],
-                    "phone": updated_data["phone"],
-                    "role": updated_data["role"],
+            response = supabase.auth.update_user(
+                {
+                    "email": updated_data["email"],
+                    "data": {
+                        "first_name": updated_data["first_name"],
+                        "last_name": updated_data["last_name"],
+                        "photo_url": updated_data["photo_url"],
+                        "phone": updated_data["phone"],
+                        "role": updated_data["role"],
+                    },
                 }
-            })
-            
+            )
 
             if not response.user:
-                raise HTTPException(status_code=400, detail="Failed to update user in Supabase Auth.")
+                raise HTTPException(
+                    status_code=400, detail="Failed to update user in Supabase Auth."
+                )
 
             return {
                 "message": "User updated successfully",
-                "user_data": response.user.user_metadata
+                "user_data": response.user.user_metadata,
             }
         except Exception as e:
             logger.error(f"Error in get_and_update_user: {str(e)}")
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+            )
 
     @staticmethod
     def send_password_reset_link(email) -> dict:
+        """send password reset link."""
 
         # send user a email with a link to reset their password
         try:
-            supabase.auth.reset_password_for_email(email, {"redirect_to": "https://martsplaza-frontend.onrender.com/resetpassword"})
+            supabase.auth.reset_password_for_email(
+                email,
+                {
+                    "redirect_to": "https://martsplaza-frontend.onrender.com/resetpassword"
+                },
+            )
             return {
                 "message": "Password reset link sent successfully",
-                "user_data": email
+                "user_data": email,
             }
         except Exception as e:
             logger.error(f"Error in send_password_reset_link: {str(e)}")
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
-        
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+            )
 
     @staticmethod
     async def update_user_password(request) -> dict:
@@ -111,23 +128,24 @@ class UserManager:
             new_password = request.hashed_password
         else:
             raise HTTPException(status_code=400, detail="Passwords do not match.")
-        
+
         # Update the user's password in Supabase Auth
         try:
-            response = supabase.auth.update_user({
-                "password": new_password
-            })
+            response = supabase.auth.update_user({"password": new_password})
             if not response.user:
-                raise HTTPException(status_code=400, detail="Failed to update user password in Supabase Auth.")
+                raise HTTPException(
+                    status_code=400,
+                    detail="Failed to update user password in Supabase Auth.",
+                )
 
             return {
                 "message": "User password updated successfully",
-                "user_data": response.user.user_metadata
+                "user_data": response.user.user_metadata,
             }
-        
+
         # Handle any exceptions that occur during the update process
         except Exception as e:
             logger.error(f"Error in update_user_password: {str(e)}")
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
-        
-   
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+            )

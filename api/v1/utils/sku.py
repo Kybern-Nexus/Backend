@@ -1,7 +1,7 @@
 import random
 import string
 from api.v1.database.db import SessionLocal
-from api.v1.app.models.negotiation import Negotiation
+from api.v1.app.negotiation.negotiation_model import Negotiation
 
 db = SessionLocal()
 def generate_sku(prefix="PRD", length=8):

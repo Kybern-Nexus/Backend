@@ -1,10 +1,10 @@
-from ...utils.paystack import PaystackService
-from ....supabase.supabase_client import supabase
-from uuid import UUID
-from ...utils.decorators import service_handler
+from api.v1.utils.paystack import PaystackService
+from api.supabase.supabase_client import supabase
+from api.v1.utils.decorators import service_handler
 import logging
-from .wallet_manager import WalletManager
+from api.v1.app.wallet.wallet_manager import WalletManager
 from fastapi import HTTPException
+from uuid import UUID
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ class PaymentManager:
 
     @staticmethod
     @service_handler("Release Payment")
-    async def release_payment(order_id: str, buyer_id: str):
+    async def release_payment(order_id: UUID, buyer_id: str):
         # Step 1: Fetch order
         order_res = supabase.table("orders").select("*").eq("order_id", order_id).eq("user_id", buyer_id).single().execute()
         if not order_res.data:
