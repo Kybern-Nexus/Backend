@@ -7,7 +7,6 @@ from ..schemas.requests.admin import AdminRegister, AdminSignIn, AdminUpdateProf
 
 
 class AdminAuthManager:
-
     @staticmethod
     async def create_user(user_data):
         """
@@ -16,7 +15,7 @@ class AdminAuthManager:
         :return a user object after a successful registration:
         """
         try:
-            if not re.match(r'^\+[1-9]\d{1,14}$', user_data["phone"]):
+            if not re.match(r"^\+[1-9]\d{1,14}$", user_data["phone"]):
                 raise ValueError("Phone number must be in E.164 format.")
             response = admin_auth_client.create_user(
                 {
@@ -25,14 +24,13 @@ class AdminAuthManager:
                     "phone": user_data["phone"],
                     "email_confirm": True,
                     "phone_confirm": True,
-                    "user_metadata":
-                    {
+                    "user_metadata": {
                         "first_name": user_data["first_name"],
                         "last_name": user_data["last_name"],
                         "role": user_data["role"],
                         "phone": user_data["phone"],
-                        "location": user_data["location"]
-                    } 
+                        "location": user_data["location"],
+                    },
                 }
             )
             return response
@@ -47,7 +45,6 @@ class AdminAuthManager:
         :return:
         """
         try:
-
             response = admin_auth_client.get_user_by_id(_id)
 
             return response
@@ -96,7 +93,6 @@ class AdminAuthManager:
 
     @staticmethod
     async def update_a_user_by_id(_id, user_data: AdminUpdateProfile):
-
         """
         This will allow an admin to update user's details
         :param _id:
@@ -106,11 +102,9 @@ class AdminAuthManager:
         print(user_data.dict())
         try:
             response = admin_auth_client.update_user_by_id(
-                _id,
-                {"user_metadata": user_data.model_dump()}
+                _id, {"user_metadata": user_data.model_dump()}
             )
 
             return response
         except Exception as e:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
-

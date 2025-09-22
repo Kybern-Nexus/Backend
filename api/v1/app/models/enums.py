@@ -31,9 +31,9 @@ class ProductStatus(str, Enum):
 
 
 class StoreStatus(Enum):
-    ACTIVE = 'active'
-    INACTIVE = 'inactive'
-    SUSPENDED = 'suspended'
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    SUSPENDED = "suspended"
 
 
 class PaymentStatus(str, Enum):
@@ -51,11 +51,15 @@ class CancellationReasonEnum(str, Enum):
     ITEM_NOT_NEEDED_ANYMORE = "Item not needed anymore"
     OTHER = "Other"
 
+
 class CounterStrategy(str, Enum):
-    conservative = "conservative" # Offers slight price decrease, LAP = 8000, counter = 9500
-    aggressive = "aggressive" # Offer reduced more significantly, Closer to LAP quickly	LAP = 8000, counter = 8500
-    fixed_step = "fixed_step" # Always subtracts a fixed amount from the current price	-500 on each counter.
-    
+    conservative = (
+        "conservative"  # Offers slight price decrease, LAP = 8000, counter = 9500
+    )
+    aggressive = "aggressive"  # Offer reduced more significantly, Closer to LAP quickly	LAP = 8000, counter = 8500
+    fixed_step = "fixed_step"  # Always subtracts a fixed amount from the current price	-500 on each counter.
+
+
 class NegotiationStatus(str, Enum):
     ACTIVE = "active"
     CONCLUDED = "concluded"
@@ -63,12 +67,14 @@ class NegotiationStatus(str, Enum):
     EXPIRED = "expired"
     DISPUTED = "disputed"
 
+
 class TransactionStatus(str, Enum):
     pending = "pending"
     confirmed = "confirmed"
     released = "released"
     failed = "failed"
-    
+
+
 class WalletTransactionType(str, Enum):
     credit = "credit"
     debit = "debit"

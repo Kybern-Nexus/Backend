@@ -18,9 +18,6 @@ class Cart(BaseModel):
     items: List[CartItem]
 
 
-
-
-
 # from pydantic import BaseModel
 #
 #

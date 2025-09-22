@@ -9,6 +9,7 @@ from sqlalchemy.sql import func
 from api.v1.database.db import Base
 from api.v1.app.models.enums import RoleType
 from sqlalchemy.orm import relationship
+from api.v1.app.store.store_model import Store
 
 
 class User(Base):
@@ -77,4 +78,4 @@ class User(Base):
     )
 
     # Relationships
-    stores = relationship("Store", back_populates="owner", cascade="all, delete-orphan")
+    stores = relationship(Store, back_populates="owner", cascade="all, delete-orphan")

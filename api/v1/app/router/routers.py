@@ -1,15 +1,14 @@
 #!/usr/bin/python3
 
 from fastapi import APIRouter
-from ..resources import user_resources, anonymous_auth, cart_resource
-from ..negotiation import negotiation_resource
-from ..order import order_resource
-from ..authentication import auth_resource
-from ..notifications import notification_resource
-from ..product import product_resource
+from api.v1.app.resources import anonymous_auth
+from api.v1.app.authentication import auth_resource
+from api.v1.app.order import order_resource
+from api.v1.app.product import product_resource
+from api.v1.app.user import user_resources
 from api.v1.app.store import store_resource
-from ..resources import auth_resource, order_resource, product_resource, user_resources, store_resource, anonymous_auth, \
-    negotiation_resource, notification_resource
+from api.v1.app.negotiation import negotiation_resource
+from api.v1.app.notifications import notification_resource
 from api.v1.app.cart import cart_resource
 from ..admin.resources import admin
 

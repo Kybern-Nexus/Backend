@@ -21,12 +21,12 @@ class OrderResponse(BaseModel):
     payment_status: str
     is_deleted: bool
     is_cancelled: bool
-    cancellation_reason: Optional[str] = None  # or Optional[Dict[str, Any]] depending on your structure
+    cancellation_reason: Optional[str] = (
+        None  # or Optional[Dict[str, Any]] depending on your structure
+    )
 
-    @model_validator(mode='after')
+    @model_validator(mode="after")
     def hide_cancellation_reason(cls, model):
         if not model.is_cancelled:
             model.cancellation_reason = None
         return model
-
-

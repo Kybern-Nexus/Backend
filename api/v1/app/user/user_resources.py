@@ -1,20 +1,22 @@
 #!/usr/bin/python3
 
-from ...utils.logger import logger
+from api.v1.utils.logger import logger
 from fastapi import APIRouter, HTTPException, status
 from typing import Any
 from api.v1.app.user.user_manager import UserManager
-from ..schemas.requests.user import UpdateUser, PasswordUpdate
+from api.v1.app.schemas.requests.user import UpdateUser, PasswordUpdate
+
 router = APIRouter(prefix="/api/v1/user", tags=["User Related Endpoints"])
 
 
 @router.get("/me")
 async def get_user_profile():
-
     return await UserManager.get_user_profile()
 
 
-@router.patch("/update", status_code=status.HTTP_200_OK, summary="Fetch or update user profile")
+@router.patch(
+    "/update", status_code=status.HTTP_200_OK, summary="Fetch or update user profile"
+)
 async def update_user_profile(user_data: UpdateUser) -> Any:
     try:
         result = await UserManager.get_and_update_user(user_data.model_dump())
@@ -24,7 +26,9 @@ async def update_user_profile(user_data: UpdateUser) -> Any:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        )
 
     # try:
     #     update_data = await request.json()
@@ -36,10 +40,12 @@ async def update_user_profile(user_data: UpdateUser) -> Any:
     # except Exception as e:
     #     logger.error(f"Unexpected error: {str(e)}")
     #     raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
-   
 
-@router.post("/password/reset", status_code=status.HTTP_200_OK, summary="Request password reset")
-async def send_password_reset_link(email:str) -> Any:
+
+@router.post(
+    "/password/reset", status_code=status.HTTP_200_OK, summary="Request password reset"
+)
+async def send_password_reset_link(email: str) -> Any:
     try:
         result = UserManager.send_password_reset_link(email)
         return result
@@ -48,9 +54,16 @@ async def send_password_reset_link(email:str) -> Any:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        )
 
-@router.patch("/password/reset/new_password", status_code=status.HTTP_200_OK, summary="Update user password")
+
+@router.patch(
+    "/password/reset/new_password",
+    status_code=status.HTTP_200_OK,
+    summary="Update user password",
+)
 async def update_user_password(request: PasswordUpdate) -> Any:
     try:
         result = await UserManager.update_user_password(request)
@@ -60,4 +73,6 @@ async def update_user_password(request: PasswordUpdate) -> Any:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        )
