@@ -5,7 +5,6 @@ from datetime import datetime
 from typing import Optional
 
 
-
 class StoreResponse(BaseModel):
     id: UUID
     store_name: str

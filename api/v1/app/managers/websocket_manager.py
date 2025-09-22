@@ -24,5 +24,3 @@ class WebSocketManager:
             logging.info(f"Notification sent to {user_id}")
         else:
             logging.warning(f"No active WebSocket connection for user_id: {user_id}")
-
-

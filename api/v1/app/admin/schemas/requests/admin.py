@@ -29,4 +29,3 @@ class AdminUpdateProfile(BaseModel):
     phone: str = None
     role: RoleType = None
     location: str = None
-

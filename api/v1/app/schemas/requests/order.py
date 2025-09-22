@@ -16,6 +16,7 @@ class Item(BaseModel):
     price: float
     product_id: UUID4  # Use UUID4 for validation
 
+
 class OrderCreate(BaseModel):
     # user_id: Optional[str] = None
     total_amount: float
@@ -29,7 +30,6 @@ class OrderCreate(BaseModel):
     is_deleted: bool = False
 
 
-
 class OrderRead(BaseModel):
     order_id: UUID4
     customer_id: UUID4
@@ -37,16 +37,23 @@ class OrderRead(BaseModel):
     total_price: float
     status: OrderStatus
 
-class CancelOrderRequest(BaseModel):
-    reason: CancellationReasonEnum = Field(..., description="Reason for order cancellation")
-    other_reason: Optional[str] = Field(None, description="Custom reason if 'Other' is selected")
 
-    @model_validator(mode='after')
+class CancelOrderRequest(BaseModel):
+    reason: CancellationReasonEnum = Field(
+        ..., description="Reason for order cancellation"
+    )
+    other_reason: Optional[str] = Field(
+        None, description="Custom reason if 'Other' is selected"
+    )
+
+    @model_validator(mode="after")
     def validate_other_reason(cls, model):
         if model.reason == CancellationReasonEnum.OTHER:
             if not model.other_reason:
                 raise ValueError("Please provide a reason when selecting 'Other'.")
         else:
             if model.other_reason:
-                raise ValueError("Custom reason should only be provided when 'Other' is selected.")
+                raise ValueError(
+                    "Custom reason should only be provided when 'Other' is selected."
+                )
         return model

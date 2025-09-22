@@ -16,13 +16,22 @@ class ProductBase(BaseModel):
     stock: int = Field(..., ge=0)
     category: str = Field(..., max_length=50)
     product_status: ProductStatus
-    sku: Optional[str] = Field(None, max_length=30, description="Custom SKU if provided")
-    negotiable: bool = Field(default=False, description="Indicates if the product price is negotiable")
-    least_accepted_price: Optional[int] = Field(None, ge=0, description="Minimum price for negotiable products")
-    auto_counter_enabled: bool = Field(default=True, description="Enable auto-counter offers instead of manual seller intervention")
+    sku: Optional[str] = Field(
+        None, max_length=30, description="Custom SKU if provided"
+    )
+    negotiable: bool = Field(
+        default=False, description="Indicates if the product price is negotiable"
+    )
+    least_accepted_price: Optional[int] = Field(
+        None, ge=0, description="Minimum price for negotiable products"
+    )
+    auto_counter_enabled: bool = Field(
+        default=True,
+        description="Enable auto-counter offers instead of manual seller intervention",
+    )
     counter_strategy: Optional[CounterStrategy] = Field(
         default=CounterStrategy.conservative,
-        description="Auto-counter behavior strategy (conservative, aggressive, fixed_step)"
+        description="Auto-counter behavior strategy (conservative, aggressive, fixed_step)",
     )
 
     # owner_id: str = Field(...)
@@ -34,5 +43,4 @@ class ProductCreate(ProductBase):
 
 
 class ProductUpdate(ProductBase):
-
     pass

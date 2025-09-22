@@ -10,6 +10,7 @@ from sqlalchemy.sql import func
 
 from api.v1.app.models.enums import StoreStatus
 from api.v1.database.db import Base
+from api.v1.app.product.product_model import Product
 
 
 class Store(Base):
@@ -76,7 +77,7 @@ class Store(Base):
     # Relationships
     owner = relationship("User", back_populates="stores")  # Remove uselist=False
     products = relationship(
-        "Product", back_populates="store", cascade="all, delete-orphan"
+        Product, back_populates="store", cascade="all, delete-orphan"
     )  # A store can have multiple products
 
     # Indexes for fast lookups
