@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 from uuid import UUID, uuid4
 
 from ....supabase.supabase_client import supabase
-from ..managers.websocket_manager import WebSocketManager
+from api.v1.app.websocket.websocket_manager import WebSocketManager
 
 websocket_manager = WebSocketManager()
 

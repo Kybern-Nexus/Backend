@@ -6,7 +6,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from uuid import uuid4
 
 from .config import settings
-from ..app.models.enums import RoleType
+from api.v1.app.enums.enums import RoleType
 from api.v1.app.user.user_model import User
 from ...supabase.supabase_client import service_client
 

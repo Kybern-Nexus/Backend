@@ -2,10 +2,8 @@
 
 
 from pydantic import BaseModel, Field, HttpUrl
-from typing import Optional, List
-from uuid import UUID
-from decimal import Decimal
-from ...models.enums import ProductStatus, CounterStrategy
+from typing import Optional
+from api.v1.app.enums.enums import ProductStatus, CounterStrategy
 
 
 class ProductBase(BaseModel):

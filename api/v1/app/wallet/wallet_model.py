@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from uuid import uuid4
 from api.v1.database.db import Base
-from api.v1.app.models.enums import WalletTransactionType
+from api.v1.app.enums.enums import WalletTransactionType
 
 
 class Wallet(Base):

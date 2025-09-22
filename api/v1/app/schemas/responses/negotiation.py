@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 from uuid import UUID
 from datetime import datetime
 from typing import Optional, List
-from ...models.enums import NegotiationStatus, CounterStrategy
+from api.v1.app.enums.enums import NegotiationStatus
 
 
 class NegotiationBidResponse(BaseModel):

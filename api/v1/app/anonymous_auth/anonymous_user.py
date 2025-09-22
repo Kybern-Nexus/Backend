@@ -1,4 +1,4 @@
-from ....supabase.supabase_client import supabase
+from api.supabase.supabase_client import supabase
 
 
 class AnonymousManager:

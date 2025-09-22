@@ -3,7 +3,7 @@
 from typing import Optional
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from string import punctuation
-from ...models.enums import RoleType
+from api.v1.app.enums.enums import RoleType
 
 
 # Shared Password Validator

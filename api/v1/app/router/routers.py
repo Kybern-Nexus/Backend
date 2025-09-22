@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 from fastapi import APIRouter
-from api.v1.app.resources import anonymous_auth
+from ..anonymous_auth import anonymous_auth
 from api.v1.app.authentication import auth_resource
 from api.v1.app.order import order_resource
 from api.v1.app.product import product_resource

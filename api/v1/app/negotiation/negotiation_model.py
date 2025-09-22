@@ -7,7 +7,7 @@ from sqlalchemy.sql import func
 from datetime import datetime
 import uuid
 from api.v1.database.db import Base
-from api.v1.app.models.enums import NegotiationStatus
+from api.v1.app.enums.enums import NegotiationStatus
 
 
 class Negotiation(Base):

@@ -7,9 +7,9 @@ from api.v1.app.order.order_manager import OrderManager
 from api.v1.utils.auth2 import oauth2_schema, is_admin_or_merchant
 from api.v1.app.user.user_model import User
 from api.v1.app.schemas.requests.order import OrderCreate, CancelOrderRequest
-from api.v1.app.managers.websocket_manager import WebSocketManager
-from api.v1.app.managers.payment_manager import PaymentManager
-from api.v1.app.models.enums import OrderStatus
+from api.v1.app.websocket.websocket_manager import WebSocketManager
+from api.v1.app.payment.payment_manager import PaymentManager
+from api.v1.app.enums.enums import OrderStatus
 
 websocket_manager = WebSocketManager()
 router = APIRouter(prefix="/api/v1/orders", tags=["Orders Resource"])
