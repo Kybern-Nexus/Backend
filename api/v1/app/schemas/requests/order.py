@@ -7,7 +7,7 @@ from pydantic import BaseModel, UUID4, Field, model_validator
 
 from api.v1.app.order.order_model import OrderStatus, PaymentStatus
 
-from ...models.enums import CancellationReasonEnum
+from api.v1.app.enums.enums import CancellationReasonEnum
 
 
 # Pydantic schemas for request and response

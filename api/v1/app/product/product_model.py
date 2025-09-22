@@ -19,7 +19,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
-from api.v1.app.models.enums import ProductStatus, CounterStrategy
+from api.v1.app.enums.enums import ProductStatus, CounterStrategy
 from api.v1.database.db import Base
 
 

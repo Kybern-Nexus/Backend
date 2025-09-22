@@ -5,14 +5,19 @@ import logging
 
 
 class WebSocketManager:
+    """websocket manager."""
+
     def __init__(self):
+        """init websocket manager."""
         self.active_connections: Dict[UUID, WebSocket] = {}
 
     async def connect(self, user_id: UUID, websocket: WebSocket):
+        """connect websocket."""
         await websocket.accept()
         self.active_connections[user_id] = websocket
 
     async def disconnect(self, user_id: UUID):
+        """disconnect websocket."""
         if user_id in self.active_connections:
             await self.active_connections[user_id].close()
             del self.active_connections[user_id]

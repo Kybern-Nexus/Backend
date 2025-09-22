@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 
-from ..managers.anonymous_user import AnonymousManager
+from api.v1.app.anonymous_auth.anonymous_user import AnonymousManager
 
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Anonymous Authentication Flow"])

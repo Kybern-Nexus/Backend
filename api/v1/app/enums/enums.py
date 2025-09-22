@@ -5,6 +5,8 @@ from enum import Enum
 
 
 class OrderStatus(str, Enum):
+    """order status enum."""
+
     pending = "pending"
     processing = "processing"
     shipped = "shipped"
@@ -13,6 +15,8 @@ class OrderStatus(str, Enum):
 
 
 class RoleType(str, Enum):
+    """role type enum."""
+
     merchant = "merchant"
     buyer = "buyer"
     admin = "admin"
@@ -25,18 +29,24 @@ class DeliveryStatus(str, Enum):
 
 
 class ProductStatus(str, Enum):
+    """product status enum."""
+
     available = "available"
     unavailable = "unavailable"
     limited = "limited"
 
 
 class StoreStatus(Enum):
+    """store status enum."""
+
     ACTIVE = "active"
     INACTIVE = "inactive"
     SUSPENDED = "suspended"
 
 
 class PaymentStatus(str, Enum):
+    """payment status enum."""
+
     pending = "pending"
     processing = "processing"
     successful = "successful"
@@ -44,6 +54,8 @@ class PaymentStatus(str, Enum):
 
 
 class CancellationReasonEnum(str, Enum):
+    """cancellation reason enum."""
+
     CHANGED_MIND = "Changed my mind"
     FOUND_BETTER_PRICE = "Found a better price elsewhere"
     ORDERED_BY_MISTAKE = "Ordered by mistake"
@@ -53,6 +65,8 @@ class CancellationReasonEnum(str, Enum):
 
 
 class CounterStrategy(str, Enum):
+    """counter strategy enum."""
+
     conservative = (
         "conservative"  # Offers slight price decrease, LAP = 8000, counter = 9500
     )
@@ -61,6 +75,8 @@ class CounterStrategy(str, Enum):
 
 
 class NegotiationStatus(str, Enum):
+    """negotiation status enum."""
+
     ACTIVE = "active"
     CONCLUDED = "concluded"
     CANCELLED = "cancelled"
@@ -69,6 +85,8 @@ class NegotiationStatus(str, Enum):
 
 
 class TransactionStatus(str, Enum):
+    """transaction status enum."""
+
     pending = "pending"
     confirmed = "confirmed"
     released = "released"
@@ -76,6 +94,8 @@ class TransactionStatus(str, Enum):
 
 
 class WalletTransactionType(str, Enum):
+    """wallet transaction type enum."""
+
     credit = "credit"
     debit = "debit"
     withdrawal = "withdrawal"

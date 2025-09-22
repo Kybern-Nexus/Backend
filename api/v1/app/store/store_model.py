@@ -1,14 +1,13 @@
 """store models."""
 
 import uuid
-from datetime import datetime
 
 from sqlalchemy import Column, String, Text, ForeignKey, DateTime, Enum, Index
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
-from api.v1.app.models.enums import StoreStatus
+from api.v1.app.enums.enums import StoreStatus
 from api.v1.database.db import Base
 from api.v1.app.product.product_model import Product
 

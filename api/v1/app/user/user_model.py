@@ -2,12 +2,11 @@
 
 import uuid
 
-import sqlalchemy
-from sqlalchemy import Column, String, Boolean, DateTime, Enum, ForeignKey
+from sqlalchemy import Column, String, Boolean, DateTime, Enum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from api.v1.database.db import Base
-from api.v1.app.models.enums import RoleType
+from api.v1.app.enums.enums import RoleType
 from sqlalchemy.orm import relationship
 from api.v1.app.store.store_model import Store
 

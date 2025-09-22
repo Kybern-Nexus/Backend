@@ -15,7 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.sql import func
 
-from api.v1.app.models.enums import OrderStatus, DeliveryStatus, PaymentStatus
+from api.v1.app.enums.enums import OrderStatus, DeliveryStatus, PaymentStatus
 from api.v1.database.db import Base
 
 

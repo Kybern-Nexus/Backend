@@ -7,7 +7,7 @@ from uuid import uuid4
 from datetime import datetime
 from api.supabase.supabase_client import supabase
 from api.v1.utils.decorators import service_handler
-from api.v1.app.models.enums import NegotiationStatus
+from api.v1.app.enums.enums import NegotiationStatus
 from typing import Optional
 from api.v1.app.notifications.notification_manager import NotificationManager
 

@@ -1,12 +1,16 @@
+"""transaction module."""
+
 import uuid
 from sqlalchemy import Column, String, Float, Enum, DateTime, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
-from ...database.db import Base
-from .enums import TransactionStatus
+from api.v1.database.db import Base
+from api.v1.app.enums.enums import TransactionStatus
 
 
 class Transaction(Base):
+    """transaction model."""
+
     __tablename__ = "transactions"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
