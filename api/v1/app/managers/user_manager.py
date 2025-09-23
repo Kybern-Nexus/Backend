@@ -87,7 +87,7 @@ class UserManager:
 
         # send user a email with a link to reset their password
         try:
-            supabase.auth.reset_password_for_email(email, {"redirect_to": "https://martsplaza-frontend.onrender.com/resetpassword"})
+            supabase.auth.reset_password_for_email(email, {"redirect_to": "https://martsplaza-frontend.onrender.com/reset-password"})
             return {
                 "message": "Password reset link sent successfully",
                 "user_data": email
