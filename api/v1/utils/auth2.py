@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from .config import settings
 from api.v1.app.enums.enums import RoleType
-from api.v1.app.user.user_model import User
+from api.v1.app.user.models.user_model import User
 from ...supabase.supabase_client import service_client
 
 FORBIDDEN_MESSAGE = "You are not allowed to perform this operation"
