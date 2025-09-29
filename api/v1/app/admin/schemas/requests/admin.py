@@ -3,7 +3,7 @@
 
 from pydantic import BaseModel, EmailStr
 
-from ....models.enums import RoleType
+from api.v1.app.enums.enums import RoleType
 
 
 class AdminRegister(BaseModel):
@@ -29,4 +29,3 @@ class AdminUpdateProfile(BaseModel):
     phone: str = None
     role: RoleType = None
     location: str = None
-

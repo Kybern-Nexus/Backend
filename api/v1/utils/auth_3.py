@@ -1,10 +1,10 @@
-from fastapi import FastAPI, Depends, HTTPException, Request, status
-from typing import Optional, Any, Coroutine
+from fastapi import Depends, HTTPException, Request, status
+from typing import Optional
 from fastapi.security import HTTPBearer
 import jwt
 from .config import settings
 from ...supabase.supabase_client import service_client
-from ..app.models.user_model import User
+from api.v1.app.user.models.user_model import User
 
 
 # Custom HTTPBearer for token extraction

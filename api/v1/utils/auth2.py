@@ -2,15 +2,12 @@ import jwt
 from fastapi import HTTPException, status
 from fastapi.security import HTTPBearer
 from starlette.requests import Request
-from fastapi import Response
 from starlette.middleware.base import BaseHTTPMiddleware
 from uuid import uuid4
-from typing import Optional
-import time
 
 from .config import settings
-from ..app.models.enums import RoleType
-from ..app.models.user_model import User
+from api.v1.app.enums.enums import RoleType
+from api.v1.app.user.models.user_model import User
 from ...supabase.supabase_client import service_client
 
 FORBIDDEN_MESSAGE = "You are not allowed to perform this operation"
