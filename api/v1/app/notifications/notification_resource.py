@@ -2,8 +2,8 @@
 
 # resources/notifications.py
 from fastapi import APIRouter, Depends, Query
-from api.v1.app.schemas.requests.notification import NotificationCreate
-from api.v1.app.schemas.responses.notification import MessageResponse
+from api.v1.app.notifications.schemas.requests.notification import NotificationCreate
+from api.v1.app.notifications.schemas.reponses.notification import MessageResponse
 from api.v1.app.notifications.notification_manager import NotificationManager
 from api.v1.utils.auth2 import oauth2_schema
 
