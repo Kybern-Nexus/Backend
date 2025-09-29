@@ -95,12 +95,7 @@ class UserManager:
 
         # send user a email with a link to reset their password
         try:
-            supabase.auth.reset_password_for_email(
-                email,
-                {
-                    "redirect_to": "https://martsplaza-frontend.onrender.com/resetpassword"
-                },
-            )
+            supabase.auth.reset_password_for_email(email, {"redirect_to": "https://martsplaza-frontend.onrender.com/reset-password"})
             return {
                 "message": "Password reset link sent successfully",
                 "user_data": email,
@@ -143,6 +138,6 @@ class UserManager:
         # Handle any exceptions that occur during the update process
         except Exception as e:
             logger.error(f"Error in update_user_password: {str(e)}")
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-            )
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        
+   
