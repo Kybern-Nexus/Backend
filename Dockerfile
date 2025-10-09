@@ -1,8 +1,11 @@
-FROM python:3-alpine AS builder
+FROM python:3.12-slim AS builder
 
 WORKDIR /app
 
-RUN apk add --no-cache gcc libffi-dev musl-dev postgresql-dev py3-virtualenv
+RUN apt-get update && apt-get install -y \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt . 
 
