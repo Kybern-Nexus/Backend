@@ -1,7 +1,7 @@
 """product resources module."""
 #!/usr/bin/python3
 
-from typing import Optional
+from typing import Optional, List, Union
 
 from fastapi import APIRouter, status, Depends, Query
 
@@ -14,15 +14,29 @@ router = APIRouter(prefix="/api/v1/product", tags=["Product Endpoints"])
 
 @router.post("/upload", status_code=status.HTTP_201_CREATED)
 async def upload_product(
-    product_info: ProductCreate, current_user=Depends(oauth2_schema)
+    product_info: Union[ProductCreate, List[ProductCreate]],
+    current_user=Depends(oauth2_schema),
 ):
-    """upload product endpoint."""
-    # convert the HttpURL validator to a string in other to be able to save it to Postgres
-    product_info.image_url = str(product_info.image_url)
-
-    return await ProductManager.upload_product(
-        user_id=current_user.id, product_data=product_info.model_dump()
-    )
+    """
+    Upload one or more products.
+    - To upload a single product, provide a JSON object.
+    - To upload multiple products, provide a JSON array of objects.
+    """
+    if isinstance(product_info, list):
+        # Handle bulk upload
+        product_data_list = [p.model_dump() for p in product_info]
+        for p_data in product_data_list:
+            p_data["image_url"] = str(p_data["image_url"])
+        return await ProductManager.upload_product(
+            user_id=current_user.id, product_data=product_data_list
+        )
+    else:
+        # Handle single product upload
+        product_data = product_info.model_dump()
+        product_data["image_url"] = str(product_info.image_url)
+        return await ProductManager.upload_product(
+            user_id=current_user.id, product_data=product_data
+        )
 
 
 @router.get("/all")
