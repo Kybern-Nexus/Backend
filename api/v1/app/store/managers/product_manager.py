@@ -23,53 +23,59 @@ class ProductManager:
             raise HTTPException(status_code=404, detail="Store not found for the user.")
         store_id = store.data[0].get("id")
 
-        product_data["store_id"] = store_id
-        product_data["owner_id"] = user_id
+        if not isinstance(product_data, list):
+            product_data = [product_data]
 
-        if not product_data.get("sku"):
-            prefix = product_data.get("category", "PRD")[:3].upper()
-            sku = generate_sku(prefix)
-            existing_sku = (
-                supabase.table("products").select("sku").eq("sku", sku).execute()
-            )
-            while existing_sku.data:
+        for product in product_data:
+            product["store_id"] = store_id
+            product["owner_id"] = user_id
+
+            if not product.get("sku"):
+                prefix = product.get("category", "PRD")[:3].upper()
                 sku = generate_sku(prefix)
                 existing_sku = (
                     supabase.table("products").select("sku").eq("sku", sku).execute()
                 )
-            product_data["sku"] = sku
-        else:
-            existing_sku = (
-                supabase.table("products")
-                .select("sku")
-                .eq("sku", product_data["sku"])
-                .execute()
-            )
-            if existing_sku.data:
-                raise HTTPException(
-                    status_code=400,
-                    detail="SKU already exists. Please provide a unique SKU.",
+                while existing_sku.data:
+                    sku = generate_sku(prefix)
+                    existing_sku = (
+                        supabase.table("products")
+                        .select("sku")
+                        .eq("sku", sku)
+                        .execute()
+                    )
+                product["sku"] = sku
+            else:
+                existing_sku = (
+                    supabase.table("products")
+                    .select("sku")
+                    .eq("sku", product["sku"])
+                    .execute()
                 )
+                if existing_sku.data:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"SKU {product['sku']} already exists. Please provide a unique SKU.",
+                    )
 
-        # Validate pricing logic
-        if product_data.get("negotiable"):
-            if not product_data.get("least_accepted_price"):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Minimum acceptable price required when negotiation is enabled.",
-                )
-            if product_data.get("least_accepted_price") >= product_data.get("price"):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Minimum price must be less than the original price.",
-                )
-        else:
-            product_data["least_accepted_price"] = (
-                None  # Set least_accepted_price to None if not negotiable
-            )
+            # Validate pricing logic
+            if product.get("negotiable"):
+                if not product.get("least_accepted_price"):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Minimum acceptable price required when negotiation is enabled.",
+                    )
+                if product.get("least_accepted_price") >= product.get("price"):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Minimum price must be less than the original price.",
+                    )
+            else:
+                product["least_accepted_price"] = None
+
         response = supabase.table("products").insert(product_data).execute()
         return check_single_list(
-            {"message": "Product uploaded successfully.", "data": response.data}
+            {"message": "Product(s) uploaded successfully.", "data": response.data}
         )
 
     @staticmethod
