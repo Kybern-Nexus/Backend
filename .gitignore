@@ -71,3 +71,4 @@ key.pem
 planning.txt
 docker-compose.yaml
 req.py
+db_creds.json
