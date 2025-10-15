@@ -13,7 +13,9 @@ class ProductBase(BaseModel):
     price: int = Field(..., ge=0)
     stock: int = Field(..., ge=0)
     category: str = Field(..., max_length=50)
-    product_status: ProductStatus
+    product_status: Optional[ProductStatus] = Field(
+        default=ProductStatus.available, description="Status of the product"
+    )
     sku: Optional[str] = Field(
         None, max_length=30, description="Custom SKU if provided"
     )
