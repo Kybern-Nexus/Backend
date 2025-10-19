@@ -39,10 +39,10 @@ async def register(user_details: UserRegister, db: Session = Depends(get_db)) ->
 @router.post(
     "/login", status_code=status.HTTP_200_OK, summary="Sign in using email and password"
 )
-async def login(user_details: SignInUser) -> Any:
+async def login(user_details: SignInUser, db: Session = Depends(get_db)) -> Any:
     try:
         logger.info("Signing in user with email and password.")
-        return await AuthManager.login(user_details.model_dump())
+        return await AuthManager.login(user_details.model_dump(), db)
     except ValueError as e:
         logger.error(f"Authentication failed: {str(e)}")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
@@ -68,52 +68,24 @@ async def sign_out():
 
 
 @router.post(
-    "/complete_profile", status_code=status.HTTP_200_OK, summary="Complete user profile"
+    "/complete_profile",
+    status_code=status.HTTP_200_OK,
+    summary="Complete user profile",
+    deprecated=True,
 )
-async def complete_social_auth_profile(
-    complete_profile_data: CompleteProfileData, db: Session = Depends(get_db)
-) -> dict:
-    """
-    Complete user profile after registration.
-    """
-    try:
-        logger.info("Completing user profile.")
-        return await AuthManager.complete_social_auth_profile(
-            complete_profile_data.model_dump(), db
-        )
-    except Exception as e:
-        logger.error(f"Error completing profile: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-
-
-class TokenData(BaseModel):
-    access_token: str
+async def complete_social_auth_profile():
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE, detail="This endpoint is deprecated."
+    )
 
 
 @router.post(
-    "/verify_token", status_code=status.HTTP_200_OK, summary="Verify social auth token"
+    "/verify_token",
+    status_code=status.HTTP_200_OK,
+    summary="Verify social auth token",
+    deprecated=True,
 )
-async def verify_token(token_data: TokenData):
-    """
-    Verify the social auth token and return user data.
-    """
-    try:
-        access_token = token_data.access_token
-        if not access_token:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Access token is required",
-            )
-        user = AuthManager.get_user_from_token(access_token)
-        response = JSONResponse(
-            content={"message": "Token verified successfully", "user_data": user}
-        )
-        return response
-    except ValueError as e:
-        logger.error(f"Error verifying social auth token: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    except Exception as e:
-        logger.error(f"Unexpected error during token verification: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-        )
+async def verify_token():
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE, detail="This endpoint is deprecated."
+    )
