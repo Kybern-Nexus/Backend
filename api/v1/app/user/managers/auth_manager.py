@@ -1,6 +1,7 @@
 """authentication manager module."""
 
 import logging
+from operator import is_
 from dotenv import load_dotenv
 from fastapi import HTTPException, status
 from passlib.context import CryptContext
@@ -9,11 +10,20 @@ from api.v1.utils.decorators import service_handler
 from api.supabase.supabase_client import supabase
 from api.v1.app.user.models.user_model import User  # Assuming you have a User model
 from api.v1.utils.jwt_handler import create_access_token
+from datetime import datetime, timedelta
+from utils.email_verification import send_verification_email
+import jwt
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
 
 # from api.v1.utils.email_sender import send_email # For email verification
 
 # Password hashing context
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+SECRET_KEY = os.environ.get("SECRET_KEY")
+ALGORITHM = "HS256"
 
 # Load env vars
 load_dotenv()
@@ -47,10 +57,13 @@ class AuthManager:
         db.commit()
         db.refresh(new_user)
 
-        # TODO: Implement email verification flow
-        # 1. Generate a verification token
-        # 2. Save token to the user record or a separate table
-        # 3. Send an email with a verification link using `send_email`
+        token_data = {
+            "sub": new_user.email,
+            "exp": datetime.utcnow() + timedelta(hours=1),
+        }
+        token = jwt.encode(token_data, SECRET_KEY, ALGORITHM)
+        verification_link = f"http://localhost:8000/verify-email?token={token}"
+        send_verification_email(new_user.email, verification_link)
 
         return {
             "message": "User created successfully",
@@ -64,12 +77,10 @@ class AuthManager:
 
     @staticmethod
     @service_handler("Resend verification email")
-    async def resend_verification_email(user_data: dict) -> dict:
+    async def resend_verification_email(user_data: dict, token: str) -> dict:
         """resend verification email."""
-        # TODO: This needs to be re-implemented.
-        # 1. Find the user by email.
-        # 2. Check if they are already verified.
-        # 3. Generate a new verification token and send it.
+        verification_link = f"http://localhost:8000/verify-email/?token={token}"
+        send_verification_email(user_data["email"], verification_link)
         logger.warning("resend_verification_email is not implemented yet.")
         return {"message": "Verification email resent successfully."}
 
@@ -84,7 +95,8 @@ class AuthManager:
         ):
             raise HTTPException(status_code=401, detail="Invalid email or password")
 
-        # TODO: Check if user's email is verified before allowing login
+        if user.is_verified is False:
+            raise HTTPException(status_code=401, detail="User email is not verified")
 
         access_token = create_access_token(data={"sub": str(user.id)})
         return {
