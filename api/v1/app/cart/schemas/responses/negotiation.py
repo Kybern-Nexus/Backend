@@ -20,7 +20,7 @@ class NegotiationBidResponse(BaseModel):
     created_at: datetime = Field(..., description="Timestamp when the bid was created.")
 
     class Config:
-        orm_mode = True
+        from_attributes = True
         use_enum_values = True
 
 
@@ -55,5 +55,5 @@ class NegotiationResponse(BaseModel):
     )
 
     class Config:
-        orm_mode = True
+        from_attributes = True
         use_enum_values = True
