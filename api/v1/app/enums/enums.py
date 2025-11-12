@@ -17,9 +17,16 @@ class OrderStatus(str, Enum):
 class RoleType(str, Enum):
     """role type enum."""
 
-    merchant = "merchant"
-    buyer = "buyer"
-    admin = "admin"
+    MERCHANT = "MERCHANT"
+    BUYER = "BUYER"
+    UNSET = "UNSET"
+
+
+class AuthProvider(str, Enum):
+    """auth provider enum."""
+
+    EMAIL_PASSWORD = "email_password"
+    GOOGLE = "google"
 
 
 class DeliveryStatus(str, Enum):

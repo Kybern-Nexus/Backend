@@ -5,13 +5,20 @@ from fastapi import APIRouter, HTTPException, status
 from typing import Any
 from api.v1.app.user.managers.user_manager import UserManager
 from api.v1.app.user.schemas.requests.user import UpdateUser, PasswordUpdate
-
+from fastapi import Depends
+from api.v1.utils.auth import get_current_user
+from sqlalchemy.orm import Session
+from api.v1.database.db import get_db
 router = APIRouter(prefix="/api/v1/user", tags=["User Related Endpoints"])
 
 
 @router.get("/me")
-async def get_user_profile():
-    return await UserManager.get_user_profile()
+async def get_user_profile(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Fetch current authenticated user details."""
+    return await UserManager.get_user_profile(current_user.id, db)
 
 
 @router.patch(
