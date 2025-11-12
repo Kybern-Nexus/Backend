@@ -11,6 +11,9 @@ from starlette.middleware.base import BaseHTTPMiddleware
 import signal
 from api.v1.app.router.routers import api_router
 from api.v1.utils.config import settings
+from fastapi_limiter import FastAPILimiter
+import redis.asyncio as redis
+
 # from api.v1.utils.auth2 import AnonymousUserMiddleware
 # from api.redis.redis_client import create_index
 
@@ -70,6 +73,17 @@ logger = configure_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("MartPlaza Backend is starting up.")
+    try:
+        if settings.REDIS_HOST and settings.REDIS_PASSWORD:
+            # Construct Redis URL with authentication
+            redis_url = f"redis://default:{settings.REDIS_PASSWORD}@{settings.REDIS_HOST}"
+            redis_instance = redis.from_url(redis_url, encoding="utf-8", decode_responses=True)
+            await FastAPILimiter.init(redis_instance)
+            logger.info("Redis connection initialized successfully.")
+        else:
+            logger.warning("Redis not configured. Rate limiting will be disabled.")
+    except Exception as e:
+        logger.error(f"Failed to connect to Redis: {e}. Rate limiting will be disabled.")
     yield
     logger.info("MartPlaza Backend is shutting down.")
 

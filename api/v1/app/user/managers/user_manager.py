@@ -3,22 +3,36 @@
 #!/usr/bin/python3
 
 from fastapi import HTTPException, status
-
+from api.v1.utils.decorators import service_handler
+from sqlalchemy.orm import Session
+from api.v1.app.user.models.user_model import User 
 from api.v1.utils.logger import logger
 from api.supabase.supabase_client import supabase
+from api.v1.app.user.schemas.responses.user import UserResponse
 
 
 class UserManager:
     """This class is going to handle all user related logic"""
 
     @staticmethod
-    async def get_user_profile():
-        """
-        This helps to get a logged-in user's profile.
-        :return:
-        """
-        response = supabase.auth.get_user()
-        return response
+    @service_handler("Get user profile")
+    async def get_user_profile(user_id: str, db: Session) -> dict:
+        """Get the authenticated user's profile."""
+        user = db.query(User).filter(User.id == user_id).first()
+
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        return {
+            "id": user.id,
+            "email": user.email,
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "role": user.role,
+            "email_verified": user.email_verified,
+            "auth_provider": user.auth_provider,
+            "created_at": user.created_at,
+        }
 
     @staticmethod
     async def set_up_preference():
