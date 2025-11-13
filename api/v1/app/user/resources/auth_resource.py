@@ -129,16 +129,9 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
         
         # Fetch and validate token
         try:
-            logger.info(f"Attempting to fetch token with:")
-            logger.info(f"  Client ID: {settings.GOOGLE_CLIENT_ID[:20]}...")
-            logger.info(f"  Redirect URI: {settings.GOOGLE_REDIRECT_URI}")
-            logger.info(f"  Request URL: {str(request.url)[:100]}...")
-            
             callback_flow.fetch_token(authorization_response=str(request.url))
             logger.info("Token fetched successfully")
         except Exception as e:
-            logger.error(f"Error fetching token: {str(e)}", exc_info=True)
-            logger.error(f"  Error type: {type(e).__name__}")
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to fetch token: {str(e)}")
         
         credentials = callback_flow.credentials
@@ -218,7 +211,7 @@ async def forgot_password(user_data: PasswordResetEmail, db: Session = Depends(g
     return await AuthManager.forgot_password(user_data.model_dump(), db)
 
 
-@router.post("/password/resend-forgot-password", status_code=status.HTTP_200_OK, summary="Resend forgot password email")
+@router.post("/password/resend_forgot_password", status_code=status.HTTP_200_OK, summary="Resend forgot password email")
 async def resend_forgot_password_email(user_data: PasswordResetEmail, db: Session = Depends(get_db)) -> dict:
     return await AuthManager.resend_forgot_password_email(user_data.model_dump(), db)
 
