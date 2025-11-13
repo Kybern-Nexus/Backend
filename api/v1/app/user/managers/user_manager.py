@@ -28,7 +28,7 @@ class UserManager:
             "email": user.email,
             "first_name": user.first_name,
             "last_name": user.last_name,
-            "role": user.role,
+            "role": user.role.name if user.role else None,
             "email_verified": user.email_verified,
             "auth_provider": user.auth_provider,
             "created_at": user.created_at,

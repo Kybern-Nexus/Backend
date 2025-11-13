@@ -134,7 +134,7 @@ class AuthManager:
             "email": user.email,
             "first_name": user.first_name,
             "last_name": user.last_name,
-            "role": user.role,
+            "role": user.role.name if user.role else None
         }, {
             "access_token": access_token,
             "refresh_token": refresh_token,
@@ -249,7 +249,7 @@ class AuthManager:
             body=f"Please click the following link to reset your password: {reset_link}"
         )
 
-        return {"message": "Password reset email resent successfully."}
+        return {"message": "If the email exists in our system, a password reset link will be sent."}
 
     @staticmethod
     @service_handler("Forgot password")
