@@ -89,8 +89,8 @@ yarl==1.18.3
 zope-event==5.0
 zope-interface==7.2
 itsdangerous
-bcrypt
-passlib
+bcrypt==5.0.0
+passlib==1.7.4
 google-api-python-client
 google-auth-httplib2
 google-auth-oauthlib
