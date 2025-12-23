@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from string import punctuation
 from api.v1.app.enums.enums import RoleType
 
@@ -57,8 +57,15 @@ class PasswordResetEmail(BaseModel):
 
 
 class PasswordUpdate(BaseModel):
+    token: str = Field(..., description="Reset token.")
     hashed_password: str = Field(..., description="User's new password.")
     confirm_password: str = Field(..., description="Confirmation of the new password.")
+
+    @model_validator(mode='after')
+    def check_passwords_match(self) -> 'PasswordUpdate':
+        if self.hashed_password != self.confirm_password:
+            raise ValueError('Passwords do not match')
+        return self
 
 
 class VerifyEmail(BaseModel):

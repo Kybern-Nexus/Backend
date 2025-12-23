@@ -217,8 +217,8 @@ async def resend_forgot_password_email(user_data: PasswordResetEmail, db: Sessio
 
 
 @router.post("/reset_password", status_code=status.HTTP_200_OK, summary="Reset password")
-async def reset_password(token: str, password_data: PasswordUpdate, db: Session = Depends(get_db)) -> dict:
-    return await AuthManager.reset_password(token, password_data.hashed_password, db)
+async def reset_password(password_data: PasswordUpdate, db: Session = Depends(get_db)) -> dict:
+    return await AuthManager.reset_password(password_data.token, password_data.hashed_password, db)
 
 
 @router.post("/role/select", status_code=status.HTTP_200_OK, summary="Select user role")
