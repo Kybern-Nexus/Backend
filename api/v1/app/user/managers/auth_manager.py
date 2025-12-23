@@ -214,7 +214,6 @@ class AuthManager:
             logger.error(f"Error resending verification email: {str(e)}")
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
-
     @staticmethod
     @service_handler("Reset password")
     async def reset_password(token: str, password: str, db: Session) -> dict:
