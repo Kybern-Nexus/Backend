@@ -39,6 +39,21 @@ class Settings(BaseSettings):
     GOOGLE_REDIRECT_URI: str = os.getenv("GOOGLE_REDIRECT_URI")
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3000")
     
+    # Cloudflare R2 Settings
+    R2_ACCESS_KEY_ID: str = os.getenv("R2_ACCESS_KEY_ID")
+    R2_SECRET_ACCESS_KEY: str = os.getenv("R2_SECRET_ACCESS_KEY")
+    R2_ENDPOINT_URL: str = os.getenv("R2_ENDPOINT_URL")
+    R2_BUCKET_NAME: dict = {
+        "product": os.getenv("R2_BUCKET_NAME_PRODUCT"),
+        "logo": os.getenv("R2_BUCKET_NAME_LOGO"),
+        "profile": os.getenv("R2_BUCKET_NAME_PROFILE"),
+    }
+    R2_PUBLIC_URL_PREFIX: dict = {
+        "product": os.getenv("R2_PUBLIC_URL_PRODUCT", ""),
+        "logo": os.getenv("R2_PUBLIC_URL_LOGO", ""),
+        "profile": os.getenv("R2_PUBLIC_URL_PROFILE", ""),
+    }
+    
 
     DEBUG: bool = False
     class Config:

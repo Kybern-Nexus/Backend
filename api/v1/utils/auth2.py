@@ -33,17 +33,26 @@ class CustomHTTPBearer(HTTPBearer):
             raise HTTPException(status_code=401, detail="Invalid token")
 
         # Fetch user from SQL DB
-        db: Session = request.state.db if hasattr(request.state, "db") else None
+        db: Session = getattr(request.state, "db", None)
+        local_db_session = False
+        
         if not db:
-            raise HTTPException(status_code=500, detail="Database session not found")
+            # Create a new session if not provided by middleware
+            from api.v1.database.db import SessionLocal
+            db = SessionLocal()
+            local_db_session = True
 
-        user = db.query(User).filter(User.id == user_id).first()
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+        try:
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user:
+                raise HTTPException(status_code=404, detail="User not found")
 
-        # Attach user to request state
-        request.state.user = user
-        return user
+            # Attach user to request state
+            request.state.user = user
+            return user
+        finally:
+            if local_db_session:
+                db.close()
 
 
 # Dependency for endpoints

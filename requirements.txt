@@ -91,7 +91,8 @@ zope-interface==7.2
 itsdangerous
 bcrypt==4.0.1
 passlib==1.7.4
-google-api-python-client
-google-auth-httplib2
-google-auth-oauthlib
-fastapi-limiter
+google-api-python-client==2.187.0
+google-auth-httplib2==0.2.0
+google-auth-oauthlib==1.2.3
+fastapi-limiter==0.1.6
+boto3==1.42.16
