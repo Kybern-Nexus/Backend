@@ -4,196 +4,223 @@ import logging
 from fastapi import HTTPException, status
 from api.v1.utils.check_stock import check_many_items, check_single_list
 from api.v1.utils.sku import generate_sku
-from api.supabase.supabase_client import supabase
+from sqlalchemy.orm import Session
+from sqlalchemy import or_, and_
+from api.v1.app.store.models.store_model import Store
+from api.v1.app.store.models.product_model import Product
+from api.v1.utils.check_stock import check_many_items, check_single_list
+from api.v1.utils.sku import generate_sku
 from api.v1.utils.decorators import service_handler
+import logging
+from fastapi import HTTPException, status
+import uuid
 
 logger = logging.getLogger(__name__)
 
+
+from api.v1.app.store.models.product_image_model import ProductImage
+from sqlalchemy import desc
 
 class ProductManager:
     """product manager class."""
 
     @staticmethod
     @service_handler("Upload product")
-    async def upload_product(user_id, product_data):
+    async def upload_product(user_id, product_data, db: Session):
         """upload product."""
-        store = supabase.table("stores").select("*").eq("owner_id", user_id).execute()
+        store = db.query(Store).filter(Store.owner_id == user_id).first()
 
-        if not store.data:
+        if not store:
             raise HTTPException(status_code=404, detail="Store not found for the user.")
-        store_id = store.data[0].get("id")
+        store_id = store.id
 
         if not isinstance(product_data, list):
             product_data = [product_data]
 
-        for product in product_data:
-            product["store_id"] = store_id
-            product["owner_id"] = user_id
-
-            if not product.get("sku"):
-                prefix = product.get("category", "PRD")[:3].upper()
+        created_products = []
+        for p_data in product_data:
+            # SKU generation
+            if not p_data.get("sku"):
+                prefix = (p_data.get("category") or "PRD")[:3].upper()
                 sku = generate_sku(prefix)
-                existing_sku = (
-                    supabase.table("products").select("sku").eq("sku", sku).execute()
-                )
-                while existing_sku.data:
+                while db.query(Product).filter(Product.sku == sku).first():
                     sku = generate_sku(prefix)
-                    existing_sku = (
-                        supabase.table("products")
-                        .select("sku")
-                        .eq("sku", sku)
-                        .execute()
-                    )
-                product["sku"] = sku
+                p_data["sku"] = sku
             else:
-                existing_sku = (
-                    supabase.table("products")
-                    .select("sku")
-                    .eq("sku", product["sku"])
-                    .execute()
+                if db.query(Product).filter(Product.sku == p_data['sku']).first():
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"SKU {p_data['sku']} already exists.",
+                    )
+
+            # Pricing & Discount Logic
+            price = p_data.get("price")
+            discount_price = p_data.get("discount_price")
+            discount_percentage = None
+            if discount_price and price > 0:
+                discount_percentage = int(((price - discount_price) / price) * 100)
+
+            # Negotiation validation
+            if p_data.get("negotiable"):
+                if not p_data.get("least_accepted_price"):
+                    raise HTTPException(status_code=400, detail="Minimum acceptable price required.")
+                if p_data.get("least_accepted_price") >= price:
+                    raise HTTPException(status_code=400, detail="Minimum price must be less than original price.")
+            else:
+                p_data["least_accepted_price"] = None
+
+            new_product = Product(
+                store_id=store_id,
+                owner_id=user_id,
+                name=p_data.get("name"),
+                description=p_data.get("description"),
+                price=price,
+                stock=p_data.get("stock", 0),
+                category=p_data.get("category"),
+                category_id=p_data.get("category_id"),
+                image_url=p_data.get("image_url"), # Fallback
+                sku=p_data.get("sku"),
+                negotiable=p_data.get("negotiable", False),
+                least_accepted_price=p_data.get("least_accepted_price"),
+                product_status=p_data.get("product_status", "available"),
+                discount_price=discount_price,
+                discount_percentage=discount_percentage,
+                is_featured=p_data.get("is_featured", False),
+                featured_priority=p_data.get("featured_priority", 0),
+                tags=p_data.get("tags", []),
+                attributes=p_data.get("attributes", {}),
+                flash_sale_end=p_data.get("flash_sale_end")
+            )
+            
+            db.add(new_product)
+            db.flush() # Get product_id
+
+            # Handle Multiple Images
+            images_data = p_data.get("images", [])
+            for img in images_data:
+                new_img = ProductImage(
+                    product_id=new_product.product_id,
+                    url=img.get("url"),
+                    is_primary=img.get("is_primary", False),
+                    alt_text=img.get("alt_text")
                 )
-                if existing_sku.data:
-                    raise HTTPException(
-                        status_code=400,
-                        detail=f"SKU {product['sku']} already exists. Please provide a unique SKU.",
-                    )
+                db.add(new_img)
 
-            # Validate pricing logic
-            if product.get("negotiable"):
-                if not product.get("least_accepted_price"):
-                    raise HTTPException(
-                        status_code=400,
-                        detail="Minimum acceptable price required when negotiation is enabled.",
-                    )
-                if product.get("least_accepted_price") >= product.get("price"):
-                    raise HTTPException(
-                        status_code=400,
-                        detail="Minimum price must be less than the original price.",
-                    )
-            else:
-                product["least_accepted_price"] = None
+            created_products.append(new_product)
 
-        response = supabase.table("products").insert(product_data).execute()
+        try:
+            db.commit()
+            for p in created_products:
+                db.refresh(p)
+        except Exception as e:
+            db.rollback()
+            logger.error(f"Error uploading products: {str(e)}")
+            raise HTTPException(status_code=500, detail="Failed to upload products.")
+
         return check_single_list(
-            {"message": "Product(s) uploaded successfully.", "data": response.data}
+            {"message": "Product(s) uploaded successfully.", "data": [ProductManager._to_dict(p) for p in created_products]}
         )
+
+    @staticmethod
+    def _to_dict(product: Product):
+        """Helper to convert product and its images to dict."""
+        p_dict = {c.name: getattr(product, c.name) for c in product.__table__.columns}
+        p_dict["images"] = [
+            {"url": img.url, "is_primary": img.is_primary, "alt_text": img.alt_text}
+            for img in product.images
+        ]
+        # Include store info for homepage compatibility
+        if product.store:
+            p_dict["store"] = {"id": str(product.store.id), "name": product.store.store_name}
+        return p_dict
 
     @staticmethod
     @service_handler("Get all products")
-    async def get_all_products(user_id):
-        """get all products."""
-        result = (
-            supabase.table("products").select("*").eq("owner_id", user_id).execute()
-        )
-        if not result.data:
-            raise HTTPException(
-                status_code=404, detail="You have no products at the moment."
-            )
-        return check_many_items(
-            {
-                "message": "Products fetched successfully.",
-                "count": len(result.data),
-                "data": result.data,
-            }
-        )
+    async def get_all_products(user_id, db: Session):
+        products = db.query(Product).filter(Product.owner_id == user_id).all()
+        return check_many_items({
+            "message": "Products fetched successfully.",
+            "count": len(products),
+            "data": [ProductManager._to_dict(p) for p in products],
+        })
 
     @staticmethod
     @service_handler("Get product by ID")
-    async def get_product_with_id(product_id):
-        """get product with ID."""
-        result = (
-            supabase.table("products")
-            .select("*")
-            .eq("product_id", product_id)
-            .execute()
-        )
-        if not result.data:
-            raise HTTPException(status_code=404, detail="You don't have such product.")
-        return check_single_list(
-            {"message": "Product fetched successfully.", "data": result.data}
-        )
+    async def get_product_with_id(product_id, db: Session):
+        product = db.query(Product).filter(Product.product_id == product_id).first()
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found.")
+        return check_single_list({"message": "Product fetched", "data": [ProductManager._to_dict(product)]})
 
     @staticmethod
     @service_handler("Delete product")
-    async def delete_product(product_id, user_id):
-        """delete product."""
-        result = (
-            supabase.table("products")
-            .select("*")
-            .eq("product_id", product_id)
-            .eq("owner_id", user_id)
-            .execute()
-        )
-        if not result.data:
-            raise HTTPException(status_code=404, detail="You don't have such product.")
-        deleted = (
-            supabase.table("products").delete().eq("product_id", product_id).execute()
-        )
+    async def delete_product(product_id, user_id, db: Session):
+        product = db.query(Product).filter(Product.product_id == product_id, Product.owner_id == user_id).first()
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found.")
+        db.delete(product)
+        db.commit()
         return {"message": "Product deleted successfully."}
 
     @staticmethod
     @service_handler("Update product")
-    async def update_product(product_id, user_id, product_data):
-        """update product."""
-        result = (
-            supabase.table("products")
-            .select("*")
-            .eq("owner_id", user_id)
-            .eq("product_id", product_id)
-            .single()
-            .execute()
-        )
-        if not result.data:
-            raise HTTPException(status_code=404, detail="You don't have such product.")
-        # Validate negotiation logic
-        if product_data.get("negotiable"):
-            if not product_data.get("least_accepted_price"):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Minimum acceptable price is required when negotiation is enabled.",
+    async def update_product(product_id, user_id, product_data, db: Session):
+        product = db.query(Product).filter(Product.product_id == product_id, Product.owner_id == user_id).first()
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found.")
+        
+        # Pricing Logic
+        if "price" in product_data or "discount_price" in product_data:
+            price = product_data.get("price", product.price)
+            discount_price = product_data.get("discount_price", product.discount_price)
+            if discount_price and price > 0:
+                product.discount_percentage = int(((price - discount_price) / price) * 100)
+            elif discount_price is None:
+                product.discount_percentage = None
+
+        # Images update logic (replaces all images for simplicity in MVP)
+        if "images" in product_data:
+            db.query(ProductImage).filter(ProductImage.product_id == product_id).delete()
+            for img in product_data["images"]:
+                new_img = ProductImage(
+                    product_id=product_id,
+                    url=img.get("url"),
+                    is_primary=img.get("is_primary", False),
+                    alt_text=img.get("alt_text")
                 )
-            if product_data.get("least_accepted_price") >= product_data.get("price"):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Minimum price must be less than the listed price.",
-                )
-        else:
-            product_data["least_accepted_price"] = None
-        response = (
-            supabase.table("products")
-            .update(product_data)
-            .eq("product_id", product_id)
-            .execute()
-        )
-        return check_single_list(
-            {"message": "Product updated successfully", "data": response.data}
-        )
+                db.add(new_img)
+
+        for key, value in product_data.items():
+            if key not in ["images"]:
+                setattr(product, key, value)
+        
+        db.commit()
+        db.refresh(product)
+        return check_single_list({"message": "Product updated", "data": [ProductManager._to_dict(product)]})
 
     @staticmethod
     @service_handler("Filter products")
     async def filter_product(
-        name, category, price_min, price_max, user_id, sku, negotiable
+        name, category, price_min, price_max, user_id, sku, negotiable, db: Session,
+        page=1, size=20, category_id=None
     ):
-        """filter product."""
-        query = supabase.table("products").select("*").eq("owner_id", user_id)
-        if name:
-            query = query.ilike("name", f"%{name}%")
-        if category:
-            query = query.ilike("category", f"%{category}%")
-        if price_min is not None:
-            query = query.gte("price", price_min)
-        if price_max is not None:
-            query = query.lte("price", price_max)
-        if sku:
-            query = query.eq("sku", sku)
-        if negotiable is not None:
-            query = query.eq("negotiable", negotiable)
+        query = db.query(Product)
+        if user_id: query = query.filter(Product.owner_id == user_id)
+        if name: query = query.filter(or_(Product.name.ilike(f"%{name}%"), Product.description.ilike(f"%{name}%")))
+        if category: query = query.filter(Product.category.ilike(f"%{category}%"))
+        if category_id: query = query.filter(Product.category_id == category_id)
+        if price_min is not None: query = query.filter(Product.price >= price_min)
+        if price_max is not None: query = query.filter(Product.price <= price_max)
+        if sku: query = query.filter(Product.sku == sku)
+        if negotiable is not None: query = query.filter(Product.negotiable == negotiable)
 
-        response = query.execute()
-        if not response.data:
-            raise HTTPException(
-                status_code=404, detail="No products found matching the criteria."
-            )
-        return check_single_list(
-            {"message": "Product fetched successfully.", "data": response.data}
-        )
+        total = query.count()
+        products = query.order_by(desc(Product.created_at)).offset((page-1)*size).limit(size).all()
+        
+        return {
+            "message": "Products fetched",
+            "total": total,
+            "page": page,
+            "size": size,
+            "data": [ProductManager._to_dict(p) for p in products]
+        }

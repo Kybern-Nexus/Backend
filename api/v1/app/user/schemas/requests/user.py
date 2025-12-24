@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from string import punctuation
 from api.v1.app.enums.enums import RoleType
 
@@ -23,17 +23,14 @@ def validate_password(hashed_password: str) -> str:
 # User Registration Schema
 class UserRegister(BaseModel):
     email: EmailStr = Field(..., description="User's email address.")
-    hashed_password: str = Field(
+    password: str = Field(
         ..., min_length=8, max_length=128, description="Password must be strong."
     )
     first_name: str = Field(..., description="User's first name.")
     last_name: str = Field(..., description="User's last name.")
-    phone: Optional[str] = Field(None, description="Optional phone number.")
-    role: str = Field(
-        default=RoleType.buyer.name, description="User role. Defaults to 'buyer'."
-    )
+    phone: Optional[str] = Field(None, description="User's phone number.")
 
-    @field_validator("hashed_password")
+    @field_validator("password")
     def validate_password_strength(cls, value):
         return validate_password(value)
 
@@ -52,7 +49,7 @@ class UpdateUser(BaseModel):
 # Sign In Schema
 class SignInUser(BaseModel):
     email: EmailStr = Field(..., description="User's email for sign-in.")
-    hashed_password: str = Field(..., description="User's password for sign-in.")
+    password: str = Field(..., description="User's password for sign-in.")
 
 
 class PasswordResetEmail(BaseModel):
@@ -60,28 +57,21 @@ class PasswordResetEmail(BaseModel):
 
 
 class PasswordUpdate(BaseModel):
+    token: str = Field(..., description="Reset token.")
     hashed_password: str = Field(..., description="User's new password.")
     confirm_password: str = Field(..., description="Confirmation of the new password.")
 
+    @model_validator(mode='after')
+    def check_passwords_match(self) -> 'PasswordUpdate':
+        if self.hashed_password != self.confirm_password:
+            raise ValueError('Passwords do not match')
+        return self
 
-class CompleteProfileData(BaseModel):
-    access_token: str = Field(..., description="Supabase access token for the user.")
-    first_name: str = Field(..., description="User's first name.")
-    last_name: str = Field(..., description="User's last name.")
-    phone: Optional[str] = Field(None, description="User's phone number.")
-    role: str = Field(
-        default=RoleType.buyer.name, description="User's role. Defaults to 'buyer'."
-    )
-    photo_url: Optional[str] = Field(None, description="User's profile photo URL.")
-    hashed_password: Optional[str] = Field(
-        None,
-        min_length=8,
-        max_length=128,
-        description="Optional password for future sign-in",
-    )
 
-    @field_validator("hashed_password")
-    def validate_password_strength(cls, value):
-        if value:
-            return validate_password(value)
-        return value  # If password is not provided, return None
+class VerifyEmail(BaseModel):
+    token: str
+
+class SelectRoleRequest(BaseModel):
+    role: str = Field(..., description="Role to select (e.g. 'BUYER' or 'MERCHANT')")
+
+

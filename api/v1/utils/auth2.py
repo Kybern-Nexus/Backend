@@ -1,149 +1,89 @@
 import jwt
-from fastapi import HTTPException, status
-from fastapi.security import HTTPBearer
-from starlette.requests import Request
-from starlette.middleware.base import BaseHTTPMiddleware
-from uuid import uuid4
-
-from .config import settings
-from api.v1.app.enums.enums import RoleType
+from fastapi import HTTPException, status, Depends, Request
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
+from api.v1.database.db import get_db
 from api.v1.app.user.models.user_model import User
-from ...supabase.supabase_client import service_client
+from api.v1.app.enums.enums import RoleType
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+SECRET_KEY = os.environ.get("SECRET_KEY")
+ALGORITHM = "HS256"
 
 FORBIDDEN_MESSAGE = "You are not allowed to perform this operation"
 
 
 class CustomHTTPBearer(HTTPBearer):
+    """Custom JWT authentication for all users."""
+
     async def __call__(self, request: Request) -> User:
-        res = await super().__call__(request)
+        credentials: HTTPAuthorizationCredentials = await super().__call__(request)
+        token = credentials.credentials
+
         try:
-            token = jwt.decode(
-                res.credentials,
-                settings.JWT_SECRET,
-                algorithms=[settings.ALGORITHM],
-                audience="authenticated"
-            )
-            user_id = token.get("sub")
-
+            payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+            user_id: str = payload.get("sub")
             if not user_id:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND, detail="User Not Found"
-                )
+                raise HTTPException(status_code=401, detail="Invalid token")
+        except jwt.ExpiredSignatureError:
+            raise HTTPException(status_code=401, detail="Token expired")
+        except jwt.InvalidTokenError:
+            raise HTTPException(status_code=401, detail="Invalid token")
 
-            response = service_client.table("users").select("*").eq("id", user_id).single().execute()
-            if not response or not hasattr(response, "data") or not response.data:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND, detail="User not found in database"
-                )
+        # Fetch user from SQL DB
+        db: Session = getattr(request.state, "db", None)
+        local_db_session = False
+        
+        if not db:
+            # Create a new session if not provided by middleware
+            from api.v1.database.db import SessionLocal
+            db = SessionLocal()
+            local_db_session = True
 
-            user_data_from_db = response.data
+        try:
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user:
+                raise HTTPException(status_code=404, detail="User not found")
 
-            # Instantiate a User object
-            user = User(**user_data_from_db)
+            # Attach user to request state
             request.state.user = user
             return user
-
-        except jwt.InvalidSignatureError:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid signature"
-            )
-        except jwt.ExpiredSignatureError:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Expired signature"
-            )
-        except jwt.InvalidTokenError as ex:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail=f"{ex}"
-            )
-        except jwt.InvalidKeyError as ex:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail=f"{ex} InvalidKeyError"
-            )
-        except Exception as ex:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Internal server error {ex}"
-            )
+        finally:
+            if local_db_session:
+                db.close()
 
 
+# Dependency for endpoints
 oauth2_schema = CustomHTTPBearer()
 
-
-# Role-based authorization functions
+# Role-based access
 def is_buyer(request: Request):
     user = getattr(request.state, "user", None)
-    if not user or user.role != RoleType.buyer:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
-        )
+    if not user or user.role != RoleType.BUYER:
+        raise HTTPException(status_code=403, detail=FORBIDDEN_MESSAGE)
 
 
 def is_merchant(request: Request):
-    print(request)
     user = getattr(request.state, "user", None)
-    if not user or user.role != RoleType.merchant:
-        print(user)
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
-        )
+    if not user or user.role != RoleType.MERCHANT:
+        raise HTTPException(status_code=403, detail=FORBIDDEN_MESSAGE)
 
 
 def is_admin(request: Request):
     user = getattr(request.state, "user", None)
-    if not user or user.role != RoleType.admin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
-        )
+    if not user or user.role != RoleType.ADMIN:
+        raise HTTPException(status_code=403, detail=FORBIDDEN_MESSAGE)
 
 
 def is_admin_or_merchant(request: Request):
     user = getattr(request.state, "user", None)
-    if not user or user.role not in [RoleType.admin, RoleType.merchant]:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail=FORBIDDEN_MESSAGE
-        )
+    if not user or user.role not in [RoleType.ADMIN, RoleType.MERCHANT]:
+        raise HTTPException(status_code=403, detail=FORBIDDEN_MESSAGE)
 
-ANONYMOUS_USER_COOKIE = "anonymous_user_id"
-COOKIE_MAX_AGE = 30 * 24 * 60 * 60  # 30 days in seconds
-
-
-class AnonymousUserMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        # Check if user is already authenticated
-        user = getattr(request.state, "user", None)
-        if user and hasattr(user, "id"):
-            request.state.user_id = user.id
-            print(f"Authenticated user: {request.state.user_id}")
-        else:
-            # Try to get anonymous ID from cookie
-            anonymous_id = request.cookies.get(ANONYMOUS_USER_COOKIE)
-        # If no anonymous ID exists, create one
-            if not anonymous_id:
-                anonymous_id = uuid4()
-
-            # Store anonymous ID in request state
-            request.state.anonymous_id = anonymous_id
-            print(f"Anonymous user: {anonymous_id}")
-
-        # Process the request
-        response = await call_next(request)
-
-        # Ensure anonymous ID is set in cookie for future requests if needed
-        if not user and not request.cookies.get(ANONYMOUS_USER_COOKIE):
-            response.set_cookie(
-                key=ANONYMOUS_USER_COOKIE,
-                value=request.state.user_id,
-                max_age=COOKIE_MAX_AGE,
-                httponly=True,
-                samesite="lax"
-            )
-
-        return response
-
-
-def get_user_id(request: Request):
-    """
-    Get either authenticated user ID or anonymous user ID.
-    Returns the appropriate ID to use for the current request.
-    """
+def get_user_id(request: Request): 
+    """ Get either authenticated user ID or anonymous user ID. 
+    Returns the appropriate ID to use for the current request. 
+    """ 
     return getattr(request.state, "anonymous_id", None)

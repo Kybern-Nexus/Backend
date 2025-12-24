@@ -17,9 +17,16 @@ class OrderStatus(str, Enum):
 class RoleType(str, Enum):
     """role type enum."""
 
-    merchant = "merchant"
-    buyer = "buyer"
-    admin = "admin"
+    MERCHANT = "MERCHANT"
+    BUYER = "BUYER"
+    UNSET = "UNSET"
+
+
+class AuthProvider(str, Enum):
+    """auth provider enum."""
+
+    EMAIL_PASSWORD = "email_password"
+    GOOGLE = "google"
 
 
 class DeliveryStatus(str, Enum):
@@ -36,12 +43,12 @@ class ProductStatus(str, Enum):
     limited = "limited"
 
 
-class StoreStatus(Enum):
+class StoreStatus(str, Enum):
     """store status enum."""
 
-    ACTIVE = "active"
-    INACTIVE = "inactive"
-    SUSPENDED = "suspended"
+    ACTIVE = "ACTIVE"
+    INACTIVE = "INACTIVE"
+    SUSPENDED = "SUSPENDED"
 
 
 class PaymentStatus(str, Enum):
@@ -77,11 +84,11 @@ class CounterStrategy(str, Enum):
 class NegotiationStatus(str, Enum):
     """negotiation status enum."""
 
-    ACTIVE = "active"
-    CONCLUDED = "concluded"
-    CANCELLED = "cancelled"
-    EXPIRED = "expired"
-    DISPUTED = "disputed"
+    ACTIVE = "ACTIVE"
+    CONCLUDED = "CONCLUDED"
+    CANCELLED = "CANCELLED"
+    EXPIRED = "EXPIRED"
+    DISPUTED = "DISPUTED"
 
 
 class TransactionStatus(str, Enum):
