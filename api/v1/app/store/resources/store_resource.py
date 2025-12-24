@@ -6,21 +6,23 @@ from api.v1.app.store.managers.store_manager import StoreManager
 from api.v1.app.store.schemas.requests.store import StoreCreateRequest, StoreUpdateRequest
 from api.v1.utils.auth2 import is_merchant, oauth2_schema, User
 
+from api.v1.database.db import get_db
+from sqlalchemy.orm import Session
+
 router = APIRouter(prefix="/api/v1/store", tags=["Store Management Endpoints"])
 
 
-@router.post("/create", status_code=status.HTTP_201_CREATED, summary="Create new store")
+@router.post("/create", status_code=status.HTTP_201_CREATED, summary="Create a new store")
 async def create_store(
     store_data: StoreCreateRequest,
-    request: Request,  # Include request to access the user's role
-    current_user=Depends(oauth2_schema),  # Get the current authenticated user
+    request: Request,
+    current_user: User = Depends(oauth2_schema),
+    db: Session = Depends(get_db),
 ):
     """create store endpoint."""
-    # Check if the user is a merchant
-    is_merchant(request)  # This will raise 403 Forbidden if the user is not a merchant
-
+    is_merchant(request)
     manager = StoreManager(current_user)
-    return manager.create_store(store_data)
+    return manager.create_store(store_data, db)
 
 
 @router.patch(
@@ -31,15 +33,20 @@ async def update_store(
     update_data: StoreUpdateRequest,
     request: Request,
     current_user: User = Depends(oauth2_schema),
+    db: Session = Depends(get_db),
 ):
     """update store endpoint."""
     is_merchant(request)
     manager = StoreManager(current_user)
-    return manager.update_store(store_id, update_data)
+    return manager.update_store(store_id, update_data, db)
 
 
 @router.get("/store", status_code=status.HTTP_200_OK, summary="Get user store details")
-async def get_user_store(request: Request, current_user: User = Depends(oauth2_schema)):
+async def get_user_store(
+    request: Request,
+    current_user: User = Depends(oauth2_schema),
+    db: Session = Depends(get_db),
+):
     """get user store endpoint."""
     is_merchant(request)
 
@@ -47,7 +54,7 @@ async def get_user_store(request: Request, current_user: User = Depends(oauth2_s
     manager = StoreManager(current_user)
 
     # Fetch the store for the current user (either active or suspended)
-    store = manager.get_store()
+    store = manager.get_store(db)
 
     return store
 
@@ -62,6 +69,7 @@ async def delete_store(
     reason: Optional[str] = Query(
         None, description="Optional reason for deleting the store."
     ),
+    db: Session = Depends(get_db),
 ):
     """
     Endpoint to soft delete a store by marking it as inactive, with an optional reason.
@@ -73,7 +81,7 @@ async def delete_store(
     manager = StoreManager(current_user)
 
     # Calling the delete_store method, passing the reason if provided
-    return manager.delete_store(store_id, reason=reason)
+    return manager.delete_store(store_id, db, reason=reason)
 
 
 # @router.put("suspend/{store_id}", status_code=status.HTTP_200_OK, summary="Suspend a store")
