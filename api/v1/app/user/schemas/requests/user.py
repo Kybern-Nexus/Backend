@@ -75,5 +75,3 @@ class SelectRoleRequest(BaseModel):
     role: str = Field(..., description="Role to select (e.g. 'BUYER' or 'MERCHANT')")
 
 
-class UpgradeRole(BaseModel):
-    user_id: str

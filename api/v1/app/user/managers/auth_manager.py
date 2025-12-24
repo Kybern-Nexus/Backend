@@ -297,7 +297,7 @@ class AuthManager:
     @staticmethod
     @service_handler("Upgrade role")
     async def upgrade_role(user_id: str, db: Session) -> dict:
-        """Upgrade role."""
+        """Upgrade role to MERCHANT."""
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
@@ -309,3 +309,19 @@ class AuthManager:
         db.commit()
 
         return {"message": "User upgraded to merchant successfully."}
+
+    @staticmethod
+    @service_handler("Setup password")
+    async def setup_password(user_id: str, password_data: any, db: Session) -> dict:
+        """Set a password for a user who doesn't have one (e.g., Google user)."""
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        if user.hashed_password:
+            raise HTTPException(status_code=400, detail="Password already set. Please use password change/reset instead.")
+
+        user.hashed_password = pwd_context.hash(password_data.hashed_password)
+        db.commit()
+
+        return {"message": "Password set up successfully."}

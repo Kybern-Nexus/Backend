@@ -12,7 +12,6 @@ from api.v1.app.user.schemas.requests.user import (
     PasswordResetEmail,
     PasswordUpdate,
     SelectRoleRequest,
-    UpgradeRole,
 )
 from api.v1.utils.logger import logger
 from api.v1.database.db import get_db
@@ -233,8 +232,22 @@ async def select_role(
 
 
 @router.post("/role/upgrade", status_code=status.HTTP_200_OK, summary="Upgrade user role")
-async def upgrade_role(upgrade_data: UpgradeRole, db: Session = Depends(get_db)) -> dict:
-    return await AuthManager.upgrade_role(upgrade_data.user_id, db)
+async def upgrade_role(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+) -> dict:
+    """Upgrade the logged-in user's role to MERCHANT."""
+    return await AuthManager.upgrade_role(current_user.id, db)
+
+
+@router.post("/password/setup", status_code=status.HTTP_200_OK, summary="Setup password for social users")
+async def setup_password(
+    password_data: PasswordUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+) -> dict:
+    """Allow Google/Social users to set their first password."""
+    return await AuthManager.setup_password(current_user.id, password_data, db)
 
 
 @router.get("/log_out")

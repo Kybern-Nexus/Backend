@@ -1,110 +1,94 @@
-#!/usr/bin/python3
-
 from fastapi import HTTPException, status
-import re
-from .....supabase.supabase_admin import admin_auth_client
-from ..schemas.requests.admin import AdminRegister, AdminSignIn, AdminUpdateProfile
+from sqlalchemy.orm import Session
+from passlib.context import CryptContext
+from ..models.admin_model import User as AdminUser
+from api.v1.utils.decorators import service_handler
+from api.v1.utils.jwt_handler import create_access_token
+import logging
 
+logger = logging.getLogger(__name__)
+pwd_context = CryptContext(schemes=["bcrypt", "argon2"], deprecated="auto")
 
 class AdminAuthManager:
     @staticmethod
-    async def create_user(user_data):
-        """
-        This function is going to register a new admin
-        :param user_data:
-        :return a user object after a successful registration:
-        """
-        try:
-            if not re.match(r"^\+[1-9]\d{1,14}$", user_data["phone"]):
-                raise ValueError("Phone number must be in E.164 format.")
-            response = admin_auth_client.create_user(
-                {
-                    "email": user_data["email"],
-                    "password": user_data["password"],
-                    "phone": user_data["phone"],
-                    "email_confirm": True,
-                    "phone_confirm": True,
-                    "user_metadata": {
-                        "first_name": user_data["first_name"],
-                        "last_name": user_data["last_name"],
-                        "role": user_data["role"],
-                        "phone": user_data["phone"],
-                        "location": user_data["location"],
-                    },
-                }
-            )
-            return response
-        except Exception as e:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    @service_handler("Register Admin User")
+    async def create_user(user_data: dict, db: Session):
+        """register a new admin."""
+        existing_user = db.query(AdminUser).filter(AdminUser.email == user_data["email"]).first()
+        if existing_user:
+            raise HTTPException(status_code=400, detail="Admin with this email already exists.")
+        
+        hashed_password = pwd_context.hash(user_data["password"])
+        new_admin = AdminUser(
+            first_name=user_data["first_name"],
+            last_name=user_data["last_name"],
+            email=user_data["email"],
+            password=hashed_password,
+            location=user_data["location"],
+            phone=user_data["phone"],
+            role=user_data.get("role", "admin"),
+            photo_url=user_data.get("photo_url")
+        )
+        db.add(new_admin)
+        db.commit()
+        db.refresh(new_admin)
+        return new_admin
 
     @staticmethod
-    async def get_user_by_id(_id):
-        """
-        This will help get a user with the provided is
-        :param _id:
-        :return:
-        """
-        try:
-            response = admin_auth_client.get_user_by_id(_id)
-
-            return response
-        except Exception as e:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
-
-    @staticmethod
-    async def get_all_users():
-        """
-        This will help get the list of users from the database
-        :return a list of users:
-        """
-        try:
-            response = admin_auth_client.list_users()
-
-            return response
-        except Exception as e:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    @service_handler("Admin Login")
+    async def login(login_data: dict, db: Session):
+        """admin login."""
+        admin = db.query(AdminUser).filter(AdminUser.email == login_data["email"]).first()
+        if not admin or not pwd_context.verify(login_data["password"], admin.password):
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+        
+        access_token = create_access_token(data={"sub": str(admin.id), "role": admin.role.value})
+        return {
+            "access_token": access_token,
+            "token_type": "bearer",
+            "admin": {
+                "id": str(admin.id),
+                "email": admin.email,
+                "first_name": admin.first_name,
+                "last_name": admin.last_name,
+                "role": admin.role.value
+            }
+        }
 
     @staticmethod
-    async def delete_user(user_id):
-        """
-        This will help delete user from the database
-        :param user_id:
-        :return:
-        """
-        try:
-            response = admin_auth_client.delete_user(user_id, should_soft_delete=True)
-            return response
-        except Exception as e:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    @service_handler("Get Admin by ID")
+    async def get_user_by_id(_id, db: Session):
+        admin = db.query(AdminUser).filter(AdminUser.id == _id).first()
+        if not admin:
+            raise HTTPException(status_code=404, detail="Admin user not found.")
+        return admin
 
     @staticmethod
-    async def invite_a_user(user_email):
-        """
-        This will allow an admin to invite people to register on the platform via thier email
-        :param user_email:
-        :return:
-        """
-        try:
-            response = admin_auth_client.invite_user_by_email(user_email)
-
-            return response
-        except Exception as e:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    @service_handler("Get All Admins")
+    async def get_all_users(db: Session):
+        return db.query(AdminUser).all()
 
     @staticmethod
-    async def update_a_user_by_id(_id, user_data: AdminUpdateProfile):
-        """
-        This will allow an admin to update user's details
-        :param _id:
-        :param user_data:
-        :return:
-        """
-        print(user_data.dict())
-        try:
-            response = admin_auth_client.update_user_by_id(
-                _id, {"user_metadata": user_data.model_dump()}
-            )
+    @service_handler("Delete Admin")
+    async def delete_user(user_id, db: Session):
+        admin = db.query(AdminUser).filter(AdminUser.id == user_id).first()
+        if not admin:
+            raise HTTPException(status_code=404, detail="Admin user not found.")
+        db.delete(admin)
+        db.commit()
+        return {"message": "Admin user deleted successfully."}
 
-            return response
-        except Exception as e:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    @staticmethod
+    @service_handler("Update Admin Profile")
+    async def update_a_user_by_id(_id, user_data: dict, db: Session):
+        admin = db.query(AdminUser).filter(AdminUser.id == _id).first()
+        if not admin:
+            raise HTTPException(status_code=404, detail="Admin user not found.")
+        
+        for key, value in user_data.items():
+            if value is not None:
+                setattr(admin, key, value)
+        
+        db.commit()
+        db.refresh(admin)
+        return admin
