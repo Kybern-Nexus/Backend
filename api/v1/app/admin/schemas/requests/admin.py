@@ -1,9 +1,6 @@
-#!/usr/bin/python3
-
-
 from pydantic import BaseModel, EmailStr
-
-from api.v1.app.enums.enums import RoleType
+from typing import Optional
+from ...models.enums import AdminType
 
 
 class AdminRegister(BaseModel):
@@ -11,8 +8,8 @@ class AdminRegister(BaseModel):
     last_name: str
     email: EmailStr
     password: str
-    photo_url: str = None
-    role: str = None
+    photo_url: Optional[str] = None
+    role: AdminType = AdminType.regular_admin
     phone: str
     location: str
 
@@ -23,9 +20,9 @@ class AdminSignIn(BaseModel):
 
 
 class AdminUpdateProfile(BaseModel):
-    first_name: str = None
-    last_name: str = None
-    email: EmailStr = None
-    phone: str = None
-    role: RoleType = None
-    location: str = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = None
+    role: Optional[AdminType] = None
+    location: Optional[str] = None
