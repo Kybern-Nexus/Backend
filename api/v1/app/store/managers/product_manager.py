@@ -7,6 +7,7 @@ from api.v1.utils.sku import generate_sku
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 from api.v1.app.store.models.store_model import Store
+from api.v1.app.enums.enums import StoreStatus
 from api.v1.app.store.models.product_model import Product
 from api.v1.utils.check_stock import check_many_items, check_single_list
 from api.v1.utils.sku import generate_sku
@@ -32,6 +33,10 @@ class ProductManager:
 
         if not store:
             raise HTTPException(status_code=404, detail="Store not found for the user.")
+        
+        if store.store_status == StoreStatus.SUSPENDED:
+            raise HTTPException(status_code=403, detail="Your store is suspended.")
+            
         store_id = store.id
 
         if not isinstance(product_data, list):
@@ -168,6 +173,10 @@ class ProductManager:
         product = db.query(Product).filter(Product.product_id == product_id, Product.owner_id == user_id).first()
         if not product:
             raise HTTPException(status_code=404, detail="Product not found.")
+            
+        # Check if store is suspended
+        if product.store and product.store.store_status == StoreStatus.SUSPENDED:
+             raise HTTPException(status_code=403, detail="Your store is suspended.")
         
         # Pricing Logic
         if "price" in product_data or "discount_price" in product_data:
@@ -199,12 +208,21 @@ class ProductManager:
         return check_single_list({"message": "Product updated", "data": [ProductManager._to_dict(product)]})
 
     @staticmethod
-    @service_handler("Filter products")
     async def filter_product(
         name, category, price_min, price_max, user_id, sku, negotiable, db: Session,
         page=1, size=20, category_id=None
     ):
-        query = db.query(Product)
+        # 1. If filtering by specific seller (store), check status first to notify user
+        if user_id:
+            store_check = db.query(Store).filter(Store.owner_id == user_id).first()
+            if store_check and store_check.store_status == StoreStatus.SUSPENDED:
+                raise HTTPException(status_code=403, detail="This store has been suspended.")
+        
+        query = db.query(Product).join(Product.store) # Join with store to check status
+        
+        # 2. General Public Search: Filter out products from suspended/inactive stores
+        query = query.filter(Store.store_status == StoreStatus.ACTIVE)
+        
         if user_id: query = query.filter(Product.owner_id == user_id)
         if name: query = query.filter(or_(Product.name.ilike(f"%{name}%"), Product.description.ilike(f"%{name}%")))
         if category: query = query.filter(Product.category.ilike(f"%{category}%"))
