@@ -41,6 +41,12 @@ class User(Base):
         nullable=False,
         comment="User role. Default is 'buyer'.",
     )
+    is_active = Column(
+        Boolean,
+        default=True,
+        nullable=False,
+        comment="Indicates if the user is active.",
+    )
 
     # Timestamps
     created_at = Column(

@@ -7,6 +7,8 @@ from api.v1.app.user.models.user_model import User
 from api.v1.app.enums.enums import RoleType
 from dotenv import load_dotenv
 import os
+from api.v1.app.admin.models.admin_model import User as AdminUser
+from api.v1.app.admin.models.enums import AdminType
 
 load_dotenv()
 SECRET_KEY = os.environ.get("SECRET_KEY")
@@ -43,12 +45,24 @@ class CustomHTTPBearer(HTTPBearer):
             local_db_session = True
 
         try:
-            user = db.query(User).filter(User.id == user_id).first()
+            # Check user role from payload to decide which table to query
+            role = payload.get("role")
+            
+            if role in ["admin", "supper"]:
+                user = db.query(AdminUser).filter(AdminUser.id == user_id).first()
+            else:
+                user = db.query(User).filter(User.id == user_id).first()
+
             if not user:
                 raise HTTPException(status_code=404, detail="User not found")
 
             # Attach user to request state
             request.state.user = user
+
+            # Check if user is active
+            if not user.is_active:
+                raise HTTPException(status_code=403, detail="Your account has been suspended. Please contact support.")
+
             return user
         finally:
             if local_db_session:
@@ -59,26 +73,30 @@ class CustomHTTPBearer(HTTPBearer):
 oauth2_schema = CustomHTTPBearer()
 
 # Role-based access
-def is_buyer(request: Request):
-    user = getattr(request.state, "user", None)
+def is_buyer(user: User):
     if not user or user.role != RoleType.BUYER:
         raise HTTPException(status_code=403, detail=FORBIDDEN_MESSAGE)
 
 
-def is_merchant(request: Request):
-    user = getattr(request.state, "user", None)
+def is_merchant(user: User):
     if not user or user.role != RoleType.MERCHANT:
         raise HTTPException(status_code=403, detail=FORBIDDEN_MESSAGE)
 
 
-def is_admin(request: Request):
-    user = getattr(request.state, "user", None)
+def is_admin(user: User | AdminUser):
+    # Check if it's an admin user
+    if user and hasattr(user, 'role') and isinstance(user.role, AdminType):
+        return
+        
     if not user or user.role != RoleType.ADMIN:
         raise HTTPException(status_code=403, detail=FORBIDDEN_MESSAGE)
 
 
-def is_admin_or_merchant(request: Request):
-    user = getattr(request.state, "user", None)
+def is_admin_or_merchant(user: User | AdminUser):
+    # Allow if admin
+    if user and hasattr(user, 'role') and isinstance(user.role, AdminType):
+        return
+
     if not user or user.role not in [RoleType.ADMIN, RoleType.MERCHANT]:
         raise HTTPException(status_code=403, detail=FORBIDDEN_MESSAGE)
 
