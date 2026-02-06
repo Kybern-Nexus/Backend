@@ -88,6 +88,9 @@ class AuthManager:
         if not user.email_verified:
             raise HTTPException(status_code=401, detail="Please verify your email before logging in.")
 
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail="Your account has been suspended. Please contact support.")
+
         access_token = create_access_token(data={"sub": str(user.id), "role": user.role, "email": user.email})
         refresh_token = create_refresh_token(data={"sub": str(user.id), "role": user.role, "email": user.email})
         return {

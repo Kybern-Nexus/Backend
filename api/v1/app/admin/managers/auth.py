@@ -42,6 +42,9 @@ class AdminAuthManager:
         if not admin or not pwd_context.verify(login_data["password"], admin.password):
             raise HTTPException(status_code=401, detail="Invalid email or password.")
         
+        if hasattr(admin, 'is_active') and not admin.is_active:
+             raise HTTPException(status_code=403, detail="Your account has been suspended. Please contact support.")
+        
         access_token = create_access_token(data={"sub": str(admin.id), "role": admin.role.value})
         return {
             "access_token": access_token,
