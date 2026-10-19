@@ -12,7 +12,6 @@ import signal
 from api.v1.app.router.routers import api_router
 from api.v1.utils.config import settings
 from fastapi_limiter import FastAPILimiter
-import redis.asyncio as redis
 
 # from api.v1.utils.auth2 import AnonymousUserMiddleware
 # from api.redis.redis_client import create_index
@@ -73,19 +72,16 @@ logger = configure_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("MartPlaza Backend is starting up.")
+    from api.v1.app.cart.managers.cart_manager import response as redis_instance
+    await redis_instance.ping()
+    await FastAPILimiter.init(redis_instance)
+    logger.info("Redis connection initialized successfully.")
     try:
-        if settings.REDIS_HOST and settings.REDIS_PASSWORD:
-            # Construct Redis URL with authentication
-            redis_url = f"redis://default:{settings.REDIS_PASSWORD}@{settings.REDIS_HOST}"
-            redis_instance = redis.from_url(redis_url, encoding="utf-8", decode_responses=True)
-            await FastAPILimiter.init(redis_instance)
-            logger.info("Redis connection initialized successfully.")
-        else:
-            logger.warning("Redis not configured. Rate limiting will be disabled.")
-    except Exception as e:
-        logger.error(f"Failed to connect to Redis: {e}. Rate limiting will be disabled.")
-    yield
-    logger.info("MartPlaza Backend is shutting down.")
+        yield
+    finally:
+        await FastAPILimiter.close()
+        await redis_instance.connection_pool.disconnect()
+        logger.info("MartPlaza Backend is shutting down.")
 
 
 # Middleware for logging requests and responses

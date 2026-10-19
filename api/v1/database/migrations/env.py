@@ -4,6 +4,7 @@ from api.v1.database.db import Base
 
 # Import all models here so Alembic can detect them
 from api.v1.app.user.models.user_model import User
+from api.v1.app.user.models.anonymous_user import AnonymousSession
 from api.v1.app.admin.models.admin_model import User as AdminUser
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.store.models.product_model import Product

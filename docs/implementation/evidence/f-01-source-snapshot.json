@@ -1,0 +1,1811 @@
+{
+  "recorded_at": "2026-10-19T20:56:21.043006+00:00",
+  "scope": "Non-ignored source/config/scripts/CI; documentation and .env* contents excluded",
+  "repositories": [
+    {
+      "repository": "Backend",
+      "base_commit": "882d4974d23011e09bd7b571461422192975ded7",
+      "status_paths": [
+        " M .dockerignore",
+        " M .env.sample",
+        " M .github/workflows/build.yaml",
+        " M Dockerfile",
+        " D api/supabase/__init__.py",
+        " D api/supabase/supabase_admin.py",
+        " D api/supabase/supabase_client.py",
+        " M api/v1/app/admin/managers/auth.py",
+        " M api/v1/app/cart/managers/cart_manager.py",
+        " M api/v1/app/cart/managers/checkout_manager.py",
+        " M api/v1/app/cart/managers/negotiation_manager.py",
+        " M api/v1/app/cart/managers/order_manager.py",
+        " M api/v1/app/cart/resources/cart_resource.py",
+        " M api/v1/app/cart/resources/order_resource.py",
+        " M api/v1/app/notifications/notification_manager.py",
+        " M api/v1/app/payment/managers/payment_manager.py",
+        " M api/v1/app/payment/managers/wallet_manager.py",
+        " M api/v1/app/storage/resources/storage_resource.py",
+        " M api/v1/app/user/managers/auth_manager.py",
+        " M api/v1/app/user/models/anonymous_user.py",
+        " M api/v1/app/user/resources/anonymous_auth.py",
+        " M api/v1/database/db.py",
+        " M api/v1/database/migrations/env.py",
+        " M api/v1/tests/admins/test_admin_create_user.py",
+        " D api/v1/tests/test_auth.py",
+        " M api/v1/tests/users/test_create_user.py",
+        " M api/v1/utils/auth2.py",
+        " M api/v1/utils/config.py",
+        " M api/v1/utils/decorators.py",
+        " M api/v1/utils/email_sender.py",
+        " M api/v1/utils/r2_client.py",
+        " M api/v1/utils/upload_product_img.py",
+        " M main.py",
+        " M readme.md",
+        " M requirements.txt",
+        "?? .env.development.example",
+        "?? .python-version",
+        "?? api/v1/database/migrations/versions/b91e2a7c604d_add_local_guest_sessions.py",
+        "?? api/v1/database/transactions.py",
+        "?? api/v1/utils/passwords.py",
+        "?? compose.dev.yaml",
+        "?? docs/",
+        "?? requirements-dev.in",
+        "?? requirements-dev.txt",
+        "?? requirements.in",
+        "?? scripts/",
+        "?? verification/"
+      ],
+      "files": [
+        {
+          "path": ".dockerignore",
+          "sha256": "27d3f8f0254b930445e2856c950e10e7c64cee95f47e2df3d64c25df14c6d152"
+        },
+        {
+          "path": ".github/workflows/build.yaml",
+          "sha256": "8a295e922b499f4df6e81e9c80d667095af29515469999cacd2d58189d9f0d98"
+        },
+        {
+          "path": ".gitignore",
+          "sha256": "6dd67e7180319606faaf8ca60e401ca927b47b6838eece8c41a2b0bb7535ada0"
+        },
+        {
+          "path": ".python-version",
+          "sha256": "5abd4dc1efa09469b88916c8e4e027a8c266a9b6d06f43ac9da3e30cd00b4ab5"
+        },
+        {
+          "path": "Dockerfile",
+          "sha256": "c3b24aef83e7745389f2d67744c78d82d01519bf47a95e499e585011b9f5b2f7"
+        },
+        {
+          "path": "__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "alembic.ini",
+          "sha256": "60a2cccc36929d7aab6ff744ffab88444dbb3fb48893933605167d24b3d67921"
+        },
+        {
+          "path": "api/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/redis/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/redis/redis_client.py",
+          "sha256": "eb81dc1c5b8742c91ca45ccb4c3c4b1e8d01162b42807653734817168b62df10"
+        },
+        {
+          "path": "api/supabase/__init__.py",
+          "state": "absent"
+        },
+        {
+          "path": "api/supabase/supabase_admin.py",
+          "state": "absent"
+        },
+        {
+          "path": "api/supabase/supabase_client.py",
+          "state": "absent"
+        },
+        {
+          "path": "api/v1/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/__init__.py",
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+        },
+        {
+          "path": "api/v1/app/admin/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/admin/managers/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/admin/managers/analytics_manager.py",
+          "sha256": "55b84e4c4a1cdac181665df61e7711f7b14d859280246d4213ddf4121eff525b"
+        },
+        {
+          "path": "api/v1/app/admin/managers/auth.py",
+          "sha256": "b3be3c32d42f21986a5f6f6747a820e2f8000200183b3cbb634b2182feecb379"
+        },
+        {
+          "path": "api/v1/app/admin/managers/store_manager.py",
+          "sha256": "8667f30550ddec4045029c9c30495058dd7ed546c541de56ba69ae3420a1a7cc"
+        },
+        {
+          "path": "api/v1/app/admin/managers/user_manager.py",
+          "sha256": "35e67d6c13dcfb57a2d2f08e1707a179be48a19718864d6a8e6acf1beeea4ecf"
+        },
+        {
+          "path": "api/v1/app/admin/models/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/admin/models/admin_model.py",
+          "sha256": "a47a4dc010bd4af19efe6078bdece8d0e6a491d5e217530ceb694e709226542c"
+        },
+        {
+          "path": "api/v1/app/admin/models/enums.py",
+          "sha256": "3d57a62185a0a32b9d9b0fbf51d2d7d56506df733f763ecad07e0a9afc78e9c5"
+        },
+        {
+          "path": "api/v1/app/admin/resources/__init__.py",
+          "sha256": "ed7d34f3eb4541b526bb0896b322b0b0bb7fbec2a8bf5c23a100d631d2a2a9cf"
+        },
+        {
+          "path": "api/v1/app/admin/resources/admin.py",
+          "sha256": "7d9855340f3a28daee93fa0a5e67c6150e4bd400f9c06c6eb2b928fc1d21f6b5"
+        },
+        {
+          "path": "api/v1/app/admin/resources/analytics_resource.py",
+          "sha256": "1870ad596cb5ca79e702638e3046452a641dcffec2f4ce666daf927c60f35bdc"
+        },
+        {
+          "path": "api/v1/app/admin/resources/category_resource.py",
+          "sha256": "46064395d6bbed4d7c5431e6267c1dca81cb6a02c95eecf768bfd935183a2b25"
+        },
+        {
+          "path": "api/v1/app/admin/resources/store_resource.py",
+          "sha256": "6bd5af70c306a4ad722f7abe3d81fd7e4c2fb5b7e44cddbd6a9931ac12f061ca"
+        },
+        {
+          "path": "api/v1/app/admin/resources/user_resource.py",
+          "sha256": "1aeaf132c6a939a4e23a29477235aea8de965cf74c8bd001fe61ab08a421babe"
+        },
+        {
+          "path": "api/v1/app/admin/schemas/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/admin/schemas/requests/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/admin/schemas/requests/admin.py",
+          "sha256": "475067ece38ac93fd50cf3680cf4cbb7e94d9b2c089ffd1ed04694453721d80a"
+        },
+        {
+          "path": "api/v1/app/admin/schemas/responses/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/cart/__init__.py",
+          "sha256": "28d59433fbdf68fce8c92745faef86b7bc87d55231f46e8f35f75a1525a7b867"
+        },
+        {
+          "path": "api/v1/app/cart/managers/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/cart/managers/cart_manager.py",
+          "sha256": "77752843b407547bc69fa583cd884ea95535fcef537ca79b8560b6d354eb7e8a"
+        },
+        {
+          "path": "api/v1/app/cart/managers/checkout_manager.py",
+          "sha256": "957175809fe7af1293f76f52677b211a188e9584f281a154b1a76a348cbe4454"
+        },
+        {
+          "path": "api/v1/app/cart/managers/negotiation_manager.py",
+          "sha256": "eaf6cb35f945ab3f538fb56e77ac91ca5184f662e1c3af9dc617ec90569e6096"
+        },
+        {
+          "path": "api/v1/app/cart/managers/order_manager.py",
+          "sha256": "86599b24e88f3455ea714edc25dd126cd1dbf0ad396162524782d753d20321b0"
+        },
+        {
+          "path": "api/v1/app/cart/models/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/cart/models/cart_dataclass.py",
+          "sha256": "4c0f96d2a3a0098a8f2ccb921f9847a8c060060f672a7255010ebf2630fb0313"
+        },
+        {
+          "path": "api/v1/app/cart/models/negotiation_model.py",
+          "sha256": "54d99d46cbc1543992c1e8d4454e127fa568592792bc3074fe3eaeedea35a722"
+        },
+        {
+          "path": "api/v1/app/cart/models/order_model.py",
+          "sha256": "de3c158dce2f2dd17cd740d2115b6e7cd8f00d7ccb1f3ac607dd9d6dc0f712b9"
+        },
+        {
+          "path": "api/v1/app/cart/resources/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/cart/resources/cart_resource.py",
+          "sha256": "cd49679bc39bd5a4cec690e95ccfe53855bbd6cd4b017712f3d29776f6f01270"
+        },
+        {
+          "path": "api/v1/app/cart/resources/checkout_resource.py",
+          "sha256": "2ff53e05582e3ad244e7fe16b5f207b9cfe0966eab3222f1e7b6e765ee61b1d1"
+        },
+        {
+          "path": "api/v1/app/cart/resources/negotiation_resource.py",
+          "sha256": "dcd9d1c79965c6902dd274726ea4cc0bd7582a03936901a881b8690d9c7db5b6"
+        },
+        {
+          "path": "api/v1/app/cart/resources/order_resource.py",
+          "sha256": "c82b2a3de0e94541cd8b95bf22a28ab6c7a1699f81a2d4d1b6c0970ec6ee4839"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/requests/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/requests/cart.py",
+          "sha256": "6c7e1327f08d6eb852ff642253360748ea978436a7f0a41c5802d6391a339d8a"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/requests/checkout.py",
+          "sha256": "b1b481ea3cb810d424c28ab494e2f912e0de30902c9733f18371a11c0c1b0b2d"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/requests/negotiation.py",
+          "sha256": "bc8f00717f09e387138d902d7af00738393447533d6c67d4d3c6d8f6f0d168f0"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/requests/order.py",
+          "sha256": "bbf72623cf6ca955ca3f0402fee40ed6f10186dda000ac90e07316a08907df1a"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/responses/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/responses/checkout.py",
+          "sha256": "3476d935aca511ad0c2269449c1be51bb820cfd131ab5b9e896caa3d6a667799"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/responses/negotiation.py",
+          "sha256": "adde2790b0a3f8b063de7e09b131803156f3a5120e2de2d252e24e02db78e669"
+        },
+        {
+          "path": "api/v1/app/cart/schemas/responses/order.py",
+          "sha256": "f9dc7a1c9bf9e95fd44a882a95ba92125662495fedaa668fb71a9163cd339db5"
+        },
+        {
+          "path": "api/v1/app/enums/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/enums/enums.py",
+          "sha256": "5a93a2367bee7225ecbf5571d97a4f94a84d123cd18d4413cd05431c02279ed6"
+        },
+        {
+          "path": "api/v1/app/homepage/managers/homepage_manager.py",
+          "sha256": "b83e2481f6e95d082b0f9e3badefa2d26c6cd2c46e47348f1269215eee218ab2"
+        },
+        {
+          "path": "api/v1/app/homepage/resources/homepage_resource.py",
+          "sha256": "4fc1c06afc792b1cfa9030f28e16e5de6124b50761003f640ac55f68421669ef"
+        },
+        {
+          "path": "api/v1/app/notifications/__init__.py",
+          "sha256": "7e9444fcb9aa1b9de8eb395bba4c9348983cc6dc3195ccf266be387d0d0c3003"
+        },
+        {
+          "path": "api/v1/app/notifications/notification_manager.py",
+          "sha256": "9facc7e5ef34b1464a5a58ec91db1357f88aac1c6c5211ecfcb1abcc95b50823"
+        },
+        {
+          "path": "api/v1/app/notifications/notification_model.py",
+          "sha256": "d573651927b537444c5cf32e9330c42e13e307735f2b1eb34ae92678092a4db6"
+        },
+        {
+          "path": "api/v1/app/notifications/notification_resource.py",
+          "sha256": "1dc0352c62868e6de6d99e800948e5c00c4d1df5ecaa40a5538161de8081560a"
+        },
+        {
+          "path": "api/v1/app/notifications/schemas/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/notifications/schemas/reponses/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/notifications/schemas/reponses/notification.py",
+          "sha256": "18bfa11d11e536594699da45b70e48f336723487ba4f092be702bad4da47586f"
+        },
+        {
+          "path": "api/v1/app/notifications/schemas/requests/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/notifications/schemas/requests/notification.py",
+          "sha256": "045d3a54edf51b86856b1a99c58326b73b53d3d967ef5c9b1ff80dc416b6589c"
+        },
+        {
+          "path": "api/v1/app/payment/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/payment/managers/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/payment/managers/payment_manager.py",
+          "sha256": "d9eb3c13576bf0dcf8f881c4572e3fb50f98ca3f9968c0a7370331a85a7d5c8a"
+        },
+        {
+          "path": "api/v1/app/payment/managers/wallet_manager.py",
+          "sha256": "e6a7aef5f73a0ad8b2fa3e4bdcafb6ffbd4c71ad073c85fd75476cbc38ebdbb3"
+        },
+        {
+          "path": "api/v1/app/payment/models/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/payment/models/transaction_model.py",
+          "sha256": "a55d7c5516629879cef769411a86332d6fd7b401eedc1ec43591547b63562260"
+        },
+        {
+          "path": "api/v1/app/payment/models/wallet_model.py",
+          "sha256": "ccd3b89c21c05f2f03f63e6506f6e2bbe4619508cac011c42f1fd6a7953d0557"
+        },
+        {
+          "path": "api/v1/app/router/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/router/routers.py",
+          "sha256": "4fa7a108d97f0217fb8d90ff6422b23fd631e9e2bb3f2129a94770b857e7b499"
+        },
+        {
+          "path": "api/v1/app/schemas/__init__.py",
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+        },
+        {
+          "path": "api/v1/app/schemas/responses/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/schemas/responses/custom_responses.py",
+          "sha256": "6d6f71f6d7d39283e9a8e24ee53095f7060b68146f346005c8a7792cd148096b"
+        },
+        {
+          "path": "api/v1/app/storage/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/storage/resources/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/storage/resources/storage_resource.py",
+          "sha256": "fffde8a07525a8964efc5acbda820117a3cf08ede2f5328edae0410ae314c885"
+        },
+        {
+          "path": "api/v1/app/store/__init__.py",
+          "sha256": "ce9b93f1e6ea92797b44eed843e01d7be43dc332a5fe878cf0620ff43efeca13"
+        },
+        {
+          "path": "api/v1/app/store/managers/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/store/managers/category_manager.py",
+          "sha256": "f622ad7bbc38f24f788de664d3165b77021b78f0e15a53d353fdd1e2a41f0f2a"
+        },
+        {
+          "path": "api/v1/app/store/managers/product_manager.py",
+          "sha256": "a611062a2d8a94229390f16ec3d1c1972619ce31c30ff968f9919aaf9b89447b"
+        },
+        {
+          "path": "api/v1/app/store/managers/store_manager.py",
+          "sha256": "57aa86e31d6654ae1b67c238f6ad16b4af39b47fe6eefff994752f8c416bfb21"
+        },
+        {
+          "path": "api/v1/app/store/models/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/store/models/category_model.py",
+          "sha256": "f0b7a9071f2c9bcc2056d1cde0c7c9abaa03f2884530c4c4ca87b3b5cf1b6863"
+        },
+        {
+          "path": "api/v1/app/store/models/product_image_model.py",
+          "sha256": "4dc090aad82b11201a7d50ae328360236a969b9a7702660688b89c08ef384f99"
+        },
+        {
+          "path": "api/v1/app/store/models/product_model.py",
+          "sha256": "2668b2e7bc2d7ab5918746b72ef24acb657c50fdd3c0882877b1cd13ff8b91a6"
+        },
+        {
+          "path": "api/v1/app/store/models/store_model.py",
+          "sha256": "e2e922d17320c18aba2d27126cda6490e6a02587fe0091cecc573de8c8a9adb3"
+        },
+        {
+          "path": "api/v1/app/store/resources/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/store/resources/category_resource.py",
+          "sha256": "afe899431db06329e957ed36296f36cf3eab5daed1a3cfbed7dd4469017a8302"
+        },
+        {
+          "path": "api/v1/app/store/resources/product_resource.py",
+          "sha256": "23420e5a0f6729019678e241bdc126d34820b4cd0b9cda1116b39d5bbf9ad8fb"
+        },
+        {
+          "path": "api/v1/app/store/resources/store_resource.py",
+          "sha256": "cdf78beb6116920c3fa89e3be07b9c1a3c8416629f6d14b702874a35045a1804"
+        },
+        {
+          "path": "api/v1/app/store/schemas/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/store/schemas/requests/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/store/schemas/requests/product.py",
+          "sha256": "b402b15aad81fea38915eaf6a0af4821a358261854fa70a28a52f5d1dba866c1"
+        },
+        {
+          "path": "api/v1/app/store/schemas/requests/store.py",
+          "sha256": "96c49553ac046c473b2dd06fb3c8cbd3564efe81e36919792d2a33ec7395a1e9"
+        },
+        {
+          "path": "api/v1/app/store/schemas/responses/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/store/schemas/responses/product.py",
+          "sha256": "9275d048c9bf645d5f28bf01aa8f2eebebe6f781e0316fcae2eb31849bfd852f"
+        },
+        {
+          "path": "api/v1/app/store/schemas/responses/store.py",
+          "sha256": "b2ec5b6dbae052a20532bbde63a8400228c091e98b98748d549927a44b03b9a6"
+        },
+        {
+          "path": "api/v1/app/user/__init__.py",
+          "sha256": "d31b01e73df89ae848717425a9a682e1a2059fd0cc5e7dab46c31c0d5ba8c343"
+        },
+        {
+          "path": "api/v1/app/user/managers/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/user/managers/auth_manager.py",
+          "sha256": "d09363ebb3a5394be7fe59fa9c6d63f222bca79f0eb9bec81b8ed36f8e3d22d4"
+        },
+        {
+          "path": "api/v1/app/user/managers/user_manager.py",
+          "sha256": "5b1e975f32a66a42195d2ed4ddbf6e28d072c9a9b3347f2358ef061a074c6330"
+        },
+        {
+          "path": "api/v1/app/user/models/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/user/models/anonymous_user.py",
+          "sha256": "1cee2a7aa6f153d7f35f27b73ca58aee1af2e7e2ca2df8b616ed502b83271c20"
+        },
+        {
+          "path": "api/v1/app/user/models/authentication_model.py",
+          "sha256": "bd2de1cde07bd11803cbf22e57d808782123e1e9c03bfd771cdb0fbb08df2b2a"
+        },
+        {
+          "path": "api/v1/app/user/models/user_model.py",
+          "sha256": "65c46d8a9b3c269a7137f1812b93fbb38f04fe08046522468b0e80fbb0ca1795"
+        },
+        {
+          "path": "api/v1/app/user/resources/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/user/resources/anonymous_auth.py",
+          "sha256": "37bf2b171846548f70bf08e5244358feceb71fe7322f6e1af66369f2d4c51922"
+        },
+        {
+          "path": "api/v1/app/user/resources/auth_resource.py",
+          "sha256": "ba7804368690bc611d4b0d761beb37c9b5fa75c21ed070c7fa86ab7b91feaa76"
+        },
+        {
+          "path": "api/v1/app/user/resources/user_resources.py",
+          "sha256": "8c7a16fb002569c8b758e8b6383ff7d1a15393d958d5162801c5416e5bb45571"
+        },
+        {
+          "path": "api/v1/app/user/schemas/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/user/schemas/requests/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/user/schemas/requests/user.py",
+          "sha256": "c50b64094a6cfb849ae28b66629edf2775b73ec89c2ad46932b95bb102fa8ac8"
+        },
+        {
+          "path": "api/v1/app/user/schemas/responses/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/user/schemas/responses/auth.py",
+          "sha256": "0dc4ecb1599ace1a092bf5808b21946a169f3bc7f3218b0affccce719842a623"
+        },
+        {
+          "path": "api/v1/app/user/schemas/responses/user.py",
+          "sha256": "f3cf91763412675c3e1ea7af472ec50c5f1e484372d84290402b91de0fcca2f5"
+        },
+        {
+          "path": "api/v1/app/user/utils/email_verification.py",
+          "sha256": "36157d517c4920b0e655129c39412ec937d3b51a610e68c6abbca3f0460933a5"
+        },
+        {
+          "path": "api/v1/app/websocket/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/app/websocket/websocket_manager.py",
+          "sha256": "89735edd7910630d19fef00bd982a4563475fa1f7de2fc8d844087ea88fc2e3a"
+        },
+        {
+          "path": "api/v1/database/__init__.py",
+          "sha256": "6ce66b73c920155b49e071f3f2a6ce11c76b6b2f8f2ed1e48762a56c673e5d22"
+        },
+        {
+          "path": "api/v1/database/db.py",
+          "sha256": "d11fa0c3f8bbe6febb18e3a446483c8daaf62b16ee30169deeab8a8d93283897"
+        },
+        {
+          "path": "api/v1/database/migrations/README",
+          "sha256": "31595cf53626af9ed16e15c44fa43183209cc163fbc3ebcb904b22ac436a8884"
+        },
+        {
+          "path": "api/v1/database/migrations/env.py",
+          "sha256": "a2f8fa1c1164a89d8e22f941d450790ec033e7225e7f79270e897d0dc123b5aa"
+        },
+        {
+          "path": "api/v1/database/migrations/script.py.mako",
+          "sha256": "06d9f0e6dedd1766dd913e9388ef7fd6d3ce027b588f460152ecdaccd1bf1a41"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/045921b19ff6_adding_is_cancelled_column.py",
+          "sha256": "c13ed48371a1e7d4e7f28552f4ae71aba6ef4c4e273b4911be4137936b64bf2f"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/090752295d36_creating_order_table.py",
+          "sha256": "d24239e3ad0817c95f9d5e2642499e4b661559ebacd64edac95f003cf8602657"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/0abddc35d07a_updated_password_field_to_be_nullable_.py",
+          "sha256": "1f5fb18f6a29306b0d585be32fa6eb81be2ba98403a9dc5fadbf2d58c3ed7688"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/2135778972cf_add_sku_field_to_products_table.py",
+          "sha256": "d434990f0618ab6840f7cf12d1a0b7aebe3a2a2af0ecb3af820eb0bb9fcacf25"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/23e224938722_fix_user_and_store_relationships.py",
+          "sha256": "0c399fc1b8e97fa4c13cb96e643c84d3a43143202e0f7b33175b6ea6cd7deab0"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/3476e0ea650d_working_on_product_negotiation.py",
+          "sha256": "ab5501de04471f00c0a04743a0781bc71b3f5ed8279314bd59ea2c41e1378934"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/3c2972337a0b_fix_a_situation_whereby_user_can_create_.py",
+          "sha256": "43fdc46c71f4b2824e36b90ca42cc02f7ee0df9099c57e85159e9424fa3ae0b5"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/4ff89638907e_modified_the_store_table_and_user_table_.py",
+          "sha256": "4f061b0902f660fbe5825f291f458da81ea0fa8111e9383b19b09e7e90cfebd2"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/5da65af34b86_add_reason_for_cancellation_to_the_.py",
+          "sha256": "6348b78d527accb530062727eb15efc927a6b5552323d4e8984d4e544be9dfb3"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/617d351cae2a_added_negotiation_round_to_negotiation_.py",
+          "sha256": "a4fd555b4d6bbf2cc2d1aa8567163472fff70a52bc3f8b08ad10ae907099a1d9"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/647730461dbd_add_payment_status_to_the_order_model.py",
+          "sha256": "39cf1a92fdf8bcc95af11721b1da8584f87fe2e1fdb5cc130a2e1f38940e56f9"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/71b98da1de8e_added_a_delete_reason_field_to_the_.py",
+          "sha256": "2aa8d23a885907b1aa6693bf13345f346adc2738e084b95e9cb3fcef02c54f27"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/77523b8b1dd1_created_negotiation_tables_and_edit_.py",
+          "sha256": "4a5e231de393265c49855b4e615add4da5c96b8055936f957bf270ff322e2cde"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/78335fe4fa0b_modernize_product_module.py",
+          "sha256": "3bb07d25eb8a041c44d393ed7f4e3730fe478d888929b91ce0fcc68b45f3a11b"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/7e92e4c09928_updated_sku_column_to_not_nullable.py",
+          "sha256": "2ed85373c6ef8382f2652672e9773904d84d3102f69b07d5571b6c8a8616f9bc"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/92ef389fb97a_created_negotiation_tables_and_edit_.py",
+          "sha256": "72232068608c919736495e3ea976cac5e629a201193a95645beab2697c155b3e"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/9e972aa1d8c3_created_negotiation_tables_and_edit_.py",
+          "sha256": "14456a3e59fbd60fec4e5265c63741b1bfa744c4ff26373267d147d9c9d48582"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/a0a3e2958b02_set_email_verified_to_true_for_all_.py",
+          "sha256": "645573fb5da30027c79f7ae6bd96bca3e6cc09d01ef576968f57cf32e612b794"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/a21fafc7b720_add_is_active_status_to_admin_table.py",
+          "sha256": "dc81158e358c5b4c645e3ce33c95032516a487827917bd7c4d995fc267f87c01"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/b91e2a7c604d_add_local_guest_sessions.py",
+          "sha256": "4b2bc723f3ce68ef86f6b8c1480c9ad293da508814a205fcc7b0c2ad6ca00251"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/bb64874a841c_fix_product_and_store_relationships.py",
+          "sha256": "6a353dc573007f19f0b84c7f5a1cd6f8d38a5ec3173aa7a8be7db49e94947dc3"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/be22401faa6f_change_cancellation_reason_to_jsonb_in_.py",
+          "sha256": "a73ea3a149311d4d12cd6f0fcd52fabd28bfafcb9e13c628ee92a02cc3326682"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/c262b7387282_add_address_column_to_stores.py",
+          "sha256": "39bebd57d705710e9a49a9a034c131ac6de47649697499f45ee718dc61ad0708"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/c3c9f56c2690_update_user_model_with_new_auth_fields.py",
+          "sha256": "7d24863c205fae9795fd9e2e192a53ab6259460b8441ef78fbea77ea17b154b7"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/c551102b7c4f_initial_migration.py",
+          "sha256": "cd28e8d6bfc641be2ab0335f7cc5913c9a8f65281d736012e5f7cac0be3394f2"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/c6165c006a45_added_notification_table.py",
+          "sha256": "27f069d8c017ceb8b9c4722662bf62db0202692d506eccadff2e87c3afffa27a"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/dc165d979357_change_the_is_deleted_to_a_nullable_.py",
+          "sha256": "c3faf672b5db65761c5a000ca1e88ef6a6f74b2dfe54bb3557b20bde3164e64f"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/dd5ac18478f3_adding_relationship.py",
+          "sha256": "c07d048be2508e5449334d7b080ed5c4135d58afa09c1e5ccf06dcd55c214e0c"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/ead852b2c51b_create_wallet_and_transaction_tables.py",
+          "sha256": "969f77116e3a99ff526c636ad652becd4947fecd784f40621329218e4f115698"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/ed6ad8e128b2_created_negotiation_tables_and_edit_.py",
+          "sha256": "fd27a1382f5f9470e604752053b55039af27fccb859ec5612e8daaed90857dbf"
+        },
+        {
+          "path": "api/v1/database/migrations/versions/fa46aae15d5d_modify_the_order_model_to_make_the_is_.py",
+          "sha256": "614c15721f35c0ab8853b48ce49e3451eb942c472d4c97b841b3d6df28f4bcd6"
+        },
+        {
+          "path": "api/v1/database/transactions.py",
+          "sha256": "c6b1eb358af8ad19174fab65ad0b6f2321a7d51532dce189ef1add200134cb5f"
+        },
+        {
+          "path": "api/v1/tests/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/tests/admins/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/tests/admins/test_admin_create_user.py",
+          "sha256": "78f907524d12d858b29f9896942ebc94d096c489f385535e72e78c08e3735248"
+        },
+        {
+          "path": "api/v1/tests/admins/test_delete_user.py",
+          "sha256": "486529fa21c30bdfeab9e6e1fa97c7b20a80925ae64acf526ea0a65ed0494caf"
+        },
+        {
+          "path": "api/v1/tests/admins/test_get_user_by_id.py",
+          "sha256": "9ff81ffe3ac0a36b13cf4a41d8f377375aefc8c3b50fe8f92a6439ef2bc40551"
+        },
+        {
+          "path": "api/v1/tests/admins/test_get_users.py",
+          "sha256": "2cde1d69145b7a1e3d56894696ef9cc2a90707adc605cde076ceeba3a1b294ff"
+        },
+        {
+          "path": "api/v1/tests/admins/test_invite_user.py",
+          "sha256": "93aaab2a65403b4a72089b80b688908aca54332008921d1983e4f80f36bb9453"
+        },
+        {
+          "path": "api/v1/tests/admins/test_update_user.py",
+          "sha256": "bbedd9b611b20212aa0c29406d27d348c7f0e5b9d35b6a86d63b43dbf8772f13"
+        },
+        {
+          "path": "api/v1/tests/home_tests/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/tests/home_tests/home.py",
+          "sha256": "8aa69d85618f81f4abaa63ab3494985b701aca963f64f0bd31fd99f944b39965"
+        },
+        {
+          "path": "api/v1/tests/orders/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/tests/orders/order.py",
+          "sha256": "aee50b3d023b039c7116109895cdbe61a93b7869da6ea0984da85862fc5b3ed7"
+        },
+        {
+          "path": "api/v1/tests/products/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/tests/products/product.py",
+          "sha256": "aee50b3d023b039c7116109895cdbe61a93b7869da6ea0984da85862fc5b3ed7"
+        },
+        {
+          "path": "api/v1/tests/stores/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/tests/stores/test_store.py",
+          "sha256": "690eb1a2758f584d40f00150514e53a2338ede001388f032caf94ffd2e8ddb01"
+        },
+        {
+          "path": "api/v1/tests/test_auth.py",
+          "state": "absent"
+        },
+        {
+          "path": "api/v1/tests/test_storage.py",
+          "sha256": "84649ee076a7c13895612ac4ba66bbc6b94871c5578130daa7a8c9feebbe64f4"
+        },
+        {
+          "path": "api/v1/tests/users/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/tests/users/test_create_user.py",
+          "sha256": "de759bfc90b543093b665a150c9bcd7806b420e60050e8b3b60f99ed3982de8e"
+        },
+        {
+          "path": "api/v1/tests/users/test_reset_password.py",
+          "sha256": "3b0a03b62d2f479cbbee6583a0ab6c58bca16aabb200adb92184c87f3b526d48"
+        },
+        {
+          "path": "api/v1/tests/users/test_signin_user.py",
+          "sha256": "2f57fcd55d29d6be370152fe03b791b24ce3947aafdafb283c1a109db559fb8f"
+        },
+        {
+          "path": "api/v1/tests/users/test_update_user.py",
+          "sha256": "80112cfa69cc44b0e264620a7dc6f210546d04ff08cb520ba6915573c83a0d85"
+        },
+        {
+          "path": "api/v1/utils/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "api/v1/utils/audit_logs.py",
+          "sha256": "9d5abb381b2db534d186a0b60a4d63da2169a970b3193e3bdbd1056e9e693da3"
+        },
+        {
+          "path": "api/v1/utils/auth.py",
+          "sha256": "76f76b182f2f109a477ee7d8a81e36be1af7a6c46bd72b1ac4a4fd5ac82f1fc0"
+        },
+        {
+          "path": "api/v1/utils/auth2.py",
+          "sha256": "35336bf319412005e8ad7128fd8b26778093780368c469bea033591c14e25361"
+        },
+        {
+          "path": "api/v1/utils/check_stock.py",
+          "sha256": "24e4a9787db304124e18cbc7664737f59ef2f321894f5b1663d37166896dde6a"
+        },
+        {
+          "path": "api/v1/utils/config.py",
+          "sha256": "550cfc120783e1cff01ade647d87a1d30b212365e714b3257f5e25b460ee8a25"
+        },
+        {
+          "path": "api/v1/utils/decorators.py",
+          "sha256": "51336eb84604af8871f1662b8790fee6b5709fb3854401bcef622698e8a58ea0"
+        },
+        {
+          "path": "api/v1/utils/email_sender.py",
+          "sha256": "1943511263adab5073facabf509cd347f0a87e3ef82c4dc08a43e8a090b2b7b0"
+        },
+        {
+          "path": "api/v1/utils/jwt_handler.py",
+          "sha256": "d4fcf8b8828409e5eaf6c06d860c458d5ba511066cd14ad584fc5abe135b5978"
+        },
+        {
+          "path": "api/v1/utils/logger.py",
+          "sha256": "0b1dce189af3717c4ac12f48828cad2928df571af1ba25a4824a9a3b50b67d94"
+        },
+        {
+          "path": "api/v1/utils/logging.py",
+          "sha256": "95aad0b2ca3ab6ae08d909cd9a006dbc914c1ef4c50798f3a49680927eb7f314"
+        },
+        {
+          "path": "api/v1/utils/passwords.py",
+          "sha256": "62634d33a53de1a55dc88c804743ab866b939e9d2ba887c87e16e8e28d232c06"
+        },
+        {
+          "path": "api/v1/utils/paystack.py",
+          "sha256": "15a793ae611d82e8bc47d09f6122eec81a91e8e0452bfb705affc218e668af1a"
+        },
+        {
+          "path": "api/v1/utils/r2_client.py",
+          "sha256": "6dfa2d45f366a47fbdbcbdb8b2c9d25af5ba16e3b9db80728e752d01172019e0"
+        },
+        {
+          "path": "api/v1/utils/sku.py",
+          "sha256": "2ad410894d3638036e4c7428a048c2ae3a03f9ea9192c9a9ddef740bd4c0e964"
+        },
+        {
+          "path": "api/v1/utils/upload_product_img.py",
+          "sha256": "670bed7be541caa2609cd74dbc79fc53a34a898d4c7a556fc0949b40fbc2fd32"
+        },
+        {
+          "path": "compose.dev.yaml",
+          "sha256": "d50ac9b56b73b69cad5206a93728a5548651b82d613322a08403053610c9ba81"
+        },
+        {
+          "path": "dump.rdb",
+          "sha256": "2313cb5d04a9027f1d1e28bbbe92401829611efb29092e2daa790c9150d226db"
+        },
+        {
+          "path": "fly.toml",
+          "sha256": "881e165ef80011cf5611152c99793dddd674da572e59b1ce8d792ff73ce42075"
+        },
+        {
+          "path": "loki-config.yaml",
+          "sha256": "b2ab9b41cf6a48e668710861b2a08269c1936827e64a3479f161ac184de6534f"
+        },
+        {
+          "path": "main.py",
+          "sha256": "116a5d74e19ac04bb19eb9aa580fb083431691e682414fb3d9a06c5a34c6b0d8"
+        },
+        {
+          "path": "prometheus.yaml",
+          "sha256": "5c5524e51db200b898d919ece69e980c0db81be6cce1984602c6b7b185af2cec"
+        },
+        {
+          "path": "pytest.ini",
+          "sha256": "8a9cb35008784c178f5b4ef267435949fb432b778f6a8af1f12d5af221e066a3"
+        },
+        {
+          "path": "requirements-dev.in",
+          "sha256": "d88b4578443ce84d665de7e727329ba1a3423d03eca35a5445c196c70182ce37"
+        },
+        {
+          "path": "requirements-dev.txt",
+          "sha256": "9c422e01f7358f3fa6a4cbf27cb4c7b9b6d120e1a47e0c2b31b9a10afaa88261"
+        },
+        {
+          "path": "requirements.in",
+          "sha256": "d3c5964175b4df899ff9029658608134ea91da5294070713a70c8e329bc2f68f"
+        },
+        {
+          "path": "requirements.txt",
+          "sha256": "738571faae5cc054e8c257096dd4a8227e81b92e34f59b468949bf38f587a5c8"
+        },
+        {
+          "path": "scripts/update_implementation_tracker.py",
+          "sha256": "749e53d09760cab2a0714662c2dd899dcff7ae8435cca72601b9b10698629b4f"
+        },
+        {
+          "path": "secret_key_gen.py",
+          "sha256": "a74cb1f74c4d38eb93869f77441264ff9ebaa74db17e2def66e98e5ad7535bfc"
+        },
+        {
+          "path": "sonar-project.properties",
+          "sha256": "1c289fd43470402dd52ca1c04d9226387dc3dba1427c5d36ed956b5f1c600550"
+        },
+        {
+          "path": "test_google_auth.py",
+          "sha256": "6f8f37debacc4b51907eb3fd520b96dd5ec725ed78d3c3a29ac3198ffcc1141c"
+        },
+        {
+          "path": "update_users.py",
+          "sha256": "6a570185a8897d0e1a001fedd3883c431cdf7e638065f592d18d61f5226b560b"
+        },
+        {
+          "path": "verification/test_local_database.py",
+          "sha256": "f3dd75062c70b4915aae32a0ef62fbc4a37a32f53d91593fed69448a9333a3e3"
+        },
+        {
+          "path": "verification/test_passwords.py",
+          "sha256": "3b33eae7ec3a31b7e419273112f8ef5737c4026f74bb802ba8602dfc34877703"
+        },
+        {
+          "path": "websocket.py",
+          "sha256": "4a79ebe068170b68df88d8de5b567c3dbd045a806f57c19525d47213a42b99a1"
+        }
+      ]
+    },
+    {
+      "repository": "Frontend",
+      "base_commit": "317eb5fe50c5b02c237075355c42f24db72caa5d",
+      "status_paths": [
+        " M .dockerignore",
+        " D .eslintrc.json",
+        " M .github/workflows/build.yaml",
+        " M Dockerfile",
+        " M README.md",
+        " M components/addProduct/productImage.tsx",
+        " M context/authContext.tsx",
+        " D jest.config.ts",
+        " D lib/supabase.ts",
+        " M next-env.d.ts",
+        " M package-lock.json",
+        " M package.json",
+        " M tsconfig.json",
+        "?? .env.example",
+        "?? .node-version",
+        "?? .nvmrc",
+        "?? eslint.config.mjs",
+        "?? scripts/"
+      ],
+      "files": [
+        {
+          "path": ".dockerignore",
+          "sha256": "4a3b3da9f2642cd861399a2657da91345d1f7ba5ba7da1a4f3f7be245da86a3c"
+        },
+        {
+          "path": ".eslintrc.json",
+          "state": "absent"
+        },
+        {
+          "path": ".github/workflows/build.yaml",
+          "sha256": "4286c7e0d48092d557196bfe72a86811957ae32f720c1e978beb22dfc65a7e70"
+        },
+        {
+          "path": ".gitignore",
+          "sha256": "469d67176c940ff9f8a96ddac05bd02a5066ec4585fe9ffc06edcc2e3fea7a87"
+        },
+        {
+          "path": ".husky/pre-commit",
+          "sha256": "e2b7c9733375d7182af2033bda9a7d2a05d0db5eef5be53d26eb7b5f3df8fbc3"
+        },
+        {
+          "path": ".node-version",
+          "sha256": "a1c56e968c358e10872d64220b3ae759ffe7feaffc4da95fae425dbcca43fe44"
+        },
+        {
+          "path": ".nvmrc",
+          "sha256": "a1c56e968c358e10872d64220b3ae759ffe7feaffc4da95fae425dbcca43fe44"
+        },
+        {
+          "path": ".prettierrc",
+          "sha256": "c84383e0ed5878ebab237c4e0e4821ddae607dc6f0de52745c7c3b8b6f50f8f6"
+        },
+        {
+          "path": "Dockerfile",
+          "sha256": "f1e4b52d9c1085737b821daf79cf1a837ae4abf40ae5b3de36a508af626cf782"
+        },
+        {
+          "path": "app/(auth)/callback/page.tsx",
+          "sha256": "db56dfbb98cadbd34d813d87992603c59988d76268b46e7600ba3d24157602d3"
+        },
+        {
+          "path": "app/(auth)/forgot-password/page.tsx",
+          "sha256": "d5d6e418737f19cb5115236068dccbad5afdcea86337601f5b3cc03141006049"
+        },
+        {
+          "path": "app/(auth)/login/page.tsx",
+          "sha256": "84604ff5910cf4fbf77f2f736f37179643f8deee069dd9ce236a59f8d450984b"
+        },
+        {
+          "path": "app/(auth)/reset-password/page.tsx",
+          "sha256": "c1ca18c34c000d50850603eb38f803ea5ca787d02ac73a82a494ef6184fb4838"
+        },
+        {
+          "path": "app/(auth)/sign-up/page.tsx",
+          "sha256": "5e13db44ee0db73f90a9c96111d3a579e5fa1f71fbfde37ffbcc203c9fef8403"
+        },
+        {
+          "path": "app/(auth)/user-type/page.tsx",
+          "sha256": "8c4459497a8c39fa816fea2da1510839ca1c32bef5ee073de2a4794c22927e8c"
+        },
+        {
+          "path": "app/(auth)/verify-email/page.tsx",
+          "sha256": "c541474578ee7f55d278aebd13b5c5dd3a3b3b37aef9d8f9f3ae4b256c398425"
+        },
+        {
+          "path": "app/(auth)/verify-link/page.tsx",
+          "sha256": "7a4bebd5160de886d786e1d784b486994f4777075d66465840ca960eee280c7a"
+        },
+        {
+          "path": "app/(auth)/verify-successful/page.tsx",
+          "sha256": "7b7655968a1002bcfe0935201329e4a402e0d05c476da2727b9937772ceb83e5"
+        },
+        {
+          "path": "app/(home)/home/page.tsx",
+          "sha256": "407f9391b3bab1bd0401de0a8d330f6b3a076a15a5805863af6937b3ca003937"
+        },
+        {
+          "path": "app/(seller)/add-product/details/page.tsx",
+          "sha256": "6927557ee8492a5acdb5107974e884edd7929f1e47aa254ba0e223232ae12045"
+        },
+        {
+          "path": "app/(seller)/add-product/page.tsx",
+          "sha256": "c7d2b3419046eca57dcb997728e617cbdd60235d71a1a45baae255a0eaacaef3"
+        },
+        {
+          "path": "app/(seller)/create-store/page.tsx",
+          "sha256": "ac852ec69d5ae544859cc48ff008bea1279c43b777bb6c6fa5ab2a0490346d74"
+        },
+        {
+          "path": "app/(seller)/seller/page.tsx",
+          "sha256": "6910b49a00ccc2b75fbfce513b285011ac0eb39699ffaad3807659ba822dee04"
+        },
+        {
+          "path": "app/(seller)/store-logo/page.tsx",
+          "sha256": "02d1607eccb3784217ba4e40313b38592bf9f8f4aaf8387361748c1a2d95f13e"
+        },
+        {
+          "path": "app/(seller)/store/page.tsx",
+          "sha256": "30f85725f269fe2db28374f21918c45777a87e5985d28d8acab1dbedeb2bb481"
+        },
+        {
+          "path": "app/favicon.ico",
+          "sha256": "16bbb419a25e654f8439a2a5d10f9b7a3a3a563076557fa392b0f6544afb61eb"
+        },
+        {
+          "path": "app/globals.css",
+          "sha256": "f314a5afb8b8a800b9c2580be5a2c1c96c276b6f142b02e893c98396fa56fe43"
+        },
+        {
+          "path": "app/layout.tsx",
+          "sha256": "a67b3534df73541ecfa01a1206240b4feed64d9a4c290ad8076c22954fde15e6"
+        },
+        {
+          "path": "app/page.tsx",
+          "sha256": "7f5920c59241ae5df5f5a171322ab32cdf4b5148431e5fd64dde730427d47f91"
+        },
+        {
+          "path": "app/product/[ id ]/page.tsx",
+          "sha256": "ae842951cdbbdb0ba7fbe33e79f6caac19c13608c033081e038248608296dd66"
+        },
+        {
+          "path": "app/site.webmanifest",
+          "sha256": "b89f6fb022f29812d563e40c5ab5b14f7fd62958cc7bf02fcca339d19e84bd95"
+        },
+        {
+          "path": "assets/Frame 1261155389.png",
+          "sha256": "761057f4aa3dd6e9cc6802b9fea0e676738eb3f38e56310ce8a39c728b503e58"
+        },
+        {
+          "path": "assets/Frame 1261155556.png",
+          "sha256": "d43d5300d2bbea7a67a48b6230b4cc721c0f5ab946a41cfd9b6daf5eedebe5da"
+        },
+        {
+          "path": "assets/Group 1000001893.png",
+          "sha256": "8ce0da18aa8540c326d85d41ebdd159babd01bc7fab0e382ae4b14465dbd1e4d"
+        },
+        {
+          "path": "assets/Group 1000001894.png",
+          "sha256": "4c4c8c51c14617347bfad716c494d37cb44863a3069adb5fba52b12c23bb8b75"
+        },
+        {
+          "path": "assets/Group 1000001895.png",
+          "sha256": "7993cb03d6ecdfbb63e81eb5a4b91d4768212600d88211934e604e557afb05e1"
+        },
+        {
+          "path": "assets/Group 1000001896.png",
+          "sha256": "37110cd8640a7e2980c3d103b923d06e1ea69f3aa6c0c0f47cfb4caa866eb65f"
+        },
+        {
+          "path": "assets/Group 1000001897.png",
+          "sha256": "1b9fa848f4882d0c9843c1c9bc14d339f23751d8001a876eabc47d4dfa041682"
+        },
+        {
+          "path": "assets/Hero.png",
+          "sha256": "2e555c904a710137f18e48a225706fa669c19db2865be61261cead6f2e2f5ab5"
+        },
+        {
+          "path": "assets/Image_fx (46) 1.png",
+          "sha256": "0423d769e3eb6ecbf1736282b886b3c315a212e93ef18d348b7baf921caf00ff"
+        },
+        {
+          "path": "assets/advert_card.png",
+          "sha256": "12085998b93c4f1f3c070654418f6e9a280a491607f9a48df8656fc2323d6895"
+        },
+        {
+          "path": "assets/advertcard1.png",
+          "sha256": "5004dc9efe1e356573372f4eb14f2af79a6d2fdb509e099fc9b8f4eacfc3ef54"
+        },
+        {
+          "path": "assets/advertcard2.png",
+          "sha256": "605d4e52e0e491ceb940a8f3880b629269477d7e9cd4c310cca8c34b47ba1b71"
+        },
+        {
+          "path": "assets/bg.png",
+          "sha256": "24efb01df08b97d9d17e8470830ecea1fd2e49aa663a319815498bba108858e9"
+        },
+        {
+          "path": "assets/cf036cf2d77e613138a9137d479a1fad622f2ac7.png",
+          "sha256": "1028fb39e55dbfd9059cd94eb516c13393aba752298c26e5689c0ded6b927820"
+        },
+        {
+          "path": "assets/dura.jpg",
+          "sha256": "d9293665fc7b38872073a2a8aa3dfc82cc00357d0f52d29bd7eb6664c46da146"
+        },
+        {
+          "path": "assets/fan.png",
+          "sha256": "611f31a73574ed949428f58b1ba815d144096a3a9896a715d1baa15566e0e3d4"
+        },
+        {
+          "path": "assets/fonts/marlos-wyxn9.otf",
+          "sha256": "2a80e117510cf77d5c26bbdaaf84c363dffedffe686c47248b67f1ab20c6ba42"
+        },
+        {
+          "path": "assets/image 32.jpg",
+          "sha256": "3aa86608e22d7a099bf737ea4eb1152d842ed14600555463decf301d4c3d196c"
+        },
+        {
+          "path": "assets/image 33.jpg",
+          "sha256": "b8fcfbb4b1e38caa489b982ffe494415bed551c696dd0e786630328f2b20b09c"
+        },
+        {
+          "path": "assets/image 34.jpg",
+          "sha256": "b5e613c19c2a01aae42032868036585e984029b3c5684e2118f18ccce2beeea9"
+        },
+        {
+          "path": "assets/image_fx  hero.png",
+          "sha256": "10b0e16310747d75e087c3f523a86c4c35230486915d2a5afea78f346f389e5e"
+        },
+        {
+          "path": "assets/image_fx (7) 1.png",
+          "sha256": "5203a1da9ce3185af427982c906a8caf15f6e1af78c1dbb84ea8b5c26b9bfa36"
+        },
+        {
+          "path": "assets/man.jpg",
+          "sha256": "65b66d40ab28155919f9ee9fdf38b6dfd2d0f36fe43e0945d456b76e620f2b55"
+        },
+        {
+          "path": "assets/market.png",
+          "sha256": "99fc9fce53ed4e14a0728fdcec9a84670e5c0b7245cd37754a591619c7e0bc42"
+        },
+        {
+          "path": "assets/work.png",
+          "sha256": "cae65e0decee9c5209d6384a5be258ab6eb303755462d1c40ee95b232bbcb546"
+        },
+        {
+          "path": "components.json",
+          "sha256": "3ea4467763c42c86de1907ce1f5cf1f1dcd1a5025f9fb2a1190322020679272e"
+        },
+        {
+          "path": "components/FloatingActionBar.tsx",
+          "sha256": "f57abeed4652e0abff2bcba0b1e300d6e3711f7a65a4446c4085bef674a2aeca"
+        },
+        {
+          "path": "components/addProduct/addProductHeader.tsx",
+          "sha256": "1cc1bdd11404cdc18047ef4aea3e8e6f8683fba727d1771bab2b34775057bf97"
+        },
+        {
+          "path": "components/addProduct/general-info.tsx",
+          "sha256": "738a8d39460aae9ed666f31be9c8de12a82be72f02c8a1329da549b0fdfa6e67"
+        },
+        {
+          "path": "components/addProduct/inventory.tsx",
+          "sha256": "e3cd912eb226384c6510fb79dea2137c37957842d03a6ffb597b7a2aad212689"
+        },
+        {
+          "path": "components/addProduct/pricing.tsx",
+          "sha256": "5e1462834b84952ab38864d4dec653da73d0c8df570bdef703510f37006ccd6c"
+        },
+        {
+          "path": "components/addProduct/productImage.tsx",
+          "sha256": "773330d9b6935f29f19e5b68041d8ea38359e3116c04519fcb90fbaaa837e42f"
+        },
+        {
+          "path": "components/addProduct/variation.tsx",
+          "sha256": "224092d5ffad3293c3f17fbff0e24c771f97205dd1245d88cfe76a1ce9a57e1d"
+        },
+        {
+          "path": "components/breadCrumbs.tsx",
+          "sha256": "e8a989048481efdfe40ebbadc1a992337c379afe9a829e4eb7b31c1c24060e89"
+        },
+        {
+          "path": "components/button/addProductBtn.tsx",
+          "sha256": "e4c356003a8ff7a58b60885333c9ae91f161aed76ea6523989c4a91a8189316c"
+        },
+        {
+          "path": "components/button/btn.tsx",
+          "sha256": "485f52e17834cf7415cb01d7506954dbf215d71002de4876d57d5c9f079a783e"
+        },
+        {
+          "path": "components/button/button.tsx",
+          "sha256": "a482e07c4f5a1ff7aee728fe46b54b7a6b9b545f81594b8c929dc8de5bc1e6bf"
+        },
+        {
+          "path": "components/button/shopButton.tsx",
+          "sha256": "22975f077f87e722a51b37e3fbe25c7029ba85ba5a91e216bbcc1e3765206e0b"
+        },
+        {
+          "path": "components/cartItems/quantity.tsx",
+          "sha256": "fc7c98de4084d689133c22b4c732ebc46419e77fd0cf950493db0577fa105cf9"
+        },
+        {
+          "path": "components/cartItems/shoppingCart.tsx",
+          "sha256": "6e631f34db05d537610eefbddcdf55f90d3b6ecbab1c9f1889f3d5e208273e41"
+        },
+        {
+          "path": "components/dropDownMenu/action.tsx",
+          "sha256": "b8aaeb6237ab4a60e0e261bc05be31a2335ba7e006c6d3b1b48141c8df06aced"
+        },
+        {
+          "path": "components/form/SelectTag.tsx",
+          "sha256": "4014b1adc572b6182b326b039b2cb78b964de76547634588b20ff477ec2b974b"
+        },
+        {
+          "path": "components/form/checkBox.tsx",
+          "sha256": "4bb1ff01adc331d826c222606dd46b3b0d47f8a1beb2432b7f667d37ada03274"
+        },
+        {
+          "path": "components/form/input.tsx",
+          "sha256": "74b937382bf580f0810ab660b711f3c61082fe9e55fa434c844b766ec8ba3a1a"
+        },
+        {
+          "path": "components/form/inputEmail.tsx",
+          "sha256": "83763d8cb424471d22485cc1b02472fd01a9e35ac2f98cfc04d2021075c5708c"
+        },
+        {
+          "path": "components/form/inputPassword.tsx",
+          "sha256": "f01c0f2ef6593abd34dc0fdb666519d50875fe6db49bda8417f33be8bcf5bff8"
+        },
+        {
+          "path": "components/form/label.tsx",
+          "sha256": "04bf1d12a1ea4b2d360b7ef86a670d9f22747e3d5a07c50df21fa8c6a034d380"
+        },
+        {
+          "path": "components/form/searchBar.tsx",
+          "sha256": "6ab2397f7b5dee3d080e8b801c9eacb435d980804eef792c1de5178d123eb1eb"
+        },
+        {
+          "path": "components/form/textarea.tsx",
+          "sha256": "2f54e5f26e73862d0b816f2dbcc38d5b43bc1fa28261296e5d175c0c58184556"
+        },
+        {
+          "path": "components/form/timer.tsx",
+          "sha256": "c37515ec518a4794884df65014db2e6ccd8af16d3f70e1cc57980399ac314262"
+        },
+        {
+          "path": "components/homepage/customerFeedback.tsx",
+          "sha256": "514eea9c89ca272e40c36156b6ab320764c2c80b1b481eac15f773cf88745b4d"
+        },
+        {
+          "path": "components/homepage/deliveryInformation.tsx",
+          "sha256": "b8c3caf452433fd8873c47e303b0db9207660e7b262f4959ecafa26244959ecf"
+        },
+        {
+          "path": "components/homepage/homeNavbar.tsx",
+          "sha256": "b1e4146c3ac857a7b6fbd745e51fd27c5535f287ac2f99bbdd0a073ab6606276"
+        },
+        {
+          "path": "components/homepage/product.tsx",
+          "sha256": "cca32be6d453789892f068a04718cb5e27b02c7f46715bda65410d76eb3f8ec0"
+        },
+        {
+          "path": "components/homepage/productContent.tsx",
+          "sha256": "000c004debe929792aab302a5ec16b607751c573e80fe042caf12efa7d6ded06"
+        },
+        {
+          "path": "components/homepage/productDescription.tsx",
+          "sha256": "aeda30628c36e5040d82a41723b0ebb544bc66ad569a7cd452c188054d88a525"
+        },
+        {
+          "path": "components/homepage/productInformation.tsx",
+          "sha256": "773b81e7a192699added86c9bc83e6dd4a98c9eb946faf872f33cc53aec23af3"
+        },
+        {
+          "path": "components/homepage/productItem.tsx",
+          "sha256": "8f7fbcc118af925c2d0fc1ecc3dd9bc9000bf3012b828c3845da0d0f2d710a92"
+        },
+        {
+          "path": "components/homepage/productSection.tsx",
+          "sha256": "6c178fcfc49c6b13a8c477bf3ff3409d4d1a5fed752faeffeb882b4f77fe22b5"
+        },
+        {
+          "path": "components/homepage/profile.tsx",
+          "sha256": "41a03a40bd20646bc15e482e14f8fc3f2a97436868d7a48773675e0eb46cc360"
+        },
+        {
+          "path": "components/homepage/sellerInformation.tsx",
+          "sha256": "3bd29191c3f9e0a77b472e5c7746a51501670c550efbc9b512454bba5394fa22"
+        },
+        {
+          "path": "components/homepage/sharedProduct.tsx",
+          "sha256": "4e6212b5b6af38116a8f19735ae1844a12de5239a28308fc74bbba55312fbc42"
+        },
+        {
+          "path": "components/homepage/sidebar.tsx",
+          "sha256": "2623b9646a854cc6c29891acfa7f06fdd6f6c7f9620415a0acb393f177409197"
+        },
+        {
+          "path": "components/homepage/sliders/MoreItems.tsx",
+          "sha256": "3bc610463cd7a57799da75f2ca965edc057d8dd12b7e935715841cb2dda5301e"
+        },
+        {
+          "path": "components/homepage/sliders/customSwiper.tsx",
+          "sha256": "170e2ab550c725ff4f7938bec52a4f141ad641e41988b9e0edccac09cdcedcb7"
+        },
+        {
+          "path": "components/homepage/sliders/heroImage.tsx",
+          "sha256": "87941da677baec9b4be02c4b9560eb31162111fd0090c3cc5e1ca7d8dfabef2f"
+        },
+        {
+          "path": "components/homepage/sliders/productSlide.tsx",
+          "sha256": "f3bd8892097e9a2c6847b2df2c095bf8f61b52eb5d852ef02142e9b34b48b4fd"
+        },
+        {
+          "path": "components/homepage/sliders/sponsoredProduct.tsx",
+          "sha256": "36bb1c76c45af494082856196c1722cb93060e23d9bd1e41bca01e6071fee2fa"
+        },
+        {
+          "path": "components/homepage/sliders/topSellingProducts.tsx",
+          "sha256": "b758c156d09e582bda927b42ef7f006ff73d54b64b965e3ed005e66b2bb942f2"
+        },
+        {
+          "path": "components/homepage/sliders/topSellingStores.tsx",
+          "sha256": "f005eda09eab6441aa7ff3b61a10e0e9ff5759fbb67116f1419c4c77ff8a8e60"
+        },
+        {
+          "path": "components/homepage/specifications.tsx",
+          "sha256": "3281b9d764a4f0623c1dde59e86204a3c302b5bdd81778d4b410699ef1317283"
+        },
+        {
+          "path": "components/icon/StarRating.tsx",
+          "sha256": "76c4ac0f1c51e18cf062d97fc7f24e1d864f9dcdc2a8f246e2a5fbe8110681f5"
+        },
+        {
+          "path": "components/icon/authLogo.tsx",
+          "sha256": "f6e51730fe5ca488add585874c6f0fcfe3f940f54444ea01972c85d42a4928ff"
+        },
+        {
+          "path": "components/icon/buyerIcon.tsx",
+          "sha256": "b2015acc173e9c20c9e5ca312ba6e47135411dd782a7aedeec2a9c49dccf5a8a"
+        },
+        {
+          "path": "components/icon/deliveryIcon.tsx",
+          "sha256": "a6332001ae9aa66e5cf9a66ac496c361ac66f4891dee409cadec98aa68ba19ab"
+        },
+        {
+          "path": "components/icon/footerLogo.tsx",
+          "sha256": "8f1627c5a8c4b884a853a91bfbef98deecc92709563116aa5521d79807098307"
+        },
+        {
+          "path": "components/icon/forgotIcon.tsx",
+          "sha256": "b479889f0aa87b38e2cabdddcf5f498eaeb002196197d4478351f861c0c75ada"
+        },
+        {
+          "path": "components/icon/headerLogo.tsx",
+          "sha256": "16c811df0244592a9283d2a2282b8a94addd85a8b14fa5e7ef1fde86a893b3ed"
+        },
+        {
+          "path": "components/icon/helpIcon.tsx",
+          "sha256": "3162bcb0dd18af7e59f52558fe512abc6b750d0765757971e72b1f6168103dce"
+        },
+        {
+          "path": "components/icon/returnPolicyIcon.tsx",
+          "sha256": "10b1e3dd090f4cb4e9c177cc034b61251eecdfe7dc977afd8d68cf14f1a485be"
+        },
+        {
+          "path": "components/icon/sellerIcon.tsx",
+          "sha256": "26d4c16fd6156895da969eb615353791adeaf9c579f3a8c6595926dc1d18474d"
+        },
+        {
+          "path": "components/icon/verifyEmailIcon.tsx",
+          "sha256": "b1b2e1d62003894d0ef65d8e14ef7ab9913e08ae7cf89dedcb95681e6155619d"
+        },
+        {
+          "path": "components/icon/verifySuccessIcon.tsx",
+          "sha256": "a6e854601c3cdb32c4e071c73cb595b17bda112090649c9e2fe2baabb8f72286"
+        },
+        {
+          "path": "components/modal/deleteModal.tsx",
+          "sha256": "8fd29a55e4b958332d0dbea9d86a838a0c74fe98604f0aae89e4907c42685818"
+        },
+        {
+          "path": "components/modal/makeOfferModal.tsx",
+          "sha256": "1d9d33c09c5211ba3f9f249f8f96c0a72437c9015ebd5759a153338c305a4956"
+        },
+        {
+          "path": "components/modal/productModal.tsx",
+          "sha256": "03ed1738694aeb35ba0482da5462d9bc5e49762c1a820f55a28241f389522fea"
+        },
+        {
+          "path": "components/negotiable.tsx",
+          "sha256": "8ef55b76eeba5a5ef9ed855db59c20ae2354eb9b9c472ee5d43cc16503090fe9"
+        },
+        {
+          "path": "components/numberFormat.tsx",
+          "sha256": "ce38d0500f7b80726892db87325f352761aa84f6d6f12f2daf798cfbf38f3424"
+        },
+        {
+          "path": "components/protectedRoute.tsx",
+          "sha256": "4f5645f7753c46b8874e65286967f4a8b207b92886bae81d87d32a0286d42f15"
+        },
+        {
+          "path": "components/ratingBar.tsx",
+          "sha256": "b10827e15bd9911a566e00ce93e034f1e46d89c46722788a01328b8f5258265e"
+        },
+        {
+          "path": "components/sections/badge.tsx",
+          "sha256": "57ee6723b2f2596ddb1da3b14c1291a7ddbd799cf4a9355b3d65e4bab180bdc1"
+        },
+        {
+          "path": "components/sections/cardImage.tsx",
+          "sha256": "b8874086bfffc1483add5c457229ec9eaa2b1f0002eeefcf1564e2e1cefad9c9"
+        },
+        {
+          "path": "components/sections/cover.tsx",
+          "sha256": "db94d820bf5c2f4dde6c8caf0ed121d69841a1a9700a49a1e240104e18425433"
+        },
+        {
+          "path": "components/sections/googleAuth.tsx",
+          "sha256": "fe306a574db223c68ff200171b36131fcfda1a7d82d2374c254ddcb3b1cae995"
+        },
+        {
+          "path": "components/sections/headerContent.tsx",
+          "sha256": "cae4b47e7ebbdfef94c579afafedefbe6fb999f1cd97308849f4c0e66e15e237"
+        },
+        {
+          "path": "components/sections/line.tsx",
+          "sha256": "e59855d82a876352c687379448078eeff691873b67d667eb5ce1ddd61afd5a59"
+        },
+        {
+          "path": "components/sections/stepper.tsx",
+          "sha256": "59aeb9b30712d5cb624018b70d363fa556f51eee03dad4cfd008578a932ebabc"
+        },
+        {
+          "path": "components/seller/ImageSection.tsx",
+          "sha256": "94ee6076ffca4ded2fc4247a402b8b167cb7d0481740922a5fd67186691a4f88"
+        },
+        {
+          "path": "components/seller/marketPlace.tsx",
+          "sha256": "3fb848549d096b06128b5dbabfa2223cf83d7d00475c5e8ca77a8c6d06f918a5"
+        },
+        {
+          "path": "components/seller/sell.tsx",
+          "sha256": "e19d33c9761b95fb231459f7aa4b88879e6515756b22b19c5419611139d11f3f"
+        },
+        {
+          "path": "components/seller/sellerFooter.tsx",
+          "sha256": "1f44b8daa6e06268c53c96df0dce8c60ddc20b8f5fa446a8ed2a1c5d70739479"
+        },
+        {
+          "path": "components/seller/sellerLogo.tsx",
+          "sha256": "0a688a5a81035dd27aca8e90143fb39471243210a5cfbf885aac579b0409b6c2"
+        },
+        {
+          "path": "components/seller/sellerNavbar.tsx",
+          "sha256": "f2827936a706131a848b4b2d4eda41dc7fbce8eb1ffdf9eddd157036304cd728"
+        },
+        {
+          "path": "components/seller/whyUs.tsx",
+          "sha256": "ae72e98b815a8aefedd7d7f1d0930519042bb6fa98a47d67e2b1beb5d8b8f713"
+        },
+        {
+          "path": "components/seller/workSection.tsx",
+          "sha256": "e3f0d016b88a5d598097c12212b1969f7a11d2c9e46e2e931b55dcbc6e5c0608"
+        },
+        {
+          "path": "components/switch/toggleSwitch.tsx",
+          "sha256": "cb874dd553749c4b10bf5d0e1fba06b89308542a6d0a43508432dab99ad38d4c"
+        },
+        {
+          "path": "components/table/product.tsx",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "components/table/productTable.tsx",
+          "sha256": "00dbcb4e36e578547438c65f9d001588579fef02c911956d7b4d8233a03e79a2"
+        },
+        {
+          "path": "components/userType/buyer.tsx",
+          "sha256": "d4416a299b636e42842c9df2d6fb89180fb18c65c7fe9db2a6d8a780ea6e1995"
+        },
+        {
+          "path": "components/userType/buyerList.tsx",
+          "sha256": "3a6fc45998f8b25e8ddc834aed80c7546e9eb733c37f2abfc67a007dfa2f074b"
+        },
+        {
+          "path": "components/userType/seller.tsx",
+          "sha256": "9965a4eb120699cf5b7b11dfb9ba44fa80261f7c88bd6cc426d24ea441bfc58a"
+        },
+        {
+          "path": "components/userType/sellersList.tsx",
+          "sha256": "0e468fed3a77da98aa0195b653a222e0c2eb7b34c7377fbc770a4af60edc2c4d"
+        },
+        {
+          "path": "config/axiosConfig.ts",
+          "sha256": "5708fc9fa9444bdd30ba1e9e1d5e122714fb51a61a68d80be6022cf19749bd07"
+        },
+        {
+          "path": "context/CartContext.tsx",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "context/addProductContext.tsx",
+          "sha256": "9576211bc1dcf13b74e1305156eac9d8b3b4259fd6b3eee8fa27b71fa4f20a24"
+        },
+        {
+          "path": "context/authContext.tsx",
+          "sha256": "a30a5638b89a31eab87e36d4c5cbbd4ca116caaa71d55a144b85a97315ec4cd2"
+        },
+        {
+          "path": "context/registrationContext.tsx",
+          "sha256": "0b979ae8ccadf6f60c3d56a094b06254dfd8b93a74dfef8afcba6f6b032b7507"
+        },
+        {
+          "path": "context/storeContext.tsx",
+          "sha256": "566c45c70435ff5e4557c7707ebe193d0ab6734d3e1d1bb5013d8063053777d7"
+        },
+        {
+          "path": "eslint.config.mjs",
+          "sha256": "eef8c3d2f837ec78d59ee05a920734825dde93ac49948c296dd0e90fa13da7bf"
+        },
+        {
+          "path": "hooks/useAddProduct.tsx",
+          "sha256": "b94492d9230105728a1505bd803c95ca878450c197712a1d3f78b719a1f3e223"
+        },
+        {
+          "path": "hooks/useAuth.tsx",
+          "sha256": "9c272dabcd12f4c4b65db3a7bcbd9c1819fa9f571d6da2b72c2e84f323b73180"
+        },
+        {
+          "path": "hooks/useCart.tsx",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "hooks/useLiveLocation.tsx",
+          "sha256": "4ffdc0ef4358fae857f2ba10caef29e6d9ac35014748be4d94602c560a23787a"
+        },
+        {
+          "path": "hooks/useStore.tsx",
+          "sha256": "105f53f0fdc968fe5b77678cb9e5381d82a74d38b2ecb0fb4c7a3023dbb91603"
+        },
+        {
+          "path": "jest.config.ts",
+          "state": "absent"
+        },
+        {
+          "path": "lib/globalQueryFn.ts",
+          "sha256": "718950017299e1a5cdd727c8233edcac66c02638ee7eb75c6058322ecdce0e79"
+        },
+        {
+          "path": "lib/storage.ts",
+          "sha256": "12ca8b0a7a6589b63e9199c672f8e38486222be651f32e4f4a4644704a7d2dee"
+        },
+        {
+          "path": "lib/supabase.ts",
+          "state": "absent"
+        },
+        {
+          "path": "misc/LoadingUI.tsx",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "misc/ToastStyles.ts",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "misc/errorHandlers.ts",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "next-env.d.ts",
+          "sha256": "1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b"
+        },
+        {
+          "path": "next.config.mjs",
+          "sha256": "16ba955748c5c3a947830c20347bc22df14f88447c5323324387836b4212309f"
+        },
+        {
+          "path": "package-lock.json",
+          "sha256": "a1420062749814ee4af3ecd3056c62bf0ccce911f6926d057d65bca81c3f1dfa"
+        },
+        {
+          "path": "package.json",
+          "sha256": "4f4b5d21259d78cf2b6296f23c78c08f22ab9632e22c6cb650cd04bca8dda0aa"
+        },
+        {
+          "path": "postcss.config.mjs",
+          "sha256": "37036f1d557b163b84bcd0d8af54069578cd97f9dd8686a1da79e78537267129"
+        },
+        {
+          "path": "prettier.config.js",
+          "sha256": "aa8e86bb88ffc4155500bcd39e1bd94ab290ec655ef645f9953de4c35e5f716e"
+        },
+        {
+          "path": "public/assets/Frame 1261155389.png",
+          "sha256": "761057f4aa3dd6e9cc6802b9fea0e676738eb3f38e56310ce8a39c728b503e58"
+        },
+        {
+          "path": "public/assets/Hero.png",
+          "sha256": "2e555c904a710137f18e48a225706fa669c19db2865be61261cead6f2e2f5ab5"
+        },
+        {
+          "path": "public/assets/advert_card.jpg",
+          "sha256": "a96e472e2bc0bea183b6405bb84da9cbc9604c30ae855da12a59bc52de68a8d1"
+        },
+        {
+          "path": "public/assets/advertcard1.jpg",
+          "sha256": "210778a8bac5a8ddd8b161a276eeb458b23e012a30f07498bd3ba1957d077b52"
+        },
+        {
+          "path": "public/assets/advertcard2.jpg",
+          "sha256": "c2149662fd6d604de8b43f558e2a52914fc025697f5bf31d3f22f2e94e8643d2"
+        },
+        {
+          "path": "public/assets/bg.png",
+          "sha256": "24efb01df08b97d9d17e8470830ecea1fd2e49aa663a319815498bba108858e9"
+        },
+        {
+          "path": "public/assets/cf036cf2d77e613138a9137d479a1fad622f2ac7.png",
+          "sha256": "1028fb39e55dbfd9059cd94eb516c13393aba752298c26e5689c0ded6b927820"
+        },
+        {
+          "path": "public/assets/duravolt.jpg",
+          "sha256": "cee3c89fb011396ce0fa662d5a1a0a18d82f147f0ce9e291af1f53912ec41972"
+        },
+        {
+          "path": "public/assets/fan.jpg",
+          "sha256": "ad482bf10513a1707f862efb1b2792b8ea4b765ac4b4ec990b7500d8f1685706"
+        },
+        {
+          "path": "public/assets/fonts/marlos-wyxn9.otf",
+          "sha256": "2a80e117510cf77d5c26bbdaaf84c363dffedffe686c47248b67f1ab20c6ba42"
+        },
+        {
+          "path": "public/assets/image_fx  hero.png",
+          "sha256": "10b0e16310747d75e087c3f523a86c4c35230486915d2a5afea78f346f389e5e"
+        },
+        {
+          "path": "public/assets/image_fx (7) 1.png",
+          "sha256": "5203a1da9ce3185af427982c906a8caf15f6e1af78c1dbb84ea8b5c26b9bfa36"
+        },
+        {
+          "path": "public/assets/images/image 26.png",
+          "sha256": "e434b400a15091708ddb7d051274b15f07b95079a4c8ecef91c60ba17e1b5456"
+        },
+        {
+          "path": "public/assets/images/image 27.png",
+          "sha256": "c2106a85493c4b4ed8eabe310b08405e5122f4f54a5ea663dde2adba11bb2c5a"
+        },
+        {
+          "path": "public/assets/images/image 29.png",
+          "sha256": "ee3de242d1b62a74272722af3c8ddf5e1c5ab0d24a60ebe4e0791a31bbaf0f84"
+        },
+        {
+          "path": "public/assets/images/image 31.png",
+          "sha256": "08adde5df6d7cfdb01553b292dd79cf378e0a3f7cb95959338782e541b2abaa3"
+        },
+        {
+          "path": "public/assets/logo.svg",
+          "sha256": "e3636f1668c65194616bc18d83a30a88d21398088e5c19cd66b5a071eacd284b"
+        },
+        {
+          "path": "public/assets/market.png",
+          "sha256": "99fc9fce53ed4e14a0728fdcec9a84670e5c0b7245cd37754a591619c7e0bc42"
+        },
+        {
+          "path": "public/assets/t-shirt.jpg",
+          "sha256": "81bff10e945190bdd5ecef6bec7a14f2335fbd2c769248f64c2f63f9f857a22d"
+        },
+        {
+          "path": "public/assets/work.png",
+          "sha256": "cae65e0decee9c5209d6384a5be258ab6eb303755462d1c40ee95b232bbcb546"
+        },
+        {
+          "path": "public/stores/books.png",
+          "sha256": "ee3de242d1b62a74272722af3c8ddf5e1c5ab0d24a60ebe4e0791a31bbaf0f84"
+        },
+        {
+          "path": "public/stores/iphone.jpg",
+          "sha256": "3aa86608e22d7a099bf737ea4eb1152d842ed14600555463decf301d4c3d196c"
+        },
+        {
+          "path": "public/stores/jane.png",
+          "sha256": "e434b400a15091708ddb7d051274b15f07b95079a4c8ecef91c60ba17e1b5456"
+        },
+        {
+          "path": "public/stores/justrite.png",
+          "sha256": "08adde5df6d7cfdb01553b292dd79cf378e0a3f7cb95959338782e541b2abaa3"
+        },
+        {
+          "path": "public/stores/kettle.jpg",
+          "sha256": "b8fcfbb4b1e38caa489b982ffe494415bed551c696dd0e786630328f2b20b09c"
+        },
+        {
+          "path": "public/stores/kroger.png",
+          "sha256": "1028fb39e55dbfd9059cd94eb516c13393aba752298c26e5689c0ded6b927820"
+        },
+        {
+          "path": "public/stores/safeway.png",
+          "sha256": "1028fb39e55dbfd9059cd94eb516c13393aba752298c26e5689c0ded6b927820"
+        },
+        {
+          "path": "public/stores/shoprite.png",
+          "sha256": "c2106a85493c4b4ed8eabe310b08405e5122f4f54a5ea663dde2adba11bb2c5a"
+        },
+        {
+          "path": "public/stores/sneakers.jpg",
+          "sha256": "b5e613c19c2a01aae42032868036585e984029b3c5684e2118f18ccce2beeea9"
+        },
+        {
+          "path": "scripts/check-lint-baseline.mjs",
+          "sha256": "505ea858b4e03fbbb95de01214d267f4e2077566dd0c565f0a1d230f3332ffa4"
+        },
+        {
+          "path": "scripts/lint-baseline.json",
+          "sha256": "a2c0f4af550d8b1d0c3a4f6b4691f9c5385fda317d37da0ebfa85e661f7ea369"
+        },
+        {
+          "path": "sonar-project.properties",
+          "sha256": "f60dee560230a18e42137b042d0f26d6da9925448c24ade4e34bb78dc70b15c7"
+        },
+        {
+          "path": "tailwind.config.ts",
+          "sha256": "dfd25312343cfbcd05241d2da28fee55c04bbe3f766013ddf95606a0610d6020"
+        },
+        {
+          "path": "test/index.ts",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "tsconfig.json",
+          "sha256": "62a68e193abead62c32ef9d37a30a215c1b14734abf9397d75bec06bedc2b743"
+        },
+        {
+          "path": "utils/api.ts",
+          "sha256": "cc5c7ca36f7d67601317e86242c209f6d90c0c047bd469841e63fab9c7f46ab1"
+        },
+        {
+          "path": "utils/auth.ts",
+          "sha256": "66fdba07921b068080cd8fb8a1a6b248fdc51a05f9ef6dc93017c6b59bcdc456"
+        },
+        {
+          "path": "utils/handleUnautheticatedErrors.ts",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "vercel.json",
+          "sha256": "0faf96401e6d774a6277f4df8a4883e33c9e5468b685f5ecad85221e01fa79a0"
+        }
+      ]
+    }
+  ]
+}

@@ -100,8 +100,10 @@ def is_admin_or_merchant(user: User | AdminUser):
     if not user or user.role not in [RoleType.ADMIN, RoleType.MERCHANT]:
         raise HTTPException(status_code=403, detail=FORBIDDEN_MESSAGE)
 
-def get_user_id(request: Request): 
-    """ Get either authenticated user ID or anonymous user ID. 
-    Returns the appropriate ID to use for the current request. 
-    """ 
-    return getattr(request.state, "anonymous_id", None)
+async def get_cart_user_id(request: Request):
+    """Resolve an authenticated user or a database-validated guest session."""
+    if request.headers.get("Authorization"):
+        user = await oauth2_schema(request)
+        return user.id
+    from api.v1.app.user.models.anonymous_user import AnonymousManager, GUEST_COOKIE
+    return AnonymousManager.get_user_id(request.cookies.get(GUEST_COOKIE))

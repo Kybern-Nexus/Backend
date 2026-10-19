@@ -29,12 +29,12 @@ class CheckoutManager:
         }
 
         order_response = await OrderManager.create_order(order_payload)
-        order_id = order_response.data[0]["order_id"]
+        order_id = order_response["data"][0]["order_id"]
 
         payment_url, reference = await PaystackService.initiate_payment(
             email=data.email,
             amount=total_amount,
-            metadata={"order_id": order_id, "user_id": user_id},
+            metadata={"order_id": order_id, "user_id": str(user_id)},
         )
 
         return CheckoutResponse(

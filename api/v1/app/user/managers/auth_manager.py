@@ -4,7 +4,7 @@ import logging
 from dotenv import load_dotenv
 from fastapi import HTTPException, status
 from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
-from passlib.context import CryptContext
+from api.v1.utils.passwords import pwd_context
 from dotenv import load_dotenv
 from api.v1.app.enums.enums import RoleType
 from sqlalchemy.orm import Session
@@ -18,7 +18,6 @@ from api.v1.app.enums.enums import AuthProvider
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000")
 load_dotenv()
 SECRET_KEY = os.environ.get("SECRET_KEY")
-pwd_context = CryptContext(schemes=["bcrypt", "argon2"], deprecated="auto")
 
 s = URLSafeTimedSerializer(SECRET_KEY)
 

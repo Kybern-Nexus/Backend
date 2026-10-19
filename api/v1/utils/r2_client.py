@@ -15,6 +15,9 @@ class R2Client:
         return cls._instance
 
     def _init_client(self):
+        self.s3_client = None
+        if not all((settings.R2_ENDPOINT_URL, settings.R2_ACCESS_KEY_ID, settings.R2_SECRET_ACCESS_KEY)):
+            return
         try:
             self.s3_client = boto3.client(
                 's3',
@@ -31,6 +34,9 @@ class R2Client:
             raise
 
     def upload_file(self, file_content, file_name, content_type, bucket_type="product", bucket_name=None, folder=None):
+        if self.s3_client is None:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=503, detail="Cloudflare R2 is not configured for this environment.")
         try:
             # Determine which bucket to use
             if bucket_name:
@@ -81,6 +87,9 @@ class R2Client:
             raise
 
     def delete_file(self, file_name, bucket_type="product", bucket_name=None, folder=None):
+        if self.s3_client is None:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=503, detail="Cloudflare R2 is not configured for this environment.")
         try:
             # Determine which bucket to use
             if bucket_name:

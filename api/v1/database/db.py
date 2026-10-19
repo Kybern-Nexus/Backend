@@ -1,6 +1,5 @@
 #!/usr/bin/python3
 
-import databases
 from sqlalchemy import create_engine, MetaData
 from ..utils.config import settings
 from sqlalchemy.orm import declarative_base, sessionmaker

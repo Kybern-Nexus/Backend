@@ -1,0 +1,6 @@
+-r requirements.in
+-c requirements.txt
+pytest>=9.1.1,<10
+pytest-mock>=3.17.0,<4
+requests-mock>=1.12.1,<2
+ruff>=0.17.1,<0.18

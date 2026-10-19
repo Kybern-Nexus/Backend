@@ -35,6 +35,8 @@ async def upload_file(
             "message": "File uploaded successfully",
             "data": result
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -56,6 +58,8 @@ async def delete_file(
             folder=folder
         )
         return {"message": f"File {file_name} deleted successfully"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

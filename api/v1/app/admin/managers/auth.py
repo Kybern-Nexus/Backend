@@ -1,13 +1,12 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from passlib.context import CryptContext
+from api.v1.utils.passwords import pwd_context
 from ..models.admin_model import User as AdminUser
 from api.v1.utils.decorators import service_handler
 from api.v1.utils.jwt_handler import create_access_token
 import logging
 
 logger = logging.getLogger(__name__)
-pwd_context = CryptContext(schemes=["bcrypt", "argon2"], deprecated="auto")
 
 class AdminAuthManager:
     @staticmethod

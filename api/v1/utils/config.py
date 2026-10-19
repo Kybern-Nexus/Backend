@@ -24,25 +24,27 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30)
     REFRESH_TOKEN_EXPIRE_DAYS: int = os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", 7)
-    JWT_SECRET: str = os.getenv("JWT_SECRET")
+    JWT_SECRET: str = os.getenv("JWT_SECRET", "")
     CORS_ORIGINS: List[AnyHttpUrl] = [
         "http://localhost",
         "http://localhost:3000",
         "http://127.0.0.1",
         "https://api.martsplaza.com"
     ]
-    REDIS_HOST: str = REDIS_HOST
-    REDIS_PASSWORD: str = REDIS_PASSWORD
-    PAYSTACK_SECRET_KEY: str = PAYSTACK_SECRET_KEY
-    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID")
-    GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET")
-    GOOGLE_REDIRECT_URI: str = os.getenv("GOOGLE_REDIRECT_URI")
+    REDIS_HOST: str = REDIS_HOST or "localhost"
+    REDIS_PASSWORD: str = REDIS_PASSWORD or ""
+    REDIS_PORT: int = 6379
+    REDIS_URL: str = ""
+    PAYSTACK_SECRET_KEY: str = PAYSTACK_SECRET_KEY or ""
+    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
+    GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
+    GOOGLE_REDIRECT_URI: str = os.getenv("GOOGLE_REDIRECT_URI", "")
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3000")
     
     # Cloudflare R2 Settings
-    R2_ACCESS_KEY_ID: str = os.getenv("R2_ACCESS_KEY_ID")
-    R2_SECRET_ACCESS_KEY: str = os.getenv("R2_SECRET_ACCESS_KEY")
-    R2_ENDPOINT_URL: str = os.getenv("R2_ENDPOINT_URL")
+    R2_ACCESS_KEY_ID: str = os.getenv("R2_ACCESS_KEY_ID", "")
+    R2_SECRET_ACCESS_KEY: str = os.getenv("R2_SECRET_ACCESS_KEY", "")
+    R2_ENDPOINT_URL: str = os.getenv("R2_ENDPOINT_URL", "")
     R2_BUCKET_NAME: dict = {
         "product": os.getenv("R2_BUCKET_NAME_PRODUCT"),
         "logo": os.getenv("R2_BUCKET_NAME_LOGO"),
