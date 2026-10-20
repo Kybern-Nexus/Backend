@@ -1,0 +1,115 @@
+"""Isolated browser test process/fixtures. Never included in runtime Docker images."""
+
+import argparse
+import os
+from pathlib import Path
+import sys
+from uuid import UUID
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from verification.isolation import isolated_environment
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["serve", "seed", "cleanup", "suspend"])
+    parser.add_argument("run_id", nargs="?")
+    args = parser.parse_args()
+    os.environ.update(isolated_environment(os.environ))
+    os.environ.update(
+        CORS_ORIGINS='["http://127.0.0.1:3011"]',
+        FRONTEND_URL="http://127.0.0.1:3011",
+        GOOGLE_CLIENT_ID="",
+        GOOGLE_CLIENT_SECRET="",
+        GEMINI_API_KEY="",
+    )
+    from main import app
+    from api.v1.database import db as database
+
+    assert database.engine.url.database == "backend_verify"
+    if args.mode == "serve":
+        import requests, aiosmtplib, uvicorn
+
+        def no_http(*args, **kwargs):
+            raise RuntimeError("Live provider access disabled in verification")
+
+        async def no_mail(*args, **kwargs):
+            raise RuntimeError("Live email disabled in verification")
+
+        requests.sessions.Session.request = no_http
+        aiosmtplib.send = no_mail
+        uvicorn.run(app, host="127.0.0.1", port=8011, access_log=False, log_config=None)
+        return
+    import json
+    from sqlalchemy import select, delete
+    from api.infrastructure.identity.models import (
+        BrowserSession,
+        RefreshCredential,
+        IdentityCart,
+        OAuthIdentity,
+        SecurityAction,
+    )
+    from api.v1.app.user.models.anonymous_user import AnonymousSession
+    from api.v1.app.user.models.user_model import User
+    from api.v1.app.store.models.store_model import Store
+    from api.v1.app.enums.enums import RoleType
+    from api.v1.utils.passwords import pwd_context
+
+    run = str(UUID(args.run_id))
+    emails = {
+        name: f"browser-{name}-{run}@example.com" for name in ["buyer", "merchant"]
+    }
+    with database.SessionLocal.begin() as db:
+        if args.mode == "seed":
+            users = {}
+            for name, email in emails.items():
+                user = User(
+                    email=email,
+                    first_name="Synthetic",
+                    last_name="Browser",
+                    email_verified=True,
+                    role=RoleType.BUYER if name == "buyer" else RoleType.MERCHANT,
+                    hashed_password=pwd_context.hash("SyntheticBrowserPassword!123"),
+                )
+                db.add(user)
+                db.flush()
+                users[name] = {"id": str(user.id), "email": email}
+            print(json.dumps(users))
+        elif args.mode == "suspend":
+            user = db.execute(
+                select(User).where(User.email == emails["buyer"]).with_for_update()
+            ).scalar_one()
+            user.is_active = False
+        else:
+            ids = set(
+                db.execute(
+                    select(User.id).where(User.email.in_(emails.values()))
+                ).scalars()
+            )
+            guests = set(
+                db.execute(
+                    select(AnonymousSession.id).where(
+                        AnonymousSession.linked_user_id.in_(ids)
+                    )
+                ).scalars()
+            )
+            db.execute(
+                delete(IdentityCart).where(IdentityCart.owner_id.in_(ids | guests))
+            )
+            db.execute(delete(AnonymousSession).where(AnonymousSession.id.in_(guests)))
+            db.execute(delete(Store).where(Store.owner_id.in_(ids)))
+            db.execute(delete(OAuthIdentity).where(OAuthIdentity.user_id.in_(ids)))
+            db.execute(delete(SecurityAction).where(SecurityAction.user_id.in_(ids)))
+            sessions = select(BrowserSession.id).where(BrowserSession.user_id.in_(ids))
+            db.execute(
+                delete(RefreshCredential).where(
+                    RefreshCredential.session_id.in_(sessions)
+                )
+            )
+            db.execute(delete(BrowserSession).where(BrowserSession.user_id.in_(ids)))
+            db.execute(delete(User).where(User.id.in_(ids)))
+
+
+if __name__ == "__main__":
+    main()

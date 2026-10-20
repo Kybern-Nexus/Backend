@@ -183,3 +183,26 @@ VFS restore exhausted disk until the local backend image was also repacked.
 The local backend image is disposable; production continues to use `Dockerfile`.
 Never delete data volumes to make build space. Unused task build-cache cleanup
 must use `BUILDX_CONFIG=/tmp/martsplaza-buildx` in this managed environment.
+
+## D-01 browser cutover
+
+Rebuild API/worker/dispatcher and frontend together, then let `migrate` complete
+before starting the API. The migration head is `b97c2365d4f8`. Existing PostgreSQL
+and Redis volumes are retained. No production deployment is part of this change.
+Browser calls go through the frontend origin to `/api/v1/`;
+`MP_API_INTERNAL_URL` selects the runtime upstream (default `http://api:8000`).
+No browser API build argument is needed. Configure exact `MP_FRONTEND_URL` and
+`MP_CORS_ORIGINS` for the browser origin. Optional Google callback registration
+must use the frontend origin's `/api/v1/auth/google/callback`. Provider settings
+are listed in `.env.compose.example`; do not commit actual secrets.
+
+The same-origin HTTP proxy does not handle WebSocket upgrades. A production
+ingress must route the `/api/v1/orders/notification/` upgrade path to the backend
+while retaining the browser cookie/origin. Backend realtime authorization and
+revocation are tested; the notification UI/ingress rollout remains later work.
+
+Tempo's local limit is now 512 MiB after the long-running 256-MiB container
+repeatedly exhausted its cgroup. Defaults `MP_TEMPO_GOMEMLIMIT=320MiB`,
+`MP_TEMPO_GOGC=50`, `MP_TEMPO_GOMAXPROCS=2` bound Go heap/concurrency. The full
+profile has 5920 MiB of configured limits including the one-shot migration. This
+is a development sizing fix, not a sustained-load capacity result.

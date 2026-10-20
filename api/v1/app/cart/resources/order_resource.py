@@ -105,9 +105,16 @@ async def confirm_delivery_and_release_payment(
 @router.websocket("/notification/{user_id}")
 async def notification_endpoint(websocket: WebSocket, user_id: UUID):
     """Websocket connection for real-time order updates"""
-    await websocket_manager.connect(user_id=user_id, websocket=websocket)
+    import asyncio
+    if not await websocket_manager.connect(user_id=user_id, websocket=websocket):
+        return
     try:
-        while True:
-            await websocket.receive_text()
+        while await websocket_manager.valid(user_id,websocket):
+            try:
+                await asyncio.wait_for(websocket.receive_text(),timeout=2)
+            except asyncio.TimeoutError:
+                pass
     except WebSocketDisconnect:
-        await websocket_manager.disconnect(user_id=user_id)
+        pass
+    finally:
+        await websocket_manager.disconnect(user_id,websocket)

@@ -21,6 +21,7 @@ _ALLOWED_EVENTS = frozenset(
         "diagnostic.unclassified",
         "outbox.attempt",
         "work.attempt",
+        "auth.email_failed",
     }
 )
 _METHODS = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})

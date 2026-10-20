@@ -322,7 +322,10 @@ def test_settlement_failure_rolls_back_wallet_and_order(local, monkeypatch):
 
 
 def test_guest_carts_are_isolated_and_expire(local):
-    with TestClient(app) as client:
+    with TestClient(app, headers={"Origin": "http://localhost:3000"}) as client:
+        client.headers["X-CSRF-Token"] = client.get("/api/v1/auth/csrf").json()[
+            "csrf_token"
+        ]
         assert client.get("/api/v1/cart").status_code == 401
         guest = client.post("/api/v1/auth/create")
         assert guest.status_code == 200
@@ -346,6 +349,9 @@ def test_guest_carts_are_isolated_and_expire(local):
         client.cookies.clear()
         client.cookies.set("anonymous_session", first_token)
         assert len(client.get("/api/v1/cart").json()["items"]) == 1
+        client.headers["X-CSRF-Token"] = client.get("/api/v1/auth/csrf").json()[
+            "csrf_token"
+        ]
         assert client.delete("/api/v1/cart/delete").status_code == 204
         with local.factory.begin() as db:
             session = (
@@ -411,12 +417,15 @@ def test_checkout_passes_local_order_metadata(local, monkeypatch):
 
 
 def test_authenticated_cart_uses_local_user(local):
-    from api.v1.utils.jwt_handler import create_access_token
+    from api.infrastructure.identity import sessions
+    from api.v1.utils.config import settings
 
-    token = create_access_token({"sub": str(local.buyer), "role": "BUYER"})
+    with local.factory.begin() as db:
+        user = db.get(User, local.buyer)
+        user.email_verified = True
+        pair = sessions.create(db, user, settings)
     with TestClient(app) as client:
-        result = client.get(
-            "/api/v1/cart", headers={"Authorization": f"Bearer {token}"}
-        )
+        client.cookies.set(sessions.cookie_names(settings)["access"], pair.access)
+        result = client.get("/api/v1/cart")
         assert result.status_code == 200
         assert result.json() == {"items": []}

@@ -76,3 +76,22 @@ no settings dump, browser bundle or committed environment file contains them.
 Root trace sampling defaults to 10%; development Compose defaults to 100%.
 Diagnostics queues and retries are bounded and intentionally lossy. Business
 outbox/audit/deadline records stay in PostgreSQL independently of diagnostic export.
+
+## Browser identity (D-01)
+
+The frontend uses runtime server-only `API_INTERNAL_URL` (Compose
+`MP_API_INTERNAL_URL`, default `http://api:8000`), never a browser-visible API host.
+`FRONTEND_URL` and `CORS_ORIGINS` must match the exact browser origin. Google
+`GOOGLE_REDIRECT_URI` must use that origin's `/api/v1/auth/google/callback`, not a
+direct backend callback. Compose passes optional `MP_GOOGLE_*` and `MP_SMTP_*`
+values only to the API. Blank providers stay unavailable; tests never contact them.
+
+`ACCESS_TOKEN_EXPIRE_MINUTES=15`, `REFRESH_TOKEN_EXPIRE_DAYS=7` and
+`SESSION_ABSOLUTE_DAYS=30` control session lifetimes. Compose exposes them as
+`MP_ACCESS_TOKEN_MINUTES`, `MP_REFRESH_TOKEN_DAYS`, `MP_SESSION_ABSOLUTE_DAYS`.
+`AUTH_TOKEN_ISSUER`, `AUTH_TOKEN_AUDIENCE`, `AUTH_RATE_IP_PER_MINUTE` (1000) and
+`AUTH_MAX_BODY_BYTES` (16384) are validated backend settings; custom deployment
+overrides may pass them. Account budgets are five login/registration attempts or
+three email requests per minute. The coarse socket-peer budget is shared behind
+the BFF; configure trusted edge limits independently. See
+[browser-auth v0.3.0](../security/browser-auth-v0.3.0.md).

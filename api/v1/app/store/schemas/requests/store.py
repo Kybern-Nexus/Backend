@@ -1,25 +1,51 @@
-from pydantic import BaseModel, Field, HttpUrl
-from typing import Optional
-from api.v1.app.enums.enums import StoreStatus
-class StoreCreateRequest(BaseModel):
-    store_name: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = None
-    logo_url: Optional[HttpUrl] = None
-    location: str = Field(..., min_length=1, max_length=255)
-    store_status: Optional[StoreStatus] = StoreStatus.ACTIVE
-    location: Optional[str] = None
+from typing import Literal
+from pydantic import BaseModel, Field, HttpUrl, ConfigDict, field_validator
 
-    class Config:
-        from_attributes = True
+
+def hours(value):
+    import re
+
+    if len(value) > 7 or any(
+        day not in {"mon", "tue", "wed", "thu", "fri", "sat", "sun"} for day in value
+    ):
+        raise ValueError("Use weekday keys mon through sun")
+    for slot in value.values():
+        if slot is not None and (
+            len(slot) != 2
+            or not all(
+                re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", x) for x in slot
+            )
+            or slot[0] >= slot[1]
+        ):
+            raise ValueError("Hours must be [open, close] in HH:MM, or null for closed")
+    return value
+
+
+class StoreCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    store_name: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=5000)
+    logo_url: HttpUrl | None = None
+    location: str = Field(min_length=1, max_length=250)
+    store_status: Literal["ACTIVE", "INACTIVE"] = "ACTIVE"
+    accepting_orders: bool = True
+    merchant_presence: Literal["available", "away"] = "away"
+    business_hours: dict[str, list[str] | None] = Field(default_factory=dict)
+    _hours = field_validator("business_hours")(hours)
 
 
 class StoreUpdateRequest(BaseModel):
-    store_name: Optional[str] = Field(
-        None, min_length=1, max_length=100
-    )  # Optional for updating
-    description: Optional[str] = None
-    logo_url: Optional[HttpUrl] = None
-    location: Optional[str] = Field(None, description="Updated location.")
-    store_status: Optional[StoreStatus] = StoreStatus.ACTIVE
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(extra="forbid")
+    store_name: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=5000)
+    logo_url: HttpUrl | None = None
+    location: str | None = Field(default=None, min_length=1, max_length=250)
+    store_status: Literal["ACTIVE", "INACTIVE"] | None = None
+    accepting_orders: bool | None = None
+    merchant_presence: Literal["available", "away"] | None = None
+    business_hours: dict[str, list[str] | None] | None = None
+
+    @field_validator("business_hours")
+    @classmethod
+    def valid_hours(cls, value):
+        return hours(value) if value is not None else value

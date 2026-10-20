@@ -1,0 +1,67 @@
+"""Atomic Redis login/recovery budgets, independent of framework router internals."""
+
+import hashlib
+import hmac
+from fastapi import HTTPException, Request
+from redis.exceptions import RedisError
+from api.v1.utils.config import settings
+
+SCRIPT = """
+local a=redis.call('INCR',KEYS[1]);if a==1 then redis.call('EXPIRE',KEYS[1],60) end
+local b=redis.call('INCR',KEYS[2]);if b==1 then redis.call('EXPIRE',KEYS[2],60) end
+if a>tonumber(ARGV[1]) or b>tonumber(ARGV[2]) then return math.max(redis.call('TTL',KEYS[1]),redis.call('TTL',KEYS[2]),1) end
+return 0
+"""
+
+
+class BrowserRateLimit:
+    def __init__(self, times=5, minutes=1):
+        if minutes != 1:
+            raise ValueError("Only one-minute windows are supported")
+        self.times = times
+
+    async def __call__(self, request: Request):
+        from api.v1.app.cart.managers.cart_manager import response
+
+        route = getattr(request.scope.get("route"), "path", "auth")
+        peer = request.client.host if request.client else "unknown"
+        try:
+            body = await request.json()
+            account = (
+                str(body.get("email", "")).lower()[:254]
+                if isinstance(body, dict)
+                else ""
+            )
+        except Exception:
+            account = ""
+
+        def opaque(value):
+            return hmac.new(
+                settings.SECRET_KEY.get_secret_value().encode(),
+                value.encode(),
+                hashlib.sha256,
+            ).hexdigest()
+
+        keys = [
+            f"auth-rate:{{martsplaza-auth}}:ip:{opaque(peer + route)}",
+            f"auth-rate:{{martsplaza-auth}}:account:{opaque(account + route)}",
+        ]
+        try:
+            wait = await response.eval(
+                SCRIPT, 2, *keys, settings.AUTH_RATE_IP_PER_MINUTE, self.times
+            )
+        except RedisError:
+            raise HTTPException(
+                503,
+                "Sign-in protection temporarily unavailable",
+                headers={"Cache-Control": "no-store, private"},
+            ) from None
+        if wait:
+            raise HTTPException(
+                429,
+                "Too many attempts. Please retry later.",
+                headers={
+                    "Retry-After": str(wait),
+                    "Cache-Control": "no-store, private",
+                },
+            )

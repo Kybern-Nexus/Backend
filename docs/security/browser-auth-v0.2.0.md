@@ -2,7 +2,7 @@
 
 Version: 0.2.0
 Date: 2026-10-20
-Status: HTTP-only browser authentication required; access/refresh token sessions agreed
+Status: historical requirements; implemented topology/lifetimes superseded by [v0.3.0](browser-auth-v0.3.0.md)
 
 The product owner requires secure browser authentication using HTTP-only cookies,
 not JavaScript-managed JWT bearer credentials. A cookie is a transport/storage

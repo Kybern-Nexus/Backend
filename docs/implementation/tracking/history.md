@@ -111,3 +111,32 @@ production capacity, alert delivery or complete feature/browser coverage claims.
 Tracker advances to D-01; 6/32 tasks verified. All release gates and unselected
 production decisions remain open. Frontend/workflow observability stays with
 E-06/E-07. No push or production deployment occurred.
+
+### D-01 started — PostgreSQL browser session core (2026-10-20)
+
+Added session/refresh-family models, additive migration e64f9032a1c5, rotation and
+replay revocation, production/development cookie helpers and synchronizer/pre-login
+CSRF. Eight new real-DB security checks passed in an isolated integration run:
+89 passed, four broker-only checks skipped. HTTP transport verification was
+cancelled before execution. The new HTTP router is not registered and browser
+cutover has not occurred; the existing running authentication is unchanged.
+See `docs/implementation/browser-sessions.md` for exact scope and remaining work.
+D-01 remains in progress, DEC-09 remains open, and no acceptance result or release
+gate is marked passed from this partial slice. No push occurred.
+
+### D-01 completed — cookie identity and store ownership (2026-10-20)
+
+Completed the coordinated backend/frontend cookie cutover, OAuth/one-use recovery,
+guest cart claim, security-change/realtime revocation and owner-only single-store
+contracts. DEC-09 is resolved under browser-auth v0.3.0. PostgreSQL migrations,
+fresh rollback/re-upgrade, local Compose cutover and final image/source checks
+passed. Full isolated backend suite: 112 passed, no skipped checks; real identity
+browser suite: 4 passed; baseline browser suite: 3 passed. Build/type-check and
+lint regression guard passed (full lint retains 18 errors/2 warnings).
+
+D-01 evidence records exact two-repository working-tree hashes and boundaries;
+live OAuth/SMTP, complete storefront/checkout, release assessment and capacity
+remain later work. A local Tempo memory/restart finding was addressed and final
+readiness/trace export passed; no long-duration capacity result is implied.
+Tracker now shows 7/32 verified and D-02 next, with DEC-02 still open. No push or
+production deployment occurred.

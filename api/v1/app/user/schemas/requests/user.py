@@ -49,7 +49,7 @@ class UpdateUser(BaseModel):
 # Sign In Schema
 class SignInUser(BaseModel):
     email: EmailStr = Field(..., description="User's email for sign-in.")
-    password: str = Field(..., description="User's password for sign-in.")
+    password: str = Field(..., min_length=1, max_length=128, description="User's password for sign-in.")
 
 
 class PasswordResetEmail(BaseModel):
