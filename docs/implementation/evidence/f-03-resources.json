@@ -1,0 +1,82 @@
+{
+  "startup_seconds": 77.8,
+  "start_kind": "Stopped containers/preserved volumes and cached images; some new containers created; excludes image pulls/builds",
+  "exit_code": 0,
+  "container_stats": [
+    {
+      "Name": "backend-observability-health-1",
+      "MemUsage": "12.15MiB / 32MiB",
+      "CPUPerc": "0.00%"
+    },
+    {
+      "Name": "backend-elasticsearch-1",
+      "MemUsage": "1007MiB / 1.5GiB",
+      "CPUPerc": "0.76%"
+    },
+    {
+      "Name": "backend-prometheus-1",
+      "MemUsage": "57.64MiB / 256MiB",
+      "CPUPerc": "0.00%"
+    },
+    {
+      "Name": "backend-alertmanager-1",
+      "MemUsage": "26.82MiB / 64MiB",
+      "CPUPerc": "0.06%"
+    },
+    {
+      "Name": "backend-rabbitmq-1",
+      "MemUsage": "111.4MiB / 384MiB",
+      "CPUPerc": "0.18%"
+    },
+    {
+      "Name": "backend-grafana-1",
+      "MemUsage": "152.2MiB / 256MiB",
+      "CPUPerc": "0.25%"
+    },
+    {
+      "Name": "backend-loki-1",
+      "MemUsage": "75.99MiB / 256MiB",
+      "CPUPerc": "0.56%"
+    },
+    {
+      "Name": "backend-tempo-1",
+      "MemUsage": "59.65MiB / 256MiB",
+      "CPUPerc": "0.22%"
+    },
+    {
+      "Name": "backend-collector-1",
+      "MemUsage": "98.94MiB / 128MiB",
+      "CPUPerc": "0.18%"
+    },
+    {
+      "Name": "backend-frontend-1",
+      "MemUsage": "106.8MiB / 384MiB",
+      "CPUPerc": "0.00%"
+    },
+    {
+      "Name": "backend-worker-1",
+      "MemUsage": "96.52MiB / 384MiB",
+      "CPUPerc": "0.08%"
+    },
+    {
+      "Name": "backend-api-1",
+      "MemUsage": "129.8MiB / 512MiB",
+      "CPUPerc": "0.14%"
+    },
+    {
+      "Name": "backend-redis",
+      "MemUsage": "13.04MiB / 192MiB",
+      "CPUPerc": "0.42%"
+    },
+    {
+      "Name": "backend-postgres",
+      "MemUsage": "43.78MiB / 512MiB",
+      "CPUPerc": "0.02%"
+    }
+  ],
+  "cgroup_memory_current_bytes": "8365727744",
+  "aggregate_docker_working_set_mib": 1991.73,
+  "configured_memory_caps_mib": 5408,
+  "workspace_memory_limit_bytes": 8589934592,
+  "caveat": "Point-in-time idle/synthetic readiness, not peak/load capacity; cgroup memory also includes reclaimable filesystem cache. Some images locally repacked for VFS; see runbook."
+}

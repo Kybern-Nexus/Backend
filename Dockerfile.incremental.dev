@@ -1,0 +1,12 @@
+# syntax=docker/dockerfile:1
+# Local source-only rebuild. Never use for production or when dependency pins change.
+ARG BASE_IMAGE=martsplaza-backend:dev
+FROM ${BASE_IMAGE}
+USER root
+COPY requirements.txt /app/requirements.txt
+# Refuse a stale base instead of silently using wrong runtime dependency versions.
+RUN venv/bin/python -c 'import re, importlib.metadata as m; from pathlib import Path; pins = re.findall(r"^([A-Za-z0-9_.-]+)==([^\s\\]+)", Path("requirements.txt").read_text(), re.M); assert pins; mismatches = [name for name, version in pins if m.version(name) != version]; assert not mismatches, "Dependency changes require a full Dockerfile build: " + ", ".join(mismatches)'
+COPY --chown=appuser:appuser api/ ./api/
+COPY --chown=appuser:appuser main.py alembic.ini ./
+USER appuser
+LABEL martsplaza.local-source-rebuild="true"

@@ -601,9 +601,9 @@ production decisions remain gated. Earlier architecture versions are historical.
 
 Browser authentication uses HTTP-only cookies, with production Secure/SameSite
 and host/path restrictions, server-validated lifecycle and explicit CSRF protection.
-Use the [browser authentication contract](../security/browser-auth-v0.1.0.md).
-Opaque PostgreSQL-backed session secrets are recommended instead of browser-managed
-JWT bearer tokens. Cookies and JWT token format are separate choices; neither
+Use the [browser authentication contract](../security/browser-auth-v0.2.0.md).
+Access and refresh tokens in HTTP-only cookies are agreed, backed by PostgreSQL
+session/refresh-family records and transactional rotation/replay detection. Cookies and JWT token format are separate choices; neither
 HTTP-only nor a signed JWT alone solves CSRF, session fixation or revocation.
 
 Replace current frontend token storage/interceptors, token-returning login/social

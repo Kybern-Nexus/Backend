@@ -1,0 +1,283 @@
+"""Validated server-only configuration. No network calls during construction."""
+
+from typing import Literal
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
+from urllib.parse import urlsplit
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
+
+    ENVIRONMENT: Literal["development", "test", "production"] = "development"
+    DEBUG: bool = False
+    DB_HOST: str = Field(min_length=1)
+    DB_PORT: int = Field(default=5432, ge=1, le=65535)
+    DB_USER: str = Field(min_length=1)
+    DB_PASSWORD: SecretStr
+    DB_NAME: str = Field(min_length=1)
+    DB_SSLMODE: Literal["disable", "prefer", "require", "verify-ca", "verify-full"] = (
+        "prefer"
+    )
+    DB_SSLROOTCERT: str | None = None
+    DB_CONNECT_TIMEOUT: int = Field(default=10, ge=1, le=120)
+    SECRET_KEY: SecretStr
+    JWT_SECRET: SecretStr = SecretStr("")
+    ALGORITHM: Literal["HS256"] = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, gt=0)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7, gt=0)
+    CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    FRONTEND_URL: str = "http://localhost:3000"
+    REDIS_URL: SecretStr = SecretStr("")
+    REDIS_HOST: str = Field(
+        default="localhost",
+        validation_alias=AliasChoices("REDIS_HOST", "REDIS_CLOUD_HOST"),
+    )
+    REDIS_PASSWORD: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("REDIS_PASSWORD", "REDIS_CLOUD_PASSWORD"),
+    )
+    REDIS_PORT: int = Field(default=6379, ge=1, le=65535)
+    REDIS_DB: int = Field(default=0, ge=0)
+    REDIS_USERNAME: str = "default"
+    REDIS_TLS: bool = False
+    IO_TIMEOUT_SECONDS: float = Field(default=10, gt=0, le=120)
+    IO_CONNECT_TIMEOUT_SECONDS: float = Field(default=5, gt=0, le=60)
+    IO_RETRY_ATTEMPTS: int = Field(default=3, ge=0, le=10)
+    BROKER_URL: SecretStr = SecretStr("")
+    TASK_QUEUE: str = Field(default="martsplaza.tasks.v1", min_length=1)
+    DEAD_LETTER_QUEUE: str = Field(default="martsplaza.dead", min_length=1)
+    TASK_QUEUE_TYPE: Literal["classic", "quorum"] = "classic"
+    TASK_EXCHANGE: str = Field(default="martsplaza.tasks", min_length=1)
+    DEAD_LETTER_EXCHANGE: str = Field(default="martsplaza.dead", min_length=1)
+    OUTBOX_BATCH_SIZE: int = Field(default=100, ge=1, le=1000)
+    OUTBOX_POLL_SECONDS: float = Field(default=1, ge=0.1, le=60)
+    OUTBOX_REDELIVERY_SECONDS: float = Field(default=60, ge=5, le=86400)
+    OUTBOX_MAX_PUBLISH_ATTEMPTS: int = Field(default=8, ge=1, le=100)
+    WORK_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=100)
+    WORK_RETRY_BASE_SECONDS: float = Field(default=2, gt=0, le=300)
+    WORK_RETRY_MAX_SECONDS: float = Field(default=300, gt=0, le=86400)
+    SEARCH_URL: SecretStr = SecretStr("")
+    SEARCH_API_KEY: SecretStr = SecretStr("")
+    SEARCH_INDEX: str = Field(
+        default="martsplaza-products-v1", pattern=r"^[a-z0-9][a-z0-9_-]*$"
+    )
+    SERVICE_CA_FILE: str | None = None
+    PAYSTACK_BASE_URL: str = "https://api.paystack.co"
+    PAYSTACK_SECRET_KEY: SecretStr = SecretStr("")
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: SecretStr = SecretStr("")
+    GOOGLE_REDIRECT_URI: str = ""
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = Field(default=587, ge=1, le=65535)
+    SMTP_USER: str = ""
+    SMTP_PASS: SecretStr = SecretStr("")
+    SMTP_SECURITY: Literal["tls", "starttls"] = "starttls"
+    R2_ACCESS_KEY_ID: SecretStr = SecretStr("")
+    R2_SECRET_ACCESS_KEY: SecretStr = SecretStr("")
+    R2_ENDPOINT_URL: str = ""
+    STORAGE_REGION: str = "auto"
+    R2_BUCKET_NAME_PRODUCT: str = ""
+    R2_BUCKET_NAME_LOGO: str = ""
+    R2_BUCKET_NAME_PROFILE: str = ""
+    R2_PUBLIC_URL_PRODUCT: str = ""
+    R2_PUBLIC_URL_LOGO: str = ""
+    R2_PUBLIC_URL_PROFILE: str = ""
+
+    TELEMETRY_ENABLED: bool = False
+    OTEL_SERVICE_NAME: Literal[
+        "martsplaza-api", "martsplaza-worker", "martsplaza-dispatcher"
+    ] = "martsplaza-api"
+    OTEL_EXPORTER_OTLP_ENDPOINT: str = "http://localhost:4318"
+    OTEL_EXPORTER_OTLP_HEADERS: SecretStr = SecretStr("")
+    OTEL_EXPORTER_OTLP_CERTIFICATE: str | None = None
+    OTEL_EXPORT_TIMEOUT_SECONDS: float = Field(default=2, gt=0, le=10)
+    OTEL_EXPORT_QUEUE_SIZE: int = Field(default=256, ge=16, le=4096)
+    OTEL_TRACE_SAMPLE_RATIO: float = Field(default=0.1, ge=0, le=1)
+    OTEL_METRIC_INTERVAL_SECONDS: int = Field(default=15, ge=5, le=300)
+    SERVICE_VERSION: str = Field(
+        default="development", pattern=r"^[a-zA-Z0-9_.-]{1,64}$"
+    )
+
+    @field_validator("OTEL_EXPORTER_OTLP_ENDPOINT")
+    @classmethod
+    def telemetry_endpoint(cls, value):
+        cls.web_url(value)
+        parsed = urlsplit(value)
+        if parsed.query or parsed.fragment:
+            raise ValueError("Telemetry endpoint must not contain query or fragment")
+        return value.rstrip("/")
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def signing_key(cls, value):
+        if len(value.get_secret_value()) < 32:
+            raise ValueError("Signing key must contain at least 32 characters")
+        return value
+
+    @field_validator("REDIS_URL", "BROKER_URL", "SEARCH_URL")
+    @classmethod
+    def service_url(cls, value, info):
+        raw = value.get_secret_value()
+        if not raw:
+            return value
+        schemes = {
+            "REDIS_URL": {"redis", "rediss"},
+            "BROKER_URL": {"amqp", "amqps"},
+            "SEARCH_URL": {"http", "https"},
+        }
+        try:
+            parsed = urlsplit(raw)
+            valid = (
+                parsed.scheme in schemes[info.field_name]
+                and parsed.hostname
+                and not parsed.fragment
+            )
+            if parsed.port is not None and not 1 <= parsed.port <= 65535:
+                valid = False
+        except ValueError:
+            valid = False
+        if not valid:
+            raise ValueError("Invalid service URL")
+        return value
+
+    @field_validator(
+        "FRONTEND_URL",
+        "PAYSTACK_BASE_URL",
+        "R2_ENDPOINT_URL",
+        "GOOGLE_REDIRECT_URI",
+        "R2_PUBLIC_URL_PRODUCT",
+        "R2_PUBLIC_URL_LOGO",
+        "R2_PUBLIC_URL_PROFILE",
+    )
+    @classmethod
+    def web_url(cls, value):
+        if value:
+            try:
+                u = urlsplit(value)
+                valid = (
+                    u.scheme in {"http", "https"}
+                    and u.hostname
+                    and not u.username
+                    and not u.password
+                )
+                _ = u.port
+            except ValueError:
+                valid = False
+            if not valid:
+                raise ValueError("Expected HTTP(S) URL without embedded credentials")
+        return value
+
+    @field_validator("CORS_ORIGINS")
+    @classmethod
+    def origins(cls, values):
+        for value in values:
+            cls.web_url(value)
+            p = urlsplit(value)
+            if not p.hostname or p.path not in {"", "/"} or p.query or p.fragment:
+                raise ValueError(
+                    "CORS requires explicit origins without paths or wildcards"
+                )
+        return values
+
+    @model_validator(mode="after")
+    def deployment_security(self):
+        if not self.DB_PASSWORD.get_secret_value():
+            raise ValueError("Database password is required")
+        if self.ENVIRONMENT == "production":
+            if self.DEBUG or self.DB_SSLMODE != "verify-full":
+                raise ValueError(
+                    "Production requires debug disabled and verified database TLS"
+                )
+            urls = [
+                (self.FRONTEND_URL, "https"),
+                (self.REDIS_URL.get_secret_value(), "rediss"),
+                (self.BROKER_URL.get_secret_value(), "amqps"),
+                (self.SEARCH_URL.get_secret_value(), "https"),
+            ]
+            if (
+                self.TELEMETRY_ENABLED
+                and urlsplit(self.OTEL_EXPORTER_OTLP_ENDPOINT).scheme != "https"
+            ):
+                raise ValueError("Production telemetry requires HTTPS")
+            for raw, scheme in urls:
+                if raw and urlsplit(raw).scheme != scheme:
+                    raise ValueError(
+                        "Production requires verified TLS service endpoints"
+                    )
+            for raw in [
+                self.PAYSTACK_BASE_URL,
+                self.R2_ENDPOINT_URL,
+                self.GOOGLE_REDIRECT_URI,
+                *self.R2_PUBLIC_URL_PREFIX.values(),
+            ]:
+                if raw and urlsplit(raw).scheme != "https":
+                    raise ValueError("Production integration URLs require HTTPS")
+            if not self.REDIS_URL.get_secret_value() and not self.REDIS_TLS:
+                raise ValueError("Production requires Redis TLS")
+            if any(urlsplit(v).scheme != "https" for v in self.CORS_ORIGINS):
+                raise ValueError("Production browser origins require HTTPS")
+        return self
+
+    @property
+    def DATABASE_URL(self):
+        # URL.create correctly escapes reserved characters in credentials.
+        query = {
+            "sslmode": self.DB_SSLMODE,
+            "connect_timeout": str(self.DB_CONNECT_TIMEOUT),
+        }
+        if self.DB_SSLROOTCERT:
+            query["sslrootcert"] = self.DB_SSLROOTCERT
+        return URL.create(
+            "postgresql+psycopg2",
+            username=self.DB_USER,
+            password=self.DB_PASSWORD.get_secret_value(),
+            host=self.DB_HOST,
+            port=self.DB_PORT,
+            database=self.DB_NAME,
+            query=query,
+        ).render_as_string(hide_password=False)
+
+    @property
+    def R2_BUCKET_NAME(self):
+        return {
+            "product": self.R2_BUCKET_NAME_PRODUCT,
+            "logo": self.R2_BUCKET_NAME_LOGO,
+            "profile": self.R2_BUCKET_NAME_PROFILE,
+        }
+
+    @property
+    def R2_PUBLIC_URL_PREFIX(self):
+        return {
+            "product": self.R2_PUBLIC_URL_PRODUCT,
+            "logo": self.R2_PUBLIC_URL_LOGO,
+            "profile": self.R2_PUBLIC_URL_PROFILE,
+        }
+
+    def public_browser_config(self):
+        """Explicit allowlist; never serialize server configuration to the browser."""
+        return {
+            "frontend_url": self.FRONTEND_URL,
+            "google_client_id": self.GOOGLE_CLIENT_ID,
+        }
+
+
+def load_settings(**kwargs):
+    # Validation exceptions normally include inputs via errors()/repr. Never expose
+    # them from startup; report field paths and error types only.
+    from pydantic import ValidationError
+    from pydantic_settings import SettingsError
+
+    try:
+        return Settings(**kwargs)
+    except ValidationError as exc:
+        fields = ", ".join(
+            ".".join(map(str, e["loc"])) or "configuration"
+            for e in exc.errors(include_input=False, include_context=False)
+        )
+        raise RuntimeError(f"Invalid configuration fields: {fields}") from None
+    except SettingsError:
+        raise RuntimeError("Invalid environment configuration encoding") from None

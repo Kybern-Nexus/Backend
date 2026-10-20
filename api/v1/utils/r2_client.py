@@ -16,16 +16,17 @@ class R2Client:
 
     def _init_client(self):
         self.s3_client = None
-        if not all((settings.R2_ENDPOINT_URL, settings.R2_ACCESS_KEY_ID, settings.R2_SECRET_ACCESS_KEY)):
+        if not all((settings.R2_ENDPOINT_URL, settings.R2_ACCESS_KEY_ID.get_secret_value(), settings.R2_SECRET_ACCESS_KEY.get_secret_value())):
             return
         try:
             self.s3_client = boto3.client(
                 's3',
                 endpoint_url=settings.R2_ENDPOINT_URL,
-                aws_access_key_id=settings.R2_ACCESS_KEY_ID,
-                aws_secret_access_key=settings.R2_SECRET_ACCESS_KEY,
-                config=Config(signature_version='s3v4'),
-                region_name='auto'  # R2 requires region_name='auto' or 'us-east-1'
+                aws_access_key_id=settings.R2_ACCESS_KEY_ID.get_secret_value(),
+                aws_secret_access_key=settings.R2_SECRET_ACCESS_KEY.get_secret_value(),
+                config=Config(signature_version='s3v4', connect_timeout=settings.IO_CONNECT_TIMEOUT_SECONDS, read_timeout=settings.IO_TIMEOUT_SECONDS, retries={'total_max_attempts': max(1, settings.IO_RETRY_ATTEMPTS + 1)}),
+                verify=settings.SERVICE_CA_FILE or True,
+                region_name=settings.STORAGE_REGION
             )
             self.bucket_name = settings.R2_BUCKET_NAME
             self.public_url_prefix = settings.R2_PUBLIC_URL_PREFIX

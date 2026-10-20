@@ -1,0 +1,48 @@
+groups:
+  - name: foundation-health
+    rules:
+      - alert: CollectorMetricsUnavailable
+        expr: up{job="collector"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Collector metrics endpoint is unavailable
+          runbook: docs/implementation/observability.md#collector-unavailable
+      - alert: APIErrorRateElevated
+        expr: (sum(rate(martsplaza_operations_total{operation="http.request",outcome="failed"}[5m])) / sum(rate(martsplaza_operations_total{operation="http.request"}[5m])) > 0.05) and (sum(increase(martsplaza_operations_total{operation="http.request"}[5m])) >= 20)
+        for: 5m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Sustained API server errors with sufficient request volume
+          runbook: docs/implementation/observability.md#api-errors
+      - alert: OutboxProcessingDelayed
+        expr: martsplaza_outbox_oldest_due_seconds > 60
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Eligible durable work is not progressing
+          runbook: docs/implementation/observability.md#delayed-work
+      - alert: DurableWorkQuarantined
+        expr: martsplaza_outbox_records{outcome="dead"} > 0
+        for: 5m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Durable work requires investigation before audited replay
+          runbook: docs/implementation/observability.md#quarantined-work
+      - alert: DispatcherTelemetryMissing
+        expr: absent_over_time(martsplaza_outbox_oldest_due_seconds[5m])
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Dispatcher backlog observations have stopped
+          runbook: docs/implementation/observability.md#delayed-work

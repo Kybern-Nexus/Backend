@@ -1,14 +1,9 @@
 #!/usr/bin/python3
 
-import logging
-from logging.handlers import RotatingFileHandler
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
-import uvicorn, os
+import uvicorn
 from starlette.middleware.cors import CORSMiddleware
-from prometheus_fastapi_instrumentator import Instrumentator
-from starlette.middleware.base import BaseHTTPMiddleware
-import signal
 from api.v1.app.router.routers import api_router
 from api.v1.utils.config import settings
 from fastapi_limiter import FastAPILimiter
@@ -23,79 +18,30 @@ from fastapi_limiter import FastAPILimiter
 #     "http://localhost:3000"
 # ]
 
-ORIGINS = [
-    "http://localhost",
-    "http://localhost:8000",
-    "http://localhost:3000",
-    "https://api.martplaza.com",
-    "https://martsplaza-frontend.onrender.com",
-    "https://martsplaza.com",
-    "https://www.martplaza.com",
-    "https://app.martsplaza.com"
-]
+ORIGINS = settings.CORS_ORIGINS
 
 
-# Initialize logging
-def configure_logging():
-    os.makedirs("logs", exist_ok=True)
-    logger = logging.getLogger()
-    logger.setLevel(logging.INFO)
+from api.infrastructure.diagnostics import configure_logging, DiagnosticMiddleware
+from api.infrastructure import telemetry
 
-    # Formatter
-    formatter = logging.Formatter(
-        '{"time": "%(asctime)s", "level": "%(levelname)s", "message": "%(message)s", "module": "%(module)s"}'
-    )
-
-    # File Handler for application logs
-    app_log_handler = RotatingFileHandler("logs/app.log", maxBytes=5 * 1024 * 1024, backupCount=5)
-    app_log_handler.setLevel(logging.INFO)
-    app_log_handler.setFormatter(formatter)
-    logger.addHandler(app_log_handler)
-
-    # File Handler for audit logs
-    audit_log_handler = RotatingFileHandler("logs/audit.log", maxBytes=5 * 1024 * 1024, backupCount=5)
-    audit_log_handler.setLevel(logging.INFO)
-    audit_log_handler.setFormatter(formatter)
-    audit_logger = logging.getLogger("audit")
-    audit_logger.addHandler(audit_log_handler)
-
-    return logger
-
-
-# Configure the logger
 logger = configure_logging()
-
-# this func create an index for redis add it should be called once
-# create_index()
 
 # Lifespan context manager
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("MartPlaza Backend is starting up.")
+    telemetry.configure(settings)
+    logger.info("service.starting", extra={"event": "service.starting"})
     from api.v1.app.cart.managers.cart_manager import response as redis_instance
     await redis_instance.ping()
     await FastAPILimiter.init(redis_instance)
-    logger.info("Redis connection initialized successfully.")
+    logger.info("service.ready", extra={"event": "service.ready"})
     try:
         yield
     finally:
         await FastAPILimiter.close()
         await redis_instance.connection_pool.disconnect()
-        logger.info("MartPlaza Backend is shutting down.")
-
-
-# Middleware for logging requests and responses
-class LoggingMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        try:
-            logger.info(f"Request: {request.method} {request.url}")
-            response = await call_next(request)
-            logger.info(f"Response status: {response.status_code}")
-            return response
-        except Exception as e:
-            logger.exception(f"Unhandled exception during request: {request.method} {request.url}")
-            raise e
-
+        logger.info("service.stopping", extra={"event": "service.stopping"})
+        telemetry.shutdown()
 
 
 # Create FastAPI app
@@ -109,8 +55,6 @@ app = FastAPI(
 
 app.include_router(api_router)
 
-# Instrument FastAPI
-Instrumentator().instrument(app).expose(app)
 
 
 @app.get("/", include_in_schema=False)
@@ -130,7 +74,7 @@ app.add_middleware(
 )
 
 # Add Logging Middleware
-app.add_middleware(LoggingMiddleware)
+app.add_middleware(DiagnosticMiddleware)
 
 # add anonymous user middleware
 # app.add_middleware(AnonymousUserMiddleware)

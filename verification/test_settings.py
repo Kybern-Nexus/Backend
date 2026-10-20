@@ -1,0 +1,168 @@
+"""Configuration failures must be safe before any provider/network use."""
+
+import json
+import pytest
+from pydantic import ValidationError
+from sqlalchemy.engine import make_url
+from api.infrastructure.settings import Settings, load_settings
+from api.infrastructure.contracts import (
+    ProviderCapabilities,
+    CapabilityUnavailable,
+    require_marketplace_funds,
+)
+from api.infrastructure.clients import create_redis_client
+
+
+@pytest.fixture
+def config(monkeypatch):
+    # Remove inherited application settings; never read the developer's .env.
+    import os
+
+    for name in list(os.environ):
+        if name in Settings.model_fields or name.startswith("REDIS_CLOUD_"):
+            monkeypatch.delenv(name)
+    return dict(
+        _env_file=None,
+        DB_HOST="localhost",
+        DB_USER="test",
+        DB_PASSWORD="only-test-p@ss:/#",
+        DB_NAME="isolated",
+        SECRET_KEY="test-signing-key-" * 3,
+    )
+
+
+def test_database_escaping_and_secrets(config):
+    settings = Settings(**config)
+    assert make_url(settings.DATABASE_URL).password == config["DB_PASSWORD"]
+    for output in (
+        repr(settings),
+        settings.model_dump_json(),
+        json.dumps(settings.public_browser_config()),
+    ):
+        assert config["DB_PASSWORD"] not in output
+        assert config["SECRET_KEY"] not in output
+    assert set(settings.public_browser_config()) == {"frontend_url", "google_client_id"}
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        dict(DB_PORT=0),
+        dict(DB_PORT=65536),
+        dict(IO_TIMEOUT_SECONDS=0),
+        dict(IO_RETRY_ATTEMPTS=11),
+        dict(SECRET_KEY="short"),
+        dict(SEARCH_INDEX="Bad Index"),
+        dict(REDIS_URL="http://localhost"),
+        dict(REDIS_URL="redis://localhost:99999"),
+        dict(BROKER_URL="redis://localhost"),
+        dict(SEARCH_URL="ftp://localhost"),
+        dict(CORS_ORIGINS=["*"]),
+        dict(CORS_ORIGINS=["https://example.com/path"]),
+    ],
+)
+def test_invalid_configuration(config, override):
+    with pytest.raises(ValidationError):
+        Settings(**(config | override))
+
+
+def test_missing_configuration_is_safe(config):
+    config.pop("SECRET_KEY")
+    with pytest.raises(RuntimeError, match="SECRET_KEY") as error:
+        load_settings(**config)
+    assert config["DB_PASSWORD"] not in str(error.value)
+
+
+def test_malformed_secret_url_does_not_leak(config):
+    secret = "rediss://private-user:private-password@localhost:invalid"
+    with pytest.raises(RuntimeError) as error:
+        load_settings(**(config | dict(REDIS_URL=secret)))
+    assert "private-password" not in str(error.value)
+    assert error.value.__suppress_context__
+
+
+def test_environment_precedence(config, monkeypatch):
+    monkeypatch.setenv("DB_HOST", "managed-db")
+    config.pop("DB_HOST")
+    assert Settings(**config).DB_HOST == "managed-db"
+
+
+def test_production_rejects_insecure_defaults(config):
+    with pytest.raises(ValidationError):
+        Settings(**(config | dict(ENVIRONMENT="production")))
+    secure = dict(
+        ENVIRONMENT="production",
+        DB_SSLMODE="verify-full",
+        REDIS_URL="rediss://cache.example:6380/0",
+        FRONTEND_URL="https://martsplaza.example",
+        CORS_ORIGINS=["https://martsplaza.example"],
+    )
+    Settings(**(config | secure))
+    with pytest.raises(ValidationError):
+        Settings(**(config | secure | dict(BROKER_URL="amqp://broker.example")))
+
+
+def test_redis_factory_preserves_host_db_and_tls(config):
+    settings = Settings(
+        **(config | dict(REDIS_URL="rediss://user:pass@managed-cache:6380/4"))
+    )
+    client = create_redis_client(settings)
+    options = client.connection_pool.connection_kwargs
+    assert options["host"] == "managed-cache" and options["db"] == 4
+    assert (
+        options["ssl_cert_reqs"] == "required" and options["ssl_check_hostname"] is True
+    )
+    assert options["socket_timeout"] == settings.IO_TIMEOUT_SECONDS
+
+
+def test_unsupported_custody_cannot_silently_fallback():
+    from types import SimpleNamespace
+
+    provider = SimpleNamespace(
+        capabilities=ProviderCapabilities(
+            "gateway-only", frozenset({"initialize", "verify"})
+        )
+    )
+    with pytest.raises(CapabilityUnavailable):
+        require_marketplace_funds(provider)
+    provider.capabilities = ProviderCapabilities(
+        "validated-partner-test-double",
+        frozenset(
+            {"partner_custody", "item_level_holds", "idempotency", "reconciliation"}
+        ),
+    )
+    require_marketplace_funds(provider)
+
+
+def test_production_rejects_plain_http_integration(config):
+    with pytest.raises(ValidationError):
+        Settings(
+            **(
+                config
+                | dict(
+                    ENVIRONMENT="production",
+                    DB_SSLMODE="verify-full",
+                    REDIS_TLS=True,
+                    FRONTEND_URL="https://example.com",
+                    CORS_ORIGINS=["https://example.com"],
+                    R2_ENDPOINT_URL="http://storage.example",
+                )
+            )
+        )
+
+
+def test_tls_query_parameters_are_applied(config):
+    settings = Settings(
+        **(config | dict(DB_SSLMODE="verify-full", DB_SSLROOTCERT="/run/certs/db.pem"))
+    )
+    assert make_url(settings.DATABASE_URL).query["sslrootcert"] == "/run/certs/db.pem"
+
+
+def test_amqp_tls_requires_certificate_and_hostname_verification(config):
+    import ssl
+    from api.infrastructure.jobs.broker import tls_options
+
+    settings = Settings(**(config | dict(BROKER_URL="amqps://broker.example/vhost")))
+    options = tls_options(settings)
+    assert options["cert_reqs"] == ssl.CERT_REQUIRED
+    assert options["server_hostname"] == "broker.example"

@@ -36,7 +36,17 @@ jobs:
         image: redis:7
         ports: ['6379:6379']
         options: --health-cmd 'redis-cli ping' --health-interval 5s --health-timeout 5s --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4.1.6-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: verify
+          RABBITMQ_DEFAULT_PASS: ci_only
+          RABBITMQ_DEFAULT_VHOST: martsplaza_verify
+        ports: ['5672:5672']
+        options: --health-cmd 'rabbitmq-diagnostics -q ping' --health-interval 10s --health-timeout 5s --health-retries 15
     env:
+      TEST_DB_PASSWORD: ci_only
+      TEST_BROKER_URL: amqp://verify:ci_only@127.0.0.1:5672/martsplaza_verify
       DB_USER: backend
       DB_PASSWORD: ci_only
       DB_NAME: backend_verify
@@ -55,7 +65,7 @@ jobs:
       - run: python -m pip install --require-hashes -r requirements-dev.txt
       - run: python scripts/update_implementation_tracker.py --check
       - run: python -m alembic upgrade head
-      - run: python -m pytest verification -q
+      - run: python scripts/run_verification.py --broker
 
   sonarqube:
     name: SonarQube Scan

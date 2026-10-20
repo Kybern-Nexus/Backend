@@ -1,0 +1,47 @@
+{
+  "recorded_at": "2026-10-20T08:37:25.085022+00:00",
+  "scope": "Changed source/configuration, excluding docs and .env* content",
+  "repositories": [
+    {
+      "repository": "Backend",
+      "base": "7fb42bcdf4615d28ef47a76742b0f3f3c21ae0e1",
+      "changed_source_sha256": {
+        ".github/workflows/build.yaml": "0d7013b62a1951ab320e46a2a067b6a5ee64864ba29b1d4ef44c48bc18a6adcf",
+        "api/infrastructure/__init__.py": "600dec1e2d52ab51ef7d81e9a0256c0873656f22bbc9db08b73f937c36a66316",
+        "api/infrastructure/clients.py": "f21f4e9213839a61dfbfb3f9eec78cc8fef01e82fa27b6479214606dc3b16b8a",
+        "api/infrastructure/contracts.py": "5654955bb0d0aca362339d6f59744872868c2f3418108d6229862aa023913d13",
+        "api/infrastructure/settings.py": "09417b950eb60e991d55cb5ee94a128a535945926835b5d20d9bcd246d370835",
+        "api/v1/app/cart/managers/cart_manager.py": "926702809a4af38aeeee14b57e6dcde47f237eacc544f9eae05414d654cb56a8",
+        "api/v1/app/user/resources/auth_resource.py": "e903add95cb27c76798a524e04572114f2d842cb62062637998bfa7002c56364",
+        "api/v1/utils/config.py": "c1df330b06ef2304a4317abc21a41955f63658babebdce8959ede219f4a6a624",
+        "api/v1/utils/email_sender.py": "f1be27ffd39010aa2e64fc497bb1f4a80108ecd833cc0af9d42b25c3b8455c14",
+        "api/v1/utils/jwt_handler.py": "7c9558b4f9bad8113fbc2397d8508335cae2cbaa4925c4636c6c8649aef17aab",
+        "api/v1/utils/paystack.py": "70e6743608d13e8c7337b2b19f52cf7f513be3d8c2b98edd7839fa50675e79fd",
+        "api/v1/utils/r2_client.py": "9596e79597262f60a0b949d9e06aa8be3676eefaad2e1cadea8cba2df5c1c149",
+        "main.py": "84600df51636098f984bff73f45b966fdab4c29c94d06c261decf15c6b8f1fa5",
+        "scripts/run_verification.py": "e89370c9bd5e18ac31d3309cf0a87eaa46af2a3024f979079518118b3173a6b2",
+        "verification/conftest.py": "5f3fca95521775600400b7389855c1794ac069a90865ff286fa76a5ca3033964",
+        "verification/isolation.py": "42de55e05bfa45fb91275263503123c65808376905d14503409f27dfec6c92ba",
+        "verification/test_isolation.py": "2b6472f6ba468488a8c9f0091e3af8d86c94fc1f5c518a47588cb503a7ce1136",
+        "verification/test_local_database.py": "7a8502003e3da8838f3e0e4012be6dd396cf98fba617cd022b5914554916a220",
+        "verification/test_settings.py": "d3f9a7342cc3bc7ec72dbf4708ba8b1c3ef8018cc606235faab9a0c8f4f1892b"
+      }
+    },
+    {
+      "repository": "Frontend",
+      "base": "68d64aaa0e8a1db5d7114417641f09524236e92c",
+      "changed_source_sha256": {
+        ".github/workflows/build.yaml": "83f809bf44ca92c33c7ad95e2b74a0afd80fef4902ccfb0217769841a0a0f749",
+        ".gitignore": "d79ddf2f081ce2b9467e6add274f707a9e756f49f9b47ba1c23066b95e3c3c83",
+        "AGENTS.md": "063098f6cb31bb44c6f8fbea25b3876de7ee1e5f7d00a50dbab506f6415eb7f0",
+        "README.md": "7107681f7890461066b7829cd96107c1f950ac12c6453f54c83543f147e7cad7",
+        "e2e/baseline.spec.ts": "454707e22e29eada92485975833a606e405e8447ae04f97ab3a5fe9d755e8953",
+        "e2e/fixtures.ts": "21f451438a60a26205928d52f2b4e8ffb1aab05ad0d082e60b86170c999931f2",
+        "next-env.d.ts": "1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b",
+        "package-lock.json": "d27a954906eaf9ccfd4a7c6d40aa1e60b959078ad30a4f1428d4e68ba5d4dc90",
+        "package.json": "056728f80a7e05fc05f6c9268ac7463e36afa349e499aa171a4afe819f240ddc",
+        "playwright.config.ts": "ea3dfd31eb3e128494d536904785dc8f23fe14f91c4e1a3f8f53974126993d59"
+      }
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+# Verification harness
+
+Updated 2026-10-20. This is an engineering foundation, not product acceptance or
+security clearance. New feature slices must add their own meaningful tests.
+
+## Backend
+
+Use the project Python runtime from the backend repository:
+
+```sh
+.venv/bin/python scripts/run_verification.py
+.venv/bin/python scripts/run_verification.py --integration
+```
+
+Without `--integration`, PostgreSQL/Redis cases are deliberately skipped. The
+integration command must pass without skips in CI. It requires a separately
+migrated `backend_verify` database and Redis on loopback, dedicated database 15.
+The runner never creates/drops a database and never runs migrations automatically.
+Use disposable credentials for local integration preparation; do not point the
+suite at the normal development database. CI creates fresh service containers,
+applies migrations and supplies `TEST_DB_PASSWORD=ci_only` before verification.
+
+Overrides: `TEST_DB_HOST` (loopback only), `TEST_DB_PORT`, `TEST_DB_USER`,
+`TEST_DB_PASSWORD`, `TEST_REDIS_URL` (loopback, `/15`, no query/fragment).
+The database name is fixed. Ordinary `DB_*`/provider credentials are not inherited
+by the verification runner. Pytest's `verification/conftest.py` installs synthetic
+configuration before application imports. Direct legacy test directories do not
+have these guarantees; use the runner until those suites are triaged.
+
+PostgreSQL fixtures wrap test work in rollback/savepoints. Redis cleanup deletes
+only cart keys captured from that test's writes; it does not flush the database.
+Tests must mock provider adapters. Autouse tripwires reject current requests/SMTP
+calls, including swallowed email attempts. These are not a universal OS network
+firewall; new SDKs need equivalent adapter isolation, and a loopback tunnel to a
+real service remains unsafe. Use dedicated test credentials and containers.
+
+`controlled_clock` supplies deterministic UTC time and advance without sleeps.
+Future expiry/session/deadline logic should receive a clock dependency rather than
+wall-clock sleeps. Existing production clocks are not globally replaced.
+`hostile_principals` provides synthetic cross-store identities for authorization
+matrices; existing database fixtures create real independent UUID subjects.
+
+## Frontend/browser
+
+Use Node 24.22.0 and the lockfile:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run build
+npm run test:e2e
+npm run type-check
+npm run lint:baseline
+```
+
+CI installs Chromium plus OS dependencies. Where a compatible system Chromium is
+already supplied, use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium`.
+The harness starts its own production frontend at fixed loopback port 3011 and
+refuses to reuse an existing server. It does not connect to a live backend/account.
+API requests receive synthetic unauthorized fixtures; nonlocal browser requests
+are blocked. Each browser context is isolated; controlled browser time supports
+expiry scenarios. Server-side outbound isolation is not a general firewall.
+
+Baseline checks render login, exercise the real form's unauthorized response, and
+advance browser time. They do not prove backend authorization, token refresh,
+HTTP-only cookies, CSRF or guest continuity. Those tests arrive with D-01 under
+[browser auth v0.2.0](../security/browser-auth-v0.2.0.md).
+
+Screenshots/traces are off by default; browser output directories are ignored.
+Do not attach real credentials, private page bodies or cookies to CI artifacts.
+Jest excludes `e2e/`; an empty Jest run remains no evidence of coverage.
+Full lint still has 18 known errors and 4 warnings; baseline guard must not gain
+allowances silently. Production build and TypeScript remain independent gates.
+
+See [threat model](../security/threat-model-v0.1.0.md) for open security work and
+[findings](findings.md) for legacy/supply-chain gaps. No branch protection, remote
+workflow run or independent assessment is established by local harness success.
+
+F-04 adds isolated real RabbitMQ/subprocess worker checks. Local setup uses
+`python scripts/run_local_broker_verification.py`; CI supplies a loopback
+`TEST_BROKER_URL` under vhost `martsplaza_verify` and runs the verification runner
+with `--broker`. It includes integration automatically. No broker tests means
+those cases are deliberately skipped, never counted as successful live delivery.

@@ -26,7 +26,7 @@ from api.v1.utils.auth import get_current_user
 import os
 
 # Allow insecure transport for local development (HTTP)
-if os.getenv("ENVIRONMENT", "development") == "development":
+if settings.ENVIRONMENT == "development":
     os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
 
 router = APIRouter(prefix="/api/v1/auth", tags=["User Authentication"])
@@ -70,7 +70,7 @@ async def login(user_details: SignInUser, db: Session = Depends(get_db)) -> Any:
 client_config = {
     "web": {
         "client_id": settings.GOOGLE_CLIENT_ID,
-        "client_secret": settings.GOOGLE_CLIENT_SECRET,
+        "client_secret": settings.GOOGLE_CLIENT_SECRET.get_secret_value(),
         "auth_uri": "https://accounts.google.com/o/oauth2/auth",
         "token_uri": "https://oauth2.googleapis.com/token",
         "userinfo_uri": "https://www.googleapis.com/oauth2/v3/userinfo",

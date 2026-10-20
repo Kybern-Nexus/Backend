@@ -16,7 +16,7 @@ not implement an older recommendation when the current baseline supersedes it.
 | [Implementation plan](implementation/plan-v0.3.0.md) | 0.3.0 | Actionable foundation tasks and dependency-ordered delivery batches |
 | [Implementation status](implementation/status.md) | Generated | Current readiness, dependencies, scoped work and completion evidence |
 | [Tracker source/rules](implementation/tracking/README.md) | Schema 1 | Machine-readable progress and update procedure |
-| [Browser authentication](security/browser-auth-v0.1.0.md) | 0.1.0 | HTTP-only cookies, CSRF, session lifecycle and bearer cutover |
+| [Browser authentication](security/browser-auth-v0.2.0.md) | 0.2.0 | HTTP-only cookies, CSRF, session lifecycle and bearer cutover |
 | [Dependency upgrade record](maintenance/dependencies-2026-10-19.md) | 2026-10-19 | Existing runtime versions, completed limited checks, and baseline findings |
 
 ## Reading and precedence
@@ -44,3 +44,16 @@ by the creation of these documents.
 For day-to-day delivery, read the implementation status dashboard first and update
 the JSON tracker after each slice. Historical baseline checks do not mark new
 product tasks complete.
+
+Configuration: [settings and provider boundaries](configuration/reference.md).
+
+Verification: [harness guide](implementation/testing.md) and
+[initial threat model](security/threat-model-v0.1.0.md).
+
+Development services: [Compose profiles, budgets and operations](development/compose.md).
+
+Background execution: [outbox, retry, replay and deadlines](implementation/durable-execution.md).
+
+- [Diagnostics foundation and runbooks](implementation/observability.md): F-05
+  settings, safe context propagation, metric meanings, dashboard, alert rules,
+  bounded export, local outage checks and remaining workflow coverage.

@@ -2,15 +2,15 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-19. Plan: 0.3.0. Current focus: **F-02 — Validated configuration and provider boundaries**.
+Snapshot updated: 2026-10-20. Plan: 0.3.0. Current focus: **D-01 — HTTP-only identity, guest continuity and store ownership**.
 
-**1 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
+**6 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
 No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.
 
 ## What comes next
 
-Ready to start / continue.
+Resolve DEC-09.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,11 +20,11 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 31 |
+| planned | 26 |
 | in_progress | 0 |
 | blocked | 0 |
 | implemented | 0 |
-| verified | 1 |
+| verified | 6 |
 | deferred | 0 |
 
 ## Historically verified development baseline
@@ -42,11 +42,11 @@ Isolated, configured, observable API-to-worker flow survives retries and restart
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
 | [F-01 — Baseline and CI/security triage](#f-01) | verified | Codex (engineering implementer) | Verified |
-| [F-02 — Validated configuration and provider boundaries](#f-02) | planned | Unassigned (engineering) | Ready to start / continue |
-| [F-06 — Isolated tests and threat-model foundation](#f-06) | planned | Unassigned (engineering) | Ready to start / continue |
-| [F-03 — Pinned development Compose stack](#f-03) | planned | Unassigned (engineering) | Needs F-02, F-06 |
-| [F-04 — Durable outbox, queues and deadline skeleton](#f-04) | planned | Unassigned (engineering) | Needs F-03 |
-| [F-05 — OpenTelemetry and diagnostics foundation](#f-05) | planned | Unassigned (engineering) | Needs F-03, F-04 |
+| [F-02 — Validated configuration and provider boundaries](#f-02) | verified | Codex (engineering implementer) | Verified |
+| [F-06 — Isolated tests and threat-model foundation](#f-06) | verified | Codex (engineering implementer) | Verified |
+| [F-03 — Pinned development Compose stack](#f-03) | verified | Codex (engineering implementer) | Verified |
+| [F-04 — Durable outbox, queues and deadline skeleton](#f-04) | verified | Codex (engineering implementer) | Verified |
+| [F-05 — OpenTelemetry and diagnostics foundation](#f-05) | verified | Codex (engineering implementer) | Verified |
 
 ## 2. Identity, stores and catalog
 
@@ -54,10 +54,10 @@ A merchant owns one store and manages accurate variant/unit stock; a guest can b
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [D-01 — HTTP-only identity, guest continuity and store ownership](#d-01) | planned | Unassigned (engineering) | Needs F-02, F-04, F-05, F-06; Resolve DEC-09 |
+| [D-01 — HTTP-only identity, guest continuity and store ownership](#d-01) | planned | Unassigned (engineering) | Resolve DEC-09 |
 | [D-02 — Variants, units and inventory movements](#d-02) | planned | Unassigned (engineering) | Needs D-01; Resolve DEC-02 |
-| [D-03 — Elasticsearch projections and public media](#d-03) | planned | Unassigned (engineering) | Needs D-02, F-04, F-05 |
-| [D-04 — Store conversations, policy versions and seller control](#d-04) | planned | Unassigned (engineering) | Needs D-01, D-02, F-04, F-05; Resolve DEC-05 |
+| [D-03 — Elasticsearch projections and public media](#d-03) | planned | Unassigned (engineering) | Needs D-02 |
+| [D-04 — Store conversations, policy versions and seller control](#d-04) | planned | Unassigned (engineering) | Needs D-01, D-02; Resolve DEC-05 |
 
 ## 3. PricePal and agreements
 
@@ -76,7 +76,7 @@ One-store checkout preserves terms and uses a confirmed race-safe stock/payment 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
 | [C-01 — Durable multi-store cart and single-store checkout](#c-01) | planned | Unassigned (engineering) | Needs D-02, P-03; Resolve DEC-02 |
-| [C-02 — Reservation and stock/payment race protocol](#c-02) | planned | Unassigned (engineering) | Needs C-01, F-04; Resolve DEC-01, DEC-02 |
+| [C-02 — Reservation and stock/payment race protocol](#c-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-01, DEC-02 |
 
 ## 5. Fulfilment, proceeds and after-sales
 
@@ -85,7 +85,7 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
 | [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | planned | Unassigned (engineering) | Needs C-01, C-02; Resolve DEC-01, DEC-02, DEC-08 |
-| [T-02 — Delivery, pickup and verified handover](#t-02) | planned | Unassigned (engineering) | Needs C-01, F-04; Resolve DEC-03, DEC-06 |
+| [T-02 — Delivery, pickup and verified handover](#t-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-03, DEC-06 |
 | [T-03 — Item proceeds release and seller payouts](#t-03) | planned | Unassigned (engineering) | Needs T-01, T-02, D-01; Resolve DEC-01, DEC-06 |
 | [T-04 — Cancellation, item disputes and human decisions](#t-04) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
 | [T-05 — Returns and bank refunds](#t-05) | planned | Unassigned (engineering) | Needs T-04, T-03; Resolve DEC-01, DEC-02, DEC-06, DEC-08 |
@@ -100,7 +100,7 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 | [E-02 — Likes, private saves and verified review threads](#e-02) | planned | Unassigned (engineering) | Needs E-01, T-02, T-04; Resolve DEC-06 |
 | [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs D-02, P-02, T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | planned | Unassigned (engineering) | Needs T-04, T-05; Resolve DEC-07 |
-| [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Needs D-01, F-04, F-05; Resolve DEC-10 |
+| [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Needs D-01; Resolve DEC-10 |
 | [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-01, E-02, P-02, C-02; Resolve DEC-11 |
 | [E-07 — Workflow notifications, observability and runbook integration](#e-07) | planned | Unassigned (engineering) | Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07 |
 
@@ -130,7 +130,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | Resolve elapsed/calendar periods, notice triggers, item-level handover, return/food and review eligibility rules at the affected slice. | T-02, T-03, T-04, T-05, E-02 |
 | DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities. | T-04, E-04, E-07, R-02, R-03, R-04, R-05 |
 | DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Choose actual fees/revenue policy and treatment of price changes, delivery costs, reversals and refunds. | T-01, T-05, R-05 |
-| DEC-09 — Browser session topology and lifecycle | open / Unassigned (engineering) | Finalize same-origin/CSRF/opaque-session implementation, lifetime/rotation settings and token cutover under the mandatory HTTP-only contract. | D-01 |
+| DEC-09 — Browser session topology and lifecycle | open / Unassigned (engineering) | Implement access/refresh HTTP-only cookie sessions with PostgreSQL family rotation/revocation; finalize lifetimes, CSRF/topology and cutover under browser-auth v0.2.0. | D-01 |
 | DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | Select and configure testable email/push channels, consent and safe ingestion/provider contracts. | E-05 |
 | DEC-11 — CDN/hosting integration and performance budgets | open / Unassigned (engineering/operations) | Select production cache/image/hosting integration and measured invalidation/browser targets. | E-06 |
 
@@ -169,20 +169,20 @@ Repositories: backend. Requirements: CFG-*, AUTH-*, SEC-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Define typed public/private settings and capability-oriented adapter contracts.
+Next action: Proceed to F-06 test/security foundation, then F-03 development services.
 
 Acceptance:
 
-- [ ] Define typed public/private settings and capability-oriented adapter contracts. (pending)
-- [ ] Verify missing/invalid settings fail safely; secrets are redacted. (pending)
-- [ ] Keep endpoints, queues, indexes, buckets, TLS and retry settings outside business policy. (pending)
+- [x] Define typed public/private settings and capability-oriented adapter contracts. (passed)
+- [x] Verify missing/invalid settings fail safely; secrets are redacted. (passed)
+- [x] Keep endpoints, queues, indexes, buckets, TLS and retry settings outside business policy. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/infrastructure/settings.py, api/infrastructure/clients.py, api/infrastructure/contracts.py, api/v1/utils/config.py, verification/test_settings.py, docs/configuration/reference.md
+Evidence: E-F-02-001
 
 ### F-06
 
@@ -192,20 +192,20 @@ Repositories: backend, frontend. Requirements: TST-*, SEC-*, AUTH-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Establish synthetic PostgreSQL/Redis fixtures, controlled clocks and environment guards.
+Next action: Proceed to F-03 development Compose services; extend fixtures and threat tests with every feature slice.
 
 Acceptance:
 
-- [ ] Establish synthetic PostgreSQL/Redis fixtures, controlled clocks and environment guards. (pending)
-- [ ] Add frontend/browser test harness and negative authorization/security fixtures. (pending)
-- [ ] Record initial threat model and selected verification baseline. (pending)
+- [x] Establish synthetic PostgreSQL/Redis fixtures, controlled clocks and environment guards. (passed)
+- [x] Add frontend/browser test harness and negative authorization/security fixtures. (passed)
+- [x] Record initial threat model and selected verification baseline. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: verification/conftest.py, verification/isolation.py, verification/test_isolation.py, verification/test_local_database.py, scripts/run_verification.py, frontend:playwright.config.ts, frontend:e2e/, docs/security/threat-model-v0.1.0.md, docs/security/browser-auth-v0.2.0.md, docs/implementation/testing.md
+Evidence: E-F-06-001
 
 ### F-03
 
@@ -215,20 +215,20 @@ Repositories: backend, frontend. Requirements: CFG-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Pin compatible RabbitMQ/Celery, Elasticsearch, Redis, PostgreSQL, API/worker/frontend and observability components.
+Next action: Proceed to F-04 outbox, idempotent workers and deadline recovery; F-05 application instrumentation follows. Use smaller profiles or storage maintenance before further full builds.
 
 Acceptance:
 
-- [ ] Pin compatible RabbitMQ/Celery, Elasticsearch, Redis, PostgreSQL, API/worker/frontend and observability components. (pending)
-- [ ] Provide profiles, persistent volumes, health checks and private administrative access. (pending)
-- [ ] Measure startup and resource budgets against 8 GiB; verify local-to-managed endpoint configuration. (pending)
+- [x] Pin compatible RabbitMQ/Celery, Elasticsearch, Redis, PostgreSQL, API/worker/frontend and observability components. (passed)
+- [x] Provide profiles, persistent volumes, health checks and private administrative access. (passed)
+- [x] Measure startup and resource budgets against 8 GiB; verify local-to-managed endpoint configuration. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: compose.dev.yaml, compose.cloud.yaml, Dockerfile, frontend:Dockerfile, api/infrastructure/worker.py, ops/observability/, ops/verify_dev_stack.py, ops/repack_vfs_image.py, scripts/init_compose.py, verification/test_compose.py, docs/development/compose.md
+Evidence: E-F-03-001
 
 ### F-04
 
@@ -238,20 +238,20 @@ Repositories: backend. Requirements: OBS-*, TST-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Implement atomic domain/outbox writes and confirmed RabbitMQ publication.
+Next action: Proceed to F-05 instrumentation, queue/lag/failure metrics and alerting. Domain handlers and legacy callback migration remain with their owning slices.
 
 Acceptance:
 
-- [ ] Implement atomic domain/outbox writes and confirmed RabbitMQ publication. (pending)
-- [ ] Demonstrate idempotent Celery handling, bounded retries, failure/DLQ visibility and audited replay. (pending)
-- [ ] Recover persisted deadlines and unconfirmed publications after crashes. (pending)
+- [x] Implement atomic domain/outbox writes and confirmed RabbitMQ publication. (passed)
+- [x] Demonstrate idempotent Celery handling, bounded retries, failure/DLQ visibility and audited replay. (passed)
+- [x] Recover persisted deadlines and unconfirmed publications after crashes. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/infrastructure/jobs/, api/infrastructure/worker.py, api/v1/database/migrations/versions/c42d7e108fa3_durable_execution.py, compose.dev.yaml, verification/test_durable_jobs.py, verification/test_broker_delivery.py, verification/test_job_envelope.py, scripts/run_local_broker_verification.py, docs/implementation/durable-execution.md
+Evidence: E-F-04-001
 
 ### F-05
 
@@ -261,20 +261,20 @@ Repositories: backend, frontend. Requirements: OBS-*, SEC-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Trace a synthetic API/outbox/broker/worker command with safe correlated logs.
+Next action: Proceed to D-01 browser access/refresh-token sessions and ownership boundaries. Feature/frontend instrumentation, production alert delivery and release checks remain with E-06/E-07 and release tasks.
 
 Acceptance:
 
-- [ ] Trace a synthetic API/outbox/broker/worker command with safe correlated logs. (pending)
-- [ ] Expose bounded metrics and validate sensitive-field filtering. (pending)
-- [ ] Demonstrate Collector/export outage does not break business/audit durability. (pending)
+- [x] Trace a synthetic API/outbox/broker/worker command with safe correlated logs. (passed)
+- [x] Expose bounded metrics and validate sensitive-field filtering. (passed)
+- [x] Demonstrate Collector/export outage does not break business/audit durability. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/infrastructure/telemetry.py, api/infrastructure/diagnostics.py, api/infrastructure/jobs/, api/infrastructure/worker.py, api/v1/database/migrations/versions/d53e8f2190b4_work_trace_context.py, ops/observability/, scripts/verify_local_observability.py, verification/test_telemetry.py, verification/test_diagnostics.py, docs/implementation/observability.md
+Evidence: E-F-05-001
 
 ### D-01
 

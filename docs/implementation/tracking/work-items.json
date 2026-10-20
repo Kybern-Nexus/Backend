@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-10-19",
-  "current_focus": "F-02",
+  "last_updated": "2026-10-20",
+  "current_focus": "D-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -162,7 +162,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Finalize same-origin/CSRF/opaque-session implementation, lifetime/rotation settings and token cutover under the mandatory HTTP-only contract."
+      "next_action": "Implement access/refresh HTTP-only cookie sessions with PostgreSQL family rotation/revocation; finalize lifetimes, CSRF/topology and cutover under browser-auth v0.2.0."
     },
     {
       "id": "DEC-10",
@@ -258,9 +258,9 @@
       "repositories": [
         "backend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "F-01"
       ],
@@ -278,25 +278,40 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-F-02-001"
+      ],
+      "implementation_refs": [
+        "api/infrastructure/settings.py",
+        "api/infrastructure/clients.py",
+        "api/infrastructure/contracts.py",
+        "api/v1/utils/config.py",
+        "verification/test_settings.py",
+        "docs/configuration/reference.md"
+      ],
       "blocker": null,
-      "next_action": "Define typed public/private settings and capability-oriented adapter contracts.",
+      "next_action": "Proceed to F-06 test/security foundation, then F-03 development services.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-02-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-02-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-02-001"
+          ]
         }
       ],
       "scenarios": []
@@ -309,9 +324,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "F-01"
       ],
@@ -329,25 +344,44 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-F-06-001"
+      ],
+      "implementation_refs": [
+        "verification/conftest.py",
+        "verification/isolation.py",
+        "verification/test_isolation.py",
+        "verification/test_local_database.py",
+        "scripts/run_verification.py",
+        "frontend:playwright.config.ts",
+        "frontend:e2e/",
+        "docs/security/threat-model-v0.1.0.md",
+        "docs/security/browser-auth-v0.2.0.md",
+        "docs/implementation/testing.md"
+      ],
       "blocker": null,
-      "next_action": "Establish synthetic PostgreSQL/Redis fixtures, controlled clocks and environment guards.",
+      "next_action": "Proceed to F-03 development Compose services; extend fixtures and threat tests with every feature slice.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-06-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-06-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-06-001"
+          ]
         }
       ],
       "scenarios": []
@@ -360,9 +394,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "F-02",
         "F-06"
@@ -381,25 +415,45 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-F-03-001"
+      ],
+      "implementation_refs": [
+        "compose.dev.yaml",
+        "compose.cloud.yaml",
+        "Dockerfile",
+        "frontend:Dockerfile",
+        "api/infrastructure/worker.py",
+        "ops/observability/",
+        "ops/verify_dev_stack.py",
+        "ops/repack_vfs_image.py",
+        "scripts/init_compose.py",
+        "verification/test_compose.py",
+        "docs/development/compose.md"
+      ],
       "blocker": null,
-      "next_action": "Pin compatible RabbitMQ/Celery, Elasticsearch, Redis, PostgreSQL, API/worker/frontend and observability components.",
+      "next_action": "Proceed to F-04 outbox, idempotent workers and deadline recovery; F-05 application instrumentation follows. Use smaller profiles or storage maintenance before further full builds.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-03-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-03-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-03-001"
+          ]
         }
       ],
       "scenarios": []
@@ -411,9 +465,9 @@
       "repositories": [
         "backend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "F-03"
       ],
@@ -431,25 +485,43 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-F-04-001"
+      ],
+      "implementation_refs": [
+        "api/infrastructure/jobs/",
+        "api/infrastructure/worker.py",
+        "api/v1/database/migrations/versions/c42d7e108fa3_durable_execution.py",
+        "compose.dev.yaml",
+        "verification/test_durable_jobs.py",
+        "verification/test_broker_delivery.py",
+        "verification/test_job_envelope.py",
+        "scripts/run_local_broker_verification.py",
+        "docs/implementation/durable-execution.md"
+      ],
       "blocker": null,
-      "next_action": "Implement atomic domain/outbox writes and confirmed RabbitMQ publication.",
+      "next_action": "Proceed to F-05 instrumentation, queue/lag/failure metrics and alerting. Domain handlers and legacy callback migration remain with their owning slices.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-04-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-04-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-04-001"
+          ]
         }
       ],
       "scenarios": []
@@ -462,9 +534,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "F-03",
         "F-04"
@@ -482,25 +554,44 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-F-05-001"
+      ],
+      "implementation_refs": [
+        "api/infrastructure/telemetry.py",
+        "api/infrastructure/diagnostics.py",
+        "api/infrastructure/jobs/",
+        "api/infrastructure/worker.py",
+        "api/v1/database/migrations/versions/d53e8f2190b4_work_trace_context.py",
+        "ops/observability/",
+        "scripts/verify_local_observability.py",
+        "verification/test_telemetry.py",
+        "verification/test_diagnostics.py",
+        "docs/implementation/observability.md"
+      ],
       "blocker": null,
-      "next_action": "Trace a synthetic API/outbox/broker/worker command with safe correlated logs.",
+      "next_action": "Proceed to D-01 browser access/refresh-token sessions and ownership boundaries. Feature/frontend instrumentation, production alert delivery and release checks remain with E-06/E-07 and release tasks.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-05-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-05-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-05-001"
+          ]
         }
       ],
       "scenarios": []
@@ -2028,6 +2119,115 @@
         "docs/implementation/evidence/f-01-baseline.md",
         "docs/implementation/evidence/f-01-source-snapshot.json",
         "docs/implementation/findings.md"
+      ]
+    },
+    {
+      "id": "E-F-02-001",
+      "task_id": "F-02",
+      "recorded_at": "2026-10-20T08:08:13.468135+00:00",
+      "revision": "Working-tree source SHA-256 manifest: docs/implementation/evidence/f-02-source-snapshot.json",
+      "environment": "Managed cloud; Python 3.14.8; isolated backend_verify PostgreSQL and local Redis",
+      "commands": [
+        "DB_NAME=backend_verify .venv/bin/python -m pytest verification -q --tb=short",
+        "DB_NAME=backend_verify .venv/bin/python -m alembic upgrade head",
+        ".venv/bin/python -m ruff check api/infrastructure verification/test_settings.py --select F401,F821",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/f-02-configuration.md",
+        "docs/implementation/evidence/f-02-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-F-06-001",
+      "task_id": "F-06",
+      "recorded_at": "2026-10-20T08:37:25.085684+00:00",
+      "revision": "Working-tree manifest: docs/implementation/evidence/f-06-source-snapshot.json",
+      "environment": "Managed cloud; Python 3.14.8, Node 24.22.0, Playwright 1.64.1/system Chromium, isolated backend_verify and Redis DB15",
+      "commands": [
+        ".venv/bin/python scripts/run_verification.py --integration",
+        "npm run build (frontend, Node 24.22.0)",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e (frontend, Node 24.22.0)",
+        "npm run type-check (frontend)",
+        "npm run lint:baseline (frontend)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/f-06-test-security-foundation.md",
+        "docs/implementation/evidence/f-06-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-F-03-001",
+      "task_id": "F-03",
+      "recorded_at": "2026-10-20T09:15:59.126659+00:00",
+      "revision": "Working-tree source hashes: docs/implementation/evidence/f-03-source-snapshot.json",
+      "environment": "Managed cloud, 8 GiB cgroup/32 GiB filesystem, Docker 28.4.0 VFS, Python 3.14.8/Node 24.22.0, selected local repacked images via ignored override",
+      "commands": [
+        "docker compose --env-file .env.compose -f compose.dev.yaml -f compose.cloud.yaml --profile app build api",
+        "docker compose --env-file .env.compose -f compose.dev.yaml -f compose.cloud.yaml --profile app build frontend",
+        "docker compose --env-file .env.compose -f compose.dev.yaml -f compose.vfs.yaml --profile app --profile search --profile observability up -d --no-build --wait --wait-timeout 240",
+        ".venv/bin/python scripts/run_verification.py --integration",
+        ".venv/bin/python ops/verify_dev_stack.py",
+        "docker stats --no-stream --format {{json .}}",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/f-03-compose.md",
+        "docs/implementation/evidence/f-03-resources.json",
+        "docs/implementation/evidence/f-03-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-F-04-001",
+      "task_id": "F-04",
+      "recorded_at": "2026-10-20T10:33:09.310429+00:00",
+      "revision": "Working-tree hashes: docs/implementation/evidence/f-04-source-snapshot.json",
+      "environment": "Managed cloud 8 GiB/32 GiB VFS, Python 3.14.8, PostgreSQL 16.15, RabbitMQ 4.1.6, Celery 5.6.3; isolated backend_verify and martsplaza_verify tests",
+      "commands": [
+        "DB_NAME=backend_verify .venv/bin/python -m alembic upgrade head",
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        ".venv/bin/python scripts/run_verification.py",
+        "Scratch database upgrade/downgrade/re-upgrade; see report",
+        "Compose dispatcher stop/deadline commit/restart and final-image smoke; see report",
+        ".venv/bin/python -m api.infrastructure.jobs.admin failures --limit 5",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/f-04-durable-execution.md",
+        "docs/implementation/evidence/f-04-source-snapshot.json",
+        "docs/implementation/evidence/f-04-services.txt"
+      ]
+    },
+    {
+      "id": "E-F-05-001",
+      "task_id": "F-05",
+      "recorded_at": "2026-10-20T11:20:06.300899+00:00",
+      "revision": "Working-tree source hashes: docs/implementation/evidence/f-05-source-snapshot.json",
+      "environment": "Managed 8-GiB/32-GiB VFS cloud; Python 3.14.8; OTel 1.45.1; real PostgreSQL/RabbitMQ/worker and Collector/Loki/Tempo/Prometheus/Grafana",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        ".venv/bin/python scripts/verify_local_observability.py --collector-outage",
+        "Isolated migration upgrade/downgrade/re-upgrade; see report",
+        "Collector validate and promtool rule tests; see report",
+        "Full canonical image build and final source refresh/VFS repack; see report",
+        "Final container source hashes and actual Compose operational command; see report",
+        "Authenticated provisioned dashboard and actual metric queries; see report",
+        "uv pip check --python .venv/bin/python",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/f-05-observability.md",
+        "docs/implementation/evidence/f-05-source-snapshot.json",
+        "docs/implementation/evidence/f-05-services.txt"
       ]
     }
   ],

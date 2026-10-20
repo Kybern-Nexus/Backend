@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Stage 1: Builder
 FROM python:3.14.8-slim-bookworm AS builder
 
@@ -13,7 +14,9 @@ RUN apt-get update && apt-get install -y \
 COPY requirements.txt .
 
 # Create virtual environment and install dependencies
-RUN python -m venv venv && \
+RUN --mount=type=secret,id=proxy_ca \
+    export PIP_CERT="$(if [ -f /run/secrets/proxy_ca ]; then echo /run/secrets/proxy_ca; else echo /etc/ssl/certs/ca-certificates.crt; fi)" && \
+    python -m venv venv && \
     venv/bin/pip install --upgrade pip && \
     venv/bin/pip install --no-cache-dir --require-hashes -r requirements.txt
 
@@ -35,6 +38,7 @@ RUN addgroup --system appuser && adduser --system --ingroup appuser appuser && \
 COPY --from=builder /app/venv /app/venv
 COPY --chown=appuser:appuser api/ ./api/
 COPY --chown=appuser:appuser main.py .
+COPY --chown=appuser:appuser alembic.ini .
 
 USER appuser
 
