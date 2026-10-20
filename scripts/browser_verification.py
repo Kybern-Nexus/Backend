@@ -98,6 +98,12 @@ def main():
                 delete(IdentityCart).where(IdentityCart.owner_id.in_(ids | guests))
             )
             db.execute(delete(AnonymousSession).where(AnonymousSession.id.in_(guests)))
+            from api.modules.catalog.models import CatalogProduct
+
+            stores = select(Store.id).where(Store.owner_id.in_(ids))
+            db.execute(
+                delete(CatalogProduct).where(CatalogProduct.store_id.in_(stores))
+            )
             db.execute(delete(Store).where(Store.owner_id.in_(ids)))
             db.execute(delete(OAuthIdentity).where(OAuthIdentity.user_id.in_(ids)))
             db.execute(delete(SecurityAction).where(SecurityAction.user_id.in_(ids)))

@@ -1,6 +1,6 @@
 # MartsPlaza implementation baseline
 
-Updated: 2026-10-19.
+Updated: 2026-10-20.
 
 These are the current contracts. Earlier versioned files remain historical; do
 not implement an older recommendation when the current baseline supersedes it.
@@ -17,6 +17,7 @@ not implement an older recommendation when the current baseline supersedes it.
 | [Implementation status](implementation/status.md) | Generated | Current readiness, dependencies, scoped work and completion evidence |
 | [Tracker source/rules](implementation/tracking/README.md) | Schema 1 | Machine-readable progress and update procedure |
 | [Browser authentication](security/browser-auth-v0.3.0.md) | 0.3.0 | HTTP-only cookies, CSRF, session lifecycle and bearer cutover |
+| [Catalog precision/inventory](catalog/precision-and-inventory-v0.1.0.md) | 0.1.0 | Exact quantities/prices, merchant measures, publication and stock history |
 | [Dependency upgrade record](maintenance/dependencies-2026-10-19.md) | 2026-10-19 | Existing runtime versions, completed limited checks, and baseline findings |
 
 ## Reading and precedence

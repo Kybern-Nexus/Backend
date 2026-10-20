@@ -140,3 +140,19 @@ remain later work. A local Tempo memory/restart finding was addressed and final
 readiness/trace export passed; no long-duration capacity result is implied.
 Tracker now shows 7/32 verified and D-02 next, with DEC-02 still open. No push or
 production deployment occurred.
+
+
+### D-01 checkpoint pushed; D-02 completed locally (2026-10-20)
+
+Pushed D-01 on development: Backend 9022868 and Frontend 17a7b21. Checkpoint
+commits retain [skip ci] to avoid the inherited automatic deployment; no remote
+workflow/deployment verification is claimed. No credential files were staged.
+
+D-02 adds exact catalog variants/units, guarded stock/history and API-backed
+merchant inventory. DEC-02 now records catalog precision; financial distribution
+is split into open DEC-12 with explicit dependent tasks. Full backend suite:
+133 passed; real browser suite: 5 passed; baseline browser suite: 3 passed. Fresh
+migration/rollback/re-upgrade, final-image source checks and full local stack
+smoke passed. Lint guard is reduced to 13 existing errors/one warning. See
+evidence/d-02-catalog.md for exact scope, hashes and outstanding local telemetry
+capacity finding. Tracker advances to D-03, 8/32 verified. D-02 is not pushed.

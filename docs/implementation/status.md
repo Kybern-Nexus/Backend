@@ -2,15 +2,15 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-20. Plan: 0.3.0. Current focus: **D-02 — Variants, units and inventory movements**.
+Snapshot updated: 2026-10-20. Plan: 0.3.0. Current focus: **D-03 — Elasticsearch projections and public media**.
 
-**7 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
+**8 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
 No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.
 
 ## What comes next
 
-Resolve DEC-02.
+Ready to start / continue.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,11 +20,11 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 25 |
+| planned | 24 |
 | in_progress | 0 |
 | blocked | 0 |
 | implemented | 0 |
-| verified | 7 |
+| verified | 8 |
 | deferred | 0 |
 
 ## Historically verified development baseline
@@ -55,9 +55,9 @@ A merchant owns one store and manages accurate variant/unit stock; a guest can b
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
 | [D-01 — HTTP-only identity, guest continuity and store ownership](#d-01) | verified | Codex (engineering implementer) | Verified |
-| [D-02 — Variants, units and inventory movements](#d-02) | planned | Unassigned (engineering) | Resolve DEC-02 |
-| [D-03 — Elasticsearch projections and public media](#d-03) | planned | Unassigned (engineering) | Needs D-02 |
-| [D-04 — Store conversations, policy versions and seller control](#d-04) | planned | Unassigned (engineering) | Needs D-02; Resolve DEC-05 |
+| [D-02 — Variants, units and inventory movements](#d-02) | verified | Codex (engineering implementer) | Verified |
+| [D-03 — Elasticsearch projections and public media](#d-03) | planned | Unassigned (engineering) | Ready to start / continue |
+| [D-04 — Store conversations, policy versions and seller control](#d-04) | planned | Unassigned (engineering) | Resolve DEC-05 |
 
 ## 3. PricePal and agreements
 
@@ -75,8 +75,8 @@ One-store checkout preserves terms and uses a confirmed race-safe stock/payment 
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | planned | Unassigned (engineering) | Needs D-02, P-03; Resolve DEC-02 |
-| [C-02 — Reservation and stock/payment race protocol](#c-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-01, DEC-02 |
+| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | planned | Unassigned (engineering) | Needs P-03; Resolve DEC-12 |
+| [C-02 — Reservation and stock/payment race protocol](#c-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-01, DEC-12 |
 
 ## 5. Fulfilment, proceeds and after-sales
 
@@ -84,11 +84,11 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | planned | Unassigned (engineering) | Needs C-01, C-02; Resolve DEC-01, DEC-02, DEC-08 |
+| [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | planned | Unassigned (engineering) | Needs C-01, C-02; Resolve DEC-01, DEC-08, DEC-12 |
 | [T-02 — Delivery, pickup and verified handover](#t-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-03, DEC-06 |
 | [T-03 — Item proceeds release and seller payouts](#t-03) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
 | [T-04 — Cancellation, item disputes and human decisions](#t-04) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
-| [T-05 — Returns and bank refunds](#t-05) | planned | Unassigned (engineering) | Needs T-04, T-03; Resolve DEC-01, DEC-02, DEC-06, DEC-08 |
+| [T-05 — Returns and bank refunds](#t-05) | planned | Unassigned (engineering) | Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12 |
 
 ## 6. Complete marketplace experience
 
@@ -98,7 +98,7 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 | --- | --- | --- | --- |
 | [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | planned | Unassigned (engineering) | Needs D-03 |
 | [E-02 — Likes, private saves and verified review threads](#e-02) | planned | Unassigned (engineering) | Needs E-01, T-02, T-04; Resolve DEC-06 |
-| [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs D-02, P-02, T-03, T-04, T-05 |
+| [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs P-02, T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | planned | Unassigned (engineering) | Needs T-04, T-05; Resolve DEC-07 |
 | [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Resolve DEC-10 |
 | [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-01, E-02, P-02, C-02; Resolve DEC-11 |
@@ -123,7 +123,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | Decision | State / owner | Required resolution | Directly gates |
 | --- | --- | --- | --- |
 | DEC-01 — Financial partner custody, stock/payment protocol and operation capabilities | open / Unassigned (product/provider/legal) | Confirm actual hold/release/refund/payout/KYC and timeout/reconciliation contracts; select the stock/payment race protocol. | C-02, T-01, T-03, T-04, T-05, R-01, R-05 |
-| DEC-02 — Exact money, quantities and allocation rules | open / Unassigned (engineering/product) | Select currency/minor-unit and quantity precision, conversions and rounding; finalize fee/discount/delivery allocations before dependent financial work. | D-02, C-01, C-02, T-01, T-05 |
+| DEC-02 — Exact catalog money and quantity representation | resolved / Codex (engineering implementer) | NGN integer kobo (BIGINT, bounded to exact browser JSON integer range), NUMERIC(24,6) quantities/conversions capped at 10^12, no float/truncated conversion, rational half-up asking-line and ceiling private-floor rounding. Product price basis is explicit and custom measures require merchant facts. Financial allocations are separated into open DEC-12. | D-02, C-01, C-02, T-01, T-05 |
 | DEC-03 — Nationwide delivery and handover/return evidence | open / Unassigned (product/provider) | Validate provider serviceability, quotes and approved handover/return proof mappings. | T-02, R-01, R-05 |
 | DEC-04 — Conversation model adapter and evaluation | open / Unassigned (engineering/product) | Select provider/data boundaries, structured extraction, evaluation and bounded failure/cost handling. | P-02 |
 | DEC-05 — Negotiation policy details and seller-offer confirmation | open / Unassigned (engineering/product) | Resolve concession/intent settings and authoritative seller-text confirmation without changing approved private boundaries. | D-04, P-01 |
@@ -133,6 +133,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-09 — Browser session topology and lifecycle | resolved / Codex (engineering implementer) | Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback. | D-01 |
 | DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | Select and configure testable email/push channels, consent and safe ingestion/provider contracts. | E-05 |
 | DEC-11 — CDN/hosting integration and performance budgets | open / Unassigned (engineering/operations) | Select production cache/image/hosting integration and measured invalidation/browser targets. | E-06 |
+| DEC-12 — Financial item/quantity allocation and rounding rules | open / Unassigned (engineering/product/financial) | Specify distribution/remainders for fees, discounts, delivery, tax and partial refunds with provider/accounting contracts. Catalog line rounding does not choose these policies. | C-01, C-02, T-01, T-05 |
 
 ## Task scope and evidence
 
@@ -307,20 +308,20 @@ Repositories: backend, frontend. Requirements: CAT-*, NEG-03, ORD-06.
 
 Scenarios: PP-01, MP-04, MP-05.
 
-Next action: Define variant/unit schemas, exact shared-stock conversions and effective private minimum validation.
+Next action: Complete. D-03 adds versioned allowlisted Elasticsearch projections, reconciliation/reindexing and safe public media.
 
 Acceptance:
 
-- [ ] Define variant/unit schemas, exact shared-stock conversions and effective private minimum validation. (pending)
-- [ ] Implement publication, stock movements and external-sale history with authorization. (pending)
-- [ ] Verify fractional quantities, concurrent updates and unavailable variants. (pending)
+- [x] Define variant/unit schemas, exact shared-stock conversions and effective private minimum validation. (passed)
+- [x] Implement publication, stock movements and external-sale history with authorization. (passed)
+- [x] Verify fractional quantities, concurrent updates and unavailable variants. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/catalog/, docs/catalog/precision-and-inventory-v0.1.0.md, verification/test_catalog.py, Frontend: components/inventory/workspace.tsx, app/(seller)/inventory/page.tsx
+Evidence: E-D-02-001
 
 ### D-03
 

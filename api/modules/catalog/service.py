@@ -1,0 +1,496 @@
+"""Caller-owned transactions; stock, history and catalog versions change together."""
+
+from decimal import Decimal
+from uuid import uuid4
+import hashlib
+import json
+from fastapi import HTTPException
+from sqlalchemy import select
+from .models import (
+    CatalogProduct as Product,
+    CatalogVariant as Variant,
+    CatalogUnit as Unit,
+    StockMovement,
+)
+from .precision import converted, aligned, text, line_amount
+from api.v1.app.store.models.store_model import Store
+from api.v1.app.enums.enums import RoleType, StoreStatus
+
+
+def reject(message, status=422):
+    raise HTTPException(status, message)
+
+
+def owned_store(db, user, store_id=None):
+    if user.role != RoleType.MERCHANT:
+        reject("Merchant access required", 403)
+    query = select(Store).where(Store.owner_id == user.id, Store.deleted_at.is_(None))
+    if store_id:
+        query = query.where(Store.id == store_id)
+    store = db.execute(query.with_for_update(read=True)).scalar_one_or_none()
+    if not store:
+        reject("Store not found", 404)
+    if store.store_status == StoreStatus.SUSPENDED:
+        reject("Suspended stores require platform review", 403)
+    return store
+
+
+def owned_product(db, user, ident):
+    product = db.get(Product, ident)
+    if not product:
+        reject("Product not found", 404)
+    owned_store(db, user, product.store_id)
+    return db.execute(
+        select(Product)
+        .where(Product.id == ident)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).scalar_one()
+
+
+def owned_variant(db, user, ident):
+    variant = db.get(Variant, ident)
+    if not variant:
+        reject("Variant not found", 404)
+    product = owned_product(db, user, variant.product_id)
+    variant = db.execute(
+        select(Variant)
+        .where(Variant.id == ident)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).scalar_one()
+    return product, variant
+
+
+def require_version(row, expected):
+    if expected is not None and row.version != expected:
+        reject("This record changed. Reload before saving.", 409)
+
+
+def effective(product, variant):
+    return (
+        variant.asking_price_minor
+        if variant.asking_price_minor is not None
+        else product.asking_price_minor,
+        variant.private_minimum_minor
+        if variant.private_minimum_minor is not None
+        else product.private_minimum_minor,
+    )
+
+
+def validate_unit(product, unit):
+    try:
+        if not aligned(unit.minimum_quantity, unit.increment):
+            reject("Minimum quantity must be a multiple of the increment")
+        for quantity in (unit.minimum_quantity, unit.increment):
+            base = converted(quantity, unit.base_units_per_unit)
+            if product.quantity_kind == "count" and not aligned(base, Decimal(1)):
+                reject("Counted items require whole base items")
+        if unit.name != product.base_unit and not unit.description.strip():
+            reject("Explain the size of a custom measure")
+        if unit.name == product.base_unit and unit.base_units_per_unit != 1:
+            reject("The base unit must convert to exactly one base unit")
+    except ValueError as exc:
+        reject(str(exc))
+
+
+def validate_publication(db, product):
+    variants = (
+        db.execute(
+            select(Variant).where(
+                Variant.product_id == product.id, Variant.active.is_(True)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not variants:
+        reject("Add at least one active variant before publishing")
+    for variant in variants:
+        asking, minimum = effective(product, variant)
+        if product.negotiable and (minimum is None or not 0 < minimum <= asking):
+            # This response is only available on the authenticated merchant write path.
+            reject(
+                "Every negotiable variant needs a positive minimum no higher than its asking price"
+            )
+        units = (
+            db.execute(
+                select(Unit).where(Unit.variant_id == variant.id, Unit.active.is_(True))
+            )
+            .scalars()
+            .all()
+        )
+        if not units:
+            reject("Every active variant requires a selling unit")
+        for unit in units:
+            validate_unit(product, unit)
+            try:
+                base = converted(unit.minimum_quantity, unit.base_units_per_unit)
+                amount = line_amount(asking, base, product.price_basis_quantity)
+                if (
+                    product.negotiable
+                    and line_amount(
+                        minimum, base, product.price_basis_quantity, minimum=True
+                    )
+                    > amount
+                ):
+                    reject(
+                        "Increase the minimum quantity to support exact money rounding"
+                    )
+            except ValueError as exc:
+                reject(str(exc))
+
+
+def create_product(db, user, body):
+    store = owned_store(db, user)
+    values = body.model_dump(exclude={"image_url"})
+    if values["quantity_kind"] == "count" and not aligned(
+        values["price_basis_quantity"], Decimal(1)
+    ):
+        reject("Counted items require a whole-item price basis")
+    product = Product(
+        id=uuid4(),
+        store_id=store.id,
+        image_url=str(body.image_url) if body.image_url else None,
+        **values,
+    )
+    db.add(product)
+    db.flush()
+    return product
+
+
+def update_product(db, user, ident, body):
+    product = owned_product(db, user, ident)
+    require_version(product, body.expected_version)
+    for key, value in body.model_dump(
+        exclude_unset=True, exclude={"expected_version"}
+    ).items():
+        if value is None and key not in {"private_minimum_minor", "image_url"}:
+            reject("Required product fields cannot be cleared")
+        setattr(product, key, str(value) if key == "image_url" and value else value)
+    db.flush()
+    if product.state == "published":
+        validate_publication(db, product)
+    product.version += 1
+    return product
+
+
+def add_variant(db, user, product_id, body):
+    product = owned_product(db, user, product_id)
+    if db.execute(
+        select(Variant.id).where(
+            Variant.product_id == product.id, Variant.sku == body.sku
+        )
+    ).first():
+        reject("SKU already exists on this product", 409)
+    variant = Variant(
+        id=uuid4(), product_id=product.id, **body.model_dump(exclude={"units"})
+    )
+    db.add(variant)
+    db.flush()
+    for unit in body.units:
+        add_unit_to_variant(db, product, variant, unit)
+    if product.state == "published":
+        validate_publication(db, product)
+    product.version += 1
+    return variant
+
+
+def add_unit_to_variant(db, product, variant, body):
+    if db.execute(
+        select(Unit.id).where(Unit.variant_id == variant.id, Unit.name == body.name)
+    ).first():
+        reject("Selling unit already exists", 409)
+    unit = Unit(id=uuid4(), variant_id=variant.id, **body.model_dump())
+    validate_unit(product, unit)
+    db.add(unit)
+    db.flush()
+    return unit
+
+
+def add_unit(db, user, ident, body):
+    product, variant = owned_variant(db, user, ident)
+    unit = add_unit_to_variant(db, product, variant, body)
+    if product.state == "published":
+        validate_publication(db, product)
+    product.version += 1
+    variant.version += 1
+    return unit
+
+
+def update_variant(db, user, ident, body):
+    product, variant = owned_variant(db, user, ident)
+    require_version(variant, body.expected_version)
+    for key, value in body.model_dump(
+        exclude_unset=True, exclude={"expected_version"}
+    ).items():
+        if value is None and key not in {"asking_price_minor", "private_minimum_minor"}:
+            reject("Required variant fields cannot be cleared")
+        setattr(variant, key, value)
+    db.flush()
+    if product.state == "published":
+        validate_publication(db, product)
+    variant.version += 1
+    product.version += 1
+    return variant
+
+
+def unit_dict(unit):
+    return {
+        "id": str(unit.id),
+        "name": unit.name,
+        "description": unit.description,
+        "base_units_per_unit": text(unit.base_units_per_unit),
+        "minimum_quantity": text(unit.minimum_quantity),
+        "increment": text(unit.increment),
+        "active": unit.active,
+    }
+
+
+def variant_dict(db, product, variant, *, private=False):
+    asking, minimum = effective(product, variant)
+    data = {
+        "id": str(variant.id),
+        "sku": variant.sku,
+        "attributes": variant.attributes,
+        "asking_price_minor": asking,
+        "available": variant.active and variant.on_hand_base > variant.reserved_base,
+        "active": variant.active,
+        "version": variant.version,
+        "units": [
+            unit_dict(u)
+            for u in db.execute(
+                select(Unit)
+                .where(Unit.variant_id == variant.id)
+                .where(True if private else Unit.active.is_(True))
+                .order_by(Unit.name)
+            ).scalars()
+        ],
+    }
+    if private:
+        data.update(
+            private_minimum_minor=variant.private_minimum_minor,
+            effective_private_minimum_minor=minimum,
+            asking_price_override_minor=variant.asking_price_minor,
+            on_hand_base=text(variant.on_hand_base),
+            reserved_base=text(variant.reserved_base),
+        )
+    return data
+
+
+def product_dict(db, product, *, private=False):
+    store = db.get(Store, product.store_id)
+    query = (
+        select(Variant).where(Variant.product_id == product.id).order_by(Variant.sku)
+    )
+    if not private:
+        query = query.where(Variant.active.is_(True))
+    result = {
+        "id": str(product.id),
+        "store": {
+            "id": str(store.id),
+            "name": store.store_name,
+            "accepting_orders": store.accepting_orders
+            and store.store_status == StoreStatus.ACTIVE,
+        },
+        "name": product.name,
+        "description": product.description,
+        "category": product.category,
+        "attributes": product.attributes,
+        "image_url": product.image_url,
+        "currency": product.currency,
+        "quantity_kind": product.quantity_kind,
+        "base_unit": product.base_unit,
+        "price_basis_quantity": text(product.price_basis_quantity),
+        "asking_price_minor": product.asking_price_minor,
+        "negotiable": product.negotiable,
+        "state": product.state,
+        "version": product.version,
+        "variants": [
+            variant_dict(db, product, v, private=private)
+            for v in db.execute(query).scalars()
+        ],
+    }
+    if private:
+        result["private_minimum_minor"] = product.private_minimum_minor
+    return result
+
+
+def public_product(db, ident):
+    product = db.execute(
+        select(Product)
+        .join(Store, Store.id == Product.store_id)
+        .where(
+            Product.id == ident,
+            Product.state == "published",
+            Store.deleted_at.is_(None),
+            Store.store_status == StoreStatus.ACTIVE,
+        )
+    ).scalar_one_or_none()
+    if not product:
+        reject("Product not found", 404)
+    return product
+
+
+def public_list(db, *, store_id=None, page=1, size=20):
+    query = (
+        select(Product)
+        .join(Store, Store.id == Product.store_id)
+        .where(
+            Product.state == "published",
+            Store.deleted_at.is_(None),
+            Store.store_status == StoreStatus.ACTIVE,
+        )
+    )
+    if store_id:
+        query = query.where(Product.store_id == store_id)
+    return [
+        product_dict(db, p)
+        for p in db.execute(
+            query.order_by(Product.created_at.desc(), Product.id)
+            .offset((page - 1) * size)
+            .limit(size)
+        ).scalars()
+    ]
+
+
+def quote(db, product_id, variant_id, unit_id, quantity):
+    product = public_product(db, product_id)
+    variant = db.get(Variant, variant_id)
+    unit = db.get(Unit, unit_id)
+    if (
+        not variant
+        or variant.product_id != product.id
+        or not unit
+        or unit.variant_id != variant.id
+    ):
+        reject("Variant or unit not found", 404)
+    if (
+        not variant.active
+        or not unit.active
+        or not db.get(Store, product.store_id).accepting_orders
+    ):
+        reject("This selection is unavailable", 409)
+    if quantity < unit.minimum_quantity or not aligned(quantity, unit.increment):
+        reject("Quantity does not match the minimum and allowed increment")
+    try:
+        base = converted(quantity, unit.base_units_per_unit)
+        if base > variant.on_hand_base - variant.reserved_base:
+            reject("The requested quantity is unavailable", 409)
+        asking, minimum = effective(product, variant)
+        total = line_amount(asking, base, product.price_basis_quantity)
+        if product.negotiable:
+            # Fractional kobo must never place a listed quote below its authority.
+            floor = line_amount(
+                minimum, base, product.price_basis_quantity, minimum=True
+            )
+            total = max(total, floor)
+    except ValueError as exc:
+        reject(str(exc))
+    return {
+        "product_id": str(product.id),
+        "variant_id": str(variant.id),
+        "unit_id": str(unit.id),
+        "quantity": text(quantity),
+        "base_quantity": text(base),
+        "currency": product.currency,
+        "total_minor": total,
+        "product_version": product.version,
+        "variant_version": variant.version,
+        "stock_secured": False,
+    }
+
+
+def movement_dict(row):
+    return {
+        "id": str(row.id),
+        "variant_id": str(row.variant_id),
+        "command_id": str(row.command_id),
+        "kind": row.kind,
+        "quantity": text(row.quantity),
+        "delta_base": text(row.delta_base),
+        "balance_after": text(row.balance_after),
+        "reason": row.reason,
+        "external_total_minor": row.external_total_minor,
+        "created_at": row.created_at,
+        "provenance": "merchant_recorded_external_sale"
+        if row.kind == "external_sale"
+        else "merchant_stock_adjustment",
+        "platform_payment_created": False,
+        "commission_minor": 0,
+    }
+
+
+def move_stock(db, user, ident, body):
+    product, variant = owned_variant(db, user, ident)
+    payload = body.model_dump(mode="json")
+    payload["quantity"] = text(body.quantity)
+    fingerprint = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    existing = db.execute(
+        select(StockMovement).where(
+            StockMovement.variant_id == ident,
+            StockMovement.command_id == body.command_id,
+        )
+    ).scalar_one_or_none()
+    if existing:
+        if existing.fingerprint != fingerprint:
+            reject("This command ID was already used with different details", 409)
+        return existing
+    require_version(variant, body.expected_version)
+    unit = db.get(Unit, body.unit_id)
+    if not unit or unit.variant_id != variant.id or not unit.active:
+        reject("Selling unit not found", 404)
+    if body.quantity == 0 or (body.kind != "correction" and body.quantity < 0):
+        reject("Use a positive quantity, or a signed nonzero correction")
+    if body.external_total_minor is not None and body.kind != "external_sale":
+        reject("Only an external sale can record a sale amount")
+    try:
+        delta = converted(body.quantity, unit.base_units_per_unit)
+        if product.quantity_kind == "count" and not aligned(delta, Decimal(1)):
+            reject("Counted stock requires whole base items")
+        if body.kind in {"external_sale", "damage"}:
+            delta = -delta
+        balance = variant.on_hand_base + delta
+        # Revalidate range/scale; never clamp a negative or unrepresentable balance.
+        converted(balance, Decimal(1))
+        if balance < variant.reserved_base:
+            reject("Insufficient unreserved stock", 409)
+    except ValueError as exc:
+        reject(str(exc))
+    row = StockMovement(
+        id=uuid4(),
+        variant_id=variant.id,
+        unit_id=unit.id,
+        actor_id=user.id,
+        command_id=body.command_id,
+        fingerprint=fingerprint,
+        kind=body.kind,
+        quantity=body.quantity,
+        delta_base=delta,
+        balance_after=balance,
+        reason=body.reason,
+        external_total_minor=body.external_total_minor,
+    )
+    variant.on_hand_base = balance
+    variant.version += 1
+    product.version += 1
+    db.add(row)
+    db.flush()
+    return row
+
+
+def update_unit(db, user, ident, body):
+    unit = db.get(Unit, ident)
+    if not unit:
+        reject("Selling unit not found", 404)
+    product, variant = owned_variant(db, user, unit.variant_id)
+    require_version(variant, body.expected_variant_version)
+    unit.active = body.active
+    db.flush()
+    if product.state == "published":
+        validate_publication(db, product)
+    variant.version += 1
+    product.version += 1
+    return unit

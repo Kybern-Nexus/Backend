@@ -1,0 +1,18 @@
+Recorded 2026-10-20T20:49:21.071983+00:00
+backend-frontend-1 Up 6 minutes (healthy)
+backend-dispatcher-1 Up 6 minutes (healthy)
+backend-api-1 Up 6 minutes (healthy)
+backend-worker-1 Up 6 minutes (healthy)
+backend-tempo-1 Up 19 minutes
+backend-collector-1 Up 10 hours
+backend-observability-health-1 Up 10 hours (healthy)
+backend-loki-1 Up 10 hours
+backend-elasticsearch-1 Up 10 hours (healthy)
+backend-grafana-1 Up 10 hours (healthy)
+backend-alertmanager-1 Up 10 hours
+backend-prometheus-1 Up 10 hours
+backend-rabbitmq-1 Up 11 hours (healthy)
+backend-redis Up 12 hours (healthy)
+backend-postgres Up 12 hours (healthy)
+Migration head: ca8d3476e5f9
+Tempo restarts=5, started=2026-10-20T20:29:35.72401642Z
