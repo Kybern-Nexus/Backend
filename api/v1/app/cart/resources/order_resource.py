@@ -3,15 +3,13 @@
 
 from uuid import UUID
 from fastapi import APIRouter, Depends, Request, status, WebSocket, WebSocketDisconnect
-from api.v1.app.cart.managers.order_manager import OrderManager
+from api.v1.app.cart.managers.order_manager import OrderManager, websocket_manager
 from api.v1.utils.auth2 import oauth2_schema, is_admin_or_merchant
 from api.v1.app.user.models.user_model import User
 from api.v1.app.cart.schemas.requests.order import OrderCreate, CancelOrderRequest
-from api.v1.app.websocket.websocket_manager import WebSocketManager
 from api.v1.app.payment.managers.payment_manager import PaymentManager
 from api.v1.app.enums.enums import OrderStatus
 
-websocket_manager = WebSocketManager()
 router = APIRouter(prefix="/api/v1/orders", tags=["Orders Resource"])
 
 

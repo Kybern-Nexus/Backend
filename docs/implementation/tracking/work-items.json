@@ -1,0 +1,2088 @@
+{
+  "schema_version": 1,
+  "plan_version": "0.3.0",
+  "last_updated": "2026-10-19",
+  "current_focus": "F-02",
+  "requirements_document": "docs/product/specification-v0.5.0.md",
+  "readiness_document": "docs/readiness/contract-v0.2.0.md",
+  "statuses": {
+    "planned": "Not implemented under the new baseline.",
+    "in_progress": "Actively being implemented; not complete.",
+    "blocked": "Explicit blocker recorded; not complete.",
+    "implemented": "Code exists but acceptance evidence is incomplete.",
+    "verified": "All acceptance criteria and current verification evidence recorded.",
+    "deferred": "Explicitly out of current delivery; cannot satisfy a dependency."
+  },
+  "phases": [
+    {
+      "id": "foundation",
+      "title": "1. Engineering foundations",
+      "milestone": "Isolated, configured, observable API-to-worker flow survives retries and restarts."
+    },
+    {
+      "id": "domain",
+      "title": "2. Identity, stores and catalog",
+      "milestone": "A merchant owns one store and manages accurate variant/unit stock; a guest can become a securely authenticated buyer."
+    },
+    {
+      "id": "negotiation",
+      "title": "3. PricePal and agreements",
+      "milestone": "Store-scoped conversational bargaining produces only authorized, versioned offers and explicit agreements."
+    },
+    {
+      "id": "commerce",
+      "title": "4. Checkout and payment coordination",
+      "milestone": "One-store checkout preserves terms and uses a confirmed race-safe stock/payment protocol."
+    },
+    {
+      "id": "transactions",
+      "title": "5. Fulfilment, proceeds and after-sales",
+      "milestone": "Item-level holds, handover, disputes, refunds and eligible payouts follow verified partner rules."
+    },
+    {
+      "id": "experience",
+      "title": "6. Complete marketplace experience",
+      "milestone": "Discovery, storefronts, reviews, merchant/support workspaces and launch notification channels work together."
+    },
+    {
+      "id": "release",
+      "title": "7. Release evidence and operational readiness",
+      "milestone": "G-01\u2013G-08 have accountable, current evidence before production launch."
+    }
+  ],
+  "baseline_records": [
+    {
+      "id": "B-01",
+      "title": "Local PostgreSQL/Redis and API baseline",
+      "status": "historically_verified",
+      "evidence": "docs/maintenance/dependencies-2026-10-19.md",
+      "limitation": "Prior local startup/migration checks; not the new Compose/worker/search stack."
+    },
+    {
+      "id": "B-02",
+      "title": "Backend direct database access and stable runtimes",
+      "status": "historically_verified",
+      "evidence": "docs/maintenance/dependencies-2026-10-19.md",
+      "limitation": "13 focused checks and dependency upgrade recorded; not the future domain, ledger or browser-cookie implementation."
+    },
+    {
+      "id": "B-03",
+      "title": "Frontend dependency/build baseline",
+      "status": "historically_verified",
+      "evidence": "docs/maintenance/dependencies-2026-10-19.md",
+      "limitation": "Prior type/build/startup passed; 18 lint errors, no frontend test coverage and dev tooling advisories remain."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "title": "Financial partner custody, stock/payment protocol and operation capabilities",
+      "status": "open",
+      "owner_role": "product/provider/legal",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Confirm actual hold/release/refund/payout/KYC and timeout/reconciliation contracts; select the stock/payment race protocol."
+    },
+    {
+      "id": "DEC-02",
+      "title": "Exact money, quantities and allocation rules",
+      "status": "open",
+      "owner_role": "engineering/product",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Select currency/minor-unit and quantity precision, conversions and rounding; finalize fee/discount/delivery allocations before dependent financial work."
+    },
+    {
+      "id": "DEC-03",
+      "title": "Nationwide delivery and handover/return evidence",
+      "status": "open",
+      "owner_role": "product/provider",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Validate provider serviceability, quotes and approved handover/return proof mappings."
+    },
+    {
+      "id": "DEC-04",
+      "title": "Conversation model adapter and evaluation",
+      "status": "open",
+      "owner_role": "engineering/product",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Select provider/data boundaries, structured extraction, evaluation and bounded failure/cost handling."
+    },
+    {
+      "id": "DEC-05",
+      "title": "Negotiation policy details and seller-offer confirmation",
+      "status": "open",
+      "owner_role": "engineering/product",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Resolve concession/intent settings and authoritative seller-text confirmation without changing approved private boundaries."
+    },
+    {
+      "id": "DEC-06",
+      "title": "Deadline notices, return/food and review semantics",
+      "status": "open",
+      "owner_role": "product/engineering",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Resolve elapsed/calendar periods, notice triggers, item-level handover, return/food and review eligibility rules at the affected slice."
+    },
+    {
+      "id": "DEC-07",
+      "title": "SLOs, security scope and operational owners",
+      "status": "open",
+      "owner_role": "product/operations/security",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities."
+    },
+    {
+      "id": "DEC-08",
+      "title": "Commercial fees and refund/cancellation adjustments",
+      "status": "open",
+      "owner_role": "product/financial",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Choose actual fees/revenue policy and treatment of price changes, delivery costs, reversals and refunds."
+    },
+    {
+      "id": "DEC-09",
+      "title": "Browser session topology and lifecycle",
+      "status": "open",
+      "owner_role": "engineering",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Finalize same-origin/CSRF/opaque-session implementation, lifetime/rotation settings and token cutover under the mandatory HTTP-only contract."
+    },
+    {
+      "id": "DEC-10",
+      "title": "Notification provider and push delivery",
+      "status": "open",
+      "owner_role": "engineering/operations",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Select and configure testable email/push channels, consent and safe ingestion/provider contracts."
+    },
+    {
+      "id": "DEC-11",
+      "title": "CDN/hosting integration and performance budgets",
+      "status": "open",
+      "owner_role": "engineering/operations",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Select production cache/image/hosting integration and measured invalidation/browser targets."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "F-01",
+      "title": "Baseline and CI/security triage",
+      "phase": "foundation",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "verified",
+      "owner_role": "engineering",
+      "owner": "Codex (engineering implementer)",
+      "depends_on": [],
+      "decision_dependencies": [],
+      "requirements": [
+        "TST-*",
+        "SEC-*",
+        "OPS-*"
+      ],
+      "acceptance_criteria": [
+        "Record existing changes and historical verification without claiming future features complete.",
+        "Classify frontend lint/tooling findings and review CI secret artifacts/permissions.",
+        "Create an actionable finding register with owner roles and next actions."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [
+        "E-F-01-001"
+      ],
+      "implementation_refs": [
+        "backend:.github/workflows/build.yaml",
+        "backend:.dockerignore",
+        "frontend:.github/workflows/build.yaml",
+        "frontend:.dockerignore",
+        "frontend:scripts/check-lint-baseline.mjs",
+        "frontend:scripts/lint-baseline.json",
+        "docs/implementation/findings.md"
+      ],
+      "blocker": null,
+      "next_action": "Continue F-02 and F-06; deployment owner reviews historical artifact exposure (BASE-01).",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-01-001"
+          ]
+        },
+        {
+          "criterion": 2,
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-01-001"
+          ]
+        },
+        {
+          "criterion": 3,
+          "status": "passed",
+          "evidence_refs": [
+            "E-F-01-001"
+          ]
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "F-02",
+      "title": "Validated configuration and provider boundaries",
+      "phase": "foundation",
+      "repositories": [
+        "backend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "F-01"
+      ],
+      "decision_dependencies": [],
+      "requirements": [
+        "CFG-*",
+        "AUTH-*",
+        "SEC-*"
+      ],
+      "acceptance_criteria": [
+        "Define typed public/private settings and capability-oriented adapter contracts.",
+        "Verify missing/invalid settings fail safely; secrets are redacted.",
+        "Keep endpoints, queues, indexes, buckets, TLS and retry settings outside business policy."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Define typed public/private settings and capability-oriented adapter contracts.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "F-06",
+      "title": "Isolated tests and threat-model foundation",
+      "phase": "foundation",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "F-01"
+      ],
+      "decision_dependencies": [],
+      "requirements": [
+        "TST-*",
+        "SEC-*",
+        "AUTH-*"
+      ],
+      "acceptance_criteria": [
+        "Establish synthetic PostgreSQL/Redis fixtures, controlled clocks and environment guards.",
+        "Add frontend/browser test harness and negative authorization/security fixtures.",
+        "Record initial threat model and selected verification baseline."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Establish synthetic PostgreSQL/Redis fixtures, controlled clocks and environment guards.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "F-03",
+      "title": "Pinned development Compose stack",
+      "phase": "foundation",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "F-02",
+        "F-06"
+      ],
+      "decision_dependencies": [],
+      "requirements": [
+        "CFG-*",
+        "OBS-*",
+        "OPS-*"
+      ],
+      "acceptance_criteria": [
+        "Pin compatible RabbitMQ/Celery, Elasticsearch, Redis, PostgreSQL, API/worker/frontend and observability components.",
+        "Provide profiles, persistent volumes, health checks and private administrative access.",
+        "Measure startup and resource budgets against 8 GiB; verify local-to-managed endpoint configuration."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Pin compatible RabbitMQ/Celery, Elasticsearch, Redis, PostgreSQL, API/worker/frontend and observability components.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "F-04",
+      "title": "Durable outbox, queues and deadline skeleton",
+      "phase": "foundation",
+      "repositories": [
+        "backend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "F-03"
+      ],
+      "decision_dependencies": [],
+      "requirements": [
+        "OBS-*",
+        "TST-*",
+        "OPS-*"
+      ],
+      "acceptance_criteria": [
+        "Implement atomic domain/outbox writes and confirmed RabbitMQ publication.",
+        "Demonstrate idempotent Celery handling, bounded retries, failure/DLQ visibility and audited replay.",
+        "Recover persisted deadlines and unconfirmed publications after crashes."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement atomic domain/outbox writes and confirmed RabbitMQ publication.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "F-05",
+      "title": "OpenTelemetry and diagnostics foundation",
+      "phase": "foundation",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "F-03",
+        "F-04"
+      ],
+      "decision_dependencies": [],
+      "requirements": [
+        "OBS-*",
+        "SEC-*"
+      ],
+      "acceptance_criteria": [
+        "Trace a synthetic API/outbox/broker/worker command with safe correlated logs.",
+        "Expose bounded metrics and validate sensitive-field filtering.",
+        "Demonstrate Collector/export outage does not break business/audit durability."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Trace a synthetic API/outbox/broker/worker command with safe correlated logs.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "D-01",
+      "title": "HTTP-only identity, guest continuity and store ownership",
+      "phase": "domain",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "F-02",
+        "F-04",
+        "F-05",
+        "F-06"
+      ],
+      "decision_dependencies": [
+        "DEC-09"
+      ],
+      "requirements": [
+        "AUTH-*",
+        "BUY-*",
+        "MER-*",
+        "STO-*"
+      ],
+      "acceptance_criteria": [
+        "Implement server-validated HTTP-only browser sessions and CSRF protections with explicit lifecycle/cutover.",
+        "Verify OAuth/guest linking, revocation, SSR/realtime and removal of localStorage bearer credentials.",
+        "Enforce one owner-only store with public identity, presence/hours and verification state contracts."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement server-validated HTTP-only browser sessions and CSRF protections with explicit lifecycle/cutover.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-01",
+        "MP-02",
+        "MP-03"
+      ]
+    },
+    {
+      "id": "D-02",
+      "title": "Variants, units and inventory movements",
+      "phase": "domain",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "D-01"
+      ],
+      "decision_dependencies": [
+        "DEC-02"
+      ],
+      "requirements": [
+        "CAT-*",
+        "NEG-03",
+        "ORD-06"
+      ],
+      "acceptance_criteria": [
+        "Define variant/unit schemas, exact shared-stock conversions and effective private minimum validation.",
+        "Implement publication, stock movements and external-sale history with authorization.",
+        "Verify fractional quantities, concurrent updates and unavailable variants."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Define variant/unit schemas, exact shared-stock conversions and effective private minimum validation.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "PP-01",
+        "MP-04",
+        "MP-05"
+      ]
+    },
+    {
+      "id": "D-03",
+      "title": "Elasticsearch projections and public media",
+      "phase": "domain",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "D-02",
+        "F-04",
+        "F-05"
+      ],
+      "decision_dependencies": [],
+      "requirements": [
+        "DIS-*",
+        "STO-*",
+        "WEB-*",
+        "CAT-*"
+      ],
+      "acceptance_criteria": [
+        "Define allowlisted versioned public index mappings and exact store scope.",
+        "Implement event-driven indexing/deletion, reconciliation, rebuild and stale-event protection.",
+        "Provide safe public media pipeline and verify private evidence cannot enter public indexing/CDN."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Define allowlisted versioned public index mappings and exact store scope.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-02",
+        "MP-17"
+      ]
+    },
+    {
+      "id": "D-04",
+      "title": "Store conversations, policy versions and seller control",
+      "phase": "domain",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "D-01",
+        "D-02",
+        "F-04",
+        "F-05"
+      ],
+      "decision_dependencies": [
+        "DEC-05"
+      ],
+      "requirements": [
+        "BUY-04",
+        "NEG-*",
+        "MER-06"
+      ],
+      "acceptance_criteria": [
+        "Persist ongoing buyer/store relationships with separate negotiations and attributable facts.",
+        "Implement versioned merchant defaults, policy overrides and controller epochs.",
+        "Define confirmed seller exceptions, review consent, pause/manual control and guarded resumption."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Persist ongoing buyer/store relationships with separate negotiations and attributable facts.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "PP-12",
+        "PP-13",
+        "PP-14",
+        "PP-27",
+        "PP-28"
+      ]
+    },
+    {
+      "id": "P-01",
+      "title": "Authoritative negotiation decision engine",
+      "phase": "negotiation",
+      "repositories": [
+        "backend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "D-04"
+      ],
+      "decision_dependencies": [
+        "DEC-05"
+      ],
+      "requirements": [
+        "NEG-*",
+        "CAT-03",
+        "AUTH-*"
+      ],
+      "acceptance_criteria": [
+        "Implement contextual policy evaluation independent of the language provider.",
+        "Validate intent/exception screening, private boundaries and purposeful concessions.",
+        "Map applicable PP scenarios to deterministic and property/negative checks."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement contextual policy evaluation independent of the language provider.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "PP-02",
+        "PP-03",
+        "PP-04",
+        "PP-05",
+        "PP-06",
+        "PP-07",
+        "PP-08",
+        "PP-30",
+        "PP-31"
+      ]
+    },
+    {
+      "id": "P-03",
+      "title": "Versioned offers, summary acceptance and conversation cards",
+      "phase": "negotiation",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "P-01",
+        "D-04"
+      ],
+      "decision_dependencies": [],
+      "requirements": [
+        "NEG-*",
+        "ORD-02",
+        "ORD-03",
+        "ORD-04",
+        "ORD-05"
+      ],
+      "acceptance_criteria": [
+        "Persist immutable scoped offers with 24-hour validity and explicit summary acceptance.",
+        "Implement seller exception/approval and clear expiry/stale state in the UI.",
+        "Verify duplicate acceptance, takeover races and no agreement from ambiguous text."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Persist immutable scoped offers with 24-hour validity and explicit summary acceptance.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "PP-15",
+        "PP-16",
+        "PP-17",
+        "PP-18",
+        "PP-19",
+        "PP-20",
+        "PP-21",
+        "PP-22",
+        "PP-32"
+      ]
+    },
+    {
+      "id": "P-02",
+      "title": "Conversation model orchestration",
+      "phase": "negotiation",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "P-01",
+        "P-03"
+      ],
+      "decision_dependencies": [
+        "DEC-04"
+      ],
+      "requirements": [
+        "NEG-*",
+        "BUY-04",
+        "SEC-*",
+        "OBS-*"
+      ],
+      "acceptance_criteria": [
+        "Add a selected model adapter with store-scoped context and structured interpretation.",
+        "Generate buyer-safe explanations only from authorized outputs; clarify uncertainty.",
+        "Test prompt injection, authority leakage, handoff races, timeout/cost bounds and fallback."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Add a selected model adapter with store-scoped context and structured interpretation.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "PP-03",
+        "PP-04",
+        "PP-08",
+        "PP-12",
+        "PP-13",
+        "PP-14",
+        "PP-27",
+        "PP-28",
+        "PP-29",
+        "PP-30",
+        "PP-31"
+      ]
+    },
+    {
+      "id": "C-01",
+      "title": "Durable multi-store cart and single-store checkout",
+      "phase": "commerce",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "D-02",
+        "P-03"
+      ],
+      "decision_dependencies": [
+        "DEC-02"
+      ],
+      "requirements": [
+        "ORD-*",
+        "BUY-*",
+        "FUL-03"
+      ],
+      "acceptance_criteria": [
+        "Group persistent cart items by store and preserve verified guest linking.",
+        "Create one-store checkout with immutable item/quantity/terms snapshots.",
+        "Validate server-side prices/identity/availability; leave other stores in the cart."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Group persistent cart items by store and preserve verified guest linking.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-06",
+        "PP-19"
+      ]
+    },
+    {
+      "id": "C-02",
+      "title": "Reservation and stock/payment race protocol",
+      "phase": "commerce",
+      "repositories": [
+        "backend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "C-01",
+        "F-04"
+      ],
+      "decision_dependencies": [
+        "DEC-01",
+        "DEC-02"
+      ],
+      "requirements": [
+        "ORD-*",
+        "PAY-*",
+        "CAT-08"
+      ],
+      "acceptance_criteria": [
+        "Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states.",
+        "Apply the validated provider protocol without silently reserving under payment-secures-stock policy.",
+        "Demonstrate last-unit concurrency, retries, out-of-order confirmation and required refund/recovery path."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "PP-23",
+        "PP-24",
+        "PP-25",
+        "PP-26"
+      ]
+    },
+    {
+      "id": "T-01",
+      "title": "Item allocations, immutable ledger and reconciliation",
+      "phase": "transactions",
+      "repositories": [
+        "backend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "C-01",
+        "C-02"
+      ],
+      "decision_dependencies": [
+        "DEC-01",
+        "DEC-02",
+        "DEC-08"
+      ],
+      "requirements": [
+        "PAY-*",
+        "DSP-*"
+      ],
+      "acceptance_criteria": [
+        "Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution.",
+        "Separate held/disputed/available/processing amounts and reconcile provider operations.",
+        "Verify conservation, partial quantities, rollback and duplicate event processing."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "T-02",
+      "title": "Delivery, pickup and verified handover",
+      "phase": "transactions",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "C-01",
+        "F-04"
+      ],
+      "decision_dependencies": [
+        "DEC-03",
+        "DEC-06"
+      ],
+      "requirements": [
+        "FUL-*",
+        "PAY-02",
+        "PAY-04"
+      ],
+      "acceptance_criteria": [
+        "Implement merchant/provider fulfilment choices and verified quotes/serviceability.",
+        "Enforce dispatch/ready/pickup deadlines, explicit extensions and secure buyer-held handover proofs.",
+        "Deliver truthful tracking and verified item/shipment linkage."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement merchant/provider fulfilment choices and verified quotes/serviceability.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-07",
+        "MP-08",
+        "MP-10"
+      ]
+    },
+    {
+      "id": "T-03",
+      "title": "Item proceeds release and seller payouts",
+      "phase": "transactions",
+      "repositories": [
+        "backend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "T-01",
+        "T-02",
+        "D-01"
+      ],
+      "decision_dependencies": [
+        "DEC-01",
+        "DEC-06"
+      ],
+      "requirements": [
+        "PAY-*",
+        "MER-03"
+      ],
+      "acceptance_criteria": [
+        "Implement receipt confirmation and guarded three-day automatic release.",
+        "Enforce KYC/bank eligibility and atomic earmarking of requested available payout amounts.",
+        "Demonstrate provider timeout lookup, idempotency, reversal/failure and reconciliation."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement receipt confirmation and guarded three-day automatic release.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-10",
+        "MP-11",
+        "MP-15"
+      ]
+    },
+    {
+      "id": "T-04",
+      "title": "Cancellation, item disputes and human decisions",
+      "phase": "transactions",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "T-01",
+        "T-02"
+      ],
+      "decision_dependencies": [
+        "DEC-01",
+        "DEC-06",
+        "DEC-07"
+      ],
+      "requirements": [
+        "CAN-*",
+        "DSP-*"
+      ],
+      "acceptance_criteria": [
+        "Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance.",
+        "Hold disputed quantities, record human decisions and enforce escalation/review clocks.",
+        "Test release/cancel/dispatch races and new evidence before money moves."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-09",
+        "MP-11",
+        "MP-12",
+        "MP-13"
+      ]
+    },
+    {
+      "id": "T-05",
+      "title": "Returns and bank refunds",
+      "phase": "transactions",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "T-04",
+        "T-03"
+      ],
+      "decision_dependencies": [
+        "DEC-01",
+        "DEC-02",
+        "DEC-06",
+        "DEC-08"
+      ],
+      "requirements": [
+        "DSP-*",
+        "PAY-*"
+      ],
+      "acceptance_criteria": [
+        "Implement return/waiver evidence, seller confirmation and three-day return deadline.",
+        "Collect verified bank details securely and instruct eligible partner refunds.",
+        "Verify food policy, delivery/fee allocation, partial quantities and uncertain operation recovery."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement return/waiver evidence, seller confirmation and three-day return deadline.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-14"
+      ]
+    },
+    {
+      "id": "E-01",
+      "title": "Marketplace feed and exclusive storefront experience",
+      "phase": "experience",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "D-03",
+        "D-01"
+      ],
+      "decision_dependencies": [],
+      "requirements": [
+        "STO-*",
+        "DIS-*",
+        "WEB-*"
+      ],
+      "acceptance_criteria": [
+        "Implement product feed, explicit store/marketplace navigation and scoped search/filters.",
+        "Support optional interests/location and personalized projections using allowed signals.",
+        "Verify no silent scope widening and no cross-store private history in ranking."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement product feed, explicit store/marketplace navigation and scoped search/filters.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-02",
+        "MP-03",
+        "MP-17",
+        "MP-18"
+      ]
+    },
+    {
+      "id": "E-02",
+      "title": "Likes, private saves and verified review threads",
+      "phase": "experience",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "E-01",
+        "T-02",
+        "T-04"
+      ],
+      "decision_dependencies": [
+        "DEC-06"
+      ],
+      "requirements": [
+        "DIS-04",
+        "REV-*"
+      ],
+      "acceptance_criteria": [
+        "Implement counted likes, private saves and verified product/store reviews.",
+        "Preserve original reviews with merchant replies and buyer follow-ups.",
+        "Add resolution-first prompts, moderation and abuse checks without blocking honest feedback."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement counted likes, private saves and verified product/store reviews.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-16"
+      ]
+    },
+    {
+      "id": "E-03",
+      "title": "Merchant operational workspace",
+      "phase": "experience",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "D-02",
+        "P-02",
+        "T-03",
+        "T-04",
+        "T-05"
+      ],
+      "decision_dependencies": [],
+      "requirements": [
+        "MER-*",
+        "PAY-*",
+        "FUL-*",
+        "OBS-*"
+      ],
+      "acceptance_criteria": [
+        "Integrate decisions needed, fulfilment, PricePal activity, stock, proceeds and payouts.",
+        "Show presence, deadlines and held/available/processing amounts accurately.",
+        "Verify owner-only access and trusted read-model financial totals."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Integrate decisions needed, fulfilment, PricePal activity, stock, proceeds and payouts.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "E-04",
+      "title": "Human support workspace",
+      "phase": "experience",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "T-04",
+        "T-05"
+      ],
+      "decision_dependencies": [
+        "DEC-07"
+      ],
+      "requirements": [
+        "DSP-*",
+        "SEC-*",
+        "OPS-*"
+      ],
+      "acceptance_criteria": [
+        "Implement scoped case/evidence access and accountable support resolution/review controls.",
+        "Apply strong privileged authentication and required audit separation.",
+        "Exercise real support runbooks with synthetic cases."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement scoped case/evidence access and accountable support resolution/review controls.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "E-05",
+      "title": "In-app, push and email notification foundation",
+      "phase": "experience",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "D-01",
+        "F-04",
+        "F-05"
+      ],
+      "decision_dependencies": [
+        "DEC-10"
+      ],
+      "requirements": [
+        "NTF-*",
+        "OBS-*",
+        "CFG-*"
+      ],
+      "acceptance_criteria": [
+        "Implement channel adapters, preferences, consent/subscriptions and recipient-safe events.",
+        "Verify retry/deduplication, deep links and truthful channel outcomes.",
+        "Provide reusable deadline/reminder notification contracts for domain integrations."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Implement channel adapters, preferences, consent/subscriptions and recipient-safe events.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "E-06",
+      "title": "Frontend performance, media caching and SEO acceptance",
+      "phase": "experience",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "E-01",
+        "E-02",
+        "P-02",
+        "C-02"
+      ],
+      "decision_dependencies": [
+        "DEC-11"
+      ],
+      "requirements": [
+        "WEB-*",
+        "STO-*",
+        "SEC-*",
+        "OBS-*"
+      ],
+      "acceptance_criteria": [
+        "Verify optimized media, public rendering/metadata/sitemaps and bounded feed loading.",
+        "Enforce private/personalized cache boundaries and timely public invalidation.",
+        "Measure representative browser journeys and accessibility; do not imply full-journey speed from one page."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Verify optimized media, public rendering/metadata/sitemaps and bounded feed loading.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "E-07",
+      "title": "Workflow notifications, observability and runbook integration",
+      "phase": "experience",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "E-03",
+        "E-04",
+        "E-05",
+        "E-06",
+        "T-05"
+      ],
+      "decision_dependencies": [
+        "DEC-07"
+      ],
+      "requirements": [
+        "NTF-*",
+        "OBS-*",
+        "OPS-*"
+      ],
+      "acceptance_criteria": [
+        "Complete all workflow event/trace/metric/audit and notification contracts.",
+        "Verify deadline reminders, export outage, dashboards, actual alerts and owning runbooks.",
+        "Validate business privacy and event idempotency across full flows."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Complete all workflow event/trace/metric/audit and notification contracts.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "R-01",
+      "title": "Critical browser/integration and invariant acceptance",
+      "phase": "release",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "E-07"
+      ],
+      "decision_dependencies": [
+        "DEC-01",
+        "DEC-03"
+      ],
+      "requirements": [
+        "TST-*",
+        "AUTH-*",
+        "SEC-*",
+        "OPS-*"
+      ],
+      "acceptance_criteria": [
+        "Execute product/PP scenarios, negative access and all financial/stock invariants against exact release candidate.",
+        "Attach revision, environment, commands/results and explicit remaining gaps.",
+        "Verify real partner sandbox/contract behaviour separately from stubs."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Execute product/PP scenarios, negative access and all financial/stock invariants against exact release candidate.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": [
+        "MP-*",
+        "PP-*"
+      ]
+    },
+    {
+      "id": "R-02",
+      "title": "Capacity, failure and sustained-load verification",
+      "phase": "release",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "R-01"
+      ],
+      "decision_dependencies": [
+        "DEC-07"
+      ],
+      "requirements": [
+        "TST-*",
+        "OBS-*",
+        "OPS-*"
+      ],
+      "acceptance_criteria": [
+        "Measure agreed load/SLOs, connection/concurrency limits and queue isolation.",
+        "Demonstrate dependency outages, worker restarts, reindexing and missed-message recovery.",
+        "Record capacity, costs and remaining operational risks."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Measure agreed load/SLOs, connection/concurrency limits and queue isolation.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "R-03",
+      "title": "Security assessment and remediation",
+      "phase": "release",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "R-01"
+      ],
+      "decision_dependencies": [
+        "DEC-07"
+      ],
+      "requirements": [
+        "SEC-*",
+        "AUTH-*",
+        "TST-*"
+      ],
+      "acceptance_criteria": [
+        "Complete scoped security baseline and independent assessment of release candidate.",
+        "Retest consequential fixes and disposition findings under launch rules.",
+        "Verify no private fields/credentials reach buyer/cache/search/telemetry."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Complete scoped security baseline and independent assessment of release candidate.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "R-04",
+      "title": "Restore, migration/rollback and incident rehearsals",
+      "phase": "release",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "R-01"
+      ],
+      "decision_dependencies": [
+        "DEC-07"
+      ],
+      "requirements": [
+        "OPS-*",
+        "TST-*"
+      ],
+      "acceptance_criteria": [
+        "Restore a backup and validate data, jobs and external-operation reconciliation.",
+        "Rehearse migration compatibility, staged rollout/rollback and emergency controls.",
+        "Demonstrate incident alert routing and support/engineering response ownership."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Restore a backup and validate data, jobs and external-operation reconciliation.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "R-05",
+      "title": "Launch evidence review and release decision",
+      "phase": "release",
+      "repositories": [
+        "backend",
+        "frontend"
+      ],
+      "status": "planned",
+      "owner_role": "engineering",
+      "owner": null,
+      "depends_on": [
+        "R-02",
+        "R-03",
+        "R-04"
+      ],
+      "decision_dependencies": [
+        "DEC-01",
+        "DEC-03",
+        "DEC-07",
+        "DEC-08"
+      ],
+      "requirements": [
+        "OPS-*",
+        "SEC-*",
+        "TST-*"
+      ],
+      "acceptance_criteria": [
+        "Complete G-01\u2013G-08 with accountable owners and current evidence.",
+        "Validate financial/delivery arrangements, policies, support coverage and reviewed residual risks.",
+        "Record separate production release approval; tracker completion alone does not authorize launch."
+      ],
+      "verification_plan": [
+        "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
+      ],
+      "evidence_refs": [],
+      "implementation_refs": [],
+      "blocker": null,
+      "next_action": "Complete G-01\u2013G-08 with accountable owners and current evidence.",
+      "acceptance_results": [
+        {
+          "criterion": 1,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 2,
+          "status": "pending",
+          "evidence_refs": []
+        },
+        {
+          "criterion": 3,
+          "status": "pending",
+          "evidence_refs": []
+        }
+      ],
+      "scenarios": []
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E-F-01-001",
+      "task_id": "F-01",
+      "recorded_at": "2026-10-19T20:56:21.044480+00:00",
+      "revision": "Working-tree source SHA-256 manifest: docs/implementation/evidence/f-01-source-snapshot.json",
+      "environment": "Managed cloud /workspace; Python 3.14.8, Node 24.22.0, isolated backend_verify PostgreSQL and local Redis",
+      "commands": [
+        "DB_NAME=backend_verify .venv/bin/python -m pytest verification -q --tb=short",
+        "UV_CACHE_DIR=/tmp/martsplaza-uv-cache uv pip check --python .venv/bin/python",
+        "PATH=/tmp/martsplaza-node/node_modules/.bin:$PATH npm run type-check (frontend)",
+        "PATH=/tmp/martsplaza-node/node_modules/.bin:$PATH npm run lint:baseline (frontend)",
+        "Temporary syntax-error negative probe; see report",
+        "Workflow YAML structural assertions; see report",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/f-01-baseline.md",
+        "docs/implementation/evidence/f-01-source-snapshot.json",
+        "docs/implementation/findings.md"
+      ]
+    }
+  ],
+  "release_gates": [
+    {
+      "id": "G-01",
+      "status": "pending",
+      "owner": null,
+      "evidence_refs": []
+    },
+    {
+      "id": "G-02",
+      "status": "pending",
+      "owner": null,
+      "evidence_refs": []
+    },
+    {
+      "id": "G-03",
+      "status": "pending",
+      "owner": null,
+      "evidence_refs": []
+    },
+    {
+      "id": "G-04",
+      "status": "pending",
+      "owner": null,
+      "evidence_refs": []
+    },
+    {
+      "id": "G-05",
+      "status": "pending",
+      "owner": null,
+      "evidence_refs": []
+    },
+    {
+      "id": "G-06",
+      "status": "pending",
+      "owner": null,
+      "evidence_refs": []
+    },
+    {
+      "id": "G-07",
+      "status": "pending",
+      "owner": null,
+      "evidence_refs": []
+    },
+    {
+      "id": "G-08",
+      "status": "pending",
+      "owner": null,
+      "evidence_refs": []
+    }
+  ],
+  "scenario_documents": [
+    "docs/pricepal/specification-v0.1.0.md",
+    "docs/product/specification-v0.5.0.md"
+  ]
+}

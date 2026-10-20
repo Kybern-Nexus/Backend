@@ -6,7 +6,7 @@ from sqlalchemy import Column, String, Boolean, DateTime, Enum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from api.v1.database.db import Base
-from api.v1.app.enums.enums import RoleType
+from api.v1.app.enums.enums import RoleType, AuthProvider
 from sqlalchemy.orm import relationship
 
 
@@ -47,9 +47,21 @@ class User(Base):
     # Role and Status
     role = Column(
         Enum(RoleType),
-        default=RoleType.buyer,
+        default=RoleType.UNSET,
         nullable=False,
-        comment="User role. Default is 'buyer'.",
+        comment="User role. Default is 'UNSET'.",
+    )
+    email_verified = Column(
+        Boolean,
+        default=False,
+        nullable=False,
+        comment="Indicates if the user's email is verified.",
+    )
+    auth_provider = Column(
+        Enum(AuthProvider),
+        default=AuthProvider.EMAIL_PASSWORD,
+        nullable=False,
+        comment="The authentication provider used for registration.",
     )
     is_active = Column(
         Boolean,

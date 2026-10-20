@@ -72,3 +72,6 @@ planning.txt
 docker-compose.yaml
 req.py
 db_creds.json
+auth_system.md
+redis.conf
+homepage.MD

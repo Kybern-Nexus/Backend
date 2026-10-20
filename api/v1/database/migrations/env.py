@@ -1,6 +1,21 @@
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from api.v1.database.db import Base
+
+# Import all models here so Alembic can detect them
+from api.v1.app.user.models.user_model import User
+from api.v1.app.user.models.anonymous_user import AnonymousSession
+from api.v1.app.admin.models.admin_model import User as AdminUser
+from api.v1.app.store.models.store_model import Store
+from api.v1.app.store.models.product_model import Product
+from api.v1.app.store.models.category_model import Category
+from api.v1.app.store.models.product_image_model import ProductImage
+from api.v1.app.cart.models.negotiation_model import Negotiation, NegotiationBid
+from api.v1.app.cart.models.order_model import Order
+from api.v1.app.notifications.notification_model import Notification
+from api.v1.app.payment.models.transaction_model import Transaction
+from api.v1.app.payment.models.wallet_model import Wallet, WalletTransaction
+
 from api.v1.utils.config import settings
 from alembic import context
 

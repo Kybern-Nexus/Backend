@@ -12,7 +12,6 @@ client = TestClient(app)
 
 def test_create_user():
 
-    # I could not mock the database from I don't see a way to do it using supabase, you need to keep on
     # changing the email for every test
     # generate random number
     # rand_num = randint(0, 1000)

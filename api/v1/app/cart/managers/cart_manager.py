@@ -12,12 +12,12 @@ from api.v1.utils.decorators import service_handler
 logger = logging.getLogger(__name__)
 
 # Redis setup
-response = aioredis.Redis(
+response = aioredis.from_url(settings.REDIS_URL, decode_responses=True) if settings.REDIS_URL else aioredis.Redis(
     host=settings.REDIS_HOST,
-    port=12215,
+    port=settings.REDIS_PORT,
     decode_responses=True,
     username="default",
-    password=settings.REDIS_PASSWORD,
+    password=settings.REDIS_PASSWORD or None,
 )
 
 CART_EXPIRATION = 86400

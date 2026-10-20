@@ -11,6 +11,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 import signal
 from api.v1.app.router.routers import api_router
 from api.v1.utils.config import settings
+from fastapi_limiter import FastAPILimiter
+
 # from api.v1.utils.auth2 import AnonymousUserMiddleware
 # from api.redis.redis_client import create_index
 
@@ -70,8 +72,16 @@ logger = configure_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("MartPlaza Backend is starting up.")
-    yield
-    logger.info("MartPlaza Backend is shutting down.")
+    from api.v1.app.cart.managers.cart_manager import response as redis_instance
+    await redis_instance.ping()
+    await FastAPILimiter.init(redis_instance)
+    logger.info("Redis connection initialized successfully.")
+    try:
+        yield
+    finally:
+        await FastAPILimiter.close()
+        await redis_instance.connection_pool.disconnect()
+        logger.info("MartPlaza Backend is shutting down.")
 
 
 # Middleware for logging requests and responses

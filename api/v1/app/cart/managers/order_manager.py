@@ -1,234 +1,115 @@
-#!/usr/bin/python3
+"""Order persistence in the application database."""
+from fastapi import HTTPException
+from fastapi.encoders import jsonable_encoder
+from functools import partial
 
-from fastapi import HTTPException, status
-from uuid import UUID, uuid4
-
-from api.supabase.supabase_client import supabase
+from api.v1.app.cart.models.order_model import Order
+from api.v1.app.store.models.product_model import Product
+from api.v1.app.enums.enums import OrderStatus, PaymentStatus
+from api.v1.database.transactions import transactional, identifier, record, after_commit
+from api.v1.utils.decorators import service_handler
 from api.v1.app.websocket.websocket_manager import WebSocketManager
 
 websocket_manager = WebSocketManager()
 
 
+def notify_order(db, order, message):
+    after_commit(db, partial(
+        websocket_manager.send_notification, user_id=order.user_id,
+        message={"notification": message, "order_id": str(order.order_id), "status": order.order_status.value},
+    ))
+
+
+def owned_order(db, order_id, user_id, lock=False):
+    query = db.query(Order).filter(
+        Order.order_id == identifier(order_id), Order.user_id == identifier(user_id),
+        Order.is_deleted.is_(False),
+    )
+    order = (query.with_for_update() if lock else query).first()
+    if order is None:
+        raise HTTPException(status_code=404, detail="Order not found.")
+    return order
+
+
 class OrderManager:
     @staticmethod
-    async def create_order(payload):
-        # Convert all UUIDs to strings
-        payload["user_id"] = str(payload["user_id"])
-        payload["order_id"] = str(uuid4())
-        payload["items"] = [
-            {**item, "product_id": str(item["product_id"])} for item in payload["items"]
-        ]
-        # payload["items"] = [str(item["product_id"]) for item in payload["items"]]
-        try:
-            # Insert the order into Supabase
-            response = supabase.table("orders").insert(payload).execute()
-            message = {
-                "notification": "You have successfully created an order.",
-                "order_id": response.data[0]["order_id"],
-                "status": response.data[0]["order_status"],
-            }
-            "to test the user websocket"
-            user_id = UUID("fafdb7ce-7fa8-4ccf-be8e-0cfd8b5e537a")
-
-            await websocket_manager.send_notification(user_id=user_id, message=message)
-
-            # items: Dict[str, Any]  # or List[Dict[str, Any]] if it's a list
-            return response
-        except Exception as ex:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"We are not able to process your order. Something happened here: {ex}",
-            )
-
-    @staticmethod
-    async def get_filter_order(order_status, user_id, date_range=None):
-        try:
-            print(order_status)
-            query = supabase.table("orders").select("*").eq("user_id", user_id)
-            if not query:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND, detail="No orders found."
-                )
-            if order_status:
-                query.eq("order_status", str(order_status))
-            result = query.execute()
-
-            if not result.data:
-                return HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"No {order_status} orders found.",
-                )
-
-            if result.data:
-                return result
-            # else:
-            #     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No result that matches your query.")
-        except Exception as ex:
-            print(ex)
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Something unexpected happened, here: {ex}",
-            )
-
-    @staticmethod
-    async def get_order_details(order_id, user_id):
-        try:
-            order = (
-                supabase.table("orders")
-                .select("*")
-                .eq("order_id", order_id)
-                .eq("user_id", user_id)
-                .single()
-                .execute()
-            )
-            message = {
-                "notification": "You have successfully created an order.",
-                "order_id": order_id,
-                "status": order.data["order_status"],
-            }
-            await websocket_manager.send_notification(user_id=user_id, message=message)
-
-            return order
-        except Exception as ex:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"An error occur here: {ex}",
-            )
-
-    @staticmethod
-    async def update_order_status(order_status, order_id, user_id):
-        # First, check if the order exists and belongs to the user
-        result = (
-            supabase.table("orders")
-            .select("*")
-            .eq("user_id", user_id)
-            .eq("order_id", order_id)
-            .single()
-            .execute()
+    @service_handler("Create order")
+    @transactional
+    async def create_order(payload, *, db=None):
+        data = jsonable_encoder(payload)
+        items = data.get("items", [])
+        if not items:
+            raise HTTPException(status_code=400, detail="An order must contain items.")
+        # Derive seller identity from the catalog, never from client-supplied items.
+        sellers = set()
+        for item in items:
+            product = db.get(Product, identifier(item.get("product_id")))
+            if product is None or product.deleted_at is not None:
+                raise HTTPException(status_code=404, detail="Product not found.")
+            sellers.add(product.owner_id)
+            item["seller_id"] = str(product.owner_id)
+        if len(sellers) != 1:
+            raise HTTPException(status_code=400, detail="Create a separate order for each seller.")
+        order = Order(
+            user_id=identifier(data["user_id"]), seller_id=sellers.pop(),
+            total_amount=data["total_amount"], delivery_address=data["delivery_address"],
+            items=items, payment_details=data.get("payment_details", {}),
+            payment_status=PaymentStatus.pending, order_status=OrderStatus.pending,
         )
-
-        if not result.data:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="You don't have such order, we can not change the status.",
-            )
-
-        # Update the order
-        response = (
-            supabase.table("orders")
-            .update({"order_status": order_status})
-            .eq("order_id", order_id)
-            .execute()
-        )
-
-        updated_order = response.data[0]  # Because .data is a list of updated rows
-
-        # Send notification
-        message = {
-            "notification": "Your order status has changed.",
-            "order_id": order_id,
-            "status": updated_order["order_status"],
-        }
-        await websocket_manager.send_notification(user_id=user_id, message=message)
-
-        return updated_order
+        db.add(order)
+        db.flush()
+        notify_order(db, order, "You have successfully created an order.")
+        return {"data": [record(order)]}
 
     @staticmethod
-    async def list_orders(user_id):
-        try:
-            orders = (
-                supabase.table("orders").select("*").eq("user_id", user_id).execute()
-            )
-            print(orders)
-            return orders
-        except Exception as ex:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"An error occur here: {ex}",
-            )
+    @service_handler("Get orders")
+    @transactional
+    async def get_filter_order(order_status, user_id, date_range=None, *, db=None):
+        query = db.query(Order).filter(Order.user_id == identifier(user_id), Order.is_deleted.is_(False))
+        if order_status:
+            query = query.filter(Order.order_status == OrderStatus(order_status))
+        if date_range:
+            start, end = date_range
+            query = query.filter(Order.created_at.between(start, end))
+        return {"data": [record(order) for order in query.order_by(Order.created_at.desc()).all()]}
 
     @staticmethod
-    async def cancel_order(order_id, user_id, reason):
-        try:
-            # First, check if the order exists and belongs to the user
-            result = (
-                supabase.table("orders")
-                .select("*")
-                .eq("user_id", user_id)
-                .eq("order_id", order_id)
-                .single()
-                .execute()
-            )
-
-            if not result.data:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail="You don't have such order, we can not cancel the order.",
-                )
-
-            # Update the order
-            response = (
-                supabase.table("orders")
-                .update({"is_cancelled": True, "cancellation_reason": reason})
-                .eq("order_id", order_id)
-                .execute()
-            )
-
-            updated_order = response.data[0]  # Because .data is a list of updated rows
-
-            # Send notification
-            message = {
-                "notification": "Your order has been cancelled successfully.",
-                "order_id": order_id,
-                "status": updated_order["order_status"],
-            }
-            await websocket_manager.send_notification(user_id=user_id, message=message)
-            print(updated_order)
-            return updated_order
-        except Exception as ex:
-            print(ex)
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"This is the issue: {ex}",
-            )
+    @service_handler("Get order")
+    @transactional
+    async def get_order_details(order_id, user_id, *, db=None):
+        return {"data": record(owned_order(db, order_id, user_id))}
 
     @staticmethod
-    async def delete_order(user_id, order_id):
-        try:
-            result = (
-                supabase.table("orders")
-                .select("*")
-                .eq("user_id", user_id)
-                .eq("order_id", order_id)
-                .single()
-                .execute()
-            )
-            if not result.data:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail="You don't have such order, we can not change the status.",
-                )
-
-            response = (
-                supabase.table("orders")
-                .update({"is_deleted": True})
-                .eq("order_id", order_id)
-                .execute()
-            )
-            # message = {
-            #     "notification": "You have successfully deleted an order.",
-            #     "order_id": order_id,
-            #     "status": response.data["order_status"]
-            # }
-            # await websocket_manager.send_notification(user_id=user_id, message=message)
-
-            return response
-        except Exception as ex:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"This is the issue: {ex}",
-            )
+    @service_handler("Update order")
+    @transactional
+    async def update_order_status(order_status, order_id, user_id, *, db=None):
+        order = owned_order(db, order_id, user_id, lock=True)
+        order.order_status = OrderStatus(order_status)
+        db.flush()
+        notify_order(db, order, "Your order status has changed.")
+        return record(order)
 
     @staticmethod
-    async def delivery_service(response):
-        pass
+    async def list_orders(user_id, *, db=None):
+        return await OrderManager.get_filter_order(None, user_id, db=db)
+
+    @staticmethod
+    @service_handler("Cancel order")
+    @transactional
+    async def cancel_order(order_id, user_id, reason, *, db=None):
+        order = owned_order(db, order_id, user_id, lock=True)
+        order.is_cancelled = True
+        order.order_status = OrderStatus.cancelled
+        order.cancellation_reason = jsonable_encoder(reason)
+        db.flush()
+        notify_order(db, order, "Your order has been cancelled successfully.")
+        return record(order)
+
+    @staticmethod
+    @service_handler("Delete order")
+    @transactional
+    async def delete_order(user_id, order_id, *, db=None):
+        order = owned_order(db, order_id, user_id, lock=True)
+        order.is_deleted = True
+        db.flush()
+        return {"data": [record(order)]}
