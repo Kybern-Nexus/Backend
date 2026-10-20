@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-10-20",
-  "current_focus": "D-01",
+  "current_focus": "D-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -157,12 +157,14 @@
     {
       "id": "DEC-09",
       "title": "Browser session topology and lifecycle",
-      "status": "open",
+      "status": "resolved",
       "owner_role": "engineering",
-      "owner": null,
-      "resolution": null,
-      "evidence_refs": [],
-      "next_action": "Implement access/refresh HTTP-only cookie sessions with PostgreSQL family rotation/revocation; finalize lifetimes, CSRF/topology and cutover under browser-auth v0.2.0."
+      "owner": "Codex (engineering implementer)",
+      "resolution": "Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback.",
+      "evidence_refs": [
+        "E-D-01-001"
+      ],
+      "next_action": "Maintain browser-auth v0.3.0; verify production provider/ingress and release/security contracts in their later work packages."
     },
     {
       "id": "DEC-10",
@@ -604,9 +606,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "F-02",
         "F-04",
@@ -630,25 +632,42 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-D-01-001"
+      ],
+      "implementation_refs": [
+        "api/infrastructure/identity/",
+        "api/v1/database/migrations/versions/",
+        "api/v1/app/store/",
+        "verification/test_browser_sessions.py",
+        "verification/test_identity_http.py",
+        "scripts/browser_verification.py",
+        "docs/implementation/browser-sessions.md",
+        "Frontend: config/axiosConfig.ts, app/api/v1/[...path]/route.ts, lib/server/backend.ts, app/(seller)/layout.tsx, e2e/identity.spec.ts"
+      ],
       "blocker": null,
-      "next_action": "Implement server-validated HTTP-only browser sessions and CSRF protections with explicit lifecycle/cutover.",
+      "next_action": "Complete. Proceed to D-02 after selecting DEC-02 exact quantity/unit precision rules.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-01-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-01-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-01-001"
+          ]
         }
       ],
       "scenarios": [
@@ -2228,6 +2247,32 @@
         "docs/implementation/evidence/f-05-observability.md",
         "docs/implementation/evidence/f-05-source-snapshot.json",
         "docs/implementation/evidence/f-05-services.txt"
+      ]
+    },
+    {
+      "id": "E-D-01-001",
+      "task_id": "D-01",
+      "recorded_at": "2026-10-20T18:03:35.486241+00:00",
+      "revision": "Two-repository working-tree source hashes: docs/implementation/evidence/d-01-source-snapshot.json",
+      "environment": "Managed cloud; Python 3.14.8/Node 24.22.0/system Chromium; isolated backend_verify/Redis15/RabbitMQ verification vhost; final local Compose images and development migration",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run build -- --webpack (frontend)",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "npm run type-check && npm run lint:baseline (frontend)",
+        "Fresh scratch migration upgrade/downgrade/re-upgrade; see report",
+        "Local Compose runtime/source refresh, migration and final-image checks; see report",
+        ".venv/bin/python ops/verify_dev_stack.py",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check",
+        "git diff --check (both repositories)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/d-01-identity.md",
+        "docs/implementation/evidence/d-01-source-snapshot.json",
+        "docs/implementation/evidence/d-01-services.txt",
+        "docs/security/browser-auth-v0.3.0.md"
       ]
     }
   ],

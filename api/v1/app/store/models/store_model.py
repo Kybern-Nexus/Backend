@@ -2,8 +2,8 @@
 
 import uuid
 
-from sqlalchemy import Column, String, Text, ForeignKey, DateTime, Enum, Index
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, Column, String, Text, ForeignKey, DateTime, Enum, Index
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -24,6 +24,17 @@ class Store(Base):
         default=uuid.uuid4,
         nullable=False,
         comment="Unique store ID.",
+    )
+
+    accepting_orders = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    business_hours = Column(JSONB, nullable=False, default=dict, server_default="{}")
+    merchant_presence = Column(
+        String(16), nullable=False, default="away", server_default="away"
+    )
+    verification_state = Column(
+        String(24), nullable=False, default="unverified", server_default="unverified"
     )
 
     # Store Basic Information
@@ -82,5 +93,11 @@ class Store(Base):
     # Indexes for fast lookups
     __table_args__ = (
         Index("idx_stores_owner", "owner_id"),
+        Index(
+            "uq_store_current_owner",
+            "owner_id",
+            unique=True,
+            postgresql_where=deleted_at.is_(None),
+        ),
         Index("idx_stores_status", "store_status"),
     )

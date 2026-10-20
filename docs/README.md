@@ -16,7 +16,7 @@ not implement an older recommendation when the current baseline supersedes it.
 | [Implementation plan](implementation/plan-v0.3.0.md) | 0.3.0 | Actionable foundation tasks and dependency-ordered delivery batches |
 | [Implementation status](implementation/status.md) | Generated | Current readiness, dependencies, scoped work and completion evidence |
 | [Tracker source/rules](implementation/tracking/README.md) | Schema 1 | Machine-readable progress and update procedure |
-| [Browser authentication](security/browser-auth-v0.2.0.md) | 0.2.0 | HTTP-only cookies, CSRF, session lifecycle and bearer cutover |
+| [Browser authentication](security/browser-auth-v0.3.0.md) | 0.3.0 | HTTP-only cookies, CSRF, session lifecycle and bearer cutover |
 | [Dependency upgrade record](maintenance/dependencies-2026-10-19.md) | 2026-10-19 | Existing runtime versions, completed limited checks, and baseline findings |
 
 ## Reading and precedence

@@ -10,6 +10,8 @@ SMTP_USER = settings.SMTP_USER
 SMTP_PASS = settings.SMTP_PASS.get_secret_value()
 
 async def send_email(to_email: str, subject: str, body: str):
+    if not SMTP_USER or not SMTP_PASS:
+        return False
     message = EmailMessage()
     message["From"] = SMTP_USER
     message["To"] = to_email
@@ -29,6 +31,8 @@ async def send_email(to_email: str, subject: str, body: str):
             username=SMTP_USER,
             password=SMTP_PASS
         )
-        logger.info(f"Email sent successfully to {to_email}")
+        logger.info("Email accepted by configured SMTP server")
+        return True
     except Exception as e:
-        logger.error(f"Failed to send email to {to_email}: {str(e)}")
+        logger.error("SMTP delivery failed")
+        return False

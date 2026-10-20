@@ -46,7 +46,7 @@ async def lifespan(app: FastAPI):
 
 # Create FastAPI app
 app = FastAPI(
-    title="MartPlaza Backend",
+    title="MartsPlaza Backend",
     lifespan=lifespan,
     debug=settings.DEBUG
 )
@@ -60,7 +60,7 @@ app.include_router(api_router)
 @app.get("/", include_in_schema=False)
 async def index():
     return {
-        "message": "Welcome to the MartPlaza API."
+        "message": "Welcome to the MartsPlaza API."
     }
 
 
@@ -74,6 +74,8 @@ app.add_middleware(
 )
 
 # Add Logging Middleware
+from api.infrastructure.identity.boundary import BrowserBoundary
+app.add_middleware(BrowserBoundary)
 app.add_middleware(DiagnosticMiddleware)
 
 # add anonymous user middleware
@@ -83,6 +85,24 @@ app.add_middleware(DiagnosticMiddleware)
 # Graceful Uvicorn Shutdown
 def on_shutdown():
     logger.info("Gracefully shutting down Uvicorn.")
+
+
+
+
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(request, exc):
+    return JSONResponse(status_code=422, content={"detail": [
+        {"loc": list(error["loc"]), "type": error["type"], "msg": error["msg"]}
+        for error in exc.errors()]}, headers={"Cache-Control": "no-store, private"})
+
+@app.exception_handler(SQLAlchemyError)
+async def safe_database_error(request, exc):
+    return JSONResponse(status_code=503,content={"detail":"Service temporarily unavailable"},
+        headers={"Cache-Control":"no-store, private"})
 
 
 if __name__ == "__main__":

@@ -3,7 +3,10 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, status, Request
 from api.v1.app.store.managers.store_manager import StoreManager
-from api.v1.app.store.schemas.requests.store import StoreCreateRequest, StoreUpdateRequest
+from api.v1.app.store.schemas.requests.store import (
+    StoreCreateRequest,
+    StoreUpdateRequest,
+)
 from api.v1.utils.auth2 import is_merchant, oauth2_schema, User
 
 from api.v1.database.db import get_db
@@ -12,7 +15,9 @@ from sqlalchemy.orm import Session
 router = APIRouter(prefix="/api/v1/store", tags=["Store Management Endpoints"])
 
 
-@router.post("/create", status_code=status.HTTP_201_CREATED, summary="Create a new store")
+@router.post(
+    "/create", status_code=status.HTTP_201_CREATED, summary="Create a new store"
+)
 async def create_store(
     store_data: StoreCreateRequest,
     request: Request,
@@ -93,3 +98,28 @@ async def delete_store(
 #     is_admin(request)
 #     manager = StoreManager(current_user)
 #     return manager.suspend_store(store_id)
+
+
+@router.get("/public/{store_id}")
+def public_identity(store_id: str, db: Session = Depends(get_db)):
+    from uuid import UUID
+    from sqlalchemy import select
+    from fastapi import HTTPException
+    from api.v1.app.store.models.store_model import Store
+    from api.v1.app.enums.enums import StoreStatus
+    from api.v1.app.store.managers.store_manager import public_store
+
+    try:
+        ident = UUID(store_id)
+    except ValueError:
+        raise HTTPException(404, "Store not found") from None
+    store = db.execute(
+        select(Store).where(
+            Store.id == ident,
+            Store.deleted_at.is_(None),
+            Store.store_status != StoreStatus.SUSPENDED,
+        )
+    ).scalar_one_or_none()
+    if not store:
+        raise HTTPException(404, "Store not found")
+    return public_store(store)

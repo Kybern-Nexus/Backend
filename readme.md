@@ -81,9 +81,10 @@ database, including orders, negotiation bids, notifications, transactions, walle
 and guest sessions. No database HTTP service is required. Redis remains a local
 cache for carts and rate limiting. File storage uses the existing R2 integration.
 
-Anonymous carts use a local guest session. Call `POST /api/v1/auth/create` and
+Anonymous carts use a local guest session. Bootstrap `GET /api/v1/auth/csrf`, then call `POST /api/v1/auth/create` with
+the CSRF header and exact browser Origin, and
 retain the returned HTTP-only `anonymous_session` cookie; subsequent cart calls
-validate that session against PostgreSQL. Authenticated carts use the bearer token.
+validate that session against PostgreSQL. Authenticated carts use server-validated HTTP-only access cookies.
 Guest sessions expire after 30 days; tokens are stored as SHA-256 hashes.
 
 Order list/create responses retain a `data` list; order details retain a `data`
@@ -124,7 +125,7 @@ lifecycle, negotiations and rollback, notifications, guest session/cart isolatio
 and expiration, authenticated carts, checkout metadata, payment verification,
 settlement idempotency, and rollback after a failed wallet credit.
 
-Browser identity implementation follows the [HTTP-only cookie contract](docs/security/browser-auth-v0.2.0.md); the existing bearer/localStorage flow still requires migration.
+Browser identity implementation follows the [HTTP-only cookie contract](docs/security/browser-auth-v0.3.0.md); D-01 replaces bearer/localStorage authentication with access/refresh cookies.
 
 Track current work in the [implementation dashboard](docs/implementation/status.md),
 with scoped tasks, dependencies, decision blockers, acceptance and evidence. Update

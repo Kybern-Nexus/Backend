@@ -1,83 +1,49 @@
-"""cart manager."""
-
+"""PostgreSQL-owned carts; Redis remains only an ephemeral service."""
 from uuid import UUID
 from fastapi import HTTPException
-import json, logging
-
-from api.v1.app.cart.schemas.requests.cart import Cart, CartItem
-from api.v1.utils.config import settings
-from api.v1.utils.decorators import service_handler
-
-logger = logging.getLogger(__name__)
-
-# Redis setup
 from api.infrastructure.clients import create_redis_client
+from api.v1.utils.config import settings
+from api.v1.database import db as database
+from api.infrastructure.identity.guests import cart_row
+from api.infrastructure.identity.models import IdentityCart
+
+# Compatibility reference for rate-limiter startup; not cart storage.
 response = create_redis_client(settings)
-
-
-CART_EXPIRATION = 86400
-
-
-async def get_cart_key(user_id: UUID) -> str:
-    """get cart key for a user."""
-    return f"cart:user:{user_id}"
 
 
 class CartManagerRedis:
     @staticmethod
-    @service_handler("Get user cart")
     async def get_cart(user_id: UUID):
-        """get cart for a user."""
-        cart_key = await get_cart_key(user_id=user_id)
-        cart_data = await response.get(cart_key)
-
-        if cart_data:
-            return json.loads(cart_data)
-        return {"items": []}
+        with database.SessionLocal() as db:
+            row = db.get(IdentityCart, user_id)
+            return {"items": row.items if row else []}
 
     @staticmethod
-    @service_handler("Store cart item")
-    async def store_item(user_id: UUID, item: CartItem):
-        """store item in cart."""
-        cart_key = await get_cart_key(user_id)
-        cart_data = await response.get(cart_key)
-
-        cart = Cart(items=[]) if not cart_data else Cart(**json.loads(cart_data))
-
-        for existing_item in cart.items:
-            if existing_item.product_id == item.product_id:
-                existing_item.quantity += item.quantity
-                break
-        else:
-            cart.items.append(item)
-
-        await response.set(cart_key, cart.json(), ex=CART_EXPIRATION)
-        return {"message": "Item added", "cart": cart}
+    async def store_item(user_id: UUID, item):
+        if item.quantity <= 0:
+            raise HTTPException(400, "Quantity must be positive")
+        with database.SessionLocal.begin() as db:
+            row = cart_row(db, user_id)
+            items = list(row.items)
+            value = item.model_dump(mode="json")
+            value['user_id'] = str(user_id)
+            found = next((x for x in items if x['product_id'] == value['product_id'] and x['store_id'] == value['store_id']), None)
+            if found:
+                found['quantity'] += value['quantity']
+            else:
+                items.append(value)
+            row.items = items
+            return {"message": "Item added", "cart": {"items": items}}
 
     @staticmethod
-    @service_handler("Remove cart item")
     async def remove_from_cart(user_id: UUID, product_id: UUID):
-        """remove item from cart.."""
-        cart_key = await get_cart_key(user_id)
-        cart_data = await response.get(cart_key)
-
-        if not cart_data:
-            raise HTTPException(status_code=404, detail="Cart not found")
-
-        cart = Cart(**json.loads(cart_data))
-        cart.items = [item for item in cart.items if item.product_id != product_id]
-
-        if cart.items:
-            await response.set(cart_key, cart.json(), ex=CART_EXPIRATION)
-        else:
-            await response.delete(cart_key)
-
-        return {"message": "Item removed", "cart": cart}
+        with database.SessionLocal.begin() as db:
+            row = cart_row(db, user_id)
+            row.items = [x for x in row.items if x['product_id'] != str(product_id)]
+            return {"message": "Item removed", "cart": {"items": row.items}}
 
     @staticmethod
-    @service_handler("Clear user cart")
     async def clear_cart(user_id: UUID):
-        """clear user cart."""
-        cart_key = await get_cart_key(user_id)
-        await response.delete(cart_key)
+        with database.SessionLocal.begin() as db:
+            cart_row(db, user_id).items = []
         return {"message": "Cart cleared"}

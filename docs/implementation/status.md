@@ -2,15 +2,15 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-20. Plan: 0.3.0. Current focus: **D-01 — HTTP-only identity, guest continuity and store ownership**.
+Snapshot updated: 2026-10-20. Plan: 0.3.0. Current focus: **D-02 — Variants, units and inventory movements**.
 
-**6 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
+**7 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
 No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.
 
 ## What comes next
 
-Resolve DEC-09.
+Resolve DEC-02.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,11 +20,11 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 26 |
+| planned | 25 |
 | in_progress | 0 |
 | blocked | 0 |
 | implemented | 0 |
-| verified | 6 |
+| verified | 7 |
 | deferred | 0 |
 
 ## Historically verified development baseline
@@ -54,10 +54,10 @@ A merchant owns one store and manages accurate variant/unit stock; a guest can b
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [D-01 — HTTP-only identity, guest continuity and store ownership](#d-01) | planned | Unassigned (engineering) | Resolve DEC-09 |
-| [D-02 — Variants, units and inventory movements](#d-02) | planned | Unassigned (engineering) | Needs D-01; Resolve DEC-02 |
+| [D-01 — HTTP-only identity, guest continuity and store ownership](#d-01) | verified | Codex (engineering implementer) | Verified |
+| [D-02 — Variants, units and inventory movements](#d-02) | planned | Unassigned (engineering) | Resolve DEC-02 |
 | [D-03 — Elasticsearch projections and public media](#d-03) | planned | Unassigned (engineering) | Needs D-02 |
-| [D-04 — Store conversations, policy versions and seller control](#d-04) | planned | Unassigned (engineering) | Needs D-01, D-02; Resolve DEC-05 |
+| [D-04 — Store conversations, policy versions and seller control](#d-04) | planned | Unassigned (engineering) | Needs D-02; Resolve DEC-05 |
 
 ## 3. PricePal and agreements
 
@@ -86,7 +86,7 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 | --- | --- | --- | --- |
 | [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | planned | Unassigned (engineering) | Needs C-01, C-02; Resolve DEC-01, DEC-02, DEC-08 |
 | [T-02 — Delivery, pickup and verified handover](#t-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-03, DEC-06 |
-| [T-03 — Item proceeds release and seller payouts](#t-03) | planned | Unassigned (engineering) | Needs T-01, T-02, D-01; Resolve DEC-01, DEC-06 |
+| [T-03 — Item proceeds release and seller payouts](#t-03) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
 | [T-04 — Cancellation, item disputes and human decisions](#t-04) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
 | [T-05 — Returns and bank refunds](#t-05) | planned | Unassigned (engineering) | Needs T-04, T-03; Resolve DEC-01, DEC-02, DEC-06, DEC-08 |
 
@@ -96,11 +96,11 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | planned | Unassigned (engineering) | Needs D-03, D-01 |
+| [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | planned | Unassigned (engineering) | Needs D-03 |
 | [E-02 — Likes, private saves and verified review threads](#e-02) | planned | Unassigned (engineering) | Needs E-01, T-02, T-04; Resolve DEC-06 |
 | [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs D-02, P-02, T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | planned | Unassigned (engineering) | Needs T-04, T-05; Resolve DEC-07 |
-| [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Needs D-01; Resolve DEC-10 |
+| [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Resolve DEC-10 |
 | [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-01, E-02, P-02, C-02; Resolve DEC-11 |
 | [E-07 — Workflow notifications, observability and runbook integration](#e-07) | planned | Unassigned (engineering) | Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07 |
 
@@ -130,7 +130,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | Resolve elapsed/calendar periods, notice triggers, item-level handover, return/food and review eligibility rules at the affected slice. | T-02, T-03, T-04, T-05, E-02 |
 | DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities. | T-04, E-04, E-07, R-02, R-03, R-04, R-05 |
 | DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Choose actual fees/revenue policy and treatment of price changes, delivery costs, reversals and refunds. | T-01, T-05, R-05 |
-| DEC-09 — Browser session topology and lifecycle | open / Unassigned (engineering) | Implement access/refresh HTTP-only cookie sessions with PostgreSQL family rotation/revocation; finalize lifetimes, CSRF/topology and cutover under browser-auth v0.2.0. | D-01 |
+| DEC-09 — Browser session topology and lifecycle | resolved / Codex (engineering implementer) | Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback. | D-01 |
 | DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | Select and configure testable email/push channels, consent and safe ingestion/provider contracts. | E-05 |
 | DEC-11 — CDN/hosting integration and performance budgets | open / Unassigned (engineering/operations) | Select production cache/image/hosting integration and measured invalidation/browser targets. | E-06 |
 
@@ -284,20 +284,20 @@ Repositories: backend, frontend. Requirements: AUTH-*, BUY-*, MER-*, STO-*.
 
 Scenarios: MP-01, MP-02, MP-03.
 
-Next action: Implement server-validated HTTP-only browser sessions and CSRF protections with explicit lifecycle/cutover.
+Next action: Complete. Proceed to D-02 after selecting DEC-02 exact quantity/unit precision rules.
 
 Acceptance:
 
-- [ ] Implement server-validated HTTP-only browser sessions and CSRF protections with explicit lifecycle/cutover. (pending)
-- [ ] Verify OAuth/guest linking, revocation, SSR/realtime and removal of localStorage bearer credentials. (pending)
-- [ ] Enforce one owner-only store with public identity, presence/hours and verification state contracts. (pending)
+- [x] Implement server-validated HTTP-only browser sessions and CSRF protections with explicit lifecycle/cutover. (passed)
+- [x] Verify OAuth/guest linking, revocation, SSR/realtime and removal of localStorage bearer credentials. (passed)
+- [x] Enforce one owner-only store with public identity, presence/hours and verification state contracts. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/infrastructure/identity/, api/v1/database/migrations/versions/, api/v1/app/store/, verification/test_browser_sessions.py, verification/test_identity_http.py, scripts/browser_verification.py, docs/implementation/browser-sessions.md, Frontend: config/axiosConfig.ts, app/api/v1/[...path]/route.ts, lib/server/backend.ts, app/(seller)/layout.tsx, e2e/identity.spec.ts
+Evidence: E-D-01-001
 
 ### D-02
 

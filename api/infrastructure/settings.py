@@ -27,7 +27,12 @@ class Settings(BaseSettings):
     SECRET_KEY: SecretStr
     JWT_SECRET: SecretStr = SecretStr("")
     ALGORITHM: Literal["HS256"] = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, gt=0)
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, gt=0, le=60)
+    AUTH_TOKEN_ISSUER: str = "martsplaza"
+    AUTH_TOKEN_AUDIENCE: str = "martsplaza-browser"
+    AUTH_RATE_IP_PER_MINUTE: int = Field(default=1000, ge=10, le=100000)
+    AUTH_MAX_BODY_BYTES: int = Field(default=16384, ge=1024, le=65536)
+    SESSION_ABSOLUTE_DAYS: int = Field(default=30, ge=1, le=90)
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7, gt=0)
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     FRONTEND_URL: str = "http://localhost:3000"

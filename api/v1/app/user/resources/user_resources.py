@@ -4,7 +4,7 @@ from api.v1.utils.logger import logger
 from fastapi import APIRouter, HTTPException, status
 from typing import Any
 from api.v1.app.user.managers.user_manager import UserManager
-from api.v1.app.user.schemas.requests.user import UpdateUser, PasswordUpdate
+from api.v1.app.user.schemas.requests.user import UpdateUser
 from fastapi import Depends
 from api.v1.utils.auth import get_current_user
 from sqlalchemy.orm import Session
@@ -25,7 +25,7 @@ async def get_user_profile(
     "/update", status_code=status.HTTP_200_OK, summary="Update user profile"
 )
 async def update_user_profile(
-    user_data: UpdateUser, 
+    user_data: UpdateUser,
     current_user = Depends(get_current_user),
     db: Session = Depends(get_db)
 ) -> Any:
@@ -34,32 +34,18 @@ async def update_user_profile(
         return result
     except ValueError as e:
         logger.error(f"Error updating user profile: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Request could not be completed")
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Request could not be completed"
         )
 
 
-@router.patch(
-    "/password/change",
-    status_code=status.HTTP_200_OK,
-    summary="Update user password",
-)
-async def update_user_password(
-    password_data: PasswordUpdate,
-    current_user = Depends(get_current_user),
-    db: Session = Depends(get_db)
-) -> Any:
-    try:
-        result = await UserManager.update_user_password(current_user.id, password_data, db)
-        return result
-    except ValueError as e:
-        logger.error(f"Error updating user password: {str(e)}")
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    except Exception as e:
-        logger.error(f"Unexpected error: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-        )
+from api.infrastructure.identity.recovery import password_change, PasswordBody
+from fastapi import Request, Response
+
+@router.patch("/password/change")
+def update_user_password(body: PasswordBody, request: Request, response: Response,
+    user=Depends(get_current_user), db: Session=Depends(get_db)):
+    return password_change(body,request,response,user,db)

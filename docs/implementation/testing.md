@@ -63,13 +63,13 @@ expiry scenarios. Server-side outbound isolation is not a general firewall.
 
 Baseline checks render login, exercise the real form's unauthorized response, and
 advance browser time. They do not prove backend authorization, token refresh,
-HTTP-only cookies, CSRF or guest continuity. Those tests arrive with D-01 under
-[browser auth v0.2.0](../security/browser-auth-v0.2.0.md).
+HTTP-only cookies, CSRF or guest continuity. D-01 adds real identity checks under
+[browser auth v0.3.0](../security/browser-auth-v0.3.0.md).
 
 Screenshots/traces are off by default; browser output directories are ignored.
 Do not attach real credentials, private page bodies or cookies to CI artifacts.
 Jest excludes `e2e/`; an empty Jest run remains no evidence of coverage.
-Full lint still has 18 known errors and 4 warnings; baseline guard must not gain
+Full lint still has 18 known errors and 2 warnings; baseline guard must not gain
 allowances silently. Production build and TypeScript remain independent gates.
 
 See [threat model](../security/threat-model-v0.1.0.md) for open security work and
@@ -81,3 +81,16 @@ F-04 adds isolated real RabbitMQ/subprocess worker checks. Local setup uses
 `TEST_BROKER_URL` under vhost `martsplaza_verify` and runs the verification runner
 with `--broker`. It includes integration automatically. No broker tests means
 those cases are deliberately skipped, never counted as successful live delivery.
+
+## D-01 real browser identity
+
+Set `MARTSPLAZA_BROWSER_INTEGRATION=1` for the frontend Playwright command. The
+harness starts the real backend on 8011 and frontend on 3011. Backend settings
+are isolated to `backend_verify` and Redis DB15; provider calls are forbidden.
+UUID-scoped synthetic buyer/merchant accounts are seeded and removed afterward.
+It exercises actual cookie issuance and JavaScript inaccessibility, CSRF, logout,
+cross-tab refresh, suspension and server-rendered merchant access. OAuth exchange
+and email delivery contracts are covered by HTTP integration with fake provider
+adapters, never real credentials. On the restricted cloud host build with
+`npm run build -- --webpack`; Next's default Turbopack host socket is restricted.
+Traces/screenshots stay disabled. See the D-01 evidence report for exact results.
