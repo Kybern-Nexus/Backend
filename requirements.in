@@ -27,3 +27,9 @@ requests>=2.34.2,<3
 SQLAlchemy>=2.1.5,<2.2
 uvicorn[standard]>=0.54.0,<0.55
 websockets>=17.3,<18
+
+celery==5.6.3
+# Portable, bounded OTLP diagnostics; versions kept in lockstep.
+opentelemetry-api==1.45.1
+opentelemetry-sdk==1.45.1
+opentelemetry-exporter-otlp-proto-http==1.45.1

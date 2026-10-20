@@ -1,0 +1,278 @@
+"""Portable diagnostics. No business record or audit depends on successful export."""
+
+from contextlib import contextmanager
+from functools import wraps
+import logging
+import re
+import threading
+from time import perf_counter
+from uuid import uuid4
+from opentelemetry import trace
+from opentelemetry.trace import SpanKind, Status, StatusCode
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
+_runtime = None
+_lock = threading.Lock()
+_TRACEPARENT = re.compile(r"^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
+_OUTCOMES = frozenset(
+    {"completed", "published", "pending", "dead", "missing", "not_due", "failed"}
+)
+
+
+def valid_parent(value):
+    if not isinstance(value, str) or not _TRACEPARENT.fullmatch(value):
+        return None
+    context = TraceContextTextMapPropagator().extract({"traceparent": value})
+    return (
+        value if trace.get_current_span(context).get_span_context().is_valid else None
+    )
+
+
+def current_parent():
+    headers = {}
+    TraceContextTextMapPropagator().inject(headers)
+    return valid_parent(headers.get("traceparent"))
+
+
+def correlation():
+    context = trace.get_current_span().get_span_context()
+    if not context.is_valid:
+        return {}
+    return {
+        "trace_id": format(context.trace_id, "032x"),
+        "span_id": format(context.span_id, "016x"),
+    }
+
+
+class Runtime:
+    def __init__(
+        self, settings, *, span_exporter=None, log_exporter=None, metric_reader=None
+    ):
+        from opentelemetry.sdk.resources import Resource
+        from opentelemetry.sdk.trace import TracerProvider, SpanLimits
+        from opentelemetry.sdk.trace.sampling import ParentBased, TraceIdRatioBased
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+        from opentelemetry.sdk._logs import LoggerProvider
+        from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+        from opentelemetry.sdk.metrics import MeterProvider
+        from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
+        from opentelemetry.sdk.metrics.view import View
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
+            OTLPSpanExporter,
+        )
+        from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+        from opentelemetry.exporter.otlp.proto.http.metric_exporter import (
+            OTLPMetricExporter,
+        )
+
+        resource = Resource(
+            {
+                "service.name": settings.OTEL_SERVICE_NAME,
+                "service.instance.id": uuid4().hex,
+                "service.version": settings.SERVICE_VERSION,
+                "deployment.environment.name": settings.ENVIRONMENT,
+            }
+        )
+        self.service = settings.OTEL_SERVICE_NAME
+        self.environment = settings.ENVIRONMENT
+        self.version = settings.SERVICE_VERSION
+        # Headers are server-only. Never pass unrestricted environment resource attributes.
+        headers = {}
+        for item in settings.OTEL_EXPORTER_OTLP_HEADERS.get_secret_value().split(","):
+            if item.strip():
+                key, separator, value = item.partition("=")
+                if not separator or not key.strip():
+                    raise RuntimeError("Invalid telemetry header configuration")
+                headers[key.strip()] = value.strip()
+        options = dict(
+            headers=headers,
+            timeout=settings.OTEL_EXPORT_TIMEOUT_SECONDS,
+            certificate_file=settings.OTEL_EXPORTER_OTLP_CERTIFICATE
+            or settings.SERVICE_CA_FILE,
+        )
+        endpoint = settings.OTEL_EXPORTER_OTLP_ENDPOINT
+        reader = metric_reader or PeriodicExportingMetricReader(
+            OTLPMetricExporter(endpoint=endpoint + "/v1/metrics", **options),
+            export_interval_millis=settings.OTEL_METRIC_INTERVAL_SECONDS * 1000,
+            export_timeout_millis=int(settings.OTEL_EXPORT_TIMEOUT_SECONDS * 1000),
+        )
+        self.metrics = MeterProvider(
+            resource=resource,
+            metric_readers=[reader],
+            shutdown_on_exit=False,
+            views=[
+                View(
+                    instrument_name="martsplaza.*",
+                    attribute_keys={
+                        "operation",
+                        "outcome",
+                        "route",
+                        "method",
+                        "status_class",
+                    },
+                )
+            ],
+        )
+        meter = self.metrics.get_meter("martsplaza.foundation", "1.0")
+        self.count = meter.create_counter("martsplaza.operations", unit="{attempt}")
+        self.duration = meter.create_histogram(
+            "martsplaza.operation.duration", unit="s"
+        )
+        import os
+
+        os.environ["OTEL_PYTHON_SDK_INTERNAL_METRICS_ENABLED"] = "true"
+        self.traces = TracerProvider(
+            resource=resource,
+            sampler=ParentBased(TraceIdRatioBased(settings.OTEL_TRACE_SAMPLE_RATIO)),
+            span_limits=SpanLimits(
+                max_attributes=16, max_events=0, max_links=1, max_attribute_length=128
+            ),
+            shutdown_on_exit=False,
+        )
+        self.traces.add_span_processor(
+            BatchSpanProcessor(
+                span_exporter
+                or OTLPSpanExporter(
+                    endpoint=endpoint + "/v1/traces",
+                    meter_provider=self.metrics,
+                    **options,
+                ),
+                meter_provider=self.metrics,
+                max_queue_size=settings.OTEL_EXPORT_QUEUE_SIZE,
+                max_export_batch_size=min(64, settings.OTEL_EXPORT_QUEUE_SIZE),
+                schedule_delay_millis=1000,
+                export_timeout_millis=int(settings.OTEL_EXPORT_TIMEOUT_SECONDS * 1000),
+            )
+        )
+        self.logs = LoggerProvider(resource=resource, shutdown_on_exit=False)
+        self.logs.add_log_record_processor(
+            BatchLogRecordProcessor(
+                log_exporter
+                or OTLPLogExporter(
+                    endpoint=endpoint + "/v1/logs",
+                    meter_provider=self.metrics,
+                    **options,
+                ),
+                meter_provider=self.metrics,
+                max_queue_size=settings.OTEL_EXPORT_QUEUE_SIZE,
+                max_export_batch_size=min(64, settings.OTEL_EXPORT_QUEUE_SIZE),
+                schedule_delay_millis=1000,
+                export_timeout_millis=int(settings.OTEL_EXPORT_TIMEOUT_SECONDS * 1000),
+            )
+        )
+        self.backlog = {}
+        from opentelemetry.metrics import Observation
+
+        meter.create_observable_gauge(
+            "martsplaza.outbox.records",
+            unit="{record}",
+            callbacks=[
+                lambda options: [
+                    Observation(value, {"outcome": key})
+                    for key, value in self.backlog.items()
+                    if key != "oldest_due_seconds"
+                ]
+            ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.outbox.oldest_due",
+            unit="s",
+            callbacks=[
+                lambda options: [Observation(self.backlog.get("oldest_due_seconds", 0))]
+            ],
+        )
+        self.tracer = self.traces.get_tracer("martsplaza.foundation", "1.0")
+        self.logger = self.logs.get_logger("martsplaza.diagnostics", "1.0")
+
+    def shutdown(self):
+        self.logs.shutdown()
+        self.traces.shutdown()
+        self.metrics.shutdown(timeout_millis=3000)
+
+
+def configure(settings):
+    global _runtime
+    if not settings.TELEMETRY_ENABLED:
+        return None
+    with _lock:
+        if _runtime is None:
+            _runtime = Runtime(settings)
+    return _runtime
+
+
+def shutdown():
+    global _runtime
+    runtime, _runtime = _runtime, None
+    if runtime:
+        runtime.shutdown()
+
+
+@contextmanager
+def span(operation, *, parent=None, kind=SpanKind.INTERNAL):
+    runtime = _runtime
+    if runtime is None:
+        yield None
+        return
+    # Only our finite vocabulary is permitted, never user text / handler names.
+    if operation not in {"http.request", "outbox.publish", "work.consume"}:
+        raise ValueError("Unknown telemetry operation")
+    context = None
+    if valid_parent(parent):
+        context = TraceContextTextMapPropagator().extract({"traceparent": parent})
+    with runtime.tracer.start_as_current_span(
+        operation,
+        context=context,
+        kind=kind,
+        record_exception=False,
+        set_status_on_exception=False,
+    ) as active:
+        try:
+            yield active
+        except Exception:
+            active.set_status(Status(StatusCode.ERROR))
+            raise
+
+
+def observe(operation, outcome, seconds, **labels):
+    runtime = _runtime
+    if runtime is None:
+        return
+    # Call sites supply route templates, not paths. Other arbitrary labels are dropped.
+    if operation not in {"http.request", "outbox.publish", "work.consume"}:
+        return
+    attrs = {
+        "operation": operation,
+        "outcome": outcome if outcome in _OUTCOMES else "failed",
+    }
+    attrs.update(
+        {k: v for k, v in labels.items() if k in {"route", "method", "status_class"}}
+    )
+    runtime.count.add(1, attrs)
+    runtime.duration.record(max(0, seconds), attrs)
+
+
+def diagnostic(event, **fields):
+    logging.getLogger("martsplaza.diagnostics").info(
+        event, extra={"event": event, **fields}
+    )
+
+
+def traced_publish(function):
+    @wraps(function)
+    def wrapped(self, event):
+        started = perf_counter()
+        outcome = "failed"
+        with span(
+            "outbox.publish",
+            parent=getattr(event, "traceparent", None),
+            kind=SpanKind.PRODUCER,
+        ):
+            try:
+                result = function(self, event)
+                outcome = "published"
+                return result
+            finally:
+                observe("outbox.publish", outcome, perf_counter() - started)
+                diagnostic("outbox.attempt", outcome=outcome, event_id=str(event.id))
+
+    return wrapped

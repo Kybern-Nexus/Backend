@@ -1,7 +1,6 @@
 """cart manager."""
 
 from uuid import UUID
-from redis import asyncio as aioredis
 from fastapi import HTTPException
 import json, logging
 
@@ -12,13 +11,9 @@ from api.v1.utils.decorators import service_handler
 logger = logging.getLogger(__name__)
 
 # Redis setup
-response = aioredis.from_url(settings.REDIS_URL, decode_responses=True) if settings.REDIS_URL else aioredis.Redis(
-    host=settings.REDIS_HOST,
-    port=settings.REDIS_PORT,
-    decode_responses=True,
-    username="default",
-    password=settings.REDIS_PASSWORD or None,
-)
+from api.infrastructure.clients import create_redis_client
+response = create_redis_client(settings)
+
 
 CART_EXPIRATION = 86400
 

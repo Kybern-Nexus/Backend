@@ -1,0 +1,24 @@
+services:
+  migrate:
+    build:
+      secrets:
+      - proxy_ca
+  api:
+    build:
+      secrets:
+      - proxy_ca
+  worker:
+    build:
+      secrets:
+      - proxy_ca
+  frontend:
+    build:
+      secrets:
+      - proxy_ca
+  dispatcher:
+    build:
+      secrets:
+      - proxy_ca
+secrets:
+  proxy_ca:
+    file: ${CODEX_PROXY_CERT:?Cloud proxy certificate path is required}

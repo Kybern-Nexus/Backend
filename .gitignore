@@ -75,3 +75,9 @@ db_creds.json
 auth_system.md
 redis.conf
 homepage.MD
+
+# Generated Compose development credentials
+.env.compose
+
+# Local VFS image repacking workaround
+compose.vfs.yaml

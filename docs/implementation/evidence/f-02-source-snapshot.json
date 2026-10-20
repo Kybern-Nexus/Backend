@@ -1,0 +1,19 @@
+{
+  "base_commit": "7fb42bcdf4615d28ef47a76742b0f3f3c21ae0e1",
+  "scope": "Changed non-environment source files; documentation and .env* excluded",
+  "sha256": {
+    "api/infrastructure/__init__.py": "600dec1e2d52ab51ef7d81e9a0256c0873656f22bbc9db08b73f937c36a66316",
+    "api/infrastructure/clients.py": "f21f4e9213839a61dfbfb3f9eec78cc8fef01e82fa27b6479214606dc3b16b8a",
+    "api/infrastructure/contracts.py": "5654955bb0d0aca362339d6f59744872868c2f3418108d6229862aa023913d13",
+    "api/infrastructure/settings.py": "09417b950eb60e991d55cb5ee94a128a535945926835b5d20d9bcd246d370835",
+    "api/v1/app/cart/managers/cart_manager.py": "926702809a4af38aeeee14b57e6dcde47f237eacc544f9eae05414d654cb56a8",
+    "api/v1/app/user/resources/auth_resource.py": "e903add95cb27c76798a524e04572114f2d842cb62062637998bfa7002c56364",
+    "api/v1/utils/config.py": "c1df330b06ef2304a4317abc21a41955f63658babebdce8959ede219f4a6a624",
+    "api/v1/utils/email_sender.py": "f1be27ffd39010aa2e64fc497bb1f4a80108ecd833cc0af9d42b25c3b8455c14",
+    "api/v1/utils/jwt_handler.py": "7c9558b4f9bad8113fbc2397d8508335cae2cbaa4925c4636c6c8649aef17aab",
+    "api/v1/utils/paystack.py": "70e6743608d13e8c7337b2b19f52cf7f513be3d8c2b98edd7839fa50675e79fd",
+    "api/v1/utils/r2_client.py": "9596e79597262f60a0b949d9e06aa8be3676eefaad2e1cadea8cba2df5c1c149",
+    "main.py": "84600df51636098f984bff73f45b966fdab4c29c94d06c261decf15c6b8f1fa5",
+    "verification/test_settings.py": "d3f9a7342cc3bc7ec72dbf4708ba8b1c3ef8018cc606235faab9a0c8f4f1892b"
+  }
+}

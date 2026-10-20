@@ -26,9 +26,11 @@ Run these commands from the repository root. Docker must be running.
 uv python install 3.14.8
 uv venv --python 3.14.8 .venv
 uv pip sync --python .venv/bin/python --require-hashes requirements-dev.txt
-cp .env.development.example .env
-.venv/bin/python -c 'from pathlib import Path; import secrets; p = Path(".env"); p.write_text(p.read_text().replace("SECRET_KEY=", "SECRET_KEY=" + secrets.token_hex(32), 1))'
-docker compose -f compose.dev.yaml up -d --wait
+test -e .env || cp .env.development.example .env
+# Generate a signing key only when the copied example still has an empty value:
+.venv/bin/python -c 'from pathlib import Path; import re, secrets; p = Path(".env"); p.write_text(re.sub(r"^SECRET_KEY=$", "SECRET_KEY=" + secrets.token_hex(32), p.read_text(), count=1, flags=re.M))'
+.venv/bin/python scripts/init_compose.py
+docker compose --env-file .env.compose -f compose.dev.yaml up -d --wait
 .venv/bin/alembic upgrade head
 .venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000
 ```
@@ -57,13 +59,13 @@ credentials are for isolated development only. `.env` is ignored by Git.
 ## Service management
 
 ```sh
-docker compose -f compose.dev.yaml ps
-docker compose -f compose.dev.yaml exec redis redis-cli ping
+docker compose --env-file .env.compose -f compose.dev.yaml ps
+docker compose --env-file .env.compose -f compose.dev.yaml exec redis redis-cli ping
 .venv/bin/alembic current
 .venv/bin/alembic upgrade head
-docker compose -f compose.dev.yaml stop
+docker compose --env-file .env.compose -f compose.dev.yaml stop
 # Start services again without deleting data:
-docker compose -f compose.dev.yaml up -d --wait
+docker compose --env-file .env.compose -f compose.dev.yaml up -d --wait
 ```
 
 The API requires Redis at startup; a connection failure stops startup instead of
@@ -112,9 +114,9 @@ email provider calls are replaced. Each check rolls its database changes back.
 Use the separate verification database so development data stays untouched:
 
 ```sh
-docker compose -f compose.dev.yaml exec postgres createdb -U backend backend_verify
+docker compose --env-file .env.compose -f compose.dev.yaml exec postgres createdb -U backend backend_verify
 DB_NAME=backend_verify .venv/bin/alembic upgrade head
-DB_NAME=backend_verify .venv/bin/pytest -q verification/test_local_database.py
+.venv/bin/python scripts/run_verification.py --integration
 ```
 
 Create the verification database only once. Checks cover order ownership and
@@ -122,10 +124,17 @@ lifecycle, negotiations and rollback, notifications, guest session/cart isolatio
 and expiration, authenticated carts, checkout metadata, payment verification,
 settlement idempotency, and rollback after a failed wallet credit.
 
-Browser identity implementation follows the [HTTP-only cookie contract](docs/security/browser-auth-v0.1.0.md); the existing bearer/localStorage flow still requires migration.
+Browser identity implementation follows the [HTTP-only cookie contract](docs/security/browser-auth-v0.2.0.md); the existing bearer/localStorage flow still requires migration.
 
 Track current work in the [implementation dashboard](docs/implementation/status.md),
 with scoped tasks, dependencies, decision blockers, acceptance and evidence. Update
 `docs/implementation/tracking/work-items.json` and run
 `.venv/bin/python scripts/update_implementation_tracker.py --write` after each slice;
 use `--check` to reject a stale/invalid tracker.
+
+Full application/search/observability profiles, memory budgets and the cloud VFS
+workaround are documented in the [Compose runbook](docs/development/compose.md).
+
+Durable background execution now has an outbox/receipt/deadline foundation; see
+the [execution runbook](docs/implementation/durable-execution.md). Legacy callbacks
+and domain-specific handlers are migrated in later slices.

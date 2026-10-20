@@ -1,38 +1,483 @@
 name: backend
+x-application-logging: &application-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+    mode: non-blocking
+    max-buffer-size: "1m"
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
     container_name: backend-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: backend
       POSTGRES_PASSWORD: backend_local
       POSTGRES_DB: backend
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
     ports:
-      - "127.0.0.1:5432:5432"
+    - 127.0.0.1:${MP_POSTGRES_PORT:-5432}:5432
     volumes:
-      - backend-postgres-data:/var/lib/postgresql/data
+    - backend-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U backend -d backend"]
+      test:
+      - CMD-SHELL
+      - pg_isready -U backend -d backend
       interval: 2s
       timeout: 3s
       retries: 20
+    mem_limit: 512m
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
     container_name: backend-redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    command:
+    - redis-server
+    - --appendonly
+    - 'yes'
     ports:
-      - "127.0.0.1:6379:6379"
+    - 127.0.0.1:${MP_REDIS_PORT:-6379}:6379
     volumes:
-      - backend-redis-data:/data
+    - backend-redis-data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test:
+      - CMD
+      - redis-cli
+      - ping
       interval: 2s
       timeout: 3s
       retries: 20
+    mem_limit: 192m
+    environment:
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+  rabbitmq:
+    image: rabbitmq:4.1.6-management-alpine
+    mem_limit: 384m
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: martsplaza
+      RABBITMQ_DEFAULT_PASS: ${MP_BROKER_PASSWORD:?Generate .env.compose first}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+    ports:
+    - 127.0.0.1:${MP_AMQP_PORT:-5672}:5672
+    - 127.0.0.1:${MP_RABBIT_ADMIN_PORT:-15672}:15672
+    volumes:
+    - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test:
+      - CMD
+      - rabbitmq-diagnostics
+      - -q
+      - ping
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.5
+    mem_limit: 1536m
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      action.destructive_requires_name: 'true'
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+    ports:
+    - 127.0.0.1:${MP_SEARCH_PORT:-9200}:9200
+    volumes:
+    - search-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s'
+        >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+    profiles:
+    - search
+  migrate:
+    image: martsplaza-backend:dev
+    mem_limit: 256m
+    restart: 'no'
+    build: &id001
+      context: .
+    environment: &id002
+      TELEMETRY_ENABLED: ${MP_TELEMETRY_ENABLED:-true}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${MP_OTEL_ENDPOINT:-http://collector:4318}
+      OTEL_EXPORTER_OTLP_HEADERS: ${MP_OTEL_HEADERS:-}
+      OTEL_EXPORTER_OTLP_CERTIFICATE: ${MP_OTEL_CERTIFICATE:-}
+      OTEL_METRIC_INTERVAL_SECONDS: ${MP_OTEL_METRIC_INTERVAL_SECONDS:-15}
+      SERVICE_VERSION: ${MP_SERVICE_VERSION:-development}
+      OTEL_TRACE_SAMPLE_RATIO: ${MP_OTEL_TRACE_SAMPLE_RATIO:-1.0}
+      OTEL_EXPORT_QUEUE_SIZE: ${MP_OTEL_QUEUE_SIZE:-256}
+      OTEL_EXPORT_TIMEOUT_SECONDS: ${MP_OTEL_TIMEOUT_SECONDS:-2}
+      ENVIRONMENT: ${MP_ENVIRONMENT:-development}
+      DB_HOST: ${MP_DB_HOST:-postgres}
+      DB_PORT: ${MP_DB_PORT:-5432}
+      DB_USER: ${MP_DB_USER:-backend}
+      DB_PASSWORD: ${MP_DB_PASSWORD:-backend_local}
+      DB_NAME: ${MP_DB_NAME:-backend}
+      DB_SSLMODE: ${MP_DB_SSLMODE:-prefer}
+      SECRET_KEY: ${MP_SIGNING_KEY:?Generate .env.compose first}
+      REDIS_URL: ${MP_REDIS_URL:-redis://redis:6379/0}
+      BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
+      SEARCH_URL: ${MP_SEARCH_URL:-http://elasticsearch:9200}
+      TASK_QUEUE: ${MP_TASK_QUEUE:-martsplaza.tasks.v1}
+      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
+      FRONTEND_URL: ${MP_FRONTEND_URL:-http://localhost:3000}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      DB_SSLROOTCERT: ${MP_DB_SSLROOTCERT:-}
+      SERVICE_CA_FILE: ${MP_SERVICE_CA_FILE:-}
+      SEARCH_API_KEY: ${MP_SEARCH_API_KEY:-}
+      TASK_EXCHANGE: ${MP_TASK_EXCHANGE:-martsplaza.tasks}
+      DEAD_LETTER_EXCHANGE: ${MP_DEAD_LETTER_EXCHANGE:-martsplaza.dead}
+      DEAD_LETTER_QUEUE: ${MP_DEAD_LETTER_QUEUE:-martsplaza.dead}
+      TASK_QUEUE_TYPE: ${MP_TASK_QUEUE_TYPE:-classic}
+      OUTBOX_BATCH_SIZE: ${MP_OUTBOX_BATCH_SIZE:-100}
+      OUTBOX_POLL_SECONDS: ${MP_OUTBOX_POLL_SECONDS:-1}
+      OUTBOX_REDELIVERY_SECONDS: ${MP_OUTBOX_REDELIVERY_SECONDS:-60}
+      OUTBOX_MAX_PUBLISH_ATTEMPTS: ${MP_OUTBOX_MAX_PUBLISH_ATTEMPTS:-8}
+      WORK_MAX_ATTEMPTS: ${MP_WORK_MAX_ATTEMPTS:-5}
+      WORK_RETRY_BASE_SECONDS: ${MP_WORK_RETRY_BASE_SECONDS:-2}
+      WORK_RETRY_MAX_SECONDS: ${MP_WORK_RETRY_MAX_SECONDS:-300}
+    command:
+    - venv/bin/python
+    - -m
+    - alembic
+    - upgrade
+    - head
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+    - app
+  api:
+    logging: *application-logging
+    image: martsplaza-backend:dev
+    mem_limit: 512m
+    restart: unless-stopped
+    build: *id001
+    environment:
+      <<: *id002
+      OTEL_SERVICE_NAME: martsplaza-api
+    ports:
+    - 127.0.0.1:${MP_API_PORT:-8000}:8000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - venv/bin/python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json',timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+    profiles:
+    - app
+  worker:
+    logging: *application-logging
+    image: martsplaza-backend:dev
+    mem_limit: 384m
+    restart: unless-stopped
+    build: *id001
+    environment:
+      <<: *id002
+      OTEL_SERVICE_NAME: martsplaza-worker
+    command:
+    - venv/bin/celery
+    - -A
+    - api.infrastructure.worker:app
+    - worker
+    - --queues=${MP_TASK_QUEUE:-martsplaza.tasks.v1}
+    - --pool=solo
+    - --concurrency=1
+    - --hostname=dev-worker@%h
+    - --loglevel=INFO
+    - --without-gossip
+    - --without-mingle
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - venv/bin/python
+      - -c
+      - import os; from api.infrastructure.worker import app; assert app.control.ping(destination=['dev-worker@'+os.environ['HOSTNAME']],timeout=3)
+      interval: 10s
+      timeout: 15s
+      retries: 18
+      start_period: 20s
+    profiles:
+    - app
+  frontend:
+    image: martsplaza-frontend:dev
+    mem_limit: 384m
+    restart: unless-stopped
+    build:
+      context: ../Frontend
+      args:
+        NEXT_PUBLIC_BASE_URL: ${MP_BROWSER_API_URL:-http://localhost:8000}
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: '3000'
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+    ports:
+    - 127.0.0.1:${MP_FRONTEND_PORT:-3000}:3000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+    profiles:
+    - app
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.137.0
+    mem_limit: 256m
+    restart: unless-stopped
+    command:
+    - --config=/etc/otelcol/config.yaml
+    volumes:
+    - ./ops/observability/collector.yaml:/etc/otelcol/config.yaml:ro
+    profiles:
+    - observability
+    ports:
+    - 127.0.0.1:${MP_OTLP_HTTP_PORT:-4318}:4318
+    - 127.0.0.1:${MP_OTLP_GRPC_PORT:-4317}:4317
+    environment:
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+  prometheus:
+    image: prom/prometheus:v3.7.1
+    mem_limit: 256m
+    restart: unless-stopped
+    command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --storage.tsdb.retention.time=24h
+    volumes:
+    - ./ops/observability/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+    - prometheus-data:/prometheus
+    - ./ops/observability/rules.yaml:/etc/prometheus/rules.yaml:ro
+    profiles:
+    - observability
+    environment:
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+  loki:
+    image: grafana/loki:3.5.7
+    mem_limit: 256m
+    restart: unless-stopped
+    command:
+    - -config.file=/etc/loki/local.yaml
+    volumes:
+    - ./ops/observability/loki.yaml:/etc/loki/local.yaml:ro
+    - loki-data:/loki
+    profiles:
+    - observability
+    environment:
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+  tempo:
+    image: grafana/tempo:2.9.0
+    mem_limit: 256m
+    restart: unless-stopped
+    command:
+    - -config.file=/etc/tempo.yaml
+    volumes:
+    - ./ops/observability/tempo.yaml:/etc/tempo.yaml:ro
+    - tempo-data:/var/tempo
+    profiles:
+    - observability
+    environment:
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    mem_limit: 64m
+    restart: unless-stopped
+    command:
+    - --config.file=/etc/alertmanager/alertmanager.yml
+    volumes:
+    - ./ops/observability/alertmanager.yaml:/etc/alertmanager/alertmanager.yml:ro
+    - alertmanager-data:/alertmanager
+    profiles:
+    - observability
+    environment:
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+  grafana:
+    image: grafana/grafana:12.2.0
+    mem_limit: 256m
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${MP_GRAFANA_PASSWORD:?Generate .env.compose first}
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+    ports:
+    - 127.0.0.1:${MP_GRAFANA_PORT:-3001}:3000
+    volumes:
+    - grafana-data:/var/lib/grafana
+    - ./ops/observability/datasources.yaml:/etc/grafana/provisioning/datasources/dev.yaml:ro
+    - ./ops/observability/dashboards.yaml:/etc/grafana/provisioning/dashboards/dev.yaml:ro
+    - ./ops/observability/dashboards:/etc/grafana/dashboards:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -Y off -q -O /dev/null http://127.0.0.1:3000/api/health
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+    profiles:
+    - observability
+  observability-health:
+    image: python:3.14.8-alpine
+    mem_limit: 32m
+    restart: unless-stopped
+    command:
+    - python
+    - -c
+    - import time; time.sleep(10**9)
+    volumes:
+    - ./ops/observability/probe.py:/probe.py:ro
+    depends_on:
+      collector:
+        condition: service_started
+      prometheus:
+        condition: service_started
+      loki:
+        condition: service_started
+      tempo:
+        condition: service_started
+      alertmanager:
+        condition: service_started
+      grafana:
+        condition: service_started
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - /probe.py
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+    profiles:
+    - observability
+    environment:
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+  dispatcher:
+    logging: *application-logging
+    image: martsplaza-backend:dev
+    mem_limit: 128m
+    restart: unless-stopped
+    build:
+      context: .
+    environment:
+      OTEL_SERVICE_NAME: martsplaza-dispatcher
+      TELEMETRY_ENABLED: ${MP_TELEMETRY_ENABLED:-true}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${MP_OTEL_ENDPOINT:-http://collector:4318}
+      OTEL_EXPORTER_OTLP_HEADERS: ${MP_OTEL_HEADERS:-}
+      OTEL_EXPORTER_OTLP_CERTIFICATE: ${MP_OTEL_CERTIFICATE:-}
+      OTEL_METRIC_INTERVAL_SECONDS: ${MP_OTEL_METRIC_INTERVAL_SECONDS:-15}
+      SERVICE_VERSION: ${MP_SERVICE_VERSION:-development}
+      OTEL_TRACE_SAMPLE_RATIO: ${MP_OTEL_TRACE_SAMPLE_RATIO:-1.0}
+      OTEL_EXPORT_QUEUE_SIZE: ${MP_OTEL_QUEUE_SIZE:-256}
+      OTEL_EXPORT_TIMEOUT_SECONDS: ${MP_OTEL_TIMEOUT_SECONDS:-2}
+      ENVIRONMENT: ${MP_ENVIRONMENT:-development}
+      DB_HOST: ${MP_DB_HOST:-postgres}
+      DB_PORT: ${MP_DB_PORT:-5432}
+      DB_USER: ${MP_DB_USER:-backend}
+      DB_PASSWORD: ${MP_DB_PASSWORD:-backend_local}
+      DB_NAME: ${MP_DB_NAME:-backend}
+      DB_SSLMODE: ${MP_DB_SSLMODE:-prefer}
+      SECRET_KEY: ${MP_SIGNING_KEY:?Generate .env.compose first}
+      REDIS_URL: ${MP_REDIS_URL:-redis://redis:6379/0}
+      BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
+      SEARCH_URL: ${MP_SEARCH_URL:-http://elasticsearch:9200}
+      TASK_QUEUE: ${MP_TASK_QUEUE:-martsplaza.tasks.v1}
+      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
+      FRONTEND_URL: ${MP_FRONTEND_URL:-http://localhost:3000}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      DB_SSLROOTCERT: ${MP_DB_SSLROOTCERT:-}
+      SERVICE_CA_FILE: ${MP_SERVICE_CA_FILE:-}
+      SEARCH_API_KEY: ${MP_SEARCH_API_KEY:-}
+      TASK_EXCHANGE: ${MP_TASK_EXCHANGE:-martsplaza.tasks}
+      DEAD_LETTER_EXCHANGE: ${MP_DEAD_LETTER_EXCHANGE:-martsplaza.dead}
+      DEAD_LETTER_QUEUE: ${MP_DEAD_LETTER_QUEUE:-martsplaza.dead}
+      TASK_QUEUE_TYPE: ${MP_TASK_QUEUE_TYPE:-classic}
+      OUTBOX_BATCH_SIZE: ${MP_OUTBOX_BATCH_SIZE:-100}
+      OUTBOX_POLL_SECONDS: ${MP_OUTBOX_POLL_SECONDS:-1}
+      OUTBOX_REDELIVERY_SECONDS: ${MP_OUTBOX_REDELIVERY_SECONDS:-60}
+      OUTBOX_MAX_PUBLISH_ATTEMPTS: ${MP_OUTBOX_MAX_PUBLISH_ATTEMPTS:-8}
+      WORK_MAX_ATTEMPTS: ${MP_WORK_MAX_ATTEMPTS:-5}
+      WORK_RETRY_BASE_SECONDS: ${MP_WORK_RETRY_BASE_SECONDS:-2}
+      WORK_RETRY_MAX_SECONDS: ${MP_WORK_RETRY_MAX_SECONDS:-300}
+    command:
+    - venv/bin/python
+    - -m
+    - api.infrastructure.jobs.pump
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - venv/bin/python
+      - -c
+      - from pathlib import Path; import time,os; p=Path('/tmp/martsplaza-outbox-heartbeat');
+        assert p.exists() and time.time()-p.stat().st_mtime < max(30,3*float(os.environ.get('OUTBOX_POLL_SECONDS','1')))
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+    profiles:
+    - app
 volumes:
   backend-postgres-data:
     name: backend-postgres-data
   backend-redis-data:
     name: backend-redis-data
+  rabbitmq-data: {}
+  search-data: {}
+  prometheus-data: {}
+  loki-data: {}
+  tempo-data: {}
+  alertmanager-data: {}
+  grafana-data: {}
+networks:
+  default:
+    name: martsplaza-dev

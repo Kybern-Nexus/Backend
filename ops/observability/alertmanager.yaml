@@ -1,0 +1,5 @@
+route:
+  receiver: development-only
+  group_by: [alertname]
+receivers:
+  - name: development-only

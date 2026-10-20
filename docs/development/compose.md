@@ -1,0 +1,185 @@
+# Development Compose stack
+
+F-03, 2026-10-20. This is a local single-node development topology, not a managed
+production deployment or evidence of business workflow completion.
+
+## Start
+
+From Backend, with Frontend checked out as the sibling `../Frontend` directory:
+
+```sh
+.venv/bin/python scripts/init_compose.py
+chmod 644 ops/observability/*
+# Core: PostgreSQL, Redis, RabbitMQ
+docker compose --env-file .env.compose -f compose.dev.yaml up -d --wait
+# All services, including migrations, API, worker, built frontend, search and telemetry:
+docker compose --env-file .env.compose -f compose.dev.yaml \
+  --profile app --profile search --profile observability up -d --build --wait
+```
+
+The initializer creates fresh local-only signing, broker and Grafana credentials
+with mode 0600 and refuses to overwrite an existing file. `.env.compose` is ignored;
+`.env.compose.example` documents names/overrides and contains no credentials.
+Existing `.env` credentials are neither imported into containers nor overwritten.
+Nonsecret observability files must be readable by the images' non-root users;
+the explicit chmod handles this cloud workspace's restrictive umask.
+
+Cloud builds additionally use `-f compose.cloud.yaml` and, when the home buildx
+cache is read-only, `BUILDX_CONFIG=/tmp/martsplaza-buildx`. The cloud override mounts
+`CODEX_PROXY_CERT` as a BuildKit secret for dependency installs and Next font fetches.
+No certificate is baked into the runtime image and TLS verification stays enabled.
+Read the cloud runtime Docker instructions before using this override elsewhere.
+
+Profiles can be combined: no profile starts core services; `search` adds
+Elasticsearch; `observability` adds the telemetry backends and readiness probe;
+`app` adds a one-shot migration, API, minimal Celery transport worker and production
+frontend. For routine coding, use core plus only needed profiles and host dev
+servers. Do not start a host API/frontend on ports already used by containers.
+
+## Pinned components / memory caps
+
+| Service | Selected image/runtime | Cap MiB |
+| --- | --- | ---: |
+| PostgreSQL | Existing postgres:16 digest, binary 16.15 | 512 |
+| Redis | Existing redis:7-alpine digest, binary 7.4.11 | 192 |
+| RabbitMQ | 4.1.6-management-alpine | 384 |
+| Elasticsearch | 8.19.5, JVM heap 512 MiB | 1536 |
+| API | Python 3.14.8, hashed dependency lock | 512 |
+| Migration job | Same API image | 256 |
+| Dispatcher (F-04) | Same API image, persisted deadline/outbox poller | 128 |
+| Worker | Same API image, Celery 5.6.3, solo/concurrency 1 | 384 |
+| Frontend | Node 24.22.0, Next 16.4.2, npm lock | 384 |
+| Collector | contrib 0.137.0 | 256 |
+| Prometheus | 3.7.1 | 256 |
+| Loki | 3.5.7 | 256 |
+| Tempo | 2.9.0 | 256 |
+| Grafana | 12.2.0 | 256 |
+| Alertmanager | 0.28.1 | 64 |
+| Aggregate observability readiness probe | Python 3.14.8-alpine | 32 |
+
+Total configured ceiling after F-05: 5664 MiB including the exited migration job. These are
+compatibility pins, not production image/security approval. Enforced image scans
+and release security work remain open. F-04 now supplies the outbox/DLQ/deadline skeleton; domain handlers still arrive
+in their owning slices. See [durable execution](../implementation/durable-execution.md). Application instrumentation belongs to
+F-05. Do not infer that starting a worker guarantees durable business execution.
+
+## Endpoints and data
+
+All published ports bind `127.0.0.1`; never expose the development bridge publicly.
+
+| Endpoint | Default address / access |
+| --- | --- |
+| API/OpenAPI | localhost:8000 /openapi.json and /docs |
+| Frontend | localhost:3000 |
+| PostgreSQL / Redis | localhost:5432 / localhost:6379 |
+| RabbitMQ AMQP / administration | localhost:5672 / localhost:15672; user martsplaza, generated local password |
+| Elasticsearch | localhost:9200; auth disabled for isolated local development only |
+| Grafana | localhost:3001; user admin, generated local password |
+| OTLP gRPC / HTTP | localhost:4317 / localhost:4318 |
+
+Prometheus, Loki, Tempo, Collector health and Alertmanager have no host ports;
+Grafana has preprovisioned private-network datasources. Grafana/Rabbit admin APIs
+reject anonymous access. Use the credential file locally; never paste its values
+into logs, tickets or source control. No external alert receiver is configured:
+Alertmanager's local receiver demonstrates routing without messaging real people.
+Built-in Grafana datasources work without external plugin downloads; optional
+external fetches need the runtime's configured CA trust if enabled.
+
+Named volumes preserve existing `backend-postgres-data` and `backend-redis-data`;
+new volumes hold broker, search and telemetry data. `stop` preserves volumes.
+`down -v` destroys data: do not use it for routine restarts. Changing an environment
+password does not rotate an already initialized database/broker account.
+Telemetry retention is 24 hours where configured; this is development storage,
+not the durable application audit trail. No real user payloads belong in smoke data.
+
+The aggregate `observability-health` container probes each backend's actual HTTP
+readiness, including distroless images that contain no shell/curl. Other services
+have native health checks. API/worker wait for successful migration and relevant
+healthy dependencies. `NO_PROXY` retains the session configuration and appends
+only Compose service names/loopback so internal calls do not enter the egress proxy.
+Grafana's local-only wget health check disables proxy use for its loopback target.
+
+## Configuration / managed replacements
+
+`.env.compose.example` lists `MP_*` overrides. Database hosts/TLS, Redis/broker URLs,
+search URL/API key, queues, host ports and browser origins resolve into validated
+application settings. CA paths must be mounted by an explicit local override file.
+Managed endpoint substitutions were structurally verified without connecting to a
+real provider. Endpoint configuration alone proves neither provider capabilities
+nor network permissions. Production orchestration must replace local dependencies
+and configure `ENVIRONMENT=production`, verified TLS, HTTPS origins and secrets.
+
+`MP_BROWSER_API_URL` is a public Next build argument. Changing it requires rebuilding
+the frontend image; never use it for credentials. Server infrastructure endpoints
+are runtime environment configuration. A same-origin/BFF topology is finalized in
+D-01. This development Compose file is not a production deployment manifest.
+
+## Verification and budgets
+
+```sh
+.venv/bin/python scripts/run_verification.py --integration
+.venv/bin/python ops/verify_dev_stack.py
+docker compose --env-file .env.compose -f compose.dev.yaml ps --all
+```
+
+The infrastructure smoke script uses loopback, optional `MP_*_PORT` overrides,
+a unique disposable search index and synthetic OTLP records. It verifies HTTP
+readiness, rejected anonymous administration, search writes/reads/deletion, OTLP
+acceptance and a trace reaching Tempo. It does not contact live payment/email
+providers, seed a real account, or prove application instrumentation/negotiation.
+
+Observed cached-image startup: 77.8 s from stopped containers/preserved volumes;
+image pulls/builds excluded. At that point 14 running containers used approximately
+1992 MiB aggregate Docker working set. Caps total 5408 MiB against the workspace's
+8192 MiB limit. These are idle/synthetic observations, not peak/throughput guarantees.
+The full workspace cgroup was about 7.79 GiB including substantial reclaimable image
+filesystem cache; do not equate the container working-set sum with total machine
+consumption. Prefer smaller profiles while building or using browsers.
+
+### Cloud VFS / 32 GiB disk limitation
+
+This workspace uses Docker VFS, which duplicates image layers and container root
+filesystems. Unpacking/building while all profiles were up exhausted its 32 GiB
+disk; builds must be separated from the full running stack. Never disable package
+signature, certificate or Elasticsearch disk-watermark checks to work around it.
+
+The normal committed Compose file retains upstream pins. This session recovered
+space by locally repacking Elasticsearch, Grafana, RabbitMQ and Collector images,
+preserving entrypoint/user/environment metadata and named volumes. An ignored
+`compose.vfs.yaml` selects these local derivatives with no remote pulls. They have
+different image identities and are not production/attested upstream artifacts.
+Use `-f compose.vfs.yaml` in this workspace's startup/stop commands. Do not publish
+those local derivatives. Prefer more disk or a suitable supported storage backend
+for a fresh full-stack development environment; do not change the managed daemon's
+storage driver in place.
+
+`ops/repack_vfs_image.py SERVICE` is a dry run. Its `--execute` path requires a
+stopped matching development container and the selected upstream image; streams an
+export/import, writes the ignored override, removes only that stopped container
+and original image, and never removes volumes. It permits only the four new
+services above. It is optional environment maintenance, not an app dependency.
+
+For build space, stop/remove **only new app/search/observability containers** while
+preserving their named volumes, build images sequentially, then reclaim this
+session's unused build cache and restart. Never delete the existing database or
+Redis volumes. The exited migration container can be removed after success;
+Compose recreates it on the next full startup. This session ended around 26/32 GiB
+used after cleanup, so disk remains a material local constraint. Monitor it before
+another full build. See F-03 evidence for failures, recovery and exact limits.
+
+F-04 operational update: Elasticsearch was briefly paused for disk headroom, then
+restored after cleanup; all profiles are running at final verification. Use the durable-execution runbook for current worker,
+dispatcher, retry and queue-version settings. The 77.8-second/5408-MiB measurement
+below remains the earlier F-03 snapshot, not a new F-04 capacity assessment.
+
+
+F-05 instruments API/worker/dispatcher with bounded OTLP HTTP exports. The
+Collector now needs 256 MiB with the privacy transform and SDK metrics enabled;
+the total includes its additional 128 MiB. This is a resource budget, not a new
+load/capacity or startup benchmark. Follow the [diagnostics runbook](../implementation/observability.md)
+for dashboard, alerts, synthetic checks and remaining workflow coverage. During
+F-05, a full canonical backend build and final source-only refresh passed, but
+VFS restore exhausted disk until the local backend image was also repacked.
+The local backend image is disposable; production continues to use `Dockerfile`.
+Never delete data volumes to make build space. Unused task build-cache cleanup
+must use `BUILDX_CONFIG=/tmp/martsplaza-buildx` in this managed environment.

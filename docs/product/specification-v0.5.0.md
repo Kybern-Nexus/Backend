@@ -297,8 +297,8 @@ legal/financial capabilities and unassigned owners remain explicit open work.
 | AUTH-05 | Authentication secrets must not appear in browser-readable responses/URLs, public caches, analytics, logs or model inputs. |
 | AUTH-06 | Browser, SSR and realtime access are verified under the cookie contract; stale bearer-token compatibility has an explicit migration cutoff. |
 
-See [secure browser authentication](../security/browser-auth-v0.1.0.md). Opaque
-PostgreSQL-backed sessions are recommended; exact lifetime/topology and rotation
+See [secure browser authentication](../security/browser-auth-v0.2.0.md). Access and refresh tokens in HTTP-only cookies with PostgreSQL-backed
+rotation/revocation are agreed; exact lifetime/topology and rotation
 mechanics remain detailed design choices rather than invented defaults.
 
 ## 3. Financial and deadline examples

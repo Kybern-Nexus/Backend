@@ -1,0 +1,55 @@
+rule_files: [/etc/prometheus/rules.yaml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="collector"}'
+        values: '0+0x10'
+      - series: 'martsplaza_outbox_oldest_due_seconds{job="collector"}'
+        values: '120+0x10'
+      - series: 'martsplaza_outbox_records{outcome="dead",job="collector"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CollectorMetricsUnavailable
+        exp_alerts:
+          - exp_labels: {job: collector, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Collector metrics endpoint is unavailable
+              runbook: docs/implementation/observability.md#collector-unavailable
+      - eval_time: 6m
+        alertname: OutboxProcessingDelayed
+        exp_alerts:
+          - exp_labels: {job: collector, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Eligible durable work is not progressing
+              runbook: docs/implementation/observability.md#delayed-work
+      - eval_time: 6m
+        alertname: DurableWorkQuarantined
+        exp_alerts:
+          - exp_labels: {job: collector, outcome: dead, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Durable work requires investigation before audited replay
+              runbook: docs/implementation/observability.md#quarantined-work
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_operations_total{operation="http.request",outcome="failed"}'
+        values: '0+10x15'
+      - series: 'martsplaza_operations_total{operation="http.request",outcome="completed"}'
+        values: '0+90x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: APIErrorRateElevated
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Sustained API server errors with sufficient request volume
+              runbook: docs/implementation/observability.md#api-errors
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_operations_total{operation="http.request",outcome="failed"}'
+        values: '0+1x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: APIErrorRateElevated
+        exp_alerts: []

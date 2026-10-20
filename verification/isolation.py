@@ -1,0 +1,81 @@
+"""Synthetic test configuration; never inherit developer provider credentials."""
+
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
+
+
+def isolated_environment(source):
+    host = source.get("TEST_DB_HOST", "127.0.0.1")
+    redis_url = source.get("TEST_REDIS_URL", "redis://127.0.0.1:6379/15")
+    try:
+        parsed = urlsplit(redis_url)
+        valid = (
+            parsed.scheme == "redis"
+            and parsed.hostname in {"127.0.0.1", "localhost", "::1"}
+            and parsed.path == "/15"
+            and not parsed.query
+            and not parsed.fragment
+        )
+    except ValueError:
+        valid = False
+    if host not in {"127.0.0.1", "localhost", "::1"} or not valid:
+        raise RuntimeError(
+            "Verification requires loopback PostgreSQL and dedicated Redis database 15"
+        )
+    broker_url = source.get("TEST_BROKER_URL", "")
+    if broker_url:
+        try:
+            broker = urlsplit(broker_url)
+            safe_broker = (
+                broker.scheme == "amqp"
+                and broker.hostname in {"127.0.0.1", "localhost", "::1"}
+                and broker.path == "/martsplaza_verify"
+                and not broker.query
+                and not broker.fragment
+            )
+        except ValueError:
+            safe_broker = False
+        if not safe_broker:
+            raise RuntimeError(
+                "Verification requires loopback AMQP and the dedicated test vhost"
+            )
+    return {
+        "ENVIRONMENT": "test",
+        "TELEMETRY_ENABLED": "false",
+        "OTEL_EXPORTER_OTLP_HEADERS": "",
+        "DB_HOST": host,
+        "DB_PORT": source.get("TEST_DB_PORT", "5432"),
+        "DB_NAME": "backend_verify",
+        "DB_USER": source.get("TEST_DB_USER", "backend"),
+        "DB_PASSWORD": source.get("TEST_DB_PASSWORD", "backend_local"),
+        "DB_SSLMODE": "disable",
+        "SECRET_KEY": "synthetic-verification-only-signing-key-not-for-deployment",
+        "JWT_SECRET": "",
+        "REDIS_URL": redis_url,
+        "REDIS_PASSWORD": "",
+        "GOOGLE_CLIENT_ID": "",
+        "GOOGLE_CLIENT_SECRET": "",
+        "GOOGLE_REDIRECT_URI": "",
+        "PAYSTACK_SECRET_KEY": "",
+        "R2_ACCESS_KEY_ID": "",
+        "R2_SECRET_ACCESS_KEY": "",
+        "R2_ENDPOINT_URL": "",
+        "SMTP_HOST": "127.0.0.1",
+        "SMTP_USER": "",
+        "SMTP_PASS": "",
+        "BROKER_URL": broker_url,
+        "SEARCH_URL": "",
+        "SEARCH_API_KEY": "",
+    }
+
+
+class ControlledClock:
+    def __init__(self):
+        self.current = datetime(2030, 1, 1, tzinfo=timezone.utc)
+
+    def now(self):
+        return self.current
+
+    def advance(self, *, seconds=0):
+        self.current += timedelta(seconds=seconds)
+        return self.current

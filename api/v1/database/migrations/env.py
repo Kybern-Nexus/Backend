@@ -16,6 +16,8 @@ from api.v1.app.notifications.notification_model import Notification
 from api.v1.app.payment.models.transaction_model import Transaction
 from api.v1.app.payment.models.wallet_model import Wallet, WalletTransaction
 
+from api.infrastructure.jobs.models import OutboxEvent, InboxReceipt, WorkReplayAudit, PersistedDeadline
+
 from api.v1.utils.config import settings
 from alembic import context
 

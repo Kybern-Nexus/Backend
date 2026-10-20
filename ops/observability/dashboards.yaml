@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: MartsPlaza foundation
+    orgId: 1
+    folder: MartsPlaza
+    type: file
+    disableDeletion: false
+    options:
+      path: /etc/grafana/dashboards

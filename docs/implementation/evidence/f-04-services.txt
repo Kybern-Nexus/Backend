@@ -1,0 +1,15 @@
+backend-elasticsearch-1 Up 21 seconds (healthy)
+backend-dispatcher-1 Up 4 minutes (healthy)
+backend-api-1 Up 4 minutes (healthy)
+backend-worker-1 Up 4 minutes (healthy)
+backend-collector-1 Up About an hour
+backend-observability-health-1 Up 2 hours (healthy)
+backend-prometheus-1 Up 2 hours
+backend-alertmanager-1 Up 2 hours
+backend-rabbitmq-1 Up 12 minutes (healthy)
+backend-grafana-1 Up 2 hours (healthy)
+backend-loki-1 Up 2 hours
+backend-tempo-1 Up 2 hours
+backend-frontend-1 Up 2 hours (healthy)
+backend-redis Up 2 hours (healthy)
+backend-postgres Up 2 hours (healthy)
