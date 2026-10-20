@@ -1,0 +1,195 @@
+"""Cookie-authorized merchant catalog and allowlisted public DTOs."""
+
+from uuid import UUID
+from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from api.v1.database.db import get_db
+from api.infrastructure.identity.http import current_user
+from . import service
+from .observability import observed
+from .models import CatalogProduct, StockMovement
+from .schemas import (
+    ProductCreate,
+    ProductUpdate,
+    VariantCreate,
+    VariantUpdate,
+    UnitCreate,
+    MovementCreate,
+    UnitUpdate,
+    Positive,
+)
+
+router = APIRouter(prefix="/api/v1/catalog", tags=["Catalog and inventory"])
+
+
+@router.get("/merchant/products")
+def merchant_products(
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    store = service.owned_store(db, user)
+    rows = db.execute(
+        select(CatalogProduct)
+        .where(CatalogProduct.store_id == store.id)
+        .order_by(CatalogProduct.created_at.desc(), CatalogProduct.id)
+        .offset((page - 1) * size)
+        .limit(size)
+    ).scalars()
+    return {
+        "items": [service.product_dict(db, p, private=True) for p in rows],
+        "page": page,
+        "size": size,
+    }
+
+
+@router.post("/merchant/products", status_code=201)
+@observed("catalog.write")
+def create(
+    body: ProductCreate, user=Depends(current_user), db: Session = Depends(get_db)
+):
+    product = service.create_product(db, user, body)
+    result = service.product_dict(db, product, private=True)
+    db.commit()
+    return result
+
+
+@router.patch("/merchant/products/{ident}")
+@observed("catalog.write")
+def update(
+    ident: UUID,
+    body: ProductUpdate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    product = service.update_product(db, user, ident, body)
+    result = service.product_dict(db, product, private=True)
+    db.commit()
+    return result
+
+
+@router.post("/merchant/products/{ident}/variants", status_code=201)
+@observed("catalog.write")
+def add_variant(
+    ident: UUID,
+    body: VariantCreate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    variant = service.add_variant(db, user, ident, body)
+    product = db.get(CatalogProduct, ident)
+    result = service.variant_dict(db, product, variant, private=True)
+    db.commit()
+    return result
+
+
+@router.patch("/merchant/variants/{ident}")
+@observed("catalog.write")
+def update_variant(
+    ident: UUID,
+    body: VariantUpdate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    variant = service.update_variant(db, user, ident, body)
+    product = db.get(CatalogProduct, variant.product_id)
+    result = service.variant_dict(db, product, variant, private=True)
+    db.commit()
+    return result
+
+
+@router.post("/merchant/variants/{ident}/units", status_code=201)
+@observed("catalog.write")
+def add_unit(
+    ident: UUID,
+    body: UnitCreate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    result = service.unit_dict(service.add_unit(db, user, ident, body))
+    db.commit()
+    return result
+
+
+@router.post("/merchant/variants/{ident}/movements", status_code=201)
+@observed("catalog.stock")
+def move(
+    ident: UUID,
+    body: MovementCreate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    result = service.movement_dict(service.move_stock(db, user, ident, body))
+    db.commit()
+    return result
+
+
+@router.get("/merchant/variants/{ident}/movements")
+def history(
+    ident: UUID,
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    service.owned_variant(db, user, ident)
+    rows = db.execute(
+        select(StockMovement)
+        .where(StockMovement.variant_id == ident)
+        .order_by(StockMovement.created_at.desc(), StockMovement.id)
+        .offset((page - 1) * size)
+        .limit(size)
+    ).scalars()
+    return {
+        "items": [service.movement_dict(row) for row in rows],
+        "page": page,
+        "size": size,
+    }
+
+
+@router.get("/products")
+def products(
+    store_id: UUID | None = None,
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    return {
+        "items": service.public_list(db, store_id=store_id, page=page, size=size),
+        "page": page,
+        "size": size,
+    }
+
+
+@router.get("/products/{ident}")
+def product(ident: UUID, db: Session = Depends(get_db)):
+    return service.product_dict(db, service.public_product(db, ident))
+
+
+@router.get("/products/{ident}/quote")
+@observed("catalog.quote")
+def quote(
+    ident: UUID,
+    response: Response,
+    variant_id: UUID,
+    unit_id: UUID,
+    quantity: Positive,
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "no-store, private"
+    return service.quote(db, ident, variant_id, unit_id, quantity)
+
+
+@router.patch("/merchant/units/{ident}")
+@observed("catalog.write")
+def update_unit(
+    ident: UUID,
+    body: UnitUpdate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    result = service.unit_dict(service.update_unit(db, user, ident, body))
+    db.commit()
+    return result

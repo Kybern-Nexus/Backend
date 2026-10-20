@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-10-20",
-  "current_focus": "D-02",
+  "current_focus": "D-03",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -86,13 +86,15 @@
     },
     {
       "id": "DEC-02",
-      "title": "Exact money, quantities and allocation rules",
-      "status": "open",
+      "title": "Exact catalog money and quantity representation",
+      "status": "resolved",
       "owner_role": "engineering/product",
-      "owner": null,
-      "resolution": null,
-      "evidence_refs": [],
-      "next_action": "Select currency/minor-unit and quantity precision, conversions and rounding; finalize fee/discount/delivery allocations before dependent financial work."
+      "owner": "Codex (engineering implementer)",
+      "resolution": "NGN integer kobo (BIGINT, bounded to exact browser JSON integer range), NUMERIC(24,6) quantities/conversions capped at 10^12, no float/truncated conversion, rational half-up asking-line and ceiling private-floor rounding. Product price basis is explicit and custom measures require merchant facts. Financial allocations are separated into open DEC-12.",
+      "evidence_refs": [
+        "docs/catalog/precision-and-inventory-v0.1.0.md"
+      ],
+      "next_action": "Verify these rules in D-02; resolve DEC-12 before financial allocation work."
     },
     {
       "id": "DEC-03",
@@ -185,6 +187,16 @@
       "resolution": null,
       "evidence_refs": [],
       "next_action": "Select production cache/image/hosting integration and measured invalidation/browser targets."
+    },
+    {
+      "id": "DEC-12",
+      "title": "Financial item/quantity allocation and rounding rules",
+      "status": "open",
+      "owner_role": "engineering/product/financial",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "Specify distribution/remainders for fees, discounts, delivery, tax and partial refunds with provider/accounting contracts. Catalog line rounding does not choose these policies."
     }
   ],
   "tasks": [
@@ -684,9 +696,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "D-01"
       ],
@@ -706,25 +718,38 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-D-02-001"
+      ],
+      "implementation_refs": [
+        "api/modules/catalog/",
+        "docs/catalog/precision-and-inventory-v0.1.0.md",
+        "verification/test_catalog.py",
+        "Frontend: components/inventory/workspace.tsx, app/(seller)/inventory/page.tsx"
+      ],
       "blocker": null,
-      "next_action": "Define variant/unit schemas, exact shared-stock conversions and effective private minimum validation.",
+      "next_action": "Complete. D-03 adds versioned allowlisted Elasticsearch projections, reconciliation/reindexing and safe public media.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-02-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-02-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-02-001"
+          ]
         }
       ],
       "scenarios": [
@@ -1061,7 +1086,8 @@
         "P-03"
       ],
       "decision_dependencies": [
-        "DEC-02"
+        "DEC-02",
+        "DEC-12"
       ],
       "requirements": [
         "ORD-*",
@@ -1118,7 +1144,8 @@
       ],
       "decision_dependencies": [
         "DEC-01",
-        "DEC-02"
+        "DEC-02",
+        "DEC-12"
       ],
       "requirements": [
         "ORD-*",
@@ -1178,7 +1205,8 @@
       "decision_dependencies": [
         "DEC-01",
         "DEC-02",
-        "DEC-08"
+        "DEC-08",
+        "DEC-12"
       ],
       "requirements": [
         "PAY-*",
@@ -1411,7 +1439,8 @@
         "DEC-01",
         "DEC-02",
         "DEC-06",
-        "DEC-08"
+        "DEC-08",
+        "DEC-12"
       ],
       "requirements": [
         "DSP-*",
@@ -2273,6 +2302,33 @@
         "docs/implementation/evidence/d-01-source-snapshot.json",
         "docs/implementation/evidence/d-01-services.txt",
         "docs/security/browser-auth-v0.3.0.md"
+      ]
+    },
+    {
+      "id": "E-D-02-001",
+      "task_id": "D-02",
+      "recorded_at": "2026-10-20T20:49:21.071983+00:00",
+      "revision": "D-01 pushed bases plus working-tree source hashes: docs/implementation/evidence/d-02-source-snapshot.json",
+      "environment": "Managed cloud; Python 3.14.8/Node 24.22.0/Next 16.4.2/system Chromium; isolated backend_verify/Redis15/RabbitMQ vhost; final local Compose images",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run build -- --webpack (frontend)",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "npm run type-check && npm run lint:baseline",
+        "Fresh scratch migration upgrade/downgrade/re-upgrade; see report",
+        "Local image refresh and full Compose migration/readiness; see report",
+        ".venv/bin/python ops/verify_dev_stack.py",
+        "Final API source hashes/frontend BUILD_ID/catalog route/Prometheus probe; see report",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check",
+        "git diff --check (both repositories)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/d-02-catalog.md",
+        "docs/implementation/evidence/d-02-source-snapshot.json",
+        "docs/implementation/evidence/d-02-services.txt",
+        "docs/catalog/precision-and-inventory-v0.1.0.md"
       ]
     }
   ],

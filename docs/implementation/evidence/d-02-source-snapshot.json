@@ -1,0 +1,49 @@
+{
+  "recorded_at": "2026-10-20T20:49:21.071983+00:00",
+  "scope": "Changed/new non-ignored D-02 source/config; docs, readmes and environment/credential file contents excluded.",
+  "repositories": {
+    "backend": {
+      "base_commit": "9022868daf9ad841db3589f793b4f3708eaae64a",
+      "changed_source_sha256": {
+        "api/infrastructure/telemetry.py": "1fb39b82194301d4df5eb144aadac77ff8bdae53c834e0bbee23d2a24adcde5b",
+        "api/modules/__init__.py": "fe82730b57c157bd0bb73a6f0210c360e9af1c9c4b3789a08e41912a39b63e54",
+        "api/modules/catalog/__init__.py": "4b0d8adf2dfce1aeb1493264e0d9bc52e96795958cdf5f0ff4a9dada7bb10e84",
+        "api/modules/catalog/http.py": "273185814dd6b9273a219dddc3652bbf8a89c9a056f74923cab3f78ca391bde4",
+        "api/modules/catalog/models.py": "4edd66af929e595bc804d5457d8f17daa00fe3f74594175fd71eaba4682f978a",
+        "api/modules/catalog/observability.py": "3b90385ed04366d3c1fb0fb862e76aa60334407e17b1d5f2de510146a5b0376b",
+        "api/modules/catalog/precision.py": "cb85e2577caac39a6e23603645eda9ccdcdaa901bff8b46c154d907d329ab694",
+        "api/modules/catalog/schemas.py": "241c33e8052dcbee17a43830fd7406ab787079c51ec0f6201fabcff6a0ba1f2c",
+        "api/modules/catalog/service.py": "d3118b0ef563ca6e901749210858a9075864270e410da8efbc07ed11025ed808",
+        "api/v1/app/homepage/managers/homepage_manager.py": "7aed972b55556a4d0bc649015bc4f2d3b157b1e5cd5983895099cd9a31b20da5",
+        "api/v1/app/router/routers.py": "98063cfa48d5f4478a07411598ecd470a7394538462a3be959b02ca964c20011",
+        "api/v1/database/migrations/env.py": "b3586936f08274b2fd1e5fbb63e724caaaae692307495268649275e294754dcb",
+        "api/v1/database/migrations/versions/ca8d3476e5f9_catalog_inventory.py": "cf572e4e0ea1b3e215ba7040dc6ddb5b355388c12d40075f5915825e4c01265f",
+        "scripts/browser_verification.py": "9139a3f76292582ee5656e5e554b9d7f8c87b0b4db411df06b3ee4d01c738153",
+        "verification/test_catalog.py": "321f9ed173b1ee09d043456305ab83b06f41016c9ff7b2fa9d83074910f26b83",
+        "verification/test_telemetry.py": "8af552856f7df43943c3a2bf405885ee6f079a910b4f6c8b37c5dc74d788aac4"
+      }
+    },
+    "frontend": {
+      "base_commit": "17a7b211c6623b0e768e10822bf6ccffe6434d42",
+      "changed_source_sha256": {
+        "app/(seller)/add-product/details/page.tsx": "ced911d6e65f9b0a35ee9f48d827a98f7171c7949ae7398f76741f46a84b2d7b",
+        "app/(seller)/add-product/page.tsx": "ced911d6e65f9b0a35ee9f48d827a98f7171c7949ae7398f76741f46a84b2d7b",
+        "app/(seller)/inventory/page.tsx": "e23cd09bb30706b98513944839b96f48828ac836d7a5c121f2666d6c93e7db74",
+        "components/inventory/workspace.tsx": "f60a199b1860ca75397007c1b98094996168ff7121915ede3a69078c37d947ae",
+        "components/modal/deleteModal.tsx": "4dbf9b99bbd551170ed66c9699dd7c0353c62bdc247fc7ee5b2f2ec5d3cdd3c7",
+        "components/modal/productModal.tsx": "3bfcaa88823743c623f03420088b9f30b7b7a8c046db58f7fb6b1e2ead972187",
+        "components/seller/sellerNavbar.tsx": "7546fbeccceb33c78ac78c4e7b9f1d5353c40eab151e6bc0ffa2cf07e65ee256",
+        "components/table/productTable.tsx": "c6edd505049f9eda1bdf64d53b11d2b9d94fd715cbdde76b0e489ae682ad27a6",
+        "e2e/identity.spec.ts": "dfd76508b61c4025f01c6f9117b10946a57b760bdfc7a1d14c4a77000ecde154",
+        "next-env.d.ts": "1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b",
+        "scripts/lint-baseline.json": "b8ddd951cc037f1c8aaac75a943f802ae18446459f30314b211ee457aa0cab84",
+        "types/legacyProduct.ts": "2db032b7967c134230d295d37479ebb49c40384ad6bf84a31bb1386c39428631"
+      }
+    }
+  },
+  "frontend_build_id": "EQyyPMU1ifpLWR7ib8WRZ",
+  "runtime_images": {
+    "api": "sha256:531a6bf0bdc6fcee637c0c702ca56e9d5ea84d1f7d43dbd04faa252ade89d94a",
+    "frontend": "sha256:c1497ac466b7d4862d2cdf0120bab5ca3b774f734efe84d48244b0a2c9a93fd6"
+  }
+}

@@ -69,7 +69,7 @@ HTTP-only cookies, CSRF or guest continuity. D-01 adds real identity checks unde
 Screenshots/traces are off by default; browser output directories are ignored.
 Do not attach real credentials, private page bodies or cookies to CI artifacts.
 Jest excludes `e2e/`; an empty Jest run remains no evidence of coverage.
-Full lint still has 18 known errors and 2 warnings; baseline guard must not gain
+Full lint still has 13 known errors and 1 warning; baseline guard must not gain
 allowances silently. Production build and TypeScript remain independent gates.
 
 See [threat model](../security/threat-model-v0.1.0.md) for open security work and
@@ -94,3 +94,10 @@ and email delivery contracts are covered by HTTP integration with fake provider
 adapters, never real credentials. On the restricted cloud host build with
 `npm run build -- --webpack`; Next's default Turbopack host socket is restricted.
 Traces/screenshots stay disabled. See the D-01 evidence report for exact results.
+
+D-02 adds catalog tests for fractional/whole-item quantities, explicit conversion,
+publication/private minima, lost-response idempotency, immutable stock history,
+external-sale provenance and competing real PostgreSQL stock updates. The real
+browser suite includes draft → variant → restock → publication → external sale
+and a lost committed response followed by inventory refetch/retry. The browser
+fixture removes only its UUID-scoped catalog/store/users after the run.

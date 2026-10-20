@@ -201,3 +201,26 @@ def test_replica_metrics_have_distinct_infrastructure_identity(signals, monkeypa
         )
     finally:
         second.shutdown()
+
+
+def test_catalog_operations_have_bounded_private_signals(signals):
+    from api.modules.catalog.observability import observed
+
+    runtime, spans, _, reader = signals
+    marker = "PRIVATE_CATALOG_CANARY"
+
+    @observed("catalog.stock")
+    def attempt(fail=False):
+        if fail:
+            raise ValueError(marker)
+        return marker
+
+    assert attempt() == marker
+    with pytest.raises(ValueError):
+        attempt(True)
+    runtime.traces.force_flush()
+    exported = spans.get_finished_spans()
+    assert len(exported) == 2 and all(s.name == "catalog.stock" for s in exported)
+    assert marker not in str([s.to_json() for s in exported])
+    metrics = str(reader.get_metrics_data())
+    assert marker not in metrics and "completed" in metrics and "failed" in metrics

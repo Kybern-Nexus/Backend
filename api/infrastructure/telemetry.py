@@ -214,7 +214,14 @@ def span(operation, *, parent=None, kind=SpanKind.INTERNAL):
         yield None
         return
     # Only our finite vocabulary is permitted, never user text / handler names.
-    if operation not in {"http.request", "outbox.publish", "work.consume"}:
+    if operation not in {
+        "http.request",
+        "outbox.publish",
+        "work.consume",
+        "catalog.write",
+        "catalog.stock",
+        "catalog.quote",
+    }:
         raise ValueError("Unknown telemetry operation")
     context = None
     if valid_parent(parent):
@@ -238,7 +245,14 @@ def observe(operation, outcome, seconds, **labels):
     if runtime is None:
         return
     # Call sites supply route templates, not paths. Other arbitrary labels are dropped.
-    if operation not in {"http.request", "outbox.publish", "work.consume"}:
+    if operation not in {
+        "http.request",
+        "outbox.publish",
+        "work.consume",
+        "catalog.write",
+        "catalog.stock",
+        "catalog.quote",
+    }:
         return
     attrs = {
         "operation": operation,
