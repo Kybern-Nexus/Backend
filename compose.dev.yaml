@@ -18,7 +18,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
     ports:
-    - 127.0.0.1:${MP_POSTGRES_PORT:-5432}:5432
+    - 127.0.0.1:${MP_POSTGRES_PORT:-5433}:5433
     volumes:
     - backend-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -38,7 +38,7 @@ services:
     - --appendonly
     - 'yes'
     ports:
-    - 127.0.0.1:${MP_REDIS_PORT:-6379}:6379
+    - 127.0.0.1:${MP_REDIS_PORT:-6378}:6378
     volumes:
     - backend-redis-data:/data
     healthcheck:
@@ -288,6 +288,7 @@ services:
     command:
     - --config.file=/etc/prometheus/prometheus.yml
     - --storage.tsdb.retention.time=24h
+    - --web.enable-remote-write-receiver
     volumes:
     - ./ops/observability/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
     - prometheus-data:/prometheus

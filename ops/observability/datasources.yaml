@@ -32,6 +32,12 @@ datasources:
         tags:
           - key: service.name
             value: service_name
+      serviceMap:
+        datasourceUid: prometheus
+      nodeGraph:
+        enabled: true
+      search:
+        hide: false
   - name: Alertmanager
     uid: alertmanager
     type: alertmanager
