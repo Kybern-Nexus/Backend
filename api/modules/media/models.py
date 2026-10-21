@@ -8,12 +8,15 @@ class MediaAsset(Base):
     __tablename__ = "catalog_media_assets"
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     store_id = Column(
-        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("stores.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     product_id = Column(
         UUID(as_uuid=True),
         ForeignKey("catalog_products.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
         index=True,
     )
     state = Column(String(16), nullable=False, default="public")

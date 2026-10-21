@@ -74,7 +74,7 @@ All published ports bind `127.0.0.1`; never expose the development bridge public
 | --- | --- |
 | API/OpenAPI | localhost:8000 /openapi.json and /docs |
 | Frontend | localhost:3000 |
-| PostgreSQL / Redis | localhost:5432 / localhost:6379 |
+| PostgreSQL / Redis | localhost:5433 / localhost:6378 |
 | Local captured email | localhost:8025 (SMTP localhost:1025); messages stay local |
 | RabbitMQ AMQP / administration | localhost:5672 / localhost:15672; user martsplaza, generated local password |
 | Elasticsearch | localhost:9200; auth disabled for isolated local development only |
@@ -306,3 +306,46 @@ google_tls_failed points to verified CA configuration. A generic exchange failur
 needs further investigation. Never share callback URLs/codes/cookies or disable
 TLS, state, PKCE or nonce checks. Matching an existing password account requires
 explicit linking work; the platform intentionally does not silently link by email.
+
+
+## Store setup review corrections (2026-10-21)
+
+Host PostgreSQL/Redis defaults remain your chosen 5433/6378. Containers still
+listen on 5432/6379; mappings now connect those correctly. Existing MP_POSTGRES_PORT
+and MP_REDIS_PORT overrides remain supported. Host APIs use the published ports;
+container APIs continue using postgres:5432 and redis:6379. For host verification
+against this default stack, set TEST_DB_PORT=5433 and
+TEST_REDIS_URL=redis://127.0.0.1:6378/15 (always the isolated verification DB15).
+
+Location suggestions now use authenticated same-origin /api/locations, with a
+five-second provider timeout and bounded response size. Configure
+MP_PLACES_API_URL and MP_PLACES_API_KEY in ignored .env.compose; host Next servers
+use PLACES_API_URL and PLACES_API_KEY. Provider responses must supply arrays of
+{name} objects, directly or under data, at /states and /states/{state}/lgas.
+Existing MP_NEXT_PUBLIC_API_KEY is accepted only as a deprecated Compose input
+alias for the server-only key. It is no longer a Docker build argument or returned
+by /api/config. Remove NEXT_PUBLIC_API_KEY from host frontend configuration; use
+PLACES_API_KEY instead. Suggestions are optional: merchants can always type state
+and LGA, and changing state clears the old LGA. No location-provider calls are
+made directly by the browser. Countries beyond the Nigeria release need their own
+adapter; unsupported country selections receive no inferred suggestions.
+
+Store creation no longer truncates address text: combined location must fit 250
+characters, otherwise the merchant gets an error before a create request. The
+logo step creates the store before optional upload and retains its new identity
+for retry; an existing owner can revisit /store-logo after reload. Skip creates
+the store without uploading. A finished flag prevents the cleared draft triggering
+another setup redirect. The ready screen links to the implemented inventory UI.
+
+Store logos use the same bounded JPEG/PNG/WebP decoding, metadata stripping, WebP
+derivatives and configurable local/S3 storage as product images. The new
+`/api/v1/media/merchant/store-logo` route is
+cookie/CSRF and owner protected, requires an active store and accepts no bucket,
+object key or owner ID. The previous anonymous storage router remains unmounted.
+Public reads check the current active store's logo link; replacements/revocations
+make old asset reads unavailable, subject to the existing finite public cache.
+Migration s01d054ab31bc makes product_id nullable for store-owned assets and adds
+store-delete cascading. Its downgrade deliberately fails if logo rows remain:
+back up/migrate those records explicitly before requesting a rollback. It never
+silently deletes merchant media. The migration applies automatically before API
+startup after rebuilding the app profile.

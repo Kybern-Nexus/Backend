@@ -1,0 +1,39 @@
+{
+  "recorded_at": "2026-10-21T11:04:31.220748+00:00",
+  "scope": "Store setup review corrections; changed non-ignored source/config, no actual credentials or build artifacts. Host tests; runtime images not refreshed.",
+  "repositories": {
+    "backend": {
+      "base_commit": "91692375e8bb8b7622180d8c44fb340def3582b9",
+      "changed_source_sha256": {
+        ".env.compose.example": "6dcc952b1b893650806fecb10b34c2c04de8b0808872280d2e881a95455beeac",
+        ".env.development.example": "59db3b60ae3c566252191b2ae902c3bbd099e8d3072cc1436d1eead3808f6994",
+        "api/modules/media/http.py": "1cb2fe8325b75700017c493c3fff2caaae04b0f18e539a02c22a3825425aef0f",
+        "api/modules/media/models.py": "803a829b84255a206f169fa2c72238f46e3a11d93919b9f5ef2e15f3ee3e40e1",
+        "api/v1/database/migrations/versions/s01d054ab31bc_store_logos.py": "92a75680e81e20678629ca7f4fa9cae9b5367d85bc32e9421ac2a4b3e2259681",
+        "compose.dev.yaml": "59b0391d0f283694a77e14fd56fa6063f38f3f6ed9755cd41ddb147d3d54f55a",
+        "scripts/browser_verification.py": "bb3856611c3ec674cc803bfd704ac06c7cdae2fdddf06f26f7a8abb1434d3e31",
+        "verification/test_store_logos.py": "4359c3c754cfdc05c0642efb99c3d5f575a6c22609a2bb332ce4f833577acd26"
+      }
+    },
+    "frontend": {
+      "base_commit": "e3425199fcf88ae2be9e741c3f188db5661a9ac1",
+      "changed_source_sha256": {
+        ".env.example": "826c41553037f4f158222edb29de91a54844f27585125457a5fd1117325fad56",
+        ".env.local.example": "20a8a01861840d9cc6a0590f55f4f546d9408c070dfcf95329c6ba25736545d7",
+        "Dockerfile": "465d337cdac0ee0a8a52c86cd4e8bffc7cac633b99733d7a45d978df5c9f92d3",
+        "app/(seller)/create-store/page.tsx": "d6effd34295c0264acf6e3ca8e379dcc34f1f84f50ba700b637e198c18f65734",
+        "app/(seller)/store-logo/page.tsx": "06aa80e16cca6286e4406e8469f85c6b903f7ab49a168743985802f602363a7c",
+        "app/(seller)/store/page.tsx": "e26fff7a322d99a4a2c2ff29887aa14b9a4252a189acca68323f15b186c0efbc",
+        "app/api/config/route.ts": "abd5349c0355688d42757abf1aab8af1db60cd41ac465b3313476e21bf113141",
+        "app/api/locations/route.ts": "e4b205f549e8adde4bbd94a63340f40e2ba48e6e69e5a7cc6e63bd1c3f19a83d",
+        "components/seller/sellerLogo.tsx": "0fd241e644df64983734a6f1eac33b42aa7030ff0952e3e8243b0d3e9eb4fc01",
+        "context/storeContext.tsx": "0eb9ba3e218c7f8ae785b5f3560d81f12394a3e0f1323b1bd98ef4d23f2dfc87",
+        "e2e/identity.spec.ts": "eb16a4731cc7348b567b7110498eda1745e55148c9cdf3391df5e38e0b373dde",
+        "hooks/useLiveLocation.tsx": "9204306125f17bd14e647dfe0dfe491b35f314c94a0a1e587dac9e41fa9baf21",
+        "next-env.d.ts": "2ff25cf7bf2b203eb34742d9f5d92957f0546410ec14de81468ccae308886296",
+        "scripts/lint-baseline.json": "b81dd8b23754a42063139668fdc2e50f4f232ca7cdd3572bd2165f1f1fef4aff",
+        "tsconfig.json": "f4243d25aa08faf3cc168db821b451695f72e8c05cfd0643b0b913426616984c"
+      }
+    }
+  }
+}

@@ -663,7 +663,8 @@
       "evidence_refs": [
         "E-D-01-001",
         "E-D-01-002",
-        "E-D-01-003"
+        "E-D-01-003",
+        "E-D-01-004"
       ],
       "implementation_refs": [
         "api/infrastructure/identity/",
@@ -2506,6 +2507,29 @@
         "docs/implementation/evidence/d-01-auth-followup.md",
         "docs/development/compose.md",
         "docs/implementation/evidence/d-01-auth-followup-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-D-01-004",
+      "task_id": "D-01",
+      "recorded_at": "2026-10-21T11:04:31.220748+00:00",
+      "revision": "Incoming Backend 9169237 / Frontend e342519 plus store-setup-source-snapshot.json",
+      "environment": "Managed cloud host source; isolated PostgreSQL/Redis15/RabbitMQ/Elasticsearch and real browser; provider failure mocked; no external mail/payment/location service",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run build -- --webpack",
+        "npm run type-check",
+        "npm run lint:baseline",
+        "Real browser full run: eight existing passes; targeted onboarding rerun passed after selector correction; see report",
+        "Fresh scratch Alembic empty/head/P-01/head cycle; see report",
+        "docker compose --env-file .env.compose -f compose.dev.yaml config --quiet",
+        "Selected media Ruff F, tracker and repository diff checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/store-setup-review.md",
+        "docs/implementation/evidence/store-setup-source-snapshot.json",
+        "docs/development/compose.md"
       ]
     }
   ],

@@ -14,6 +14,34 @@ router = APIRouter(prefix="/api/v1/media", tags=["Public catalog images"])
 processing = BoundedSemaphore(1)
 
 
+@router.post("/merchant/store-logo", status_code=201)
+@observed("media.transform")
+def store_logo(
+    file: UploadFile = File(...),
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    from api.v1.app.store.managers.store_manager import StoreManager
+    from api.v1.app.enums.enums import StoreStatus
+
+    store = StoreManager(user).owned(db)
+    if store.store_status != StoreStatus.ACTIVE:
+        raise HTTPException(409, "Store is unavailable")
+    if not processing.acquire(blocking=False):
+        raise HTTPException(429, "Image processor busy", headers={"Retry-After": "2"})
+    try:
+        variants = service.transform(file.file.read(settings.MEDIA_MAX_BYTES + 1))
+        asset = MediaAsset(id=uuid4(), store_id=store.id, product_id=None)
+        service.put(asset.id, variants)
+        db.add(asset)
+        store.logo_url = service.url(asset.id)
+        db.commit()
+        return {"id": str(asset.id), "url": store.logo_url}
+    finally:
+        processing.release()
+        file.file.close()
+
+
 @router.post("/merchant/products/{ident}", status_code=201)
 @observed("media.transform")
 def upload(
@@ -46,6 +74,15 @@ def revoke(ident: UUID, user=Depends(current_user), db: Session = Depends(get_db
     asset = db.get(MediaAsset, ident)
     if not asset:
         raise HTTPException(404, "Image not found")
+    if asset.product_id is None:
+        from api.v1.app.store.managers.store_manager import StoreManager
+
+        store = StoreManager(user).owned(db, asset.store_id)
+        asset.state = "revoked"
+        if store.logo_url == service.url(asset.id):
+            store.logo_url = None
+        db.commit()
+        return Response(status_code=204)
     product = catalog.owned_product(db, user, asset.product_id)
     asset.state = "revoked"
     if product.image_url == service.url(asset.id):
@@ -60,9 +97,22 @@ def public(ident: UUID, width: int, db: Session = Depends(get_db)):
     asset = db.get(MediaAsset, ident)
     if not asset or asset.state != "public":
         raise HTTPException(404, "Image not found")
-    product = catalog.public_product(db, asset.product_id)
-    if service.trusted_image(db, product) != service.url(ident):
-        raise HTTPException(404, "Image not found")
+    if asset.product_id is None:
+        from api.v1.app.store.models.store_model import Store
+        from api.v1.app.enums.enums import StoreStatus
+
+        store = db.get(Store, asset.store_id)
+        if (
+            not store
+            or store.deleted_at
+            or store.store_status != StoreStatus.ACTIVE
+            or store.logo_url != service.url(asset.id)
+        ):
+            raise HTTPException(404, "Image not found")
+    else:
+        product = catalog.public_product(db, asset.product_id)
+        if service.trusted_image(db, product) != service.url(ident):
+            raise HTTPException(404, "Image not found")
     try:
         raw = service.read(ident, width)
     except FileNotFoundError:

@@ -26,7 +26,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
     ports:
-    - 127.0.0.1:${MP_POSTGRES_PORT:-5433}:5433
+    - 127.0.0.1:${MP_POSTGRES_PORT:-5433}:5432
     volumes:
     - backend-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -46,7 +46,7 @@ services:
     - --appendonly
     - 'yes'
     ports:
-    - 127.0.0.1:${MP_REDIS_PORT:-6378}:6378
+    - 127.0.0.1:${MP_REDIS_PORT:-6378}:6379
     volumes:
     - backend-redis-data:/data
     healthcheck:
@@ -385,12 +385,11 @@ services:
     restart: unless-stopped
     build:
       context: ../Frontend
-      args:
-        NEXT_PUBLIC_API_KEY: ${MP_NEXT_PUBLIC_API_KEY:-}
     environment:
       HOSTNAME: 0.0.0.0
       API_INTERNAL_URL: ${MP_API_INTERNAL_URL:-http://api:8000}
-      NEXT_PUBLIC_API_KEY: ${MP_NEXT_PUBLIC_API_KEY:-}
+      PLACES_API_URL: ${MP_PLACES_API_URL:-https://places.toneflix.net/api/v1}
+      PLACES_API_KEY: ${MP_PLACES_API_KEY:-${MP_NEXT_PUBLIC_API_KEY:-}}
       PORT: '3000'
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health

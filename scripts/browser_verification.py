@@ -94,7 +94,7 @@ def main():
         return
     emails = {
         name: f"browser-{name}-{run}@example.com"
-        for name in ["buyer", "merchant", "returning", "registration"]
+        for name in ["buyer", "merchant", "returning", "registration", "onboarding"]
     }
     if args.mode == "project":
         from api.modules.search.adapter import Elasticsearch
@@ -131,7 +131,7 @@ def main():
                     first_name="Synthetic",
                     last_name="Browser",
                     email_verified=True,
-                    role=RoleType.MERCHANT if name == "merchant" else RoleType.BUYER,
+                    role=RoleType.MERCHANT if name in {"merchant", "onboarding"} else RoleType.BUYER,
                     hashed_password=pwd_context.hash("SyntheticBrowserPassword!123"),
                 )
                 db.add(user)
