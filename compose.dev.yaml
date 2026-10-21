@@ -381,7 +381,7 @@ services:
     - app
   frontend:
     image: martsplaza-frontend:dev
-    mem_limit: 384m
+    mem_limit: 256m
     restart: unless-stopped
     build:
       context: ../Frontend

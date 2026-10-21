@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Resolve DEC-13.
+Ready to start / continue.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,8 +20,8 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 22 |
-| in_progress | 0 |
+| planned | 21 |
+| in_progress | 1 |
 | blocked | 0 |
 | implemented | 0 |
 | verified | 10 |
@@ -65,7 +65,7 @@ Store-scoped conversational bargaining produces only authorized, versioned offer
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [P-01 — Authoritative negotiation decision engine](#p-01) | planned | Unassigned (engineering) | Resolve DEC-13 |
+| [P-01 — Authoritative negotiation decision engine](#p-01) | in_progress | Codex (engineering implementer) | Ready to start / continue |
 | [P-03 — Versioned offers, summary acceptance and conversation cards](#p-03) | planned | Unassigned (engineering) | Needs P-01 |
 | [P-02 — Conversation model orchestration](#p-02) | planned | Unassigned (engineering) | Needs P-01, P-03; Resolve DEC-04 |
 
@@ -134,7 +134,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | Select and configure testable email/push channels, consent and safe ingestion/provider contracts. | E-05 |
 | DEC-11 — CDN/hosting integration and performance budgets | open / Unassigned (engineering/operations) | Select production cache/image/hosting integration and measured invalidation/browser targets. | E-06 |
 | DEC-12 — Financial item/quantity allocation and rounding rules | open / Unassigned (engineering/product/financial) | Specify distribution/remainders for fees, discounts, delivery, tax and partial refunds with provider/accounting contracts. Catalog line rounding does not choose these policies. | C-01, C-02, T-01, T-05 |
-| DEC-13 — Numerical concession curves, small-gap limits and credible-intent scoring | open / Unassigned (engineering/product) | At P-01 define versioned deterministic tuning and small-gap/intent safeguards within private minima and merchant authority. Preserve zero automatic below-minimum review by default and first-time buyer eligibility; do not infer permissions from chat or learning. | P-01 |
+| DEC-13 — Numerical concession curves, small-gap limits and credible-intent scoring | resolved / Codex (engineering implementer within merchant price/consent boundaries) | pricepal-v1 defines integer headroom targets by style/ranked priorities, high-water 1%-asking movement screening, 5% platform cap intersected with merchant zero-default range, and selection/readiness/explicit wait screening that permits first-time buyers. No learned permission or unverified history inputs. Numerical defaults and remaining contextual adapters are documented in docs/pricepal/decision-engine-v0.1.0.md. | P-01 |
 
 ## Task scope and evidence
 
@@ -286,7 +286,7 @@ Repositories: backend, frontend. Requirements: AUTH-*, BUY-*, MER-*, STO-*.
 
 Scenarios: MP-01, MP-02, MP-03.
 
-Next action: Complete. Proceed to D-02 after selecting DEC-02 exact quantity/unit precision rules.
+Next action: Local password matched but account remained unverified; test fresh resend/verification in user environment and fresh Google callback diagnostics. Credential-proven verification guidance and reset/resend browser regressions pass; live Google confirmation remains pending.
 
 Acceptance:
 
@@ -299,7 +299,7 @@ Verification plan:
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
 Implementation references: api/infrastructure/identity/, api/v1/database/migrations/versions/, api/v1/app/store/, verification/test_browser_sessions.py, verification/test_identity_http.py, scripts/browser_verification.py, docs/implementation/browser-sessions.md, Frontend: config/axiosConfig.ts, app/api/v1/[...path]/route.ts, lib/server/backend.ts, app/(seller)/layout.tsx, e2e/identity.spec.ts
-Evidence: E-D-01-001, E-D-01-002
+Evidence: E-D-01-001, E-D-01-002, E-D-01-003
 
 ### D-02
 
@@ -378,7 +378,7 @@ Repositories: backend. Requirements: NEG-*, CAT-03, AUTH-*.
 
 Scenarios: PP-02, PP-03, PP-04, PP-05, PP-06, PP-07, PP-08, PP-30, PP-31.
 
-Next action: Implement contextual policy evaluation independent of the language provider.
+Next action: Complete verified same-store sales/purchase/negotiation context and provenance-checked public comparables, plus explicit quantity incentive eligibility; keep missing context unknown. Then re-evaluate all P-01 acceptance criteria.
 
 Acceptance:
 
@@ -390,8 +390,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/pricepal/, api/v1/database/migrations/versions/p01c943fa20ab_pricepal_decisions.py, docs/pricepal/decision-engine-v0.1.0.md
+Evidence: E-P-01-001
 
 ### P-03
 

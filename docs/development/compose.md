@@ -50,7 +50,7 @@ servers. Do not start a host API/frontend on ports already used by containers.
 | Dispatcher (F-04) | Same API image, persisted deadline/outbox poller | 128 |
 | Worker | Same API image, Celery 5.6.3, solo/concurrency 1 | 384 |
 | Search indexer | Same API image, leased projection poller | 192 |
-| Frontend | Node 24.22.0, Next 16.4.2, npm lock | 384 |
+| Frontend | Node 24.22.0, Next 16.4.2, npm lock | 256 |
 | Collector | contrib 0.137.0 | 256 |
 | Prometheus | 3.7.1 | 256 |
 | Loki | 3.5.7 | 256 |
@@ -59,7 +59,7 @@ servers. Do not start a host API/frontend on ports already used by containers.
 | Alertmanager | 0.28.1 | 64 |
 | Aggregate observability readiness probe | Python 3.14.8-alpine | 32 |
 
-Current configured ceiling: 6240 MiB including the exited migration job and local
+Current configured ceiling: 6112 MiB including the exited migration job and local
 Mailpit inbox (128 MiB). These are
 compatibility pins, not production image/security approval. Enforced image scans
 and release security work remain open. F-04 now supplies the outbox/DLQ/deadline skeleton; domain handlers still arrive
@@ -273,3 +273,36 @@ file requires API recreation/restart. Check `docker compose --env-file .env.comp
 SMTP acceptance is still not a guarantee of arrival: check provider suppression,
 spam and sender verification if using real mail. Durable retry delivery remains
 notification-module work.
+
+### Diagnosing a verified account that still cannot sign in
+
+The public `Invalid email or password` response covers incorrect credentials and
+inactive/deleted accounts. With a correct password, an active but unverified
+account is directed to verification. Resetting a password does not silently
+verify the email. Do not disable verification or edit
+password hashes to work around it. The source script
+`scripts/diagnose_local_auth.py` can check a local account interactively without
+writing anything. For a container API, copy the script then run it with a TTY:
+
+```sh
+docker compose --env-file .env.compose -f compose.dev.yaml cp scripts/diagnose_local_auth.py api:/tmp/diagnose_local_auth.py
+docker compose --env-file .env.compose -f compose.dev.yaml exec api venv/bin/python /tmp/diagnose_local_auth.py
+```
+
+Enter credentials only at the prompts. Share only booleans, never passwords or
+hashes. A found account with password_matches=true must also be verified, active
+and not deleted. False account_found may mean the frontend/API uses another
+local database; a password mismatch needs checking the account/email and actual
+stored credential, rather than changing session/cookie security. The script is
+restricted to development/local database hosts. For host API development, run
+`.venv/bin/python scripts/diagnose_local_auth.py` with the same configuration as
+that API.
+
+After updating source, rebuild both API and frontend; restarting an old image does
+not install fixes. For a failing fresh Google callback, inspect X-Auth-Error and
+safe API events. google_client_configuration points to client ID/secret setup;
+google_code_rejected requires a fresh code and matching authorized redirect URI;
+google_tls_failed points to verified CA configuration. A generic exchange failure
+needs further investigation. Never share callback URLs/codes/cookies or disable
+TLS, state, PKCE or nonce checks. Matching an existing password account requires
+explicit linking work; the platform intentionally does not silently link by email.

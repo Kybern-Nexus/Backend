@@ -1,0 +1,31 @@
+{
+  "recorded_at": "2026-10-21T06:58:59.933792+00:00",
+  "scope": "Local auth follow-up source; excludes credentials/build artifacts; P-01 source remains separately recorded.",
+  "repositories": {
+    "backend": {
+      "base_commit": "6ef3e67bf964d9391fe381cf2949e20bc02b6594",
+      "changed_source_sha256": {
+        "api/infrastructure/identity/http.py": "078a40d767c8ad5152c1f696c9e236bfd994c91a7dbd1016f935975acc8cfe0c",
+        "api/infrastructure/identity/recovery.py": "2b4b55e16e1909d6121fb98a6f4b4f352594f38c6050130e7faedcfed5cf771d",
+        "api/infrastructure/identity/oauth.py": "bc01727a2dea74cee7e95f5f48cb2d5c8f7df2a99b51e01615a8423e54f3471b",
+        "api/infrastructure/diagnostics.py": "fddf7fcdd494b29f32798ff031cc4495304dd5d758a960011245f9882e7c6de8",
+        "scripts/diagnose_local_auth.py": "d92a0b6a9cc69e3f06136bd01ed54cefc13801a41310d6fa30a4fed45203b5b9",
+        "scripts/browser_verification.py": "7f65ea7d0ec844dd1a8ae1bb7b2533e100717b571839b977d6c1835d397fa002",
+        "verification/test_identity_http.py": "f4c95e4730ff5673beb5b3b643dceae6c1bf498a5d77024c3857f06392c200c6",
+        "verification/test_google_transport.py": "04f7c541f1656d37d809b633d0569307f0477209e49bfe254fc2c5d4200e16a4"
+      }
+    },
+    "frontend": {
+      "base_commit": "3924ab9b33711ca972dd9f4fd7cf15b70acfa26b",
+      "changed_source_sha256": {
+        "context/authContext.tsx": "423eaf8c6e36d5baf409417601be9a485a28ce58258d2139fa557572879c5dc3",
+        "app/(auth)/verify-email/page.tsx": "3314fe1afadce9484e39936d8c18331609a60fded755d7a89e7356f990c667b6",
+        "app/(auth)/verify-successful/page.tsx": "c3d693a3b71fd8e4965e5bbb2c46165d8983ffe9987bfc8a07df99af6faf53b9",
+        "app/(auth)/check-email/page.tsx": "f6ebd13aefaf16cf015238788ba57f9ac390ee635def6123e0a36bcb4b29d7e9",
+        "app/(auth)/reset-password/page.tsx": "37ffc8348a908c8f3438ec22b8c12edf76c5e39582f6104f02f937b0ab982953",
+        "app/api/v1/[...path]/route.ts": "520b30f57b84f11a0e958e55b7d0d12933524451e700f37b230756ecb596df20",
+        "e2e/identity.spec.ts": "95c70b5babf3e28762084b08d5c9b7f889b16d1b51e176b723e281a5c4f6ecb0"
+      }
+    }
+  }
+}

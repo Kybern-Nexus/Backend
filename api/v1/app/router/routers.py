@@ -9,6 +9,7 @@ from api.v1.app.cart.resources import cart_resource, order_resource
 from api.modules.conversations.http import router as conversation_router
 from api.modules.search.http import router as search_router
 from api.modules.media.http import router as media_router
+from api.modules.pricepal.http import router as pricepal_router
 
 api_router = APIRouter()
 
@@ -30,6 +31,7 @@ api_router.include_router(order_resource.router)
 # New authoritative offers and agreements arrive in P-01/P-03.
 api_router.include_router(notification_resource.router)
 api_router.include_router(conversation_router)
+api_router.include_router(pricepal_router)
 api_router.include_router(search_router)
 api_router.include_router(media_router)
 

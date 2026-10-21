@@ -1,0 +1,20 @@
+{
+  "recorded_at": "2026-10-21T05:57:57.272955+00:00",
+  "base_commit": "6ef3e67bf964d9391fe381cf2949e20bc02b6594",
+  "scope": "P-01 first backend slice; changed source/config only; excludes docs and actual credentials. No runtime image refresh.",
+  "changed_source_sha256": {
+    "api/infrastructure/telemetry.py": "5a2424821f250da43fafb1f3b288ba3dd1154928637e5f99823c46089f5a6f26",
+    "api/modules/pricepal/__init__.py": "f6583f456b147f37ccac0cc2d8779169c0c71970e09d6238b1bb155272b4649c",
+    "api/modules/pricepal/engine.py": "293d9761f5a5821dbd898bbbdf5165bb9eb6974de8f88dd151ee30a253f1de8d",
+    "api/modules/pricepal/http.py": "7cc26cbabb7cb921c98ceb6d8596d31bf9faa8f3086bc21703bb704d0f81220f",
+    "api/modules/pricepal/models.py": "57d095ab48f647834d929a34430d8894d51b5457b52122dba91d5ddb65e64886",
+    "api/modules/pricepal/schemas.py": "bdd5b36fe3c131c0eb60da0d163799ef8268592741753b01a9b7dcf754a2b27f",
+    "api/modules/pricepal/service.py": "75fdec0cb3f9e8a4ced554524a7dc62da7a677032a3045cf01e646b549b190bb",
+    "api/v1/app/router/routers.py": "ecfb36b0bff92e30779a8cdb2626b4fa7aed3260ac50e69b6922af94f3563f8f",
+    "api/v1/database/migrations/versions/p01c943fa20ab_pricepal_decisions.py": "7bf6b219321ffac5ef7eaccf33b1effc6eb89d34db031a8b94b00cad48c836dd",
+    "api/v1/database/registry.py": "ecc324384142db787ce50bf3a5133a2d14c5148143ef17b9d1a46e4c28aa744a",
+    "compose.dev.yaml": "76a13fa9bf1fd26f95e843d3fa98451a5bc90e5be7bc7350f39055c71a11f102",
+    "verification/test_pricepal_engine.py": "cffd5132e0fc21773e24e172ec9a87581d3fa87cf814abfedf9d4ca387177ed6",
+    "verification/test_pricepal_service.py": "d86bb54d033c2e2ada2c8f1f1fd40daf802e5336259d640eb736bb7c1374d1d6"
+  }
+}

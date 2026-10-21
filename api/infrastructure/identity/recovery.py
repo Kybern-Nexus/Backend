@@ -182,7 +182,12 @@ def reset(body: PasswordBody, response: Response, db: Session = Depends(get_db))
     sessions.revoke_user(db, user.id)
     db.commit()
     sessions.clear_cookies(response, settings)
-    return {"message": "Password reset. Sign in again."}
+    return {
+        "message": "Password reset. Verify your email before signing in."
+        if not user.email_verified
+        else "Password reset. Sign in again.",
+        "email_verification_required": not user.email_verified,
+    }
 
 
 def recent(request):

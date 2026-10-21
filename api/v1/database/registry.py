@@ -41,3 +41,4 @@ from api.modules.conversations.models import (
     ContextFact,
     SellerReview,
 )
+from api.modules.pricepal.models import DecisionRecord
