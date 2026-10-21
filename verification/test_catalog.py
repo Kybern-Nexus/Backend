@@ -52,6 +52,27 @@ def catalog(identity):
                 delete(CatalogProduct).where(CatalogProduct.store_id == store_id)
             )
             db.execute(delete(Store).where(Store.id == store_id))
+            from api.modules.search.models import SearchState
+            from api.infrastructure.jobs.models import (
+                OutboxEvent,
+                InboxReceipt,
+                WorkReplayAudit,
+            )
+            from sqlalchemy import cast, String
+
+            product_ids = select(cast(SearchState.product_id, String)).where(
+                SearchState.store_id == store_id
+            )
+            event_ids = select(OutboxEvent.id).where(
+                OutboxEvent.event_type == "catalog.project",
+                OutboxEvent.refs["product_id"].astext.in_(product_ids),
+            )
+            db.execute(delete(InboxReceipt).where(InboxReceipt.event_id.in_(event_ids)))
+            db.execute(
+                delete(WorkReplayAudit).where(WorkReplayAudit.event_id.in_(event_ids))
+            )
+            db.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(event_ids)))
+            db.execute(delete(SearchState).where(SearchState.store_id == store_id))
 
 
 def seeded(catalog, **overrides):

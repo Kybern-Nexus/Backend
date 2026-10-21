@@ -5,8 +5,10 @@ from api.v1.app.user.resources import user_resources, anonymous_auth
 from api.v1.app.store.resources import store_resource, category_resource
 from api.v1.app.homepage.resources import homepage_resource
 from api.v1.app.notifications import notification_resource
-from api.v1.app.cart.resources import negotiation_resource, cart_resource, order_resource
-from api.v1.app.storage.resources import storage_resource
+from api.v1.app.cart.resources import cart_resource, order_resource
+from api.modules.conversations.http import router as conversation_router
+from api.modules.search.http import router as search_router
+from api.modules.media.http import router as media_router
 
 api_router = APIRouter()
 
@@ -24,9 +26,12 @@ api_router.include_router(catalog_router)
 api_router.include_router(homepage_resource.router)
 api_router.include_router(cart_resource.router)
 api_router.include_router(order_resource.router)
-api_router.include_router(negotiation_resource.router)
+# Legacy bargaining/finalization cannot bypass versioned store authority.
+# New authoritative offers and agreements arrive in P-01/P-03.
 api_router.include_router(notification_resource.router)
-api_router.include_router(storage_resource.router)
+api_router.include_router(conversation_router)
+api_router.include_router(search_router)
+api_router.include_router(media_router)
 
 # Register legacy ORM relationships while their commerce modules are replaced.
-from api.v1.app.store.models.product_image_model import ProductImage  # noqa: F401,E402
+from api.v1.database import registry  # noqa: F401,E402

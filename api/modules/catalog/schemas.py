@@ -21,6 +21,13 @@ Money = Annotated[int, Field(strict=True, gt=0, le=MAX_MONEY)]
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
+    @field_validator("image_url", check_fields=False)
+    @classmethod
+    def managed_image(cls, value):
+        if value is not None:
+            raise ValueError("Upload product images through the media endpoint")
+        return value
+
     @field_validator("attributes", check_fields=False)
     @classmethod
     def bounded_attributes(cls, value):

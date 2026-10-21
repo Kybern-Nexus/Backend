@@ -10,7 +10,7 @@ From Backend, with Frontend checked out as the sibling `../Frontend` directory:
 ```sh
 .venv/bin/python scripts/init_compose.py
 chmod 644 ops/observability/*
-# Core: PostgreSQL, Redis, RabbitMQ
+# Core: PostgreSQL, Redis, RabbitMQ, local email inbox
 docker compose --env-file .env.compose -f compose.dev.yaml up -d --wait
 # All services, including migrations, API, worker, built frontend, search and telemetry:
 docker compose --env-file .env.compose -f compose.dev.yaml \
@@ -43,21 +43,24 @@ servers. Do not start a host API/frontend on ports already used by containers.
 | PostgreSQL | Existing postgres:16 digest, binary 16.15 | 512 |
 | Redis | Existing redis:7-alpine digest, binary 7.4.11 | 192 |
 | RabbitMQ | 4.1.6-management-alpine | 384 |
+| Mailpit | 1.27.10, pinned digest; local captured email | 128 |
 | Elasticsearch | 8.19.5, JVM heap 512 MiB | 1536 |
 | API | Python 3.14.8, hashed dependency lock | 512 |
 | Migration job | Same API image | 256 |
 | Dispatcher (F-04) | Same API image, persisted deadline/outbox poller | 128 |
 | Worker | Same API image, Celery 5.6.3, solo/concurrency 1 | 384 |
+| Search indexer | Same API image, leased projection poller | 192 |
 | Frontend | Node 24.22.0, Next 16.4.2, npm lock | 384 |
 | Collector | contrib 0.137.0 | 256 |
 | Prometheus | 3.7.1 | 256 |
 | Loki | 3.5.7 | 256 |
-| Tempo | 2.9.0 | 256 |
+| Tempo | 2.9.0 | 512 |
 | Grafana | 12.2.0 | 256 |
 | Alertmanager | 0.28.1 | 64 |
 | Aggregate observability readiness probe | Python 3.14.8-alpine | 32 |
 
-Total configured ceiling after F-05: 5664 MiB including the exited migration job. These are
+Current configured ceiling: 6240 MiB including the exited migration job and local
+Mailpit inbox (128 MiB). These are
 compatibility pins, not production image/security approval. Enforced image scans
 and release security work remain open. F-04 now supplies the outbox/DLQ/deadline skeleton; domain handlers still arrive
 in their owning slices. See [durable execution](../implementation/durable-execution.md). Application instrumentation belongs to
@@ -72,6 +75,7 @@ All published ports bind `127.0.0.1`; never expose the development bridge public
 | API/OpenAPI | localhost:8000 /openapi.json and /docs |
 | Frontend | localhost:3000 |
 | PostgreSQL / Redis | localhost:5432 / localhost:6379 |
+| Local captured email | localhost:8025 (SMTP localhost:1025); messages stay local |
 | RabbitMQ AMQP / administration | localhost:5672 / localhost:15672; user martsplaza, generated local password |
 | Elasticsearch | localhost:9200; auth disabled for isolated local development only |
 | Grafana | localhost:3001; user admin, generated local password |
@@ -206,3 +210,66 @@ repeatedly exhausted its cgroup. Defaults `MP_TEMPO_GOMEMLIMIT=320MiB`,
 `MP_TEMPO_GOGC=50`, `MP_TEMPO_GOMAXPROCS=2` bound Go heap/concurrency. The full
 profile has 5920 MiB of configured limits including the one-shot migration. This
 is a development sizing fix, not a sustained-load capacity result.
+
+## D-03 public search and media
+
+Current migration head: `d03a742c81ef`. The app profile now includes a separate
+192-MiB indexer; include the search profile as in the full startup command above.
+Total configured limits are 6112 MiB including the exited migration job. This
+leaves the existing limited host headroom and is not a new capacity approval.
+The API persists local product derivatives in the `public-media` volume, initialized
+with nonroot ownership by the image. Never remove named volumes for an app refresh.
+
+See [projection/media contract](../search/projections-and-media-v0.1.0.md) for
+rebuild/reconciliation, retries, privacy and cache/retention limits. `/inventory`
+accepts product photos and `/explore` exercises public text/store/category search.
+The full social feed/exclusive storefront and complete SEO work remain E-01/E-06.
+The old generic anonymous storage routes are no longer mounted. Private dispute
+uploads and store-logo migration are not part of this product-photo pipeline.
+
+## Registration and email when testing locally
+
+The development stack now includes Mailpit: it captures email without sending to
+real inboxes. Open **http://localhost:8025**, register in the frontend at
+**http://localhost:3000**, open the verification email in Mailpit, and follow its
+link. After verification, sign in. A registration 201 acknowledges account creation,
+not mailbox delivery. For an account already created, use resend verification;
+registering the same address again deliberately does not send another link.
+
+For an existing `.env.compose`, replace any old SMTP entries with:
+
+```dotenv
+MP_SMTP_HOST=mailpit
+MP_SMTP_PORT=1025
+MP_SMTP_SECURITY=none
+MP_SMTP_FROM=no-reply@martsplaza.test
+MP_SMTP_USER=
+MP_SMTP_PASS=
+MP_FRONTEND_URL=http://localhost:3000
+```
+
+Then rebuild/recreate the API and start the inbox (once the application stack is up):
+
+```sh
+docker compose --env-file .env.compose -f compose.dev.yaml up -d --build api mailpit
+```
+
+If running FastAPI directly on your computer, use `SMTP_HOST=127.0.0.1`,
+`SMTP_PORT=1025`, `SMTP_SECURITY=none`, `SMTP_FROM=no-reply@martsplaza.test`, blank
+`SMTP_USER`/`SMTP_PASS`, and `FRONTEND_URL=http://localhost:3000` in its ignored
+`.env`; start `mailpit` with Compose and restart the host API. Containers use
+`mailpit` as hostname; a host process uses loopback. Use the same browser hostname
+throughout to preserve cookie/CSRF behavior. Mailpit messages are ephemeral and
+its unauthenticated UI/SMTP ports bind only to loopback. Do not expose it publicly.
+
+For real delivery instead, configure all `MP_SMTP_*` variables for the provider:
+port **465 → `MP_SMTP_SECURITY=tls`**, port **587 → `starttls`**,
+`MP_SMTP_HOST`, `MP_SMTP_USER`, `MP_SMTP_PASS` and an authorized `MP_SMTP_FROM`.
+The host API uses the corresponding names without `MP_`. Certificate validation
+remains enabled; plaintext SMTP is rejected in production. Changing an environment
+file requires API recreation/restart. Check `docker compose --env-file .env.compose
+-f compose.dev.yaml logs --tail=100 api` for `SMTP delivery failed` or
+`SMTP is not configured`; logs intentionally omit recipient, token and credentials.
+SMTP acceptance is still not a guarantee of arrival: check provider suppression,
+spam and sender verification if using real mail. Durable retry delivery remains
+notification-module work.

@@ -16,6 +16,9 @@ from api.v1.app.notifications.notification_model import Notification
 from api.v1.app.payment.models.transaction_model import Transaction
 from api.v1.app.payment.models.wallet_model import Wallet, WalletTransaction
 
+from api.modules.conversations.models import Conversation, PolicyVersion, NegotiationSession, ConversationMessage, ContextFact, SellerReview
+from api.modules.search.models import SearchState, SearchGeneration
+from api.modules.media.models import MediaAsset
 from api.modules.catalog.models import CatalogProduct, CatalogVariant, CatalogUnit, StockMovement
 from api.infrastructure.identity.models import BrowserSession, RefreshCredential
 from api.infrastructure.jobs.models import OutboxEvent, InboxReceipt, WorkReplayAudit, PersistedDeadline

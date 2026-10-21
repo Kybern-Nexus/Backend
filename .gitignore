@@ -81,3 +81,6 @@ homepage.MD
 
 # Local VFS image repacking workaround
 compose.vfs.yaml
+
+# Local public product derivatives (never source control)
+var/public-media/

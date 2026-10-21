@@ -13,7 +13,9 @@ from verification.isolation import isolated_environment
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["serve", "seed", "cleanup", "suspend"])
+    parser.add_argument(
+        "mode", choices=["serve", "seed", "cleanup", "suspend", "project"]
+    )
     parser.add_argument("run_id", nargs="?")
     args = parser.parse_args()
     os.environ.update(isolated_environment(os.environ))
@@ -23,6 +25,18 @@ def main():
         GOOGLE_CLIENT_ID="",
         GOOGLE_CLIENT_SECRET="",
         GEMINI_API_KEY="",
+    )
+    search_run = str(
+        UUID(
+            os.environ.get(
+                "MARTSPLAZA_BROWSER_SEARCH_RUN", "00000000-0000-0000-0000-000000000003"
+            )
+        )
+    )
+    os.environ.update(
+        SEARCH_URL="http://127.0.0.1:9200",
+        SEARCH_INDEX="verify-browser-" + search_run,
+        MEDIA_ROOT="/tmp/martsplaza-browser-media/" + search_run,
     )
     from main import app
     from api.v1.database import db as database
@@ -58,8 +72,33 @@ def main():
 
     run = str(UUID(args.run_id))
     emails = {
-        name: f"browser-{name}-{run}@example.com" for name in ["buyer", "merchant"]
+        name: f"browser-{name}-{run}@example.com"
+        for name in ["buyer", "merchant", "returning"]
     }
+    if args.mode == "project":
+        from api.modules.search.adapter import Elasticsearch
+        from api.modules.search import pipeline
+        from api.modules.catalog.models import CatalogProduct
+        from api.v1.utils.config import settings
+
+        adapter = Elasticsearch(settings)
+        try:
+            name = pipeline.ensure(database.SessionLocal, adapter)
+            with database.SessionLocal() as db:
+                own = list(
+                    db.scalars(
+                        select(CatalogProduct.id)
+                        .join(Store, Store.id == CatalogProduct.store_id)
+                        .join(User, User.id == Store.owner_id)
+                        .where(User.email == emails["merchant"])
+                    )
+                )
+            for ident in own:
+                pipeline.deliver(database.SessionLocal, adapter, ident)
+            adapter.refresh(name)
+        finally:
+            adapter.close()
+        return
     with database.SessionLocal.begin() as db:
         if args.mode == "seed":
             users = {}
@@ -69,7 +108,7 @@ def main():
                     first_name="Synthetic",
                     last_name="Browser",
                     email_verified=True,
-                    role=RoleType.BUYER if name == "buyer" else RoleType.MERCHANT,
+                    role=RoleType.MERCHANT if name == "merchant" else RoleType.BUYER,
                     hashed_password=pwd_context.hash("SyntheticBrowserPassword!123"),
                 )
                 db.add(user)
@@ -101,9 +140,66 @@ def main():
             from api.modules.catalog.models import CatalogProduct
 
             stores = select(Store.id).where(Store.owner_id.in_(ids))
+            from api.modules.conversations.models import (
+                Conversation,
+                PolicyVersion,
+                NegotiationSession,
+            )
+            from api.infrastructure.jobs.models import (
+                PersistedDeadline,
+                OutboxEvent,
+                InboxReceipt,
+                WorkReplayAudit,
+            )
+            from sqlalchemy import cast, String
+
+            conversations = select(Conversation.id).where(
+                Conversation.store_id.in_(stores)
+            )
+            negotiations = select(cast(NegotiationSession.id, String)).where(
+                NegotiationSession.conversation_id.in_(conversations)
+            )
+            events = select(OutboxEvent.id).where(
+                OutboxEvent.event_type == "conversations.handback",
+                OutboxEvent.refs["negotiation_id"].astext.in_(negotiations),
+            )
+            db.execute(delete(InboxReceipt).where(InboxReceipt.event_id.in_(events)))
+            db.execute(
+                delete(WorkReplayAudit).where(WorkReplayAudit.event_id.in_(events))
+            )
+            db.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(events)))
+            db.execute(
+                delete(PersistedDeadline).where(
+                    PersistedDeadline.event_type == "conversations.handback",
+                    PersistedDeadline.refs["negotiation_id"].astext.in_(negotiations),
+                )
+            )
+            db.execute(delete(Conversation).where(Conversation.store_id.in_(stores)))
+            db.execute(delete(PolicyVersion).where(PolicyVersion.store_id.in_(stores)))
             db.execute(
                 delete(CatalogProduct).where(CatalogProduct.store_id.in_(stores))
             )
+            from api.modules.search.models import SearchState
+            from api.infrastructure.jobs.models import (
+                OutboxEvent,
+                InboxReceipt,
+                WorkReplayAudit,
+            )
+            from sqlalchemy import cast, String
+
+            owned_products = select(cast(SearchState.product_id, String)).where(
+                SearchState.store_id.in_(stores)
+            )
+            events = select(OutboxEvent.id).where(
+                OutboxEvent.event_type == "catalog.project",
+                OutboxEvent.refs["product_id"].astext.in_(owned_products),
+            )
+            db.execute(delete(InboxReceipt).where(InboxReceipt.event_id.in_(events)))
+            db.execute(
+                delete(WorkReplayAudit).where(WorkReplayAudit.event_id.in_(events))
+            )
+            db.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(events)))
+            db.execute(delete(SearchState).where(SearchState.store_id.in_(stores)))
             db.execute(delete(Store).where(Store.owner_id.in_(ids)))
             db.execute(delete(OAuthIdentity).where(OAuthIdentity.user_id.in_(ids)))
             db.execute(delete(SecurityAction).where(SecurityAction.user_id.in_(ids)))
@@ -115,6 +211,33 @@ def main():
             )
             db.execute(delete(BrowserSession).where(BrowserSession.user_id.in_(ids)))
             db.execute(delete(User).where(User.id.in_(ids)))
+
+    if args.mode == "cleanup":
+        from api.modules.search.adapter import Elasticsearch
+        from api.modules.search.models import SearchGeneration
+        from api.v1.utils.config import settings
+        import shutil
+
+        adapter = Elasticsearch(settings)
+        try:
+            with database.SessionLocal.begin() as db:
+                names = list(
+                    db.scalars(
+                        select(SearchGeneration.name).where(
+                            SearchGeneration.name.startswith(
+                                settings.SEARCH_INDEX + "-g", autoescape=True
+                            )
+                        )
+                    )
+                )
+                for name in names:
+                    adapter.request("DELETE", name, allowed=(404,))
+                db.execute(
+                    delete(SearchGeneration).where(SearchGeneration.name.in_(names))
+                )
+        finally:
+            adapter.close()
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
 
 
 if __name__ == "__main__":

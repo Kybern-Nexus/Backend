@@ -279,6 +279,7 @@ def variant_dict(db, product, variant, *, private=False):
 
 
 def product_dict(db, product, *, private=False):
+    from api.modules.media.service import trusted_image
     store = db.get(Store, product.store_id)
     query = (
         select(Variant).where(Variant.product_id == product.id).order_by(Variant.sku)
@@ -297,7 +298,7 @@ def product_dict(db, product, *, private=False):
         "description": product.description,
         "category": product.category,
         "attributes": product.attributes,
-        "image_url": product.image_url,
+        "image_url": trusted_image(db, product),
         "currency": product.currency,
         "quantity_kind": product.quantity_kind,
         "base_unit": product.base_unit,
