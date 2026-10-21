@@ -385,9 +385,12 @@ services:
     restart: unless-stopped
     build:
       context: ../Frontend
+      args:
+        NEXT_PUBLIC_API_KEY: ${MP_NEXT_PUBLIC_API_KEY:-}
     environment:
       HOSTNAME: 0.0.0.0
       API_INTERNAL_URL: ${MP_API_INTERNAL_URL:-http://api:8000}
+      NEXT_PUBLIC_API_KEY: ${MP_NEXT_PUBLIC_API_KEY:-}
       PORT: '3000'
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
