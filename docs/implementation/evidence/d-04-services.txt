@@ -1,0 +1,17 @@
+2026-10-21T05:26:41.027111+00:00
+backend-frontend-1 Up 52 seconds (healthy)
+backend-dispatcher-1 Up About a minute (healthy)
+backend-api-1 Up About a minute (healthy)
+backend-indexer-1 Up About a minute (healthy)
+backend-worker-1 Up About a minute (healthy)
+backend-tempo-1 Up 51 minutes
+backend-collector-1 Up 18 hours
+backend-observability-health-1 Up 18 hours (healthy)
+backend-loki-1 Up 18 hours
+backend-elasticsearch-1 Up 18 hours (healthy)
+backend-grafana-1 Up 18 hours (healthy)
+backend-alertmanager-1 Up 18 hours
+backend-prometheus-1 Up 18 hours
+backend-rabbitmq-1 Up 19 hours (healthy)
+backend-redis Up 20 hours (healthy)
+backend-postgres Up 20 hours (healthy)

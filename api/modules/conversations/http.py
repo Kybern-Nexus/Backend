@@ -1,0 +1,297 @@
+"""Same-origin cookie/CSRF transport with explicit participant projections."""
+
+from uuid import UUID
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select, or_
+from sqlalchemy.orm import Session
+from api.v1.database.db import get_db
+from api.infrastructure.identity.http import current_user
+from api.modules.catalog.service import owned_store
+from api.modules.catalog.observability import observed
+from api.v1.app.store.models.store_model import Store
+from . import service
+from .models import Conversation, NegotiationSession, ConversationMessage, ContextFact
+from .schemas import (
+    RelationshipCreate,
+    PolicyWrite,
+    Start,
+    MessageCreate,
+    Control,
+    ReviewRequest,
+    ReviewDecision,
+    FactCreate,
+)
+from .crypto import binding, open_text
+
+router = APIRouter(
+    prefix="/api/v1/conversations", tags=["Store conversations and seller control"]
+)
+
+
+def relationship(row):
+    return {
+        "id": str(row.id),
+        "store_id": str(row.store_id),
+        "buyer_id": str(row.buyer_id),
+        "created_at": row.created_at,
+    }
+
+
+@router.get("/policies")
+def policy(
+    product_id: UUID | None = None,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    store = owned_store(db, user)
+    if product_id:
+        from api.modules.catalog.models import CatalogProduct
+
+        product = db.get(CatalogProduct, product_id)
+        if not product or product.store_id != store.id:
+            service.reject("Product not found")
+    latest = service.latest(db, store.id, product_id)
+    rules, token = service.effective(db, store.id, product_id)
+    return {
+        "version": latest.version if latest else 0,
+        "rules": rules.model_dump(),
+        "policy_token": token,
+        "uses_defaults": latest is None,
+    }
+
+
+@router.put("/policies")
+@observed("conversation.write")
+def write_policy(
+    body: PolicyWrite, user=Depends(current_user), db: Session = Depends(get_db)
+):
+    row = service.write_policy(db, user, body)
+    result = {"version": row.version, "rules": row.rules}
+    db.commit()
+    return result
+
+
+@router.get("")
+def listing(
+    page: int = Query(1, ge=1, le=10000),
+    size: int = Query(20, ge=1, le=50),
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    rows = db.scalars(
+        select(Conversation)
+        .join(Store, Store.id == Conversation.store_id)
+        .where(or_(Conversation.buyer_id == user.id, Store.owner_id == user.id))
+        .order_by(Conversation.created_at.desc(), Conversation.id)
+        .offset((page - 1) * size)
+        .limit(size)
+    )
+    return {"items": [relationship(r) for r in rows], "page": page, "size": size}
+
+
+@router.post("", status_code=201)
+@observed("conversation.write")
+def create(
+    body: RelationshipCreate, user=Depends(current_user), db: Session = Depends(get_db)
+):
+    row = service.new_relationship(db, user, body.store_id)
+    db.flush()
+    result = relationship(row)
+    db.commit()
+    return result
+
+
+@router.get("/{ident}")
+def detail(
+    ident: UUID,
+    messages_page: int = Query(1, ge=1, le=10000),
+    negotiations_page: int = Query(1, ge=1, le=10000),
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    conv, store = service.access(db, user, ident)
+    messages = list(
+        db.scalars(
+            select(ConversationMessage)
+            .where(ConversationMessage.conversation_id == conv.id)
+            .order_by(
+                ConversationMessage.created_at.desc(), ConversationMessage.id.desc()
+            )
+            .offset((messages_page - 1) * 50)
+            .limit(50)
+        )
+    )
+    negotiations = db.scalars(
+        select(NegotiationSession)
+        .where(NegotiationSession.conversation_id == conv.id)
+        .order_by(NegotiationSession.created_at.desc(), NegotiationSession.id)
+        .offset((negotiations_page - 1) * 50)
+        .limit(50)
+    )
+    return {
+        **relationship(conv),
+        "viewer": "seller" if user.id == store.owner_id else "buyer",
+        "store_name": store.store_name,
+        "store_availability": {
+            "merchant_presence": store.merchant_presence,
+            "accepting_orders": bool(service.active(store) and store.accepting_orders),
+            "business_hours": store.business_hours,
+        },
+        "encrypted_with_authorized_store_assistant_access": True,
+        "messages": [service.message_dict(conv, m) for m in reversed(messages)],
+        "negotiations": [service.negotiation_dict(db, n, store) for n in negotiations],
+        "messages_page": messages_page,
+        "negotiations_page": negotiations_page,
+    }
+
+
+@router.post("/{ident}/messages", status_code=201)
+@observed("conversation.write")
+def message(
+    ident: UUID,
+    body: MessageCreate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    row = service.post_message(db, user, ident, body)
+    conv, _ = service.access(db, user, ident)
+    result = service.message_dict(conv, row)
+    db.commit()
+    return result
+
+
+@router.post("/{ident}/negotiations", status_code=201)
+@observed("conversation.write")
+def start(
+    ident: UUID, body: Start, user=Depends(current_user), db: Session = Depends(get_db)
+):
+    row = service.start(db, user, ident, body)
+    _, store = service.access(db, user, ident)
+    result = service.negotiation_dict(db, row, store)
+    db.commit()
+    return result
+
+
+@router.post("/negotiations/{ident}/control")
+@observed("conversation.control")
+def control(
+    ident: UUID,
+    body: Control,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    row = service.control(db, user, ident, body)
+    _, store = service.access(db, user, row.conversation_id)
+    result = service.negotiation_dict(db, row, store)
+    db.commit()
+    return result
+
+
+@router.post("/negotiations/{ident}/reviews", status_code=201)
+@observed("conversation.control")
+def review(
+    ident: UUID,
+    body: ReviewRequest,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    row = service.request_review(db, user, ident, body)
+    result = service.review_dict(row)
+    db.commit()
+    return result
+
+
+@router.post("/reviews/{ident}/decision")
+@observed("conversation.control")
+def decide(
+    ident: UUID,
+    body: ReviewDecision,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    row = service.decide_review(db, user, ident, body)
+    result = service.review_dict(row)
+    db.commit()
+    return result
+
+
+@router.delete("/reviews/{ident}")
+@observed("conversation.control")
+def withdraw(
+    ident: UUID,
+    expected_epoch: int = Query(ge=1),
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    row = service.withdraw_review(db, user, ident, expected_epoch)
+    result = service.review_dict(row)
+    db.commit()
+    return result
+
+
+@router.post("/{ident}/facts", status_code=201)
+def fact(
+    ident: UUID,
+    body: FactCreate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    row = service.fact(db, user, ident, body)
+    db.commit()
+    return {
+        "id": str(row.id),
+        "status": "unconfirmed",
+        "source_message_id": str(row.source_message_id),
+    }
+
+
+@router.post("/facts/{ident}/confirm")
+def confirm_fact(
+    ident: UUID, user=Depends(current_user), db: Session = Depends(get_db)
+):
+    row = service.confirm_fact(db, user, ident)
+    db.commit()
+    return {
+        "id": str(row.id),
+        "status": "speaker_confirmed",
+        "confers_pricing_authority": False,
+    }
+
+
+@router.get("/{ident}/facts")
+def facts(
+    ident: UUID,
+    page: int = Query(1, ge=1, le=10000),
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    conv, _ = service.access(db, user, ident)
+    rows = db.scalars(
+        select(ContextFact)
+        .where(ContextFact.conversation_id == conv.id)
+        .order_by(ContextFact.created_at.desc(), ContextFact.id)
+        .offset((page - 1) * 50)
+        .limit(50)
+    )
+    result = []
+    for row in rows:
+        source = db.get(ConversationMessage, row.source_message_id)
+        result.append(
+            {
+                "id": str(row.id),
+                "source_message_id": str(source.id),
+                "kind": row.kind,
+                "text": open_text(
+                    row.ciphertext,
+                    binding(
+                        conv,
+                        row.id,
+                        "fact:" + str(source.id) + ":" + row.kind,
+                        source.author_id,
+                    ),
+                ),
+                "status": "speaker_confirmed" if row.confirmed_by else "unconfirmed",
+                "confers_pricing_authority": False,
+            }
+        )
+    return {"items": result, "page": page}

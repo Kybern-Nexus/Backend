@@ -7,6 +7,14 @@ x-application-logging: &id001
     mode: non-blocking
     max-buffer-size: 1m
 services:
+  mailpit:
+    image: axllent/mailpit:v1.27.10@sha256:b1f1be18af530d939a11ee8820b379e0c88eeec204d904bfad68862adced3a5a
+    restart: unless-stopped
+    mem_limit: 128m
+    ports:
+    - 127.0.0.1:${MP_MAIL_UI_PORT:-8025}:8025
+    - 127.0.0.1:${MP_MAIL_SMTP_PORT:-1025}:1025
+    logging: *id001
   postgres:
     image: postgres:16@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
     container_name: backend-postgres
@@ -231,8 +239,10 @@ services:
       GOOGLE_CLIENT_ID: ${MP_GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${MP_GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${MP_GOOGLE_REDIRECT_URI:-http://localhost:3000/api/v1/auth/google/callback}
-      SMTP_HOST: ${MP_SMTP_HOST:-}
-      SMTP_PORT: ${MP_SMTP_PORT:-465}
+      SMTP_HOST: ${MP_SMTP_HOST:-mailpit}
+      SMTP_PORT: ${MP_SMTP_PORT:-1025}
+      SMTP_SECURITY: ${MP_SMTP_SECURITY:-none}
+      SMTP_FROM: ${MP_SMTP_FROM:-no-reply@martsplaza.test}
       SMTP_USER: ${MP_SMTP_USER:-}
       SMTP_PASS: ${MP_SMTP_PASS:-}
       MEDIA_DRIVER: ${MP_MEDIA_DRIVER:-local}
@@ -250,6 +260,8 @@ services:
       SEARCH_POLL_SECONDS: ${MP_SEARCH_POLL_SECONDS:-2}
       SEARCH_LEASE_SECONDS: ${MP_SEARCH_LEASE_SECONDS:-60}
       AWS_DEFAULT_REGION: ${MP_MEDIA_S3_REGION:-auto}
+      CONVERSATION_ENCRYPTION_KEYS: ${MP_CONVERSATION_ENCRYPTION_KEYS:-}
+      CONVERSATION_ACTIVE_KEY_ID: ${MP_CONVERSATION_ACTIVE_KEY_ID:-v1}
     ports:
     - 127.0.0.1:${MP_API_PORT:-8000}:8000
     depends_on:
@@ -336,6 +348,8 @@ services:
       SEARCH_POLL_SECONDS: ${MP_SEARCH_POLL_SECONDS:-2}
       SEARCH_LEASE_SECONDS: ${MP_SEARCH_LEASE_SECONDS:-60}
       AWS_DEFAULT_REGION: ${MP_MEDIA_S3_REGION:-auto}
+      CONVERSATION_ENCRYPTION_KEYS: ${MP_CONVERSATION_ENCRYPTION_KEYS:-}
+      CONVERSATION_ACTIVE_KEY_ID: ${MP_CONVERSATION_ACTIVE_KEY_ID:-v1}
     command:
     - venv/bin/celery
     - -A

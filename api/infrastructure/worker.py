@@ -1,5 +1,6 @@
 """ID-only Celery entry point; execution state and retries remain in PostgreSQL."""
 
+from api.v1.database import registry  # noqa: F401 - register model relationships in worker processes
 from celery import Celery
 from celery.signals import worker_init, worker_shutdown, setup_logging
 from api.infrastructure.jobs.topology import queues
@@ -38,7 +39,8 @@ app.conf.broker_use_ssl = tls_options(settings)
 # Only operational health is registered in this foundation; domain slices add
 # reviewed database-only handlers, not arbitrary functions supplied by messages.
 from api.modules.search.projection import request_projection
-handlers = {"system.health": lambda db, event: None, "catalog.project": request_projection}
+from api.modules.conversations.service import handback
+handlers = {"system.health": lambda db, event: None, "catalog.project": request_projection, "conversations.handback": handback}
 
 
 @app.task(name="martsplaza.execute", bind=True)

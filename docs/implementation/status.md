@@ -2,15 +2,15 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-20. Plan: 0.3.0. Current focus: **D-04 — Store conversations, policy versions and seller control**.
+Snapshot updated: 2026-10-21. Plan: 0.3.0. Current focus: **P-01 — Authoritative negotiation decision engine**.
 
-**9 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
+**10 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
 No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.
 
 ## What comes next
 
-Resolve DEC-05.
+Resolve DEC-13.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,11 +20,11 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 23 |
+| planned | 22 |
 | in_progress | 0 |
 | blocked | 0 |
 | implemented | 0 |
-| verified | 9 |
+| verified | 10 |
 | deferred | 0 |
 
 ## Historically verified development baseline
@@ -57,7 +57,7 @@ A merchant owns one store and manages accurate variant/unit stock; a guest can b
 | [D-01 — HTTP-only identity, guest continuity and store ownership](#d-01) | verified | Codex (engineering implementer) | Verified |
 | [D-02 — Variants, units and inventory movements](#d-02) | verified | Codex (engineering implementer) | Verified |
 | [D-03 — Elasticsearch projections and public media](#d-03) | verified | Codex (engineering implementer) | Verified |
-| [D-04 — Store conversations, policy versions and seller control](#d-04) | planned | Unassigned (engineering) | Resolve DEC-05 |
+| [D-04 — Store conversations, policy versions and seller control](#d-04) | verified | Codex (engineering implementer) | Verified |
 
 ## 3. PricePal and agreements
 
@@ -65,8 +65,8 @@ Store-scoped conversational bargaining produces only authorized, versioned offer
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [P-01 — Authoritative negotiation decision engine](#p-01) | planned | Unassigned (engineering) | Needs D-04; Resolve DEC-05 |
-| [P-03 — Versioned offers, summary acceptance and conversation cards](#p-03) | planned | Unassigned (engineering) | Needs P-01, D-04 |
+| [P-01 — Authoritative negotiation decision engine](#p-01) | planned | Unassigned (engineering) | Resolve DEC-13 |
+| [P-03 — Versioned offers, summary acceptance and conversation cards](#p-03) | planned | Unassigned (engineering) | Needs P-01 |
 | [P-02 — Conversation model orchestration](#p-02) | planned | Unassigned (engineering) | Needs P-01, P-03; Resolve DEC-04 |
 
 ## 4. Checkout and payment coordination
@@ -126,7 +126,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-02 — Exact catalog money and quantity representation | resolved / Codex (engineering implementer) | NGN integer kobo (BIGINT, bounded to exact browser JSON integer range), NUMERIC(24,6) quantities/conversions capped at 10^12, no float/truncated conversion, rational half-up asking-line and ceiling private-floor rounding. Product price basis is explicit and custom measures require merchant facts. Financial allocations are separated into open DEC-12. | D-02, C-01, C-02, T-01, T-05 |
 | DEC-03 — Nationwide delivery and handover/return evidence | open / Unassigned (product/provider) | Validate provider serviceability, quotes and approved handover/return proof mappings. | T-02, R-01, R-05 |
 | DEC-04 — Conversation model adapter and evaluation | open / Unassigned (engineering/product) | Select provider/data boundaries, structured extraction, evaluation and bounded failure/cost handling. | P-02 |
-| DEC-05 — Negotiation policy details and seller-offer confirmation | open / Unassigned (engineering/product) | Resolve concession/intent settings and authoritative seller-text confirmation without changing approved private boundaries. | D-04, P-01 |
+| DEC-05 — Negotiation policy details and seller-offer confirmation | resolved / Codex (engineering implementer within approved product authority) | D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md. | D-04, P-01 |
 | DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | Resolve elapsed/calendar periods, notice triggers, item-level handover, return/food and review eligibility rules at the affected slice. | T-02, T-03, T-04, T-05, E-02 |
 | DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities. | T-04, E-04, E-07, R-02, R-03, R-04, R-05 |
 | DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Choose actual fees/revenue policy and treatment of price changes, delivery costs, reversals and refunds. | T-01, T-05, R-05 |
@@ -134,6 +134,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | Select and configure testable email/push channels, consent and safe ingestion/provider contracts. | E-05 |
 | DEC-11 — CDN/hosting integration and performance budgets | open / Unassigned (engineering/operations) | Select production cache/image/hosting integration and measured invalidation/browser targets. | E-06 |
 | DEC-12 — Financial item/quantity allocation and rounding rules | open / Unassigned (engineering/product/financial) | Specify distribution/remainders for fees, discounts, delivery, tax and partial refunds with provider/accounting contracts. Catalog line rounding does not choose these policies. | C-01, C-02, T-01, T-05 |
+| DEC-13 — Numerical concession curves, small-gap limits and credible-intent scoring | open / Unassigned (engineering/product) | At P-01 define versioned deterministic tuning and small-gap/intent safeguards within private minima and merchant authority. Preserve zero automatic below-minimum review by default and first-time buyer eligibility; do not infer permissions from chat or learning. | P-01 |
 
 ## Task scope and evidence
 
@@ -298,7 +299,7 @@ Verification plan:
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
 Implementation references: api/infrastructure/identity/, api/v1/database/migrations/versions/, api/v1/app/store/, verification/test_browser_sessions.py, verification/test_identity_http.py, scripts/browser_verification.py, docs/implementation/browser-sessions.md, Frontend: config/axiosConfig.ts, app/api/v1/[...path]/route.ts, lib/server/backend.ts, app/(seller)/layout.tsx, e2e/identity.spec.ts
-Evidence: E-D-01-001
+Evidence: E-D-01-001, E-D-01-002
 
 ### D-02
 
@@ -354,20 +355,20 @@ Repositories: backend, frontend. Requirements: BUY-04, NEG-*, MER-06.
 
 Scenarios: PP-12, PP-13, PP-14, PP-27, PP-28.
 
-Next action: Persist ongoing buyer/store relationships with separate negotiations and attributable facts.
+Next action: Complete; proceed to P-01 authoritative decision engine and explicitly resolve DEC-13 numerical tuning before verification.
 
 Acceptance:
 
-- [ ] Persist ongoing buyer/store relationships with separate negotiations and attributable facts. (pending)
-- [ ] Implement versioned merchant defaults, policy overrides and controller epochs. (pending)
-- [ ] Define confirmed seller exceptions, review consent, pause/manual control and guarded resumption. (pending)
+- [x] Persist ongoing buyer/store relationships with separate negotiations and attributable facts. (passed)
+- [x] Implement versioned merchant defaults, policy overrides and controller epochs. (passed)
+- [x] Define confirmed seller exceptions, review consent, pause/manual control and guarded resumption. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/conversations/, api/v1/database/migrations/versions/d04b832e91fa_conversations.py, api/v1/database/registry.py, ../Frontend/components/conversations/, ../Frontend/app/messages/page.tsx, ../Frontend/app/(seller)/conversations/page.tsx, ../Frontend/app/(seller)/selling-preferences/page.tsx, docs/conversations/store-context-and-control-v0.1.0.md
+Evidence: E-D-04-001
 
 ### P-01
 

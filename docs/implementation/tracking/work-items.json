@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-10-20",
-  "current_focus": "D-04",
+  "last_updated": "2026-10-21",
+  "current_focus": "P-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -119,12 +119,15 @@
     {
       "id": "DEC-05",
       "title": "Negotiation policy details and seller-offer confirmation",
-      "status": "open",
+      "status": "resolved",
       "owner_role": "engineering/product",
-      "owner": null,
-      "resolution": null,
-      "evidence_refs": [],
-      "next_action": "Resolve concession/intent settings and authoritative seller-text confirmation without changing approved private boundaries."
+      "owner": "Codex (engineering implementer within approved product authority)",
+      "resolution": "D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md.",
+      "evidence_refs": [
+        "docs/conversations/store-context-and-control-v0.1.0.md",
+        "docs/implementation/evidence/d-04-conversations.md"
+      ],
+      "next_action": "Implemented and verified in D-04; keep numerical engine tuning open in DEC-13/P-01."
     },
     {
       "id": "DEC-06",
@@ -197,6 +200,16 @@
       "resolution": null,
       "evidence_refs": [],
       "next_action": "Specify distribution/remainders for fees, discounts, delivery, tax and partial refunds with provider/accounting contracts. Catalog line rounding does not choose these policies."
+    },
+    {
+      "id": "DEC-13",
+      "title": "Numerical concession curves, small-gap limits and credible-intent scoring",
+      "status": "open",
+      "owner_role": "engineering/product",
+      "owner": null,
+      "resolution": null,
+      "evidence_refs": [],
+      "next_action": "At P-01 define versioned deterministic tuning and small-gap/intent safeguards within private minima and merchant authority. Preserve zero automatic below-minimum review by default and first-time buyer eligibility; do not infer permissions from chat or learning."
     }
   ],
   "tasks": [
@@ -645,7 +658,8 @@
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
       "evidence_refs": [
-        "E-D-01-001"
+        "E-D-01-001",
+        "E-D-01-002"
       ],
       "implementation_refs": [
         "api/infrastructure/identity/",
@@ -841,9 +855,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "D-01",
         "D-02",
@@ -866,25 +880,42 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-D-04-001"
+      ],
+      "implementation_refs": [
+        "api/modules/conversations/",
+        "api/v1/database/migrations/versions/d04b832e91fa_conversations.py",
+        "api/v1/database/registry.py",
+        "../Frontend/components/conversations/",
+        "../Frontend/app/messages/page.tsx",
+        "../Frontend/app/(seller)/conversations/page.tsx",
+        "../Frontend/app/(seller)/selling-preferences/page.tsx",
+        "docs/conversations/store-context-and-control-v0.1.0.md"
+      ],
       "blocker": null,
-      "next_action": "Persist ongoing buyer/store relationships with separate negotiations and attributable facts.",
+      "next_action": "Complete; proceed to P-01 authoritative decision engine and explicitly resolve DEC-13 numerical tuning before verification.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-04-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-04-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-04-001"
+          ]
         }
       ],
       "scenarios": [
@@ -909,7 +940,8 @@
         "D-04"
       ],
       "decision_dependencies": [
-        "DEC-05"
+        "DEC-05",
+        "DEC-13"
       ],
       "requirements": [
         "NEG-*",
@@ -2375,6 +2407,53 @@
         "docs/implementation/evidence/d-03-source-snapshot.json",
         "docs/implementation/evidence/d-03-services.txt",
         "docs/search/projections-and-media-v0.1.0.md"
+      ]
+    },
+    {
+      "id": "E-D-04-001",
+      "task_id": "D-04",
+      "recorded_at": "2026-10-21T05:27:56.004301+00:00",
+      "revision": "Pushed D-03 bases plus exact working-tree hashes in docs/implementation/evidence/d-04-source-snapshot.json",
+      "environment": "Managed cloud; isolated PostgreSQL/Redis15/RabbitMQ/Elasticsearch verification and sequential multiuser real browser checks; restored full development Compose runtime",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run type-check",
+        "npm run build -- --webpack (frontend; inherited proxy CA)",
+        "npm run lint:baseline",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "Disposable database Alembic empty/head/d03a742c81ef/head; see report",
+        "Dependency-checked runtime refresh, Compose --wait, source hash and BUILD_ID comparison; see report",
+        "API/frontend HTTP, development migration head and Elasticsearch health checks; see report",
+        ".venv/bin/ruff check --select F api/modules/conversations api/v1/database/registry.py",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check",
+        "git diff --check (both repositories)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/d-04-conversations.md",
+        "docs/implementation/evidence/d-04-source-snapshot.json",
+        "docs/implementation/evidence/d-04-services.txt",
+        "docs/conversations/store-context-and-control-v0.1.0.md"
+      ]
+    },
+    {
+      "id": "E-D-01-002",
+      "task_id": "D-01",
+      "recorded_at": "2026-10-21T05:37:54.268842+00:00",
+      "revision": "Uncommitted local SMTP/Mailpit follow-up on Backend 53e83ba and D-04 working tree; see report",
+      "environment": "Host application source, isolated backend_verify/Redis15, pinned local Compose Mailpit; no external mail",
+      "commands": [
+        ".venv/bin/python -m pytest verification/test_email_sender.py verification/test_settings.py -q",
+        ".venv/bin/ruff check --select F verification/test_email_sender.py api/v1/utils/email_sender.py",
+        "docker compose --env-file .env.compose -f compose.dev.yaml config --quiet",
+        "Isolated real ASGI register/SMTP capture/verify/cookie login/session smoke; see report",
+        "git diff --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/d-01-local-email-fix.md",
+        "docs/development/compose.md"
       ]
     }
   ],

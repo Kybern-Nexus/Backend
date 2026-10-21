@@ -1,5 +1,8 @@
 """Validated server-only configuration. No network calls during construction."""
 
+import base64
+import json
+import re
 from typing import Literal
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -73,6 +76,10 @@ class Settings(BaseSettings):
     SEARCH_BATCH_SIZE: int = Field(default=25, ge=1, le=200)
     SEARCH_POLL_SECONDS: float = Field(default=2, gt=0, le=60)
     SEARCH_LEASE_SECONDS: int = Field(default=60, ge=10, le=600)
+    CONVERSATION_ENCRYPTION_KEYS: SecretStr = SecretStr("")
+    CONVERSATION_ACTIVE_KEY_ID: str = Field(
+        default="v1", pattern=r"^[a-zA-Z0-9_-]{1,32}$"
+    )
     MEDIA_DRIVER: Literal["local", "s3"] = "local"
     MEDIA_ROOT: str = "/app/var/public-media"
     MEDIA_PUBLIC_ORIGIN: str = ""  # empty selects configured frontend origin
@@ -92,8 +99,9 @@ class Settings(BaseSettings):
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = Field(default=587, ge=1, le=65535)
     SMTP_USER: str = ""
+    SMTP_FROM: str = ""
     SMTP_PASS: SecretStr = SecretStr("")
-    SMTP_SECURITY: Literal["tls", "starttls"] = "starttls"
+    SMTP_SECURITY: Literal["tls", "starttls", "none"] = "starttls"
     R2_ACCESS_KEY_ID: SecretStr = SecretStr("")
     R2_SECRET_ACCESS_KEY: SecretStr = SecretStr("")
     R2_ENDPOINT_URL: str = ""
@@ -137,6 +145,30 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def media_storage(self):
+        keyring = self.CONVERSATION_ENCRYPTION_KEYS.get_secret_value()
+        if keyring:
+            try:
+                keys = json.loads(keyring)
+                valid = (
+                    isinstance(keys, dict)
+                    and 1 <= len(keys) <= 16
+                    and self.CONVERSATION_ACTIVE_KEY_ID in keys
+                )
+                valid = valid and all(
+                    re.fullmatch(r"[a-zA-Z0-9_-]{1,32}", name)
+                    and len(base64.b64decode(raw, validate=True)) == 32
+                    for name, raw in keys.items()
+                )
+            except (ValueError, TypeError, AttributeError):
+                valid = False
+            if not valid:
+                raise ValueError(
+                    "Conversation key ring must contain valid named 32-byte keys and the active key"
+                )
+        elif self.ENVIRONMENT == "production":
+            raise ValueError(
+                "Production requires dedicated conversation encryption keys"
+            )
         if self.MEDIA_DRIVER == "s3" and not self.MEDIA_PUBLIC_BUCKET:
             raise ValueError("Public media requires a dedicated public bucket")
         return self
@@ -224,6 +256,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def deployment_security(self):
+        if self.SMTP_SECURITY == "none" and self.ENVIRONMENT == "production":
+            raise ValueError("Production SMTP requires TLS")
         if not self.DB_PASSWORD.get_secret_value():
             raise ValueError("Database password is required")
         if self.ENVIRONMENT == "production":

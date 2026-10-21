@@ -1,0 +1,43 @@
+"""Explicit ORM registration for non-HTTP processes; no app startup or provider I/O."""
+# ruff: noqa: F401
+
+from api.v1.app.user.models.user_model import User
+from api.v1.app.user.models.anonymous_user import AnonymousSession
+from api.v1.app.store.models.store_model import Store
+from api.v1.app.store.models.product_model import Product
+from api.v1.app.store.models.product_image_model import ProductImage
+from api.v1.app.store.models.category_model import Category
+from api.v1.app.cart.models.negotiation_model import Negotiation, NegotiationBid
+from api.v1.app.cart.models.order_model import Order
+from api.v1.app.notifications.notification_model import Notification
+from api.v1.app.payment.models.transaction_model import Transaction
+from api.v1.app.payment.models.wallet_model import Wallet, WalletTransaction
+from api.infrastructure.jobs.models import (
+    OutboxEvent,
+    InboxReceipt,
+    WorkReplayAudit,
+    PersistedDeadline,
+)
+from api.infrastructure.identity.models import (
+    BrowserSession,
+    RefreshCredential,
+    IdentityCart,
+    OAuthIdentity,
+    SecurityAction,
+)
+from api.modules.catalog.models import (
+    CatalogProduct,
+    CatalogVariant,
+    CatalogUnit,
+    StockMovement,
+)
+from api.modules.search.models import SearchState, SearchGeneration
+from api.modules.media.models import MediaAsset
+from api.modules.conversations.models import (
+    Conversation,
+    PolicyVersion,
+    NegotiationSession,
+    ConversationMessage,
+    ContextFact,
+    SellerReview,
+)

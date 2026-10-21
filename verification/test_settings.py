@@ -91,6 +91,7 @@ def test_production_rejects_insecure_defaults(config):
     with pytest.raises(ValidationError):
         Settings(**(config | dict(ENVIRONMENT="production")))
     secure = dict(
+        CONVERSATION_ENCRYPTION_KEYS='{"v1":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}',
         ENVIRONMENT="production",
         DB_SSLMODE="verify-full",
         REDIS_URL="rediss://cache.example:6380/0",
@@ -98,6 +99,8 @@ def test_production_rejects_insecure_defaults(config):
         CORS_ORIGINS=["https://martsplaza.example"],
     )
     Settings(**(config | secure))
+    with pytest.raises(ValidationError, match="Production SMTP requires TLS"):
+        Settings(**(config | secure | dict(SMTP_SECURITY="none")))
     with pytest.raises(ValidationError):
         Settings(**(config | secure | dict(BROKER_URL="amqp://broker.example")))
 

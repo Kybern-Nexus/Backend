@@ -1,0 +1,61 @@
+{
+  "recorded_at": "2026-10-21T05:26:41.027111+00:00",
+  "scope": "Changed/new non-ignored D-04 source/config; excludes docs, readmes and actual credential files.",
+  "repositories": {
+    "backend": {
+      "base_commit": "53e83ba103a768790daec58cc05d1b23086320ab",
+      "changed_source_sha256": {
+        ".env.compose.example": "d921225e5325fe58970858195c2ce155d77bcb8c530c369509c5a94f6726f804",
+        ".env.development.example": "d440391ab65170fbb2f47a2540e0c9bc34ab5f7c3419cf13208750b25073ec2e",
+        "api/infrastructure/identity/boundary.py": "01b7ed6862d02c63c6514d98ae397f5011dc7fe3f0e4038883d969812cf8f821",
+        "api/infrastructure/settings.py": "9daccabceda97541d4835f84ca3af9f78013c4d3f4f994172319b07e61528ca8",
+        "api/infrastructure/telemetry.py": "e3d8e0e69c2e07d88fbefc45ea6fb711f02403ecf09cec22f2dae542d1e702d3",
+        "api/infrastructure/worker.py": "43330e920127d30f3450b48c1a0991027d992bf2e762dda5a1acb2a39ec80166",
+        "api/modules/conversations/__init__.py": "beb5a81fa94b39ff6855b5fb367ecf7135bf58eb4d71ed797bec530d2a3e50e2",
+        "api/modules/conversations/crypto.py": "de8d660450a8a550fab1bfffcf9d86bc148d1adfa54e682d4fdcc7aec2e6c0e1",
+        "api/modules/conversations/http.py": "e3c41063ef6db46c9f0f73a26e3ab7a87accfc2585aea2b4609b3c0e8f90b31e",
+        "api/modules/conversations/models.py": "d7151583062a2d62aae2675f56f20d83fb584da185955e568e37ee0af1605c55",
+        "api/modules/conversations/schemas.py": "aeb51e08d6b0fe64f38c067521d53681f6de1090ebbe829bf5aa73b56dd5fe39",
+        "api/modules/conversations/service.py": "f1b5f90cea15601346ade9423b8bcc0f2b34f6b75f9b10ad6d33890a8cff1128",
+        "api/v1/app/router/routers.py": "bc7851382ca7c147665219edb262449ff447e27ddcdfe0c6aa87257c5ee8eee4",
+        "api/v1/database/migrations/env.py": "67099202f8749aeacaa129eec23cc4d17c48004612712f24f0b1b07266a61a09",
+        "api/v1/database/migrations/versions/d04b832e91fa_conversations.py": "1a0c25de15451e22d2b21f0cc7d90020c3f697d156fb93b3fe928cbf14ee1429",
+        "api/v1/database/registry.py": "62841f27181f6393324187d117eaadd584a04b6ede34430c904c9580b299a69e",
+        "compose.dev.yaml": "084722699869b877034a281bf1584b92399d2dc84c4353d7dc199784ef9c5720",
+        "requirements-dev.txt": "bcaffa7e3b7bf0c847ff980fcfd85a9cc57159c448f73793e61e6118a3c9c69b",
+        "requirements.in": "4d54b6f57742e95e82cc50a70527998b80f9e31c409cf859977a753716109a2a",
+        "requirements.txt": "07a7ef45b2dcf6a174e529d44020fa4c4c1a1affd02db3e4f8b43ab8092b6d1d",
+        "scripts/browser_verification.py": "e30c380c72b5dcca88e5ce4714226bf4dd1b4ab2e24a579b0ff42ef54aa5d036",
+        "scripts/init_compose.py": "7731ea32ceef143efacd09af190fbf112bb037e527ce0940d8aa3753b027a435",
+        "verification/isolation.py": "bbfdcfc83dab30dd727492d1d635169af9058a8179c42439cc6acc1a86729f97",
+        "verification/test_conversations.py": "558952497eca1604276f5e72e67a99d8f1dbdd28788282bb0b1079dede2d1d7c",
+        "verification/test_settings.py": "6b4832ad263dff1b83b83bfaccc78f4132aa0283eb9592121208c65318829de7"
+      }
+    },
+    "frontend": {
+      "base_commit": "3ea246298b76b882deec07cc47504a4039d77aa7",
+      "changed_source_sha256": {
+        "app/(seller)/conversations/page.tsx": "d8eb22e1b18a39cfaa082be8686f8310b08a8cb56dedfc365c273f8b41b254a0",
+        "app/(seller)/selling-preferences/page.tsx": "3a1ffa76accb12bc66c8e8a52089ce8832a26cfb16b366496f7fc3c9170ed410",
+        "app/messages/page.tsx": "2ced099f631dc1b4acea372724fdab303a01c80077709b3fe061e3df2added3d",
+        "components/conversations/preferences.tsx": "8da4042961000872d4e805f1d757e972799bd2ede7b01cfc6659d83244eb0024",
+        "components/conversations/workspace.tsx": "3c451fb66ed7539249b67c7b4e156e9adf73ca85c6583704d4d6e1c10c18317c",
+        "components/inventory/workspace.tsx": "29fab04aff330c75a8ffa2c1ce5bf4fc0e0f3c3870777508e5e819e634dc5956",
+        "components/seller/sellerNavbar.tsx": "b1be5cde55b3e7a13ea7fff1dc195b77082be166058f3d5e3f7eb14e692efa5d",
+        "e2e/identity.spec.ts": "b47484cee505a32fbe90d2b485e6196bfcaaac5115ff7596dd86f34de2a5376a"
+      }
+    }
+  },
+  "runtime": {
+    "backend_source_hashes_match": true,
+    "backend_source_files_checked": 14,
+    "frontend_build_id": "f0K3Sh5fSPjx6037xKs11",
+    "images": {
+      "api": "sha256:b686cce0e7d7eaa296f6a78787a1277dac649b1a72e7d3918f0036952ed10d3f",
+      "worker": "sha256:b686cce0e7d7eaa296f6a78787a1277dac649b1a72e7d3918f0036952ed10d3f",
+      "dispatcher": "sha256:b686cce0e7d7eaa296f6a78787a1277dac649b1a72e7d3918f0036952ed10d3f",
+      "indexer": "sha256:b686cce0e7d7eaa296f6a78787a1277dac649b1a72e7d3918f0036952ed10d3f",
+      "frontend": "sha256:81235c19e0839f0c049c6694851e80b15ce08724900cfd9be0215f20b75e486b"
+    }
+  }
+}

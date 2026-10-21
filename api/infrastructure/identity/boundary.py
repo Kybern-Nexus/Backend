@@ -61,18 +61,19 @@ class BrowserBoundary:
             await send(message)
 
         media_upload = request.url.path.startswith("/api/v1/media/merchant/")
+        conversation_body = request.url.path.startswith("/api/v1/conversations")
         limit = (
             settings.MEDIA_MAX_BYTES + 65536
             if media_upload
-            else settings.AUTH_MAX_BODY_BYTES
+            else (65536 if conversation_body else settings.AUTH_MAX_BODY_BYTES)
         )
-        if media_upload:
+        if media_upload or conversation_body:
             try:
                 too_large = int(request.headers.get("content-length", "0")) > limit
             except ValueError:
                 too_large = True
             if too_large:
-                return await JSONResponse({"detail": "Image request too large"}, 413)(
+                return await JSONResponse({"detail": "Request too large"}, 413)(
                     scope, receive, guarded
                 )
         received = 0
@@ -81,7 +82,9 @@ class BrowserBoundary:
             nonlocal received
             message = await receive()
             if (
-                request.url.path.startswith("/api/v1/auth/") or media_upload
+                request.url.path.startswith("/api/v1/auth/")
+                or media_upload
+                or conversation_body
             ) and message["type"] == "http.request":
                 received += len(message.get("body", b""))
                 if received > limit:

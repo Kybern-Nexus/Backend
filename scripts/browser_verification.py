@@ -72,7 +72,8 @@ def main():
 
     run = str(UUID(args.run_id))
     emails = {
-        name: f"browser-{name}-{run}@example.com" for name in ["buyer", "merchant"]
+        name: f"browser-{name}-{run}@example.com"
+        for name in ["buyer", "merchant", "returning"]
     }
     if args.mode == "project":
         from api.modules.search.adapter import Elasticsearch
@@ -107,7 +108,7 @@ def main():
                     first_name="Synthetic",
                     last_name="Browser",
                     email_verified=True,
-                    role=RoleType.BUYER if name == "buyer" else RoleType.MERCHANT,
+                    role=RoleType.MERCHANT if name == "merchant" else RoleType.BUYER,
                     hashed_password=pwd_context.hash("SyntheticBrowserPassword!123"),
                 )
                 db.add(user)
@@ -139,6 +140,42 @@ def main():
             from api.modules.catalog.models import CatalogProduct
 
             stores = select(Store.id).where(Store.owner_id.in_(ids))
+            from api.modules.conversations.models import (
+                Conversation,
+                PolicyVersion,
+                NegotiationSession,
+            )
+            from api.infrastructure.jobs.models import (
+                PersistedDeadline,
+                OutboxEvent,
+                InboxReceipt,
+                WorkReplayAudit,
+            )
+            from sqlalchemy import cast, String
+
+            conversations = select(Conversation.id).where(
+                Conversation.store_id.in_(stores)
+            )
+            negotiations = select(cast(NegotiationSession.id, String)).where(
+                NegotiationSession.conversation_id.in_(conversations)
+            )
+            events = select(OutboxEvent.id).where(
+                OutboxEvent.event_type == "conversations.handback",
+                OutboxEvent.refs["negotiation_id"].astext.in_(negotiations),
+            )
+            db.execute(delete(InboxReceipt).where(InboxReceipt.event_id.in_(events)))
+            db.execute(
+                delete(WorkReplayAudit).where(WorkReplayAudit.event_id.in_(events))
+            )
+            db.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(events)))
+            db.execute(
+                delete(PersistedDeadline).where(
+                    PersistedDeadline.event_type == "conversations.handback",
+                    PersistedDeadline.refs["negotiation_id"].astext.in_(negotiations),
+                )
+            )
+            db.execute(delete(Conversation).where(Conversation.store_id.in_(stores)))
+            db.execute(delete(PolicyVersion).where(PolicyVersion.store_id.in_(stores)))
             db.execute(
                 delete(CatalogProduct).where(CatalogProduct.store_id.in_(stores))
             )
