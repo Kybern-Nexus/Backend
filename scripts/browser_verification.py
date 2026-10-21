@@ -14,7 +14,7 @@ from verification.isolation import isolated_environment
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "mode", choices=["serve", "seed", "cleanup", "suspend", "project"]
+        "mode", choices=["serve", "seed", "cleanup", "suspend", "project", "mail"]
     )
     parser.add_argument("run_id", nargs="?")
     args = parser.parse_args()
@@ -53,6 +53,24 @@ def main():
 
         requests.sessions.Session.request = no_http
         aiosmtplib.send = no_mail
+        from api.infrastructure.identity import recovery
+        import json
+        import re
+
+        async def capture_mail(email, token, purpose):
+            match = re.fullmatch(
+                r"browser-registration-([0-9a-f-]{36})@example.com", email
+            )
+            if not match:
+                return False
+            ident = str(UUID(match.group(1)))
+            path = Path("/tmp") / ("martsplaza-auth-mail-" + ident + ".json")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as output:
+                json.dump({"token": token, "purpose": purpose}, output)
+            return True
+
+        recovery.deliver = capture_mail
         uvicorn.run(app, host="127.0.0.1", port=8011, access_log=False, log_config=None)
         return
     import json
@@ -71,9 +89,12 @@ def main():
     from api.v1.utils.passwords import pwd_context
 
     run = str(UUID(args.run_id))
+    if args.mode == "mail":
+        print((Path("/tmp") / ("martsplaza-auth-mail-" + run + ".json")).read_text())
+        return
     emails = {
         name: f"browser-{name}-{run}@example.com"
-        for name in ["buyer", "merchant", "returning"]
+        for name in ["buyer", "merchant", "returning", "registration"]
     }
     if args.mode == "project":
         from api.modules.search.adapter import Elasticsearch
@@ -103,6 +124,8 @@ def main():
         if args.mode == "seed":
             users = {}
             for name, email in emails.items():
+                if name == "registration":
+                    continue  # Browser exercises real registration, not a pre-seeded user.
                 user = User(
                     email=email,
                     first_name="Synthetic",
@@ -238,6 +261,9 @@ def main():
         finally:
             adapter.close()
         shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+        (Path("/tmp") / ("martsplaza-auth-mail-" + run + ".json")).unlink(
+            missing_ok=True
+        )
 
 
 if __name__ == "__main__":

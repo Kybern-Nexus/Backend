@@ -97,7 +97,26 @@ def login(
             )
         except (ValueError, TypeError):
             valid = False
+        if (
+            valid
+            and user
+            and user.is_active
+            and user.deleted_at is None
+            and not user.email_verified
+        ):
+            raise HTTPException(
+                403,
+                "Verify your email before signing in",
+                headers={**PRIVATE, "X-Auth-Error": "email_verification_required"},
+            )
         if not valid or not sessions.eligible(user):
+            from api.infrastructure.telemetry import diagnostic
+
+            diagnostic(
+                "auth.login_password_rejected"
+                if not valid
+                else "auth.login_account_ineligible"
+            )
             raise HTTPException(
                 status_code=401, detail="Invalid email or password", headers=PRIVATE
             )

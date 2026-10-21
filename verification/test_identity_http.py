@@ -539,7 +539,7 @@ def test_email_verification_one_use_and_role_rotation_preserve_authentication_ag
     with b["factory"]() as db:
         user = db.execute(select(User).where(User.email == email)).scalar_one()
         b["users"].add(user.id)
-    assert login(b, email=email).status_code == 401
+    assert login(b, email=email).status_code == 403
     token = b["mail"][-1][1]
     result = post(c, "/api/v1/auth/verify_email", {"token": token})
     assert result.status_code == 200 and "access_token" not in result.json()
@@ -617,6 +617,49 @@ def test_recovery_delivery_failure_does_not_disclose_account(browser, monkeypatc
 _real_deliver = recovery.deliver
 
 
+def test_login_rejection_diagnostics_and_correct_password_verification_guidance(
+    browser, caplog
+):
+    import logging
+
+    caplog.set_level(logging.INFO, logger="martsplaza.diagnostics")
+    b = browser
+    assert login(b, password="WrongSyntheticPassword!123").status_code == 401
+    assert "auth.login_password_rejected" in caplog.text
+    caplog.clear()
+    with b["factory"].begin() as db:
+        db.get(User, b["id"]).email_verified = False
+    result = login(b)
+    assert (
+        result.status_code == 403
+        and result.json()["detail"] == "Verify your email before signing in"
+    )
+    assert b["email"] not in caplog.text and PASSWORD not in caplog.text
+
+
+def test_google_callback_error_is_safe_and_has_diagnostic_code(
+    browser, monkeypatch, caplog
+):
+    from requests.exceptions import SSLError
+    import logging
+
+    caplog.set_level(logging.INFO, logger="martsplaza.diagnostics")
+    state = oauth_start(browser, monkeypatch)
+
+    def failed(*args):
+        raise SSLError("PRIVATE_OAUTH_CODE_AND_SECRET")
+
+    monkeypatch.setattr(oauth, "exchange", failed)
+    result = browser["client"].get(
+        "/api/v1/auth/google/callback",
+        params={"state": state, "code": "synthetic-code"},
+    )
+    assert result.status_code == 401
+    assert result.headers["X-Auth-Error"] == "google_tls_failed"
+    assert result.json()["detail"] == "Google authentication failed"
+    assert "PRIVATE_OAUTH" not in result.text + caplog.text
+
+
 def test_real_redis_rate_limit_and_fail_closed(monkeypatch):
     import asyncio
     from redis.asyncio import Redis
@@ -689,3 +732,47 @@ def test_real_redis_rate_limit_and_fail_closed(monkeypatch):
         )
 
     asyncio.run(exercise())
+
+
+def test_reset_unverified_account_keeps_verification_required_and_resend_unblocks(
+    browser,
+):
+    b = browser
+    c = b["client"]
+    with b["factory"].begin() as db:
+        db.get(User, b["id"]).email_verified = False
+    assert login(b, password="WrongSyntheticPassword!123").status_code == 401
+    blocked = login(b)
+    assert blocked.status_code == 403
+    assert blocked.headers["X-Auth-Error"] == "email_verification_required"
+    assert (
+        post(c, "/api/v1/auth/forgot_password", {"email": b["email"]}).status_code
+        == 200
+    )
+    reset_token = b["mail"][-1][1]
+    replacement = "ResetStillNeedsVerification!456"
+    result = post(
+        c,
+        "/api/v1/auth/reset_password",
+        {
+            "token": reset_token,
+            "hashed_password": replacement,
+            "confirm_password": replacement,
+        },
+    )
+    assert (
+        result.status_code == 200
+        and result.json()["email_verification_required"] is True
+    )
+    assert login(b, password=replacement).status_code == 403
+    assert (
+        post(
+            c, "/api/v1/auth/resend_verification_email", {"email": b["email"]}
+        ).status_code
+        == 200
+    )
+    assert (
+        post(c, "/api/v1/auth/verify_email", {"token": b["mail"][-1][1]}).status_code
+        == 200
+    )
+    assert login(b, password=replacement).status_code == 200

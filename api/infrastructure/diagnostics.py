@@ -22,6 +22,14 @@ _ALLOWED_EVENTS = frozenset(
         "outbox.attempt",
         "work.attempt",
         "auth.email_failed",
+        "auth.login_password_rejected",
+        "auth.login_account_ineligible",
+        "auth.google_exchange_failed",
+        "auth.google_tls_failed",
+        "auth.google_timeout",
+        "auth.google_client_configuration",
+        "auth.google_code_rejected",
+        "auth.google_scope_mismatch",
     }
 )
 _METHODS = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})

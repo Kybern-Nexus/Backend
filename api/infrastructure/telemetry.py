@@ -233,6 +233,7 @@ def span(operation, *, parent=None, kind=SpanKind.INTERNAL):
         "catalog.quote",
         "conversation.write",
         "conversation.control",
+        "negotiation.evaluate",
         "search.project",
         "media.transform",
     }:
@@ -268,6 +269,7 @@ def observe(operation, outcome, seconds, **labels):
         "catalog.quote",
         "conversation.write",
         "conversation.control",
+        "negotiation.evaluate",
         "search.project",
         "media.transform",
     }:

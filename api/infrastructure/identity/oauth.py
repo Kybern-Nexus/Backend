@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 import secrets
+import json
 from datetime import timedelta
 from fastapi import Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
@@ -21,6 +22,26 @@ from .guests import claim
 from .http import router, check_csrf, PRIVATE
 
 
+def canonical_google_scopes(response):
+    """Normalize Google's equivalent short scope aliases; reject other changes."""
+    try:
+        payload = response.json()
+        raw = payload.get("scope")
+        if isinstance(raw, str):
+            aliases = {
+                "email": "https://www.googleapis.com/auth/userinfo.email",
+                "profile": "https://www.googleapis.com/auth/userinfo.profile",
+            }
+            scopes = {aliases.get(value, value) for value in raw.split()}
+            expected = {"openid", *aliases.values()}
+            if scopes == expected:
+                payload["scope"] = " ".join(sorted(scopes))
+                response._content = json.dumps(payload).encode()
+    except (ValueError, AttributeError):
+        pass  # Malformed/changed grants still go through OAuthlib validation.
+    return response
+
+
 def derived(purpose, state):
     return hmac.new(
         settings.SECRET_KEY.get_secret_value().encode(),
@@ -36,7 +57,7 @@ def flow(state):
         or not settings.GOOGLE_REDIRECT_URI
     ):
         raise HTTPException(503, "Google sign-in is not configured", headers=PRIVATE)
-    return Flow.from_client_config(
+    current = Flow.from_client_config(
         {
             "web": {
                 "client_id": settings.GOOGLE_CLIENT_ID,
@@ -56,6 +77,11 @@ def flow(state):
         code_verifier=derived("oauth-pkce", state),
         autogenerate_code_verifier=False,
     )
+    current.oauth2session.verify = settings.SERVICE_CA_FILE or True
+    current.oauth2session.register_compliance_hook(
+        "access_token_response", canonical_google_scopes
+    )
+    return current
 
 
 def exchange(state, code):
@@ -147,9 +173,26 @@ def callback(request: Request, db: Session = Depends(get_db)):
     db.commit()  # Consume before the external, single-use code exchange.
     try:
         info = exchange(state, code)
-    except Exception:
+    except Exception as error:
+        from api.infrastructure.telemetry import diagnostic
+        import requests
+
+        reason = "google_exchange_failed"
+        if isinstance(error, requests.exceptions.SSLError):
+            reason = "google_tls_failed"
+        elif isinstance(error, requests.exceptions.Timeout):
+            reason = "google_timeout"
+        elif getattr(error, "error", None) == "invalid_client":
+            reason = "google_client_configuration"
+        elif getattr(error, "error", None) == "invalid_grant":
+            reason = "google_code_rejected"
+        elif isinstance(error, Warning) and hasattr(error, "new_scope"):
+            reason = "google_scope_mismatch"
+        diagnostic("auth." + reason)
         raise HTTPException(
-            401, "Google authentication failed", headers=PRIVATE
+            401,
+            "Google authentication failed",
+            headers={**PRIVATE, "X-Auth-Error": reason},
         ) from None
     nonce = info.get("nonce")
     if (

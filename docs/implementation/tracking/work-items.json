@@ -204,12 +204,15 @@
     {
       "id": "DEC-13",
       "title": "Numerical concession curves, small-gap limits and credible-intent scoring",
-      "status": "open",
+      "status": "resolved",
       "owner_role": "engineering/product",
-      "owner": null,
-      "resolution": null,
-      "evidence_refs": [],
-      "next_action": "At P-01 define versioned deterministic tuning and small-gap/intent safeguards within private minima and merchant authority. Preserve zero automatic below-minimum review by default and first-time buyer eligibility; do not infer permissions from chat or learning."
+      "owner": "Codex (engineering implementer within merchant price/consent boundaries)",
+      "resolution": "pricepal-v1 defines integer headroom targets by style/ranked priorities, high-water 1%-asking movement screening, 5% platform cap intersected with merchant zero-default range, and selection/readiness/explicit wait screening that permits first-time buyers. No learned permission or unverified history inputs. Numerical defaults and remaining contextual adapters are documented in docs/pricepal/decision-engine-v0.1.0.md.",
+      "evidence_refs": [
+        "docs/pricepal/decision-engine-v0.1.0.md",
+        "docs/implementation/evidence/p-01-core.md"
+      ],
+      "next_action": "Implement and verify the remaining trusted contextual source adapters in P-01; calibrate only within existing merchant boundaries."
     }
   ],
   "tasks": [
@@ -659,7 +662,8 @@
       ],
       "evidence_refs": [
         "E-D-01-001",
-        "E-D-01-002"
+        "E-D-01-002",
+        "E-D-01-003"
       ],
       "implementation_refs": [
         "api/infrastructure/identity/",
@@ -672,7 +676,7 @@
         "Frontend: config/axiosConfig.ts, app/api/v1/[...path]/route.ts, lib/server/backend.ts, app/(seller)/layout.tsx, e2e/identity.spec.ts"
       ],
       "blocker": null,
-      "next_action": "Complete. Proceed to D-02 after selecting DEC-02 exact quantity/unit precision rules.",
+      "next_action": "Local password matched but account remained unverified; test fresh resend/verification in user environment and fresh Google callback diagnostics. Credential-proven verification guidance and reset/resend browser regressions pass; live Google confirmation remains pending.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -933,9 +937,9 @@
       "repositories": [
         "backend"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "D-04"
       ],
@@ -956,10 +960,16 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-P-01-001"
+      ],
+      "implementation_refs": [
+        "api/modules/pricepal/",
+        "api/v1/database/migrations/versions/p01c943fa20ab_pricepal_decisions.py",
+        "docs/pricepal/decision-engine-v0.1.0.md"
+      ],
       "blocker": null,
-      "next_action": "Implement contextual policy evaluation independent of the language provider.",
+      "next_action": "Complete verified same-store sales/purchase/negotiation context and provenance-checked public comparables, plus explicit quantity incentive eligibility; keep missing context unknown. Then re-evaluate all P-01 acceptance criteria.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2454,6 +2464,48 @@
       "report_paths": [
         "docs/implementation/evidence/d-01-local-email-fix.md",
         "docs/development/compose.md"
+      ]
+    },
+    {
+      "id": "E-P-01-001",
+      "task_id": "P-01",
+      "recorded_at": "2026-10-21T05:57:57.272955+00:00",
+      "revision": "Backend 6ef3e67 plus first P-01 working slice; hashes in docs/implementation/evidence/p-01-core-source-snapshot.json",
+      "environment": "Managed cloud host application source; isolated PostgreSQL/Redis15/RabbitMQ/Elasticsearch verification, no external model or financial calls",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "Disposable PostgreSQL empty/head/D-04/head migration cycle; see report",
+        ".venv/bin/ruff check --select F api/modules/pricepal verification/test_pricepal_engine.py verification/test_pricepal_service.py",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-01-core.md",
+        "docs/implementation/evidence/p-01-core-source-snapshot.json",
+        "docs/pricepal/decision-engine-v0.1.0.md"
+      ]
+    },
+    {
+      "id": "E-D-01-003",
+      "task_id": "D-01",
+      "recorded_at": "2026-10-21T06:35:53.048527+00:00",
+      "revision": "Backend 6ef3e67 / Frontend 3924ab9 plus auth follow-up hashes in docs/implementation/evidence/d-01-auth-followup-source-snapshot.json; pending P-01 separately recorded",
+      "environment": "Managed cloud isolated backend_verify/Redis15/RabbitMQ/Elasticsearch and browser synthetic mail capture; no live Google operations",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run build -- --webpack (inherited CA; sandbox network permission)",
+        "npm run type-check",
+        "npm run lint:baseline",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "Selected Ruff F checks, tracker check and repository diff checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/d-01-auth-followup.md",
+        "docs/development/compose.md",
+        "docs/implementation/evidence/d-01-auth-followup-source-snapshot.json"
       ]
     }
   ],
