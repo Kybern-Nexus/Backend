@@ -91,6 +91,7 @@ def test_projection_holds_no_business_connection_and_has_no_private_fields(chat)
     assert fields == {
         "store_name",
         "product_name",
+        "product_description",
         "variant_name",
         "quantity",
         "unit_name",

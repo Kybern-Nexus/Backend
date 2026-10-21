@@ -28,7 +28,7 @@ def grounded_amount(text, quote):
     return value if 0 < value <= MAX_MONEY else None
 
 
-def propose(text, result: Interpretation):
+def propose(text, result: Interpretation, context=None):
     normalized = text.strip().lower().rstrip(".! ")
     if normalized in _AMBIGUOUS:
         return Proposal(next_step="clarify", clarification="confirm_acceptance")
@@ -41,6 +41,11 @@ def propose(text, result: Interpretation):
         if amount is None:
             return Proposal(next_step="clarify", clarification="confirm_price")
         return Proposal(next_step="evaluate_price", bid_total_minor=amount)
+    if result.intent == "product_question":
+        excerpt = result.evidence_text
+        if context and excerpt and excerpt in context.product_description:
+            return Proposal(next_step="answer_product", public_excerpt=excerpt)
+        return Proposal(next_step="clarify", clarification="describe_request")
     if result.intent == "ask_price":
         return Proposal(next_step="evaluate_price")
     if result.intent == "acceptance_clear":

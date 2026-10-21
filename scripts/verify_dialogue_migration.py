@@ -36,8 +36,13 @@ try:
             "input_tokens",
             "output_tokens",
             "thinking_tokens",
+            "input_rate_microusd",
+            "output_rate_microusd",
         } <= {
             c["name"] for c in inspect(conn).get_columns("pricepal_model_invocations")
+        }
+        assert {"ix_model_invocation_created", "ix_model_invocation_retention"} <= {
+            index["name"] for index in inspect(conn).get_indexes("pricepal_model_invocations")
         }
         assert (
             conn.scalar(

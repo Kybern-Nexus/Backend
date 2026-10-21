@@ -76,6 +76,14 @@ def main():
                         if oldest
                         else 0,
                     }
+                from api.modules.dialogue.provider import configured_limits
+                from api.modules.dialogue.usage import snapshot, prune_results
+
+                with SessionLocal.begin() as db:
+                    usage = snapshot(db, configured_limits(settings))
+                    prune_results(db, retention_days=settings.PRICEPAL_MODEL_RESULT_RETENTION_DAYS)
+                if telemetry._runtime:
+                    telemetry._runtime.dialogue_usage = usage
                 next_metrics = time.monotonic() + settings.OTEL_METRIC_INTERVAL_SECONDS
             HEARTBEAT.touch()
         except Exception as exc:

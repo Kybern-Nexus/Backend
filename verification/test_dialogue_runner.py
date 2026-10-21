@@ -40,6 +40,8 @@ pytestmark = pytest.mark.integration
 def assistant(chat, monkeypatch):
     monkeypatch.setattr(settings, "PRICEPAL_MODEL_PROVIDER", "gemini")
     monkeypatch.setattr(settings, "PRICEPAL_MODEL_CHAT_ENABLED", True)
+    from pydantic import SecretStr
+    monkeypatch.setattr(settings, "PRICEPAL_MODEL_API_KEY", SecretStr("synthetic-test-key"))
     yield chat
     with chat[0].begin() as db:
         mids = list(db.scalars(select(Turn.message_id).where(Turn.buyer_id == chat[2])))
@@ -451,3 +453,58 @@ def test_concession_memory_survives_offer_publication_without_rewarding_repetiti
         with assistant[0].begin() as db:
             totals.append(db.get(Offer, UUID(action["offer_id"])).total_minor)
     assert totals[0] > totals[1] and totals[1] == totals[2]
+
+
+def test_configured_provider_path_uses_real_adapter_budget_and_reported_usage(assistant, monkeypatch):
+    import json
+    import httpx
+    from pydantic import SecretStr
+    from api.modules.dialogue.provider import configured_limits
+
+    requests = []
+    def transport(request):
+        requests.append(request)
+        return httpx.Response(200, json={
+            'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':json.dumps({'intent':'ask_price','certainty':'clear'})}]}}],
+            'usageMetadata':{'promptTokenCount':1000,'candidatesTokenCount':40,'thoughtsTokenCount':5},
+        })
+    monkeypatch.setattr(settings,'PRICEPAL_MODEL_API_KEY',SecretStr('synthetic-only-key'))
+    monkeypatch.setattr(settings,'PRICEPAL_MODEL_TIMEOUT_SECONDS',3.5)
+    monkeypatch.setattr(runner,'create_model_client',lambda config:httpx.AsyncClient(transport=httpx.MockTransport(transport)))
+    assert configured_limits(settings).max_concurrent == 4
+    mid = message(assistant, 'How much for this selection?')
+    assert process(assistant, mid, None) == 'replied'
+    assert len(requests) == 1
+    assert requests[0].extensions['timeout']['read'] == 3.5
+    with assistant[0].begin() as db:
+        call = db.get(Invocation, mid)
+        assert call.input_tokens == 1000 and call.thinking_tokens == 5
+        assert call.input_rate_microusd == 250_000
+
+
+def test_product_question_reply_is_sourced_and_creates_no_offer(assistant):
+    from api.modules.catalog.models import CatalogProduct
+    class ProductAnswer:
+        async def interpret(self, public):
+            assert public.product_description == 'Made from cotton. Wash by hand.'
+            return Interpretation(intent='product_question', evidence_text='Made from cotton.', certainty='clear')
+    with assistant[0].begin() as db:
+        neg = db.get(NegotiationSession, assistant[5])
+        db.get(CatalogProduct, neg.product_id).description = 'Made from cotton. Wash by hand.'
+    mid = message(assistant, 'What material is this?')
+    assert process(assistant, mid, ProductAnswer()) == 'replied'
+    data = reply(assistant, mid)
+    assert 'Made from cotton.' in str(data)
+    with assistant[0].begin() as db:
+        assert db.scalar(select(func.count()).select_from(Offer).where(Offer.negotiation_id == assistant[5])) == 0
+
+
+def test_missing_key_disables_queue_without_breaking_buyer_messages(assistant, monkeypatch):
+    from pydantic import SecretStr
+    monkeypatch.setattr(settings, 'PRICEPAL_MODEL_API_KEY', SecretStr(''))
+    assert not queue.enabled()
+    mid = message(assistant, 'How much is this?')
+    with assistant[0].begin() as db:
+        assert db.get(ConversationMessage, mid) is not None
+        assert db.get(Turn, mid) is None
+        assert db.get(Invocation, mid) is None

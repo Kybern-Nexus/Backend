@@ -5,9 +5,9 @@ English/Pidgin bargaining, numeric amounts, ambiguous quantity basis, acceptance
 handoff, instruction injection and fabricated amount extraction. Offline fixtures
 exercise deterministic safeguards; they do not measure model language quality.
 
-The evaluator separates four deliberately faulty extraction fixtures from the
-16 live language cases. Default execution is offline. Explicit live execution
-has a three-request default and a maximum of 16 sequential requests, no retries,
+The evaluator separates three deliberately faulty extraction fixtures from the
+17 live language cases. Default execution is offline. Explicit live execution
+has a three-request default and a maximum of 17 sequential requests, no retries,
 no database/customer reads and no raw model output. It bypasses the application
 budget ledger; provider project billing applies. No live calls were made.
 

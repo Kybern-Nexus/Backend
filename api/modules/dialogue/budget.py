@@ -14,7 +14,11 @@ from api.infrastructure.jobs.models import utcnow
 @dataclass(frozen=True)
 class Limits:
     daily_microusd: int = 1_000_000  # $1/day conservative reservation budget
+    max_concurrent: int = 4
+    failure_limit: int = 5
+    failure_window_seconds: int = 60
     daily_calls: int = 100
+    global_per_minute: int = 10
     buyer_per_minute: int = 6
     store_per_minute: int = 30
     input_microusd_per_million: int = 250_000
@@ -30,6 +34,10 @@ class Limits:
                 for value in (
                     self.daily_microusd,
                     self.daily_calls,
+                    self.max_concurrent,
+                    self.failure_limit,
+                    self.failure_window_seconds,
+                    self.global_per_minute,
                     self.buyer_per_minute,
                     self.store_per_minute,
                     self.input_microusd_per_million,
@@ -72,6 +80,26 @@ def reserve(db, prepared, limits, *, timeout_seconds, now=None):
         ):
             raise ModelUnavailable("scope_mismatch")
         return existing, False
+    active = db.scalar(
+        select(func.count())
+        .select_from(Invocation)
+        .where(Invocation.state == "reserved", Invocation.deadline_at > now)
+    )
+    if active >= limits.max_concurrent:
+        raise ModelUnavailable("concurrency_limit")
+    failures = db.scalar(
+        select(func.count())
+        .select_from(Invocation)
+        .where(
+            Invocation.state == "unavailable",
+            Invocation.provider == limits.provider,
+            Invocation.model == limits.model,
+            Invocation.created_at
+            > now - timedelta(seconds=limits.failure_window_seconds),
+        )
+    )
+    if failures >= limits.failure_limit:
+        raise ModelUnavailable("provider_circuit_open")
     day = now.date()
     calls, cost = db.execute(
         select(
@@ -81,6 +109,13 @@ def reserve(db, prepared, limits, *, timeout_seconds, now=None):
     allocation = limits.reserve_cost(prepared.context)
     if calls >= limits.daily_calls or cost + allocation > limits.daily_microusd:
         raise ModelUnavailable("daily_budget")
+    recent_calls = db.scalar(
+        select(func.count())
+        .select_from(Invocation)
+        .where(Invocation.created_at > now - timedelta(minutes=1))
+    )
+    if recent_calls >= limits.global_per_minute:
+        raise ModelUnavailable("global_rate_limit")
     for column, value, maximum in (
         (Invocation.buyer_id, prepared.buyer_id, limits.buyer_per_minute),
         (Invocation.store_id, prepared.store_id, limits.store_per_minute),
@@ -104,6 +139,8 @@ def reserve(db, prepared, limits, *, timeout_seconds, now=None):
         provider=limits.provider,
         model=limits.model,
         output_token_limit=limits.max_output_tokens,
+        input_rate_microusd=limits.input_microusd_per_million,
+        output_rate_microusd=limits.output_microusd_per_million,
         state="reserved",
         fence=fence(prepared),
     )
@@ -145,7 +182,7 @@ def replay(row, *, now=None):
             "creates_agreement": False,
         }
     return row.result or {
-        "status": row.state,
+        "status": "discarded" if row.state == "discarded" else "unavailable",
         "proposal": None,
         "creates_agreement": False,
     }

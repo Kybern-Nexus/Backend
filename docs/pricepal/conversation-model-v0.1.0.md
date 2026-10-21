@@ -74,8 +74,8 @@ messages; byte limits are not token limits or global monetary budgets.
   minimal thinking request, an outer configurable total deadline (default 8s),
   bounded response size, no redirects/retries/tools, strict JSON validation,
   and rejection of truncation and function-call output.
-- Server-only configuration: `PRICEPAL_MODEL_PROVIDER` (`disabled` default or
-  `gemini`), `PRICEPAL_MODEL_NAME`, `PRICEPAL_MODEL_BASE_URL`,
+- Server-only configuration: `PRICEPAL_MODEL_PROVIDER` (`gemini` selected;
+  `disabled` available), `PRICEPAL_MODEL_NAME`, `PRICEPAL_MODEL_BASE_URL`,
   `PRICEPAL_MODEL_API_KEY`, `PRICEPAL_MODEL_TIMEOUT_SECONDS`, and
   `PRICEPAL_MODEL_MAX_OUTPUT_TOKENS`. Keys never belong in browser variables.
   Endpoint and model are configurable. Domain services depend on the adapter
@@ -86,7 +86,9 @@ it does not certify live provider compatibility or linguistic quality.
 
 ## Durable conversation replies
 
-`PRICEPAL_MODEL_CHAT_ENABLED=false` is a separate default from provider selection.
+Base settings keep `PRICEPAL_MODEL_CHAT_ENABLED=false` separate from provider selection.
+The development example/Compose configuration enable it subject to a nonempty key;
+without a key the adapter and producer remain disabled and the API still starts.
 The synthetic smoke harness works without enabling customer replies. When chat
 processing is deliberately enabled in both API and worker configuration, eligible
 buyer messages for an open product negotiation atomically create a durable turn,
@@ -164,8 +166,9 @@ reliable tier inference from an API key. Live execution was not performed here.
 ## P-02 acceptance work still required
 
 Reconcile configured cost reservations and reported usage against provider
-billing; a provider budget alert alone is not a hard stop. Set an explicit ledger
-retention policy and add usage dashboards/alerts before production activation.
+billing; a provider budget alert alone is not a hard stop. Result-payload retention
+and usage dashboards/alerts are implemented; final accounting-tombstone and
+account-erasure policies remain before production activation.
 
 Evaluate synthetic Nigerian bargaining
 language, mixed English/Pidgin, ambiguous quantities/acceptance, attempts to
@@ -173,8 +176,8 @@ extract minimum prices, and injection in buyer/seller history. Promotion to live
 use requires evaluation evidence and provider smoke verification. P-02 remains
 in progress. The provider still needs a live synthetic smoke check, live results for the versioned
 language/injection evaluation corpus and grounded natural-response design beyond
-the current controlled wording. General store FAQ and preference suggestions are
-not yet answered automatically. Never represent mock browser/adapter success as
+the current controlled wording. Public product-description questions now support exact, attributed listing excerpts.
+General store FAQ and confirmed preference suggestions remain incomplete. Never represent mock browser/adapter success as
 live-model quality evidence.
 
 Sources checked: [pricing](https://ai.google.dev/gemini-api/docs/pricing),
@@ -185,17 +188,35 @@ Sources checked: [pricing](https://ai.google.dev/gemini-api/docs/pricing),
 
 ## Versioned language evaluation
 
-`verification/fixtures/dialogue-language-v1.json` contains 20 synthetic cases
+`verification/fixtures/dialogue-language-v1.json` contains 22 synthetic cases
 covering English, Nigerian Pidgin, currency formats, quantities, acceptance,
 seller handoff, malicious instructions and deliberately faulty amount extraction.
 Run `scripts/evaluate_dialogue.py` without flags for offline safeguard checks.
 These replay specified interpretations; passing them is not evidence that a model
-understands the messages. Four grounding cases deliberately inject faulty
+understands the messages. Three grounding cases deliberately inject faulty
 extractions and are excluded from live language scoring.
 
-`--live-synthetic` sends at most three requests by default; `--limit 16` explicitly
-runs all 16 language cases, sequentially without retries. These requests bypass
-the application invocation ledger, use only synthetic two-bag selections, and
+`--live-synthetic` sends at most three requests by default; `--limit 19` explicitly
+runs all 19 language cases, sequentially without retries. These requests bypass
+the application invocation ledger, use only synthetic two-unit selections, and
 may incur project charges. Output contains case names and pass/fail only.
 Live evaluation has not been executed. A price written in words intentionally
 asks for clarification until exact source-grounded numeric parsing supports it.
+
+## Usage and local activation increment
+
+See [model operations](model-operations.md) for key configuration, migration/rebuild
+commands, usage reporting, failure recovery, dashboards and retention. The active
+adapter now receives its configured timeout correctly. Budget admission also
+caps global concurrency and pauses after a configured rolling failure threshold.
+Rates are snapshotted per invocation; cost estimates include reported thinking
+usage and retain unknown usage explicitly. Dispatcher metrics/alerts/dashboard
+and bounded result redaction are implemented. These controls do not replace
+provider billing reconciliation or a full account-erasure policy.
+
+Product-question interpretation can select a bounded exact excerpt from the current
+public product description. Server checks it before interpretation completion and
+again when committing the reply. This is attributed listing information, not
+free-form model prose or an independently verified merchant claim. A product
+answer cannot issue offers, change permissions or create agreements. No live
+provider evaluation has been performed without a key.

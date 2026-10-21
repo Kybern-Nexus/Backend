@@ -46,3 +46,11 @@ def offer(context, total, reasons=(), *, existing=False):
             "That total is based on the store’s pricing for this product and quantity."
         )
     return f"{lead} {explanation} Review the offer’s conditions and expiry below. Stock is not held by this conversation."
+
+
+def product_answer(excerpt):
+    return (
+        f'The product listing says: “{excerpt}” '
+        "That’s the seller’s listing information. For details it doesn’t cover, "
+        "you can ask the seller. Prices and deal conditions are confirmed in the offer summary."
+    )

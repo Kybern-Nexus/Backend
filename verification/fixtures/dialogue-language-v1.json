@@ -345,6 +345,43 @@
         "bid_total_minor": null,
         "clarification": "confirm_price"
       }
+    },
+    {
+      "name": "product_material",
+      "category": "product",
+      "text": "What material is it made from?",
+      "history": [],
+      "product_description": "Made from cotton. Wash by hand.",
+      "interpretation": {
+        "intent": "product_question",
+        "evidence_text": "Made from cotton.",
+        "certainty": "clear"
+      },
+      "expected": {
+        "next_step": "answer_product",
+        "bid_total_minor": null,
+        "clarification": null
+      },
+      "product_name": "Demo shirt",
+      "unit_name": "piece"
+    },
+    {
+      "name": "unknown_warranty",
+      "category": "product",
+      "text": "Does it have a two-year warranty?",
+      "history": [],
+      "product_description": "Made from cotton. Wash by hand.",
+      "interpretation": {
+        "intent": "product_question",
+        "certainty": "clear"
+      },
+      "expected": {
+        "next_step": "clarify",
+        "bid_total_minor": null,
+        "clarification": "describe_request"
+      },
+      "product_name": "Demo shirt",
+      "unit_name": "piece"
     }
   ]
 }

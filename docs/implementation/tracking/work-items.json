@@ -116,7 +116,7 @@
       "evidence_refs": [
         "docs/pricepal/conversation-model-v0.1.0.md"
       ],
-      "next_action": "Run a live synthetic provider smoke check and realistic language/injection evaluation; complete grounded natural responses, retention and usage alerts before production activation."
+      "next_action": "Execute the bounded 19-case live synthetic evaluation after a local server-only key is configured. Check model support/project quotas/data-use terms, realistic relevance and naturalness; reconcile reported tokens/rate estimates against project billing before production. Usage controls and grounded listing excerpts are implemented; general FAQ/preferences and final privacy retention policy remain."
     },
     {
       "id": "DEC-05",
@@ -1128,7 +1128,8 @@
       ],
       "evidence_refs": [
         "E-P02-001",
-        "E-P02-002"
+        "E-P02-002",
+        "E-P02-003"
       ],
       "implementation_refs": [
         "api/modules/dialogue",
@@ -1146,30 +1147,39 @@
         "../Frontend/components/conversations/workspace.tsx",
         "../Frontend/components/conversations/offers.tsx",
         "../Frontend/e2e/identity.spec.ts",
-        "docs/pricepal/conversation-model-v0.1.0.md"
+        "docs/pricepal/conversation-model-v0.1.0.md",
+        "api/modules/dialogue/usage.py",
+        "api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py",
+        "scripts/pricepal_usage.py",
+        "verification/test_dialogue_usage.py",
+        "ops/observability/dashboards/pricepal.json",
+        "docs/pricepal/model-operations.md"
       ],
       "blocker": null,
-      "next_action": "Run intentional live synthetic provider verification against the versioned 16-case language corpus. The 20-case offline corpus and currency-whitespace regression pass; see docs/implementation/evidence/p-02-language.md. Add richer grounded conversation and confirmed preference/product answers beyond controlled wording, plus ledger retention, billing reconciliation and usage/turn-backlog alerts. Durable worker/recovery, fenced atomic public actions/replies, explicit readiness/consent/summary UI and negative-path tests pass; chat remains independently disabled by default and no live AI calls were made.",
+      "next_action": "Run live synthetic Gemini verification locally after adding the server-only key; evaluate the 19 eligible language cases from the 22-case corpus. Gemini is selected and development chat is configured, but missing keys safely disable calls. Global/day/buyer/store/concurrency limits, provider-failure pause, rate snapshots, usage estimates/unknowns, dashboard/alerts and bounded result retention are implemented. Public product questions support exact attributed listing excerpts. General store FAQ, confirmed preference suggestions, richer natural phrasing, invoice reconciliation and final accounting-tombstone/account-erasure policy remain; no live AI calls have been made.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "passed",
           "evidence_refs": [
-            "E-P02-002"
+            "E-P02-002",
+            "E-P02-003"
           ]
         },
         {
           "criterion": 2,
           "status": "passed",
           "evidence_refs": [
-            "E-P02-002"
+            "E-P02-002",
+            "E-P02-003"
           ]
         },
         {
           "criterion": 3,
           "status": "pending",
           "evidence_refs": [
-            "E-P02-002"
+            "E-P02-002",
+            "E-P02-003"
           ]
         }
       ],
@@ -2763,6 +2773,28 @@
       "report_paths": [
         "docs/implementation/evidence/p-02-replies.md",
         "docs/implementation/evidence/p-02-replies-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-P02-003",
+      "task_id": "P-02",
+      "recorded_at": "2026-10-21T21:43:19.541669+00:00",
+      "revision": "Working-tree source SHA-256 manifest: docs/implementation/evidence/p-02-usage-source-snapshot.json; Backend base 953f52c / Frontend f2f474b",
+      "environment": "Managed cloud; isolated backend_verify, Redis15 and verification broker; native Gemini adapter with MockTransport, synthetic browser/model fixtures only; no live key/calls",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_dialogue_migration.py",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e (Frontend)",
+        "docker exec backend-prometheus-1 promtool check rules /etc/prometheus/rules.yaml",
+        "docker exec backend-prometheus-1 promtool test rules /tmp/pricepal-rules.test.yaml",
+        ".venv/bin/python scripts/evaluate_dialogue.py",
+        "Selected Ruff F checks; tracker validation; git diff --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-02-usage.md",
+        "docs/implementation/evidence/p-02-usage-source-snapshot.json",
+        "docs/pricepal/model-operations.md"
       ]
     }
   ],

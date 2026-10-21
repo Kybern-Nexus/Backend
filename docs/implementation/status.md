@@ -424,7 +424,7 @@ Repositories: backend, frontend. Requirements: NEG-*, BUY-04, SEC-*, OBS-*.
 
 Scenarios: PP-03, PP-04, PP-08, PP-12, PP-13, PP-14, PP-27, PP-28, PP-29, PP-30, PP-31.
 
-Next action: Run intentional live synthetic provider verification against the versioned 16-case language corpus. The 20-case offline corpus and currency-whitespace regression pass; see docs/implementation/evidence/p-02-language.md. Add richer grounded conversation and confirmed preference/product answers beyond controlled wording, plus ledger retention, billing reconciliation and usage/turn-backlog alerts. Durable worker/recovery, fenced atomic public actions/replies, explicit readiness/consent/summary UI and negative-path tests pass; chat remains independently disabled by default and no live AI calls were made.
+Next action: Run live synthetic Gemini verification locally after adding the server-only key; evaluate the 19 eligible language cases from the 22-case corpus. Gemini is selected and development chat is configured, but missing keys safely disable calls. Global/day/buyer/store/concurrency limits, provider-failure pause, rate snapshots, usage estimates/unknowns, dashboard/alerts and bounded result retention are implemented. Public product questions support exact attributed listing excerpts. General store FAQ, confirmed preference suggestions, richer natural phrasing, invoice reconciliation and final accounting-tombstone/account-erasure policy remain; no live AI calls have been made.
 
 Acceptance:
 
@@ -436,8 +436,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md
-Evidence: E-P02-001, E-P02-002
+Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md, api/modules/dialogue/usage.py, api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py, scripts/pricepal_usage.py, verification/test_dialogue_usage.py, ops/observability/dashboards/pricepal.json, docs/pricepal/model-operations.md
+Evidence: E-P02-001, E-P02-002, E-P02-003
 
 ### C-01
 

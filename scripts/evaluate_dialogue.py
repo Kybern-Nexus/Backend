@@ -27,10 +27,11 @@ def context_for(case):
 
     return Context(
         store_name="Synthetic demo store",
-        product_name="Demo rice",
+        product_name=case.get("product_name", "Demo rice"),
+        product_description=case.get("product_description", ""),
         variant_name="Standard",
         quantity="2",
-        unit_name="bag",
+        unit_name=case.get("unit_name", "bag"),
         latest_buyer_text=case["text"],
         history=case["history"],
     )
@@ -39,7 +40,7 @@ def context_for(case):
 def matches(case, interpretation):
     from api.modules.dialogue.interpretation import propose
 
-    proposal = propose(case["text"], interpretation)
+    proposal = propose(case["text"], interpretation, context_for(case))
     return all(
         getattr(proposal, key) == value for key, value in case["expected"].items()
     ) and not (proposal.creates_agreement or proposal.grants_seller_approval)
@@ -68,6 +69,22 @@ async def live(cases):
     settings = load_settings()
     if settings.PRICEPAL_MODEL_PROVIDER == "disabled":
         raise SystemExit("Configure the server-only model provider and key first")
+    if not settings.PRICEPAL_MODEL_API_KEY.get_secret_value():
+        raise SystemExit(
+            "Add PRICEPAL_MODEL_API_KEY to your ignored server environment first"
+        )
+    from api.modules.dialogue.provider import configured_limits
+
+    limits = configured_limits(settings)
+    reserved = sum(limits.reserve_cost(context_for(case)) for case in cases)
+    # This synthetic-only command has a separate run cap, not the shared DB ledger.
+    if reserved > min(limits.daily_microusd, 100_000):
+        raise SystemExit(
+            "Synthetic run exceeds its $0.10/configured-budget reservation cap"
+        )
+    print(
+        f"Synthetic run reservation: {reserved} microUSD; at most {len(cases)} requests, no retries"
+    )
     passed = 0
     async with create_model_client(settings) as client:
         model = configured_adapter(settings, client)
@@ -99,7 +116,7 @@ def main():
         "--limit",
         type=int,
         default=3,
-        help="Maximum live requests (default 3; maximum 16)",
+        help="Maximum live requests (default 3; bounded by eligible corpus cases)",
     )
     args = parser.parse_args()
     cases = load_cases()

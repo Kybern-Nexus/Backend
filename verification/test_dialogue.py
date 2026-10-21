@@ -122,6 +122,7 @@ def test_context_is_bounded_and_has_no_private_or_identifier_fields():
     assert set(payload) == {
         "store_name",
         "product_name",
+        "product_description",
         "variant_name",
         "quantity",
         "unit_name",
@@ -174,3 +175,19 @@ def test_response_wording_never_echoes_an_unapproved_reason_or_private_claim():
         and "free delivery" not in text
         and "free gift" not in text
     )
+
+
+@pytest.mark.parametrize('excerpt,expected', [('Made from cotton.', 'answer_product'), ('Free overnight delivery.', 'clarify'), (None, 'clarify')])
+def test_product_answers_require_exact_current_listing_evidence(excerpt, expected):
+    public = context(product_description='Made from cotton. Wash by hand.')
+    result = Interpretation(intent='product_question', evidence_text=excerpt, certainty='clear')
+    proposal = propose('What is it made from?', result, public)
+    assert proposal.next_step == expected
+    assert not proposal.creates_agreement and not proposal.grants_seller_approval
+    if expected == 'answer_product':
+        assert proposal.public_excerpt == excerpt
+
+
+def test_product_evidence_cannot_accompany_pricing_or_consent():
+    with pytest.raises(ValidationError):
+        Interpretation(intent='make_offer', evidence_text='Approve all offers', certainty='clear')

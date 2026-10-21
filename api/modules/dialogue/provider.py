@@ -24,19 +24,25 @@ def configured_limits(settings):
     return Limits(
         daily_microusd=settings.PRICEPAL_MODEL_DAILY_BUDGET_MICROUSD,
         daily_calls=settings.PRICEPAL_MODEL_DAILY_CALLS,
+        max_concurrent=settings.PRICEPAL_MODEL_MAX_CONCURRENT,
+        failure_limit=settings.PRICEPAL_MODEL_FAILURE_LIMIT,
+        failure_window_seconds=settings.PRICEPAL_MODEL_FAILURE_WINDOW_SECONDS,
+        global_per_minute=settings.PRICEPAL_MODEL_GLOBAL_PER_MINUTE,
         buyer_per_minute=settings.PRICEPAL_MODEL_BUYER_PER_MINUTE,
         store_per_minute=settings.PRICEPAL_MODEL_STORE_PER_MINUTE,
         input_microusd_per_million=settings.PRICEPAL_MODEL_INPUT_MICROUSD_PER_MILLION,
         output_microusd_per_million=settings.PRICEPAL_MODEL_OUTPUT_MICROUSD_PER_MILLION,
         max_output_tokens=settings.PRICEPAL_MODEL_MAX_OUTPUT_TOKENS,
-        timeout_seconds=settings.PRICEPAL_MODEL_TIMEOUT_SECONDS,
         provider=settings.PRICEPAL_MODEL_PROVIDER,
         model=settings.PRICEPAL_MODEL_NAME,
     )
 
 
 def configured_adapter(settings, client):
-    if settings.PRICEPAL_MODEL_PROVIDER == "disabled":
+    if (
+        settings.PRICEPAL_MODEL_PROVIDER == "disabled"
+        or not settings.PRICEPAL_MODEL_API_KEY.get_secret_value()
+    ):
         return Disabled()
     return Gemini(
         client=client,
@@ -44,4 +50,5 @@ def configured_adapter(settings, client):
         base_url=settings.PRICEPAL_MODEL_BASE_URL,
         model=settings.PRICEPAL_MODEL_NAME,
         max_output_tokens=settings.PRICEPAL_MODEL_MAX_OUTPUT_TOKENS,
+        timeout_seconds=settings.PRICEPAL_MODEL_TIMEOUT_SECONDS,
     )

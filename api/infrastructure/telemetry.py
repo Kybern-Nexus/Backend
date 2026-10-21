@@ -162,6 +162,7 @@ class Runtime:
         )
         self.backlog = {}
         self.search_backlog = {}
+        self.dialogue_usage = {}
 
         from opentelemetry.metrics import Observation
 
@@ -191,6 +192,20 @@ class Runtime:
             "martsplaza.search.oldest_pending", unit="s",
             callbacks=[lambda options: [Observation(self.search_backlog.get("oldest", 0))]],
         )
+        for key, unit in (
+            ("daily_budget_ratio", "1"), ("daily_calls_ratio", "1"),
+            ("reserved_microusd", "{microusd}"),
+            ("estimated_reported_microusd", "{microusd}"),
+            ("usage_unknown_calls", "{call}"), ("active_calls", "{call}"),
+            ("expired_calls", "{call}"), ("queued_turns", "{turn}"),
+            ("oldest_queued_seconds", "s"), ("circuit_open", "1"),
+        ):
+            meter.create_observable_gauge(
+                "martsplaza.pricepal." + key, unit=unit,
+                callbacks=[lambda options, field=key: [
+                    Observation(self.dialogue_usage[field])
+                ] if field in self.dialogue_usage else []],
+            )
         self.tracer = self.traces.get_tracer("martsplaza.foundation", "1.0")
         self.logger = self.logs.get_logger("martsplaza.diagnostics", "1.0")
 

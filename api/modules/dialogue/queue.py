@@ -19,6 +19,7 @@ def enabled():
     return (
         settings.PRICEPAL_MODEL_CHAT_ENABLED
         and settings.PRICEPAL_MODEL_PROVIDER != "disabled"
+        and bool(settings.PRICEPAL_MODEL_API_KEY.get_secret_value())
     )
 
 

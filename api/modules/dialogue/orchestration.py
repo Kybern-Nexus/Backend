@@ -65,7 +65,7 @@ async def interpret_turn(
         with factory.begin() as db:
             context.revalidate(db, actor, prepared)
             proposal = propose(
-                prepared.context.latest_buyer_text, result.interpretation
+                prepared.context.latest_buyer_text, result.interpretation, prepared.context
             )
             response = {
                 "status": "interpreted",

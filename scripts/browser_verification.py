@@ -113,6 +113,8 @@ def main():
         # fixed messages, and a fake model; never a production backdoor/provider.
         settings.PRICEPAL_MODEL_PROVIDER = "gemini"
         settings.PRICEPAL_MODEL_CHAT_ENABLED = True
+        from pydantic import SecretStr
+        settings.PRICEPAL_MODEL_API_KEY = SecretStr("synthetic-browser-fixture-key")
         with database.SessionLocal.begin() as db:
             buyer = db.scalar(select(User).where(User.email == emails["returning"]))
             message = db.scalar(

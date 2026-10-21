@@ -119,6 +119,7 @@ def prepare(db, user, negotiation_id, message_id):
     values = dict(
         store_name=store.store_name,
         product_name=product.name,
+        product_description=product.description[:3000],
         variant_name=(" · ".join(variant.attributes.values()) or "Standard")[:1000],
         quantity=str(neg.quantity),
         unit_name=unit.name,

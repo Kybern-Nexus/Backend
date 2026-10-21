@@ -281,3 +281,21 @@ def test_dialogue_operations_use_finite_signals_without_model_context(signals):
     metrics = str(reader.get_metrics_data())
     assert "dialogue.model" in metrics and "dialogue.interpret" in metrics
     assert marker not in metrics
+
+
+def test_pricepal_usage_metrics_are_aggregate_and_have_no_identity_dimensions(signals):
+    runtime, _, _, reader = signals
+    runtime.dialogue_usage = {
+        'daily_budget_ratio':0.8, 'daily_calls_ratio':0.5,
+        'reserved_microusd':800000, 'estimated_reported_microusd':123,
+        'usage_unknown_calls':1, 'active_calls':2, 'expired_calls':0,
+        'queued_turns':3, 'oldest_queued_seconds':70, 'circuit_open':1,
+        'buyer_id':'PRIVATE_CANARY',
+    }
+    metrics = [metric for resource in reader.get_metrics_data().resource_metrics
+               for scope in resource.scope_metrics for metric in scope.metrics
+               if metric.name.startswith('martsplaza.pricepal.')]
+    assert len(metrics) == 10
+    for metric in metrics:
+        assert all(not point.attributes for point in metric.data.data_points)
+    assert 'PRIVATE_CANARY' not in str(metrics)

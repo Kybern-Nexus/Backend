@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     SEARCH_POLL_SECONDS: float = Field(default=2, gt=0, le=60)
     SEARCH_LEASE_SECONDS: int = Field(default=60, ge=10, le=600)
     CONVERSATION_ENCRYPTION_KEYS: SecretStr = SecretStr("")
-    PRICEPAL_MODEL_PROVIDER: Literal["disabled", "gemini"] = "disabled"
+    PRICEPAL_MODEL_PROVIDER: Literal["disabled", "gemini"] = "gemini"
     PRICEPAL_MODEL_CHAT_ENABLED: bool = False
     PRICEPAL_MODEL_NAME: str = Field(default="gemini-3.1-flash-lite", pattern=r"^[a-zA-Z0-9._-]{1,100}$")
     PRICEPAL_MODEL_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
@@ -85,7 +85,12 @@ class Settings(BaseSettings):
     PRICEPAL_MODEL_TIMEOUT_SECONDS: float = Field(default=8, gt=0, le=30)
     PRICEPAL_MODEL_MAX_OUTPUT_TOKENS: int = Field(default=512, ge=128, le=1024)
     PRICEPAL_MODEL_DAILY_BUDGET_MICROUSD: int = Field(default=1_000_000, ge=1)
+    PRICEPAL_MODEL_MAX_CONCURRENT: int = Field(default=4, ge=1, le=1000)
+    PRICEPAL_MODEL_FAILURE_LIMIT: int = Field(default=5, ge=1, le=1000)
+    PRICEPAL_MODEL_FAILURE_WINDOW_SECONDS: int = Field(default=60, ge=10, le=3600)
+    PRICEPAL_MODEL_RESULT_RETENTION_DAYS: int = Field(default=90, ge=7, le=365)
     PRICEPAL_MODEL_DAILY_CALLS: int = Field(default=100, ge=1, le=1_000_000)
+    PRICEPAL_MODEL_GLOBAL_PER_MINUTE: int = Field(default=10, ge=1, le=10000)
     PRICEPAL_MODEL_BUYER_PER_MINUTE: int = Field(default=6, ge=1, le=1000)
     PRICEPAL_MODEL_STORE_PER_MINUTE: int = Field(default=30, ge=1, le=10000)
     PRICEPAL_MODEL_INPUT_MICROUSD_PER_MILLION: int = Field(default=250_000, ge=1)
@@ -162,9 +167,6 @@ class Settings(BaseSettings):
         if (endpoint.scheme != "https" or not endpoint.hostname or endpoint.username
                 or endpoint.password or endpoint.query or endpoint.fragment):
             raise ValueError("Model endpoint must be HTTPS without embedded credentials")
-        if (self.PRICEPAL_MODEL_PROVIDER != "disabled" and
-                not self.PRICEPAL_MODEL_API_KEY.get_secret_value()):
-            raise ValueError("Enabled model provider requires PRICEPAL_MODEL_API_KEY")
         return self
 
     @model_validator(mode="after")

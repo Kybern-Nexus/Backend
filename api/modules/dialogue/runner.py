@@ -83,6 +83,12 @@ def act(db, actor, prepared, proposal):
         return responses.clarification(public, proposal.clarification), {
             "kind": "clarify"
         }
+    if proposal.next_step == "answer_product":
+        # Re-check exact current public evidence; persisted/model output is not authority.
+        excerpt = proposal.public_excerpt
+        if excerpt and excerpt in public.product_description:
+            return responses.product_answer(excerpt), {"kind": "continue"}
+        return responses.clarification(public, "describe_request"), {"kind": "clarify"}
     if proposal.next_step == "ask_wait_consent":
         return (
             "The seller will need to review your request. Would you like to wait for them? "

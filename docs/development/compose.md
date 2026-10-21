@@ -349,3 +349,12 @@ store-delete cascading. Its downgrade deliberately fails if logo rows remain:
 back up/migrate those records explicitly before requesting a rollback. It never
 silently deletes merchant media. The migration applies automatically before API
 startup after rebuilding the app profile.
+
+## PricePal model configuration
+
+Gemini is selected for development. Add `MP_PRICEPAL_MODEL_API_KEY` only to the
+ignored `.env.compose`, explicitly enable `MP_PRICEPAL_MODEL_CHAT_ENABLED=true`
+if an older local override disables it, then rebuild/migrate/recreate the API,
+worker and dispatcher. Without a key, the API starts and the assistant safely
+stays unavailable. See [model operations](../pricepal/model-operations.md) for
+exact commands, limits, dashboards and local synthetic evaluation.

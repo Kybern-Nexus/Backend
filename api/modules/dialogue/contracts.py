@@ -28,6 +28,7 @@ class PublicOffer(Input):
 class Context(Input):
     store_name: str = Field(max_length=150)
     product_name: str = Field(max_length=150)
+    product_description: str = Field(default="", max_length=3000)
     variant_name: str = Field(max_length=1000)
     quantity: str = Field(max_length=40)
     unit_name: str = Field(max_length=40)
@@ -49,8 +50,10 @@ class Interpretation(Input):
         "acceptance_clear",
         "acceptance_ambiguous",
         "request_seller",
+        "product_question",
         "other",
     ]
+    evidence_text: str | None = Field(default=None, min_length=1, max_length=500)
     price_text: str | None = Field(default=None, max_length=40)
     price_basis: Literal["selection_total", "uncertain"] = "uncertain"
     certainty: Literal["clear", "uncertain"] = "uncertain"
@@ -59,14 +62,22 @@ class Interpretation(Input):
     def price_scope(self):
         if self.intent != "make_offer" and self.price_text is not None:
             raise ValueError("Only a price proposal can contain a quoted amount")
+        if self.intent != "product_question" and self.evidence_text is not None:
+            raise ValueError("Only product questions may cite listing evidence")
         return self
 
 
 class Proposal(Input):
     # Proposals are not executed commands, consent, approval or acceptance.
     next_step: Literal[
-        "evaluate_price", "clarify", "prepare_summary", "ask_wait_consent", "continue"
+        "evaluate_price",
+        "clarify",
+        "prepare_summary",
+        "ask_wait_consent",
+        "continue",
+        "answer_product",
     ]
+    public_excerpt: str | None = Field(default=None, min_length=1, max_length=500)
     bid_total_minor: int | None = None
     clarification: (
         Literal[

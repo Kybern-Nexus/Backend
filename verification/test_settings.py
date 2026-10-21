@@ -57,9 +57,12 @@ def test_database_escaping_and_secrets(config):
         dict(REDIS_URL="redis://localhost:99999"),
         dict(BROKER_URL="redis://localhost"),
         dict(SEARCH_URL="ftp://localhost"),
-        dict(PRICEPAL_MODEL_PROVIDER="gemini"),
         dict(PRICEPAL_MODEL_BASE_URL="http://model.example"),
         dict(PRICEPAL_MODEL_DAILY_BUDGET_MICROUSD=0),
+        dict(PRICEPAL_MODEL_MAX_CONCURRENT=0),
+        dict(PRICEPAL_MODEL_FAILURE_LIMIT=0),
+        dict(PRICEPAL_MODEL_FAILURE_WINDOW_SECONDS=1),
+        dict(PRICEPAL_MODEL_RESULT_RETENTION_DAYS=1),
         dict(CORS_ORIGINS=["*"]),
         dict(CORS_ORIGINS=["https://example.com/path"]),
     ],
@@ -172,3 +175,11 @@ def test_amqp_tls_requires_certificate_and_hostname_verification(config):
     options = tls_options(settings)
     assert options["cert_reqs"] == ssl.CERT_REQUIRED
     assert options["server_hostname"] == "broker.example"
+
+
+def test_selected_model_without_key_is_safe_and_unavailable(config):
+    from api.modules.dialogue.provider import configured_adapter, configured_limits
+    from api.modules.dialogue.adapter import Disabled
+    settings = Settings(**(config | {"PRICEPAL_MODEL_PROVIDER":"gemini", "PRICEPAL_MODEL_API_KEY":""}))
+    assert isinstance(configured_adapter(settings, None), Disabled)
+    assert configured_limits(settings).model == 'gemini-3.1-flash-lite'

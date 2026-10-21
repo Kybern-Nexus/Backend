@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Index,
     ForeignKey,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from api.v1.database.db import Base
@@ -28,6 +29,8 @@ class Invocation(Base):
     model = Column(String(100), nullable=False)
     output_token_limit = Column(Integer, nullable=False)
     fence = Column(String(64), nullable=False)
+    input_rate_microusd = Column(BigInteger)
+    output_rate_microusd = Column(BigInteger)
     input_tokens = Column(Integer)
     output_tokens = Column(Integer)
     thinking_tokens = Column(Integer)
@@ -35,6 +38,10 @@ class Invocation(Base):
     result = Column(JSONB)
     __table_args__ = (
         Index("ix_model_invocation_day", "day"),
+        Index("ix_model_invocation_created", "created_at"),
+        Index("ix_model_invocation_retention", "created_at", postgresql_where=text("state!='reserved' AND result IS NOT NULL")),
+        Index("ix_model_invocation_active", "deadline_at", postgresql_where=text("state='reserved'")),
+        Index("ix_model_invocation_failure", "provider", "model", "created_at", postgresql_where=text("state='unavailable'")),
         Index("ix_model_invocation_buyer_time", "buyer_id", "created_at"),
         Index("ix_model_invocation_store_time", "store_id", "created_at"),
     )
@@ -60,3 +67,7 @@ class Turn(Base):
     action = Column(JSONB)
     recovery_deadline_id = Column(UUID(as_uuid=True))
     created_at = Column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (
+        Index("ix_model_turn_queued", "created_at", postgresql_where=text("state='queued'")),
+    )

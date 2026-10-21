@@ -46,3 +46,48 @@ groups:
         annotations:
           summary: Dispatcher backlog observations have stopped
           runbook: docs/implementation/observability.md#delayed-work
+      - alert: PricePalDailyBudgetNearlyUsed
+        expr: martsplaza_pricepal_daily_budget_ratio >= 0.8 or martsplaza_pricepal_daily_calls_ratio >= 0.8
+        for: 1m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: PricePal has reserved at least 80 percent of a daily allowance
+          runbook: docs/pricepal/model-operations.md#budget-and-billing
+      - alert: PricePalProviderCircuitOpen
+        expr: martsplaza_pricepal_circuit_open_ratio == 1
+        for: 1m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: PricePal has paused provider calls after repeated failures
+          runbook: docs/pricepal/model-operations.md#provider-failures
+      - alert: PricePalTurnsDelayed
+        expr: martsplaza_pricepal_oldest_queued_seconds > 60
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: PricePal conversations are waiting for assistant processing
+          runbook: docs/pricepal/model-operations.md#delayed-turns
+      - alert: PricePalUsageIncomplete
+        expr: martsplaza_pricepal_usage_unknown_calls > 0
+        for: 5m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: PricePal has calls whose billed usage cannot yet be estimated
+          runbook: docs/pricepal/model-operations.md#budget-and-billing
+      - alert: PricePalTelemetryMissing
+        expr: absent_over_time(martsplaza_pricepal_daily_budget_ratio[5m])
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: PricePal usage observations have stopped
+          runbook: docs/pricepal/model-operations.md#delayed-turns
