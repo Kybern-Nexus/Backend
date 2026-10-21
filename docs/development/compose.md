@@ -9,7 +9,7 @@ From Backend, with Frontend checked out as the sibling `../Frontend` directory:
 
 ```sh
 .venv/bin/python scripts/init_compose.py
-chmod 644 ops/observability/*
+chmod -R a+rX ops/observability
 # Core: PostgreSQL, Redis, RabbitMQ, local email inbox
 docker compose --env-file .env.compose -f compose.dev.yaml up -d --wait
 # All services, including migrations, API, worker, built frontend, search and telemetry:
