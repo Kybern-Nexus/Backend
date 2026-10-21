@@ -1,0 +1,28 @@
+{
+  "recorded_at": "2026-10-21T17:32:30.254869+00:00",
+  "backend_base": "b8e6fb9f61a4a57d06568dd89f582ee9d90895f8",
+  "frontend_base": "4c67a9c4690914e89b6a281a0c1e5ae7a508576e",
+  "scope": "P-03 merchandise agreement lifecycle; C-02 reservation activation remains blocked, no checkout/order created.",
+  "backend_sha256": {
+    "api/modules/offers/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "api/modules/offers/http.py": "aa6b8d9ca4c8a2beff84cf0213dfcffa524ecd3c9ae3c4b18e994b5cdb6bce1f",
+    "api/modules/offers/models.py": "439ab2fc90ba878b72b284a69fef965e5b4b7503dc1d0f8e32fbd18cd92416b9",
+    "api/modules/offers/schemas.py": "844c7f0e6a3209977a1c002e1ad02f73a4a3121c325c2cce1ed84a56b37d15a5",
+    "api/modules/offers/service.py": "a7321a7b0b3aacac68d8a0199b0b480dcb83ba9d050c7cc630c17210e26b2bcf",
+    "api/infrastructure/telemetry.py": "f1ef85b25fa3d3d6e87c82c14571b96fd0bf773a2b3d3e109b8af7f4e61ed0be",
+    "api/v1/app/router/routers.py": "354257acfa9b69d8fdaab6f1e19c10e626e62cf063cca3b47026c6aa9f1b0e58",
+    "api/v1/database/registry.py": "0c4a00582d15275141862c931747cf9a0a84349329837d6f43955dd19cb89963",
+    "api/v1/database/migrations/env.py": "59342258ae1ed9ecb184de632c6c930ed307bee849656b8baf692720f6c23a5b",
+    "api/v1/database/migrations/versions/p03a710dc452b_versioned_offers.py": "5c538ce1dee2a5c5270a62a705fad8e762958acca9063a94b9da7855b34c7fd6",
+    "api/v1/database/migrations/versions/p03b821ed563c_direct_seller_offers.py": "8f82c2a414058fddce992e21d3dc5cd4aeae0e5c5d30e6db636245efbc5dd9b2",
+    "verification/test_offers.py": "fc6df843baaeb1b9bba105606287b4b3853a04e457df2df0914ae6ddaec5540b",
+    "verification/test_telemetry.py": "85118d12906e778f033d3de9ff19604027f8ec497f5ad4aeaac0528d50d12787",
+    "scripts/verify_offers_migration.py": "1f48426d812bb93c4e067d40269ab001c6bd2ea6eea846e7cde2baafd2a6e682",
+    "scripts/verify_offers_startup.py": "8e9ec4f2e90dce46df2cc8a2a96245573dfe18164291fd5d217f876997633d62"
+  },
+  "frontend_sha256": {
+    "components/conversations/offers.tsx": "ce7ab25f3b170f8f5ea8e4aa7409d6b111e258e4a6649fc1b355a68fbe96200f",
+    "components/conversations/workspace.tsx": "392fb991a8c17ce2669734473dc945eb6b85482b9a1944cf758dac8a85353b70",
+    "e2e/identity.spec.ts": "044ef90de286f113a35514026d7c171136e473aa3387b28c2b3a994b5afd7b8c"
+  }
+}

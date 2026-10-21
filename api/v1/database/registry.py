@@ -42,3 +42,5 @@ from api.modules.conversations.models import (
     SellerReview,
 )
 from api.modules.pricepal.models import DecisionRecord
+from api.modules.offers.models import Offer, Agreement
+from api.modules.dialogue.models import Invocation, Turn

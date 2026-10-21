@@ -17,6 +17,10 @@ from api.modules.conversations import service as conversations
 from api.modules.conversations.schemas import ReviewRequest
 from .models import DecisionRecord
 from .engine import evaluate, Snapshot, Request, Memory, VERSION
+from .context import store_history, public_comparables
+from .purchases import PurchaseScope, PurchaseHistorySource, UNAVAILABLE, load_purchases
+from api.infrastructure.jobs.models import utcnow
+from . import comparisons
 
 
 def public_record(row, neg):
@@ -31,7 +35,15 @@ def public_record(row, neg):
     }
 
 
-def decide(db, user, ident, body):
+def decide(
+    db,
+    user,
+    ident,
+    body,
+    *,
+    purchase_source: PurchaseHistorySource = UNAVAILABLE,
+    comparison_source: comparisons.ComparisonSource = comparisons.UNAVAILABLE,
+):
     neg, conv, store = conversations.negotiation(db, user, ident)
     if user.id != conv.buyer_id:
         conversations.reject("Only this buyer can submit a price request", 403)
@@ -74,13 +86,28 @@ def decide(db, user, ident, body):
         if product.negotiable
         else None
     )
+    rules, policy_token = conversations.effective(db, store.id, product.id)
+    threshold = rules.large_order_minimum_base
+    purchases = load_purchases(
+        db, PurchaseScope(store.id, conv.buyer_id), now=utcnow(), source=purchase_source
+    )
+    comparison = comparisons.load_comparison(
+        db,
+        comparisons.ComparisonScope(
+            store.id, product.id, variant.id, base, product.currency
+        ),
+        now=utcnow(),
+        source=comparison_source,
+    )
     snapshot = Snapshot(
         quote["total_minor"],
         minimum,
         product.negotiable,
         scarce=variant.on_hand_base - variant.reserved_base <= base * 2,
+        large_order_eligible=threshold is not None and base >= threshold,
+        completed_purchases=purchases["completed_purchases"],
+        comparable_total_minor=comparison["comparable_total_minor"],
     )
-    rules, policy_token = conversations.effective(db, store.id, product.id)
     material = {
         "snapshot": asdict(snapshot),
         "product_version": product.version,
@@ -97,11 +124,31 @@ def decide(db, user, ident, body):
         .order_by(DecisionRecord.epoch.desc())
         .limit(1)
     )
+    published_continuation = False
+    if previous and previous.fingerprint == fingerprint and previous.epoch != neg.epoch:
+        from api.modules.offers.models import Offer
+
+        # Publishing this exact decision advances the authority fence, but is
+        # not a new seller instruction or a reason to forget buyer movement.
+        # Every other epoch transition still invalidates this continuation.
+        published_continuation = (
+            db.scalar(
+                select(Offer.id)
+                .where(
+                    Offer.negotiation_id == neg.id,
+                    Offer.decision_id == previous.id,
+                    Offer.issuer_kind == "pricepal",
+                    Offer.issued_epoch == neg.epoch,
+                )
+                .limit(1)
+            )
+            is not None
+        )
     memory = (
         Memory(**previous.memory)
         if previous
         and previous.fingerprint == fingerprint
-        and previous.epoch == neg.epoch
+        and (previous.epoch == neg.epoch or published_continuation)
         else Memory()
     )
     result = evaluate(
@@ -131,7 +178,23 @@ def decide(db, user, ident, body):
         request=payload,
         memory=asdict(result.memory),
         public=public,
-        audit={**asdict(result.audit), **material},
+        audit={
+            **asdict(result.audit),
+            **material,
+            "purchase_history": purchases,
+            "verified_comparison": comparison,
+            "quantity_eligibility": {
+                "source": "merchant_product_policy_and_validated_selection",
+                "selected_base_quantity": str(base),
+                "base_unit": product.base_unit,
+                "minimum_base_quantity": str(threshold)
+                if threshold is not None
+                else None,
+                "eligible": snapshot.large_order_eligible,
+            },
+            "store_history": store_history(db, neg, store),
+            "public_comparables": public_comparables(db, product, variant),
+        },
     )
     db.add(row)
     db.flush()

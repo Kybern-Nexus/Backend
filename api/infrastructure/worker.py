@@ -36,23 +36,39 @@ app.conf.update(
 )
 app.conf.broker_use_ssl = tls_options(settings)
 
-# Only operational health is registered in this foundation; domain slices add
-# reviewed database-only handlers, not arbitrary functions supplied by messages.
+# Domain handlers are allowlisted and database-only. Dialogue inference runs in
+# its separate recoverable phase after the consumer transaction commits.
 from api.modules.search.projection import request_projection
 from api.modules.conversations.service import handback
-handlers = {"system.health": lambda db, event: None, "catalog.project": request_projection, "conversations.handback": handback}
+from api.modules.dialogue.queue import accept_event
+
+handlers = {
+    "system.health": lambda db, event: None,
+    "catalog.project": request_projection,
+    "conversations.handback": handback,
+    "dialogue.respond": accept_event,
+    "dialogue.recover": accept_event,
+}
 
 
 @app.task(name="martsplaza.execute", bind=True)
 def execute(self, event_id):
     try:
-        return consume(
+        result = consume(
             SessionLocal,
             event_id,
             handlers,
             policy=policy,
             traceparent=(self.request.headers or {}).get("traceparent"),
         )
+        if result == "completed":
+            import asyncio
+            from api.modules.dialogue.runner import process_event
+
+            # External effects must run after the database-only consumer commits.
+            # Redelivery is fenced by a durable one-call invocation reservation.
+            asyncio.run(process_event(SessionLocal, event_id))
+        return result
     except Exception:
         # Broker rejection/DLQ plus visibility-timeout recovery remains possible;
         # avoid logging DB/provider exception bodies through Celery tracebacks.

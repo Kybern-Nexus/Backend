@@ -14,7 +14,8 @@ from verification.isolation import isolated_environment
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "mode", choices=["serve", "seed", "cleanup", "suspend", "project", "mail"]
+        "mode",
+        choices=["serve", "seed", "cleanup", "suspend", "project", "mail", "dialogue"],
     )
     parser.add_argument("run_id", nargs="?")
     args = parser.parse_args()
@@ -43,7 +44,7 @@ def main():
 
     assert database.engine.url.database == "backend_verify"
     if args.mode == "serve":
-        import requests, aiosmtplib, uvicorn
+        import requests, aiosmtplib, uvicorn, httpx
 
         def no_http(*args, **kwargs):
             raise RuntimeError("Live provider access disabled in verification")
@@ -53,6 +54,7 @@ def main():
 
         requests.sessions.Session.request = no_http
         aiosmtplib.send = no_mail
+        httpx.AsyncHTTPTransport.handle_async_request = no_mail
         from api.infrastructure.identity import recovery
         import json
         import re
@@ -96,6 +98,78 @@ def main():
         name: f"browser-{name}-{run}@example.com"
         for name in ["buyer", "merchant", "returning", "registration", "onboarding"]
     }
+    if args.mode == "dialogue":
+        import asyncio
+        from api.v1.utils.config import settings
+        from api.modules.conversations.models import Conversation, ConversationMessage
+        from api.modules.conversations.service import message_dict
+        from api.modules.dialogue import queue, runner
+        from api.modules.dialogue.contracts import Interpretation
+        from api.modules.dialogue.adapter import ModelUnavailable
+        from api.infrastructure.jobs.models import OutboxEvent
+        from api.infrastructure.jobs.service import consume
+
+        # This executable is excluded from runtime images. Fixed synthetic scope,
+        # fixed messages, and a fake model; never a production backdoor/provider.
+        settings.PRICEPAL_MODEL_PROVIDER = "gemini"
+        settings.PRICEPAL_MODEL_CHAT_ENABLED = True
+        with database.SessionLocal.begin() as db:
+            buyer = db.scalar(select(User).where(User.email == emails["returning"]))
+            message = db.scalar(
+                select(ConversationMessage)
+                .join(
+                    Conversation, Conversation.id == ConversationMessage.conversation_id
+                )
+                .where(
+                    Conversation.buyer_id == buyer.id,
+                    ConversationMessage.author_kind == "buyer",
+                    ConversationMessage.negotiation_id.is_not(None),
+                )
+                .order_by(
+                    ConversationMessage.created_at.desc(), ConversationMessage.id.desc()
+                )
+                .limit(1)
+            )
+            conv = db.get(Conversation, message.conversation_id)
+            text = message_dict(conv, message)["text"]
+            assert text in {
+                "Can I have a price?",
+                "Okay",
+                "I'll take the deal",
+                "simulate unavailable",
+            }
+            queue.queue_message(db, message, conv, db.get(Store, conv.store_id))
+            eid = db.scalar(
+                select(OutboxEvent.id).where(
+                    OutboxEvent.event_type == "dialogue.respond",
+                    OutboxEvent.refs["message_id"].astext == str(message.id),
+                )
+            )
+
+        class SyntheticModel:
+            async def interpret(self, context):
+                if context.latest_buyer_text == "simulate unavailable":
+                    raise ModelUnavailable("synthetic_timeout")
+                # Deliberately misclassify Okay: the deterministic guard must
+                # still clarify rather than prepare an acceptance summary.
+                intent = (
+                    "ask_price"
+                    if context.latest_buyer_text == "Can I have a price?"
+                    else "acceptance_clear"
+                )
+                return Interpretation(intent=intent, certainty="clear")
+
+        assert (
+            consume(
+                database.SessionLocal, eid, {"dialogue.respond": queue.accept_event}
+            )
+            == "completed"
+        )
+        state = asyncio.run(
+            runner.process_event(database.SessionLocal, eid, model=SyntheticModel())
+        )
+        print(json.dumps({"status": state, "live_model_calls": 0}))
+        return
     if args.mode == "project":
         from api.modules.search.adapter import Elasticsearch
         from api.modules.search import pipeline
@@ -131,7 +205,9 @@ def main():
                     first_name="Synthetic",
                     last_name="Browser",
                     email_verified=True,
-                    role=RoleType.MERCHANT if name in {"merchant", "onboarding"} else RoleType.BUYER,
+                    role=RoleType.MERCHANT
+                    if name in {"merchant", "onboarding"}
+                    else RoleType.BUYER,
                     hashed_password=pwd_context.hash("SyntheticBrowserPassword!123"),
                 )
                 db.add(user)
@@ -182,6 +258,33 @@ def main():
             negotiations = select(cast(NegotiationSession.id, String)).where(
                 NegotiationSession.conversation_id.in_(conversations)
             )
+            from api.modules.dialogue.models import Turn, Invocation
+
+            turn_refs = select(cast(Turn.message_id, String)).where(
+                Turn.buyer_id.in_(ids)
+            )
+            dialogue_events = select(OutboxEvent.id).where(
+                OutboxEvent.event_type.in_(["dialogue.respond", "dialogue.recover"]),
+                OutboxEvent.refs["message_id"].astext.in_(turn_refs),
+            )
+            db.execute(
+                delete(InboxReceipt).where(InboxReceipt.event_id.in_(dialogue_events))
+            )
+            db.execute(
+                delete(WorkReplayAudit).where(
+                    WorkReplayAudit.event_id.in_(dialogue_events)
+                )
+            )
+            db.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(dialogue_events)))
+            db.execute(
+                delete(PersistedDeadline).where(
+                    PersistedDeadline.event_type.in_(
+                        ["dialogue.respond", "dialogue.recover"]
+                    ),
+                    PersistedDeadline.refs["message_id"].astext.in_(turn_refs),
+                )
+            )
+            db.execute(delete(Invocation).where(Invocation.buyer_id.in_(ids)))
             events = select(OutboxEvent.id).where(
                 OutboxEvent.event_type == "conversations.handback",
                 OutboxEvent.refs["negotiation_id"].astext.in_(negotiations),

@@ -2,6 +2,7 @@
 
 # ruff: noqa: F811
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from uuid import uuid4, UUID
 import pytest
 from sqlalchemy import select, func
@@ -230,3 +231,92 @@ def test_rollback_leaves_no_decision_or_controller_epoch_change(chat):
             )
             == 0
         )
+
+
+@pytest.mark.parametrize(
+    "threshold,eligible", [("1", True), ("1.000001", False), (None, False)]
+)
+def test_quantity_incentive_uses_merchant_threshold_and_keeps_it_private(
+    chat, threshold, eligible
+):
+    factory, seller, buyer, store, _, nid = chat
+    with factory.begin() as db:
+        neg = db.get(NegotiationSession, nid)
+        conversations.write_policy(
+            db,
+            db.get(User, seller),
+            schemas.PolicyWrite(
+                product_id=neg.product_id,
+                expected_version=0,
+                rules=schemas.Rules(
+                    priorities=["larger_orders"], large_order_minimum_base=threshold
+                ),
+            ),
+        )
+        assert conversations.effective(db, store)[0].large_order_minimum_base is None
+        result = decide(db, db.get(User, buyer), nid, request(db, nid))
+        audit = db.get(DecisionRecord, UUID(result["decision_id"])).audit
+        assert audit["quantity_eligibility"]["eligible"] is eligible
+        assert ("quantity_pricing" in result["decision"]["reasons"]) is eligible
+        assert "quantity_eligibility" not in result
+        assert "large_order_minimum_base" not in result["decision"]
+        assert result["decision"]["total_minor"] >= 80000
+        policy = conversations.latest(db, store, neg.product_id)
+        assert policy.rules["large_order_minimum_base"] == threshold
+
+
+def test_quantity_threshold_normalizes_cups_and_kg_to_same_selection(chat):
+    from api.modules.catalog.models import CatalogUnit
+
+    factory, seller, buyer, _, cid, nid = chat
+    with factory.begin() as db:
+        neg = db.get(NegotiationSession, nid)
+        conversations.write_policy(
+            db,
+            db.get(User, seller),
+            schemas.PolicyWrite(
+                product_id=neg.product_id,
+                expected_version=0,
+                rules=schemas.Rules(
+                    priorities=["larger_orders"], large_order_minimum_base="1"
+                ),
+            ),
+        )
+        cup = db.scalar(
+            select(CatalogUnit).where(
+                CatalogUnit.variant_id == neg.variant_id, CatalogUnit.name == "cup"
+            )
+        )
+        # Four cups are 1kg: raw count four must not qualify for a 4kg threshold.
+        other = conversations.start(
+            db,
+            db.get(User, buyer),
+            cid,
+            schemas.Start(
+                product_id=neg.product_id,
+                variant_id=neg.variant_id,
+                unit_id=cup.id,
+                quantity="4",
+            ),
+        )
+        kg = decide(db, db.get(User, buyer), nid, request(db, nid))
+        cups = decide(db, db.get(User, buyer), other.id, request(db, other.id))
+        assert kg["decision"] == cups["decision"]
+        record = db.get(DecisionRecord, UUID(cups["decision_id"]))
+        assert record.audit["quantity_eligibility"]["eligible"]
+        assert (
+            Decimal(record.audit["quantity_eligibility"]["selected_base_quantity"]) == 1
+        )
+        conversations.write_policy(
+            db,
+            db.get(User, seller),
+            schemas.PolicyWrite(
+                product_id=neg.product_id,
+                expected_version=1,
+                rules=schemas.Rules(
+                    priorities=["larger_orders"], large_order_minimum_base="4"
+                ),
+            ),
+        )
+        result = decide(db, db.get(User, buyer), other.id, request(db, other.id))
+        assert "quantity_pricing" not in result["decision"]["reasons"]

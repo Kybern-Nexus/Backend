@@ -1,0 +1,18 @@
+{
+  "recorded_at": "2026-10-21T11:33:40.741686+00:00",
+  "backend_base": "b8e6fb9f61a4a57d06568dd89f582ee9d90895f8",
+  "frontend_base": "4c67a9c4690914e89b6a281a0c1e5ae7a508576e",
+  "backend_sha256": {
+    "api/modules/conversations/schemas.py": "1fef5e19a4909eb04861bfebe687162c72cc68dd45656a4ab67044b605b4d1f0",
+    "api/modules/conversations/service.py": "5102c78659b81a95b7973aa486158509b1778b822f0b37702070dcc6fa33eed8",
+    "api/modules/conversations/http.py": "1e0acb2ce760d34c93277988773a0cf76510519ee2a55ce94c3ff66379e4b9a6",
+    "api/modules/pricepal/engine.py": "441c719b337279fb9deb0af8cfa0e01562ab5cb8d82add6e03248b0faba8514a",
+    "api/modules/pricepal/service.py": "a362511c4bbbebd12b092fe6bbb7f6b0f5f9a16769bbe477b58cc27e9691b724",
+    "verification/test_pricepal_engine.py": "ff3bf51a93dd94676bdd381debf0fea4abc7d3f6c3059e2bc5c69733013a530c",
+    "verification/test_pricepal_service.py": "2994f59c43eae9730b76e13cefd41e5e8ec4ed84df56551aae5360bacf559a96"
+  },
+  "frontend_sha256": {
+    "components/conversations/preferences.tsx": "59bbb4ae15a10b7351333bcfc4f10e12fa6a2f52b36905592ed8b6189ecf8c84",
+    "e2e/identity.spec.ts": "e0540bf85cd6dc26cc564afa87275780ef52cf3a3568900f2d7f4254abad3527"
+  }
+}

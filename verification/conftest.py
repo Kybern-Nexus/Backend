@@ -62,6 +62,7 @@ def hostile_principals():
 def block_live_provider_calls(monkeypatch):
     import requests
     import aiosmtplib
+    import httpx
 
     calls = []
 
@@ -75,5 +76,7 @@ def block_live_provider_calls(monkeypatch):
 
     monkeypatch.setattr(requests.sessions.Session, "request", forbidden_http)
     monkeypatch.setattr(aiosmtplib, "send", forbidden_email)
+    # MockTransport/ASGITransport still work; actual provider sockets do not.
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", forbidden_email)
     yield
     assert not calls, "Unexpected provider call attempted; mock the adapter explicitly"

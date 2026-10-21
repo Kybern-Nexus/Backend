@@ -9,7 +9,7 @@ from typing import Literal
 from api.modules.catalog.precision import MAX_MONEY
 from api.modules.conversations.schemas import Rules
 
-VERSION = "pricepal-v1"
+VERSION = "pricepal-v3"
 SMALL_GAP_BPS = 500
 MOVEMENT_BPS = 100
 
@@ -23,8 +23,17 @@ class Snapshot:
     scarce: bool = False
     # Unknown until authoritative same-store completed-purchase data is available.
     completed_purchases: int | None = None
+    large_order_eligible: bool = False
+    comparable_total_minor: int | None = None
 
     def __post_init__(self):
+        if any(
+            type(v) is not bool
+            for v in (self.negotiable, self.scarce, self.large_order_eligible)
+        ):
+            raise ValueError("Snapshot flags must be verified booleans")
+        if self.comparable_total_minor is not None:
+            money(self.comparable_total_minor)
         money(self.asking)
         if self.negotiable:
             money(self.minimum)
@@ -118,11 +127,21 @@ def evaluate(snapshot: Snapshot, rules: Rules, request: Request, memory=Memory()
         elif priority == "loyalty" and (snapshot.completed_purchases or 0) >= 2:
             budget += 150 * weight
             reasons.append("loyalty_pricing")
-        # Raw unit counts are not evidence of a large order; larger_orders needs
-        # a future explicit merchant threshold. Do not infer bags from grams.
+        elif priority == "larger_orders" and snapshot.large_order_eligible:
+            budget += 150 * weight
+            reasons.append("quantity_pricing")
     if snapshot.scarce:
         budget -= 1000
         reasons.append("current_availability")
+    if snapshot.negotiable and snapshot.comparable_total_minor is not None:
+        # A bounded market signal adjusts headroom allocation, never the floor.
+        delta = (
+            (snapshot.asking - snapshot.comparable_total_minor)
+            * 10000
+            // snapshot.asking
+        )
+        budget += max(-500, min(500, delta))
+        reasons.append("market_context")
     budget = max(0, min(6000, budget))
     target = snapshot.asking - room * budget // 10000
     initial = snapshot.asking - room * budget // 20000

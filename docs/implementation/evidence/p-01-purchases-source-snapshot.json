@@ -1,0 +1,11 @@
+{
+  "recorded_at": "2026-10-21T11:42:33.426556+00:00",
+  "base_commit": "b8e6fb9f61a4a57d06568dd89f582ee9d90895f8",
+  "scope": "Internal purchase-history consumer only; production source unavailable until downstream commerce integration. No frontend change.",
+  "changed_source_sha256": {
+    "api/modules/pricepal/purchases.py": "ec19f36fa07e1589a279b87cf5dd6fe2624d6cf6244bc565e83fe82ca5f280ba",
+    "api/modules/pricepal/service.py": "55809a357e62b17c3c1c287324428ea41f9fc99e544e779b8afaab2363e16726",
+    "verification/test_pricepal_purchases.py": "8b2d9031cfb9896c937bd85a0aec5e985c89711874067877cc2c828b23c3344c",
+    "verification/test_pricepal_purchase_service.py": "6ac682c71b3d2f7aef44ea3eea5b90bd8abb660720b9318a2fb751d080d94619"
+  }
+}

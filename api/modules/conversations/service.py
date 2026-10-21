@@ -192,7 +192,7 @@ def write_policy(db, user, body):
         store_id=store.id,
         product_id=body.product_id,
         version=body.expected_version + 1,
-        rules=body.rules.model_dump(exclude_unset=bool(body.product_id)),
+        rules=body.rules.model_dump(mode="json", exclude_unset=bool(body.product_id)),
         actor_id=user.id,
     )
     db.add(policy)
@@ -335,7 +335,7 @@ def post_message(db, user, ident, body):
             neg.last_seller_activity = utcnow()
             bump(neg)
             timer(db, neg, store, neg.last_seller_activity)
-    return append(
+    row = append(
         db,
         conv,
         user.id,
@@ -344,6 +344,9 @@ def post_message(db, user, ident, body):
         client_id=body.client_id,
         negotiation_id=body.negotiation_id,
     )
+    from api.modules.dialogue.queue import queue_message
+    queue_message(db, row, conv, store)
+    return row
 
 
 def control(db, user, ident, body, *, now=None):
@@ -594,10 +597,20 @@ def review_dict(row):
 
 
 def negotiation_dict(db, row, store):
+    from api.modules.catalog.models import CatalogProduct, CatalogVariant, CatalogUnit
+
+    product = db.get(CatalogProduct, row.product_id)
+    variant = db.get(CatalogVariant, row.variant_id)
+    unit = db.get(CatalogUnit, row.unit_id)
     _, token = effective(db, store.id, row.product_id)
     return {
         "id": str(row.id),
         "product_id": str(row.product_id),
+        "product_name": product.name if product else "Product unavailable",
+        "variant_name": " · ".join(variant.attributes.values())
+        if variant and variant.attributes
+        else "Standard",
+        "unit_name": unit.name if unit else "unit",
         "variant_id": str(row.variant_id),
         "unit_id": str(row.unit_id),
         "quantity": str(row.quantity),

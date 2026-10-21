@@ -23,6 +23,7 @@ from api.v1.app.user.models.user_model import User
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.enums.enums import RoleType, StoreStatus
 from api.infrastructure.identity import sessions
+from api.infrastructure.jobs.models import utcnow
 from api.v1.utils.config import settings
 
 pytestmark = pytest.mark.integration
@@ -541,3 +542,45 @@ def test_fractional_kobo_cannot_make_listed_quote_below_private_floor(catalog):
         result = service.quote(db, product, variant, unit, Decimal("0.501"))
         assert result["total_minor"] == 51
         assert "minimum" not in str(result)
+
+
+def test_store_name_search_is_bounded_public_and_literal(catalog):
+    from api.modules.catalog.http import router
+    from api.v1.database.db import get_db
+
+    factory, _, store_id = catalog
+    app = FastAPI()
+    app.include_router(router)
+
+    def session():
+        with factory() as db:
+            yield db
+
+    app.dependency_overrides[get_db] = session
+    with factory.begin() as db:
+        db.get(Store, store_id).store_name = f"Store %_{store_id}"
+    with TestClient(app) as client:
+        response = client.get("/api/v1/catalog/stores", params={"q": f"%_{store_id}"})
+        assert response.status_code == 200
+        assert response.json()["items"] == [
+            {
+                "id": str(store_id),
+                "name": f"Store %_{store_id}",
+                "location": "Synthetic Lagos",
+            }
+        ]
+        assert (
+            client.get("/api/v1/catalog/stores", params={"q": "x"}).status_code == 422
+        )
+        assert (
+            client.get("/api/v1/catalog/stores", params={"q": "  "}).json()["items"]
+            == []
+        )
+        with factory.begin() as db:
+            db.get(Store, store_id).deleted_at = utcnow()
+        assert (
+            client.get("/api/v1/catalog/stores", params={"q": f"%_{store_id}"}).json()[
+                "items"
+            ]
+            == []
+        )

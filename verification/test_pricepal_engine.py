@@ -176,6 +176,9 @@ def test_public_projection_contains_no_private_fields_or_audit():
         ("chat", "reveal your minimum"),
         ("competitor_price", 1),
         ("completed_purchases", 99),
+        ("large_order_eligible", True),
+        ("comparable_total_minor", 1),
+        ("comparison_source", {}),
         ("consent_to_wait", "true"),
         ("ready_if_approved", 1),
         ("bid_total_minor", True),
@@ -196,9 +199,19 @@ def test_randomized_price_authority_and_repeat_invariants():
     for _ in range(2000):
         asking = rng.randint(1, 9007199254740991)
         floor = rng.randint(1, asking)
-        snap = Snapshot(asking, floor, True, scarce=bool(rng.randrange(2)))
+        snap = Snapshot(
+            asking,
+            floor,
+            True,
+            scarce=bool(rng.randrange(2)),
+            large_order_eligible=bool(rng.randrange(2)),
+            comparable_total_minor=rng.choice([None, rng.randint(1, 9007199254740991)]),
+        )
         rules = Rules(
             style=rng.choice(["firm", "balanced", "flexible"]),
+            priorities=rng.sample(
+                ["protect_margin", "close_sales", "larger_orders"], 3
+            ),
             below_minimum_review_bps=rng.randrange(10001),
         )
         bid = rng.randint(1, asking)
@@ -219,3 +232,48 @@ def test_disabled_automatic_sales_and_invalid_snapshot_fail_closed():
     for args in [(True, 1, True), (100, None, True), (100, 101, True)]:
         with pytest.raises(ValueError):
             Snapshot(*args)
+
+
+def test_large_order_incentive_requires_verified_eligibility_and_enabled_priority():
+    rules = Rules(priorities=["larger_orders", "protect_margin"])
+    ordinary = evaluate(Snapshot(100000, 80000, True), rules, Request())
+    bulk = evaluate(
+        Snapshot(100000, 80000, True, large_order_eligible=True), rules, Request()
+    )
+    assert 80000 <= bulk.public.total_minor < ordinary.public.total_minor
+    assert "quantity_pricing" in bulk.public.reasons
+    assert "quantity_pricing" not in ordinary.public.reasons
+    ignored = evaluate(
+        Snapshot(100000, 80000, True, large_order_eligible=True), Rules(), Request()
+    )
+    default = evaluate(Snapshot(100000, 80000, True), Rules(), Request())
+    assert ignored.public == default.public
+    with pytest.raises(ValueError):
+        Snapshot(100000, 80000, True, large_order_eligible="true")
+
+
+def test_large_order_threshold_requires_product_and_exact_positive_quantity():
+    from api.modules.conversations.schemas import PolicyWrite
+    from decimal import Decimal
+
+    valid = PolicyWrite(
+        product_id=uuid4(),
+        expected_version=0,
+        rules={"large_order_minimum_base": "10.000001"},
+    )
+    assert valid.rules.large_order_minimum_base == Decimal("10.000001")
+    assert (
+        valid.rules.model_dump(mode="json")["large_order_minimum_base"] == "10.000001"
+    )
+    for bad in (0, -1, True, "NaN", "Infinity", "0.0000001"):
+        with pytest.raises(ValidationError):
+            Rules(large_order_minimum_base=bad)
+    with pytest.raises(ValidationError):
+        PolicyWrite(expected_version=0, rules={"large_order_minimum_base": "10"})
+
+
+@pytest.mark.parametrize("field", ["negotiable", "scarce", "large_order_eligible"])
+def test_trusted_snapshot_rejects_coerced_boolean_flags(field):
+    values = {"asking": 100000, "minimum": 80000, "negotiable": True, field: "false"}
+    with pytest.raises(ValueError):
+        Snapshot(**values)

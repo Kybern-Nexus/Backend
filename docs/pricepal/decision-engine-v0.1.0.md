@@ -1,11 +1,11 @@
-# PricePal deterministic engine — first implementation slice
+# PricePal deterministic engine
 
-2026-10-21. Engine version `pricepal-v1`. P-01 remains in progress: verified
-same-store purchase/outcome history, comparable-price provenance and merchant-defined
-quantity incentives still need source adapters and acceptance evidence. Unknown
-context is absent; it is never replaced with invented history or unverified chat.
-No conversational model, deal card, acceptance, reservation or payment is supplied
-by this slice. The existing conversation UI is unchanged.
+2026-10-21. Current engine version `pricepal-v3`. P-01 completion is documented in
+[p-01-acceptance.md](p-01-acceptance.md), with exact verification evidence in the
+implementation tracker. The authoritative kernel, context consumers and unknown
+fallbacks are implemented. Production purchase and verified-comparison producers
+remain disabled pending downstream commerce/catalog facts. No conversational
+model, binding deal card, agreement, reservation or payment is supplied by P-01.
 
 ## Trusted boundary and commands
 
@@ -83,7 +83,7 @@ All ratios use integer arithmetic. There is no floating-point price calculation.
   catalog authority or a seller control cycle resets stale calculations; old
   counters are not binding offers. A new decision never changes the catalog floor.
 - Raw quantity counts do not justify larger-order discounts (a gram is not a bag).
-  That priority needs a merchant-defined eligibility threshold in a later slice.
+  Version two uses the explicit product threshold described below.
 
 These are conservative engineering defaults for evaluation, not measured conversion
 optimization. They are named/versioned for future changes and auditing. They do
@@ -137,4 +137,143 @@ no prices, text, user/store IDs or decisions are metric labels.
 
 Migration p01c943fa20ab adds the ledger; downgrade removes only this slice's table.
 This is backend source work: the already-running development API image has not
-been rebuilt for this slice. P-01 is not verified complete or pushed by this work.
+been rebuilt for this slice. P-01 source acceptance is recorded separately; these changes are not pushed.
+
+## Store-local negotiation-history adapter (next P-01 slice)
+
+The trusted context adapter now reads immutable decisions from other negotiation
+selections in the same buyer/store conversation. It includes decision IDs, exact
+selection/quantity, bid/proposed totals, action and recording time, with a 90-day
+window and at most 50 samples. A 51st row signals truncation. Empty/old history is
+not proof of zero purchases. Other buyers and stores cannot enter the scope;
+conversation messages, extracted claims and other-store chat are not queried.
+
+This context is recorded only in the merchant/private decision audit, never the
+buyer response or a public-response generator. A prior price_authorized action is
+not an accepted card, order or payment. completed_purchases remains null and
+purchase_history_available=false until a trusted commerce adapter exists. History
+is informational in this slice and does not widen permissions or alter pricing:
+its changes are deliberately excluded from the price-memory fingerprint, avoiding
+accidental resets/concession farming on every new ledger record. Purchase evidence
+and market comparisons use the separate trusted consumers described below;
+quantity eligibility is implemented in version two.
+
+## Public comparable observations
+
+The server now records up to 20 live public listing candidates in private decision
+context (21st row signals truncation). Matching requires exact name, category,
+product/variant attributes, currency, quantity kind, base unit and price basis.
+Own-store listings, unpublished products, inactive variants, empty stock and
+inactive/deleted/not-accepting stores are excluded. A single PostgreSQL statement
+reads explicitly selected public columns, including effective asking overrides;
+competitor floors and chats are never selected. Source product/variant/store IDs,
+versions and observation time make the evidence attributable. This is a bounded
+sample, not a lowest-market-price assertion or exhaustive market survey.
+
+Matching catalog text does not verify product identity, condition, delivery terms
+or eligibility of the selected quantity. These missing checks are explicit and
+pricing_eligible is false. These raw candidates cannot change counters, generate
+competitor claims or reset concession memory. The separate verified comparison
+consumer below requires those gaps to be resolved before policy influence. No external crawling
+or client-provided comparison evidence is accepted. Query plan/index tuning under
+representative catalog load remains release performance work.
+
+
+## Version-two quantity incentives
+
+A merchant can set large_order_minimum_base in an individual product policy, as
+an exact positive decimal string with up to six decimal places and the catalog's
+quantity bound. It is expressed in that product's immutable base unit, shown by
+name in product preferences. Store-wide non-null thresholds are rejected so kg,
+cups and individual pieces cannot accidentally share an incentive. Null is the
+default and explicitly disables eligibility; existing policies remain valid.
+Thresholds are serialized as decimal strings, including inside immutable JSONB
+policy versions and the policy HTTP response. No binary float enters comparison.
+
+The authoritative service compares quote.base_quantity (already converted and
+validated for selected measure, increment and stock) with the effective threshold.
+Eligibility is inclusive. Four merchant-defined 250g cups qualify for a 1kg
+threshold, but not for 4kg. If the larger_orders priority is enabled and eligibility
+is verified, add 150 × ordered priority weight bps to the headroom concession
+budget, under the existing 6000-bps cap. All automatic prices remain at or above
+the private floor. No reservation or offer is created.
+
+Private audit records the selected base quantity, base unit, configured threshold,
+source and eligibility. Only the finite quantity_pricing reason can enter public
+output; threshold and private pricing calculations cannot. Client evaluation
+commands cannot assert eligibility. The snapshot includes the verified boolean,
+and the policy token/engine version fence prior calculations. Version one ledger
+entries remain immutable and replay their original public result.
+
+Merchant preferences expose the threshold only for individual products and retain
+normal policy-version conflict handling. Blank clears it; the priority alone does
+not invent a threshold. Unit-equivalent selections receive equivalent decisions.
+This engineering incentive does not promise a fixed discount or change minimums.
+
+## Trusted commerce-history port
+
+`purchases.py` defines an internal, typed PurchaseHistorySource. It receives the
+current transaction, buyer/store scope and observation cutoff. A future local
+commerce adapter must aggregate lifetime qualifying purchases from authoritative
+payment, fulfillment and resolution records: verified paid and fulfilled, excluding
+cancelled, fully refunded and open-dispute orders. A negotiated price or chat
+claim is never completion evidence. Partial/truncated coverage cannot prove zero.
+
+A complete response requires an exact bounded nonnegative count, matching UUID
+scope, an aware observation time no later than now and no older than 15 minutes,
+and a nonempty bounded ledger revision. Unknown, wrong-scope, stale/future or
+untyped responses cannot activate introductory/loyalty eligibility. Operational
+source failures propagate before epoch/review/decision writes. The source must
+read local data only and perform no network calls while negotiation locks are held.
+
+The decision service now uses the validated count in its existing pure snapshot.
+Private audit retains the valid provenance or finite unavailable reason. Public
+output carries only authorized pricing and finite customer-pricing reasons; no
+purchase count, source revision or history is passed to public generation. Changes
+to provenance alone do not reset concessions: only count changes affect the pricing
+snapshot. Duplicate commands return recorded output before invoking the adapter.
+
+Production composition currently uses UnavailablePurchaseHistory. There is no HTTP
+field, merchant override, configuration flag or model claim that can manufacture
+verified history. The integrated source tests use explicit synthetic internal
+adapters, not real sales. No live verified-purchase integration is claimed.
+
+This port breaks the implementation dependency cycle: P-01 can verify its decision
+consumer and unknown-context behavior before checkout, accounting and delivery
+exist. Wiring the real producer belongs with T-01/T-02/T-04 (payment ledger,
+verified handover and dispute/refund state). It must supply complete coverage and
+atomically consistent fulfillment/resolution facts before customer-history pricing
+is activated. P-01 must not wait for those downstream modules or pretend their
+records already exist. Purchase-detail recall and learned negotiation patterns
+remain separate from this aggregate count and are not supplied by this port.
+
+
+## Version-three verified market context
+
+`comparisons.py` is an internal local-source contract scoped to store, product,
+variant, exact base quantity and NGN currency. Evidence requires public source
+store/product/variant IDs, an exact merchandise total on the same delivery basis,
+ledger revision, aware observation time within 24 hours, and explicit checks for
+identity, condition, delivery basis, quantity eligibility and current availability.
+Own-store, stale/future, wrong-scope and partially verified evidence is ineligible.
+Malformed typed evidence fails construction; operational source errors roll back.
+
+Only an eligible total enters Snapshot.comparable_total_minor. Add
+clamp((asking-comparable_total)*10000 // asking, -500, 500) bps to the headroom
+concession budget, then retain the existing 0..6000-bps clamp. A cheaper equivalent
+listing modestly improves flexibility; a higher one modestly protects margin.
+Neither substitutes for the minimum or permits below-floor automatic pricing.
+Nonnegotiable selections stay at asking and receive no market_context reason.
+Source IDs, raw market price and revision remain private; the finite market_context
+reason is safe for public generation. Provenance-only refreshes do not reset memory.
+
+The production source is UnavailableComparison until E-01's catalog/public-source
+integration can establish equivalence. No client field, model claim or arbitrary
+URL can supply it. Synthetic internal adapters exercise the positive path, while
+live public catalog observations exercise the safe unknown path. P-01 verifies
+this consumer without claiming a live verified-market integration.
+
+Migration p01f812bc901a adds indexes for public exact matching and scoped decision
+history. Downgrade removes indexes only. Fresh empty/head/down/up verification is
+recorded with final P-01 evidence. Representative performance testing remains a
+release gate; adding indexes is not capacity certification.

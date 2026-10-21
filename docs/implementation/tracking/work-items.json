@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-10-21",
-  "current_focus": "P-01",
+  "current_focus": "P-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -109,12 +109,14 @@
     {
       "id": "DEC-04",
       "title": "Conversation model adapter and evaluation",
-      "status": "open",
+      "status": "resolved",
       "owner_role": "engineering/product",
-      "owner": null,
-      "resolution": null,
-      "evidence_refs": [],
-      "next_action": "Select provider/data boundaries, structured extraction, evaluation and bounded failure/cost handling."
+      "owner": "Codex (engineering selection delegated by user)",
+      "resolution": "Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md.",
+      "evidence_refs": [
+        "docs/pricepal/conversation-model-v0.1.0.md"
+      ],
+      "next_action": "Run a live synthetic provider smoke check and realistic language/injection evaluation; complete grounded natural responses, retention and usage alerts before production activation."
     },
     {
       "id": "DEC-05",
@@ -886,7 +888,8 @@
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
       "evidence_refs": [
-        "E-D-04-001"
+        "E-D-04-001",
+        "E-D-04-002"
       ],
       "implementation_refs": [
         "api/modules/conversations/",
@@ -938,7 +941,7 @@
       "repositories": [
         "backend"
       ],
-      "status": "in_progress",
+      "status": "verified",
       "owner_role": "engineering",
       "owner": "Codex (engineering implementer)",
       "depends_on": [
@@ -962,30 +965,43 @@
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
       "evidence_refs": [
-        "E-P-01-001"
+        "E-P-01-001",
+        "E-P-01-002",
+        "E-P-01-003",
+        "E-P-01-004",
+        "E-P-01-005",
+        "E-P-01-006"
       ],
       "implementation_refs": [
         "api/modules/pricepal/",
         "api/v1/database/migrations/versions/p01c943fa20ab_pricepal_decisions.py",
-        "docs/pricepal/decision-engine-v0.1.0.md"
+        "docs/pricepal/decision-engine-v0.1.0.md",
+        "api/v1/database/migrations/versions/p01f812bc901a_pricepal_context_indexes.py",
+        "docs/pricepal/p-01-acceptance.md"
       ],
       "blocker": null,
-      "next_action": "Complete verified same-store sales/purchase/negotiation context and provenance-checked public comparables, plus explicit quantity incentive eligibility; keep missing context unknown. Then re-evaluate all P-01 acceptance criteria.",
+      "next_action": "P-01 acceptance passed. Proceed to P-03 immutable offers/summary acceptance. Live purchase and verified-comparison producer activation is tracked under T-01/T-02/T-04 and E-01; unknown sources remain disabled.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-P-01-006"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-P-01-006"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-P-01-006"
+          ]
         }
       ],
       "scenarios": [
@@ -1008,9 +1024,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "P-01",
         "D-04"
@@ -1031,25 +1047,39 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-P-03-001"
+      ],
+      "implementation_refs": [
+        "api/modules/offers/",
+        "api/v1/database/migrations/versions/p03a710dc452b_versioned_offers.py",
+        "Frontend/components/conversations/offers.tsx",
+        "api/v1/database/migrations/versions/p03b821ed563c_direct_seller_offers.py",
+        "docs/pricepal/offers-v0.1.0.md"
+      ],
       "blocker": null,
-      "next_action": "Persist immutable scoped offers with 24-hour validity and explicit summary acceptance.",
+      "next_action": "P-03 lifecycle acceptance passed. Proceed to P-02 language orchestration; C-01/C-02/E-05 retain checkout, durable reservations and notification producer activation. Reservation-backed acceptance remains explicitly blocked until C-02.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-P-03-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-P-03-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-P-03-001"
+          ]
         }
       ],
       "scenarios": [
@@ -1072,9 +1102,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "P-01",
         "P-03"
@@ -1096,25 +1126,51 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-P02-001",
+        "E-P02-002"
+      ],
+      "implementation_refs": [
+        "api/modules/dialogue",
+        "api/infrastructure/worker.py",
+        "api/modules/conversations/service.py",
+        "api/modules/conversations/http.py",
+        "api/modules/pricepal/service.py",
+        "api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py",
+        "verification/test_dialogue_runner.py",
+        "verification/test_dialogue_service.py",
+        "verification/test_dialogue_gemini.py",
+        "scripts/evaluate_dialogue.py",
+        "scripts/verify_dialogue_migration.py",
+        "scripts/browser_verification.py",
+        "../Frontend/components/conversations/workspace.tsx",
+        "../Frontend/components/conversations/offers.tsx",
+        "../Frontend/e2e/identity.spec.ts",
+        "docs/pricepal/conversation-model-v0.1.0.md"
+      ],
       "blocker": null,
-      "next_action": "Add a selected model adapter with store-scoped context and structured interpretation.",
+      "next_action": "Run intentional live synthetic provider verification against the versioned 16-case language corpus. The 20-case offline corpus and currency-whitespace regression pass; see docs/implementation/evidence/p-02-language.md. Add richer grounded conversation and confirmed preference/product answers beyond controlled wording, plus ledger retention, billing reconciliation and usage/turn-backlog alerts. Durable worker/recovery, fenced atomic public actions/replies, explicit readiness/consent/summary UI and negative-path tests pass; chat remains independently disabled by default and no live AI calls were made.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-P02-002"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-P02-002"
+          ]
         },
         {
           "criterion": 3,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-P02-002"
+          ]
         }
       ],
       "scenarios": [
@@ -1166,7 +1222,7 @@
       "evidence_refs": [],
       "implementation_refs": [],
       "blocker": null,
-      "next_action": "Group persistent cart items by store and preserve verified guest linking.",
+      "next_action": "Group persistent cart items by store and preserve verified guest linking. Consume immutable P-03 merchandise agreements, honor their disclosed expiry, preserve accepted prices and confirm unresolved delivery/pickup fees before payment.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1224,7 +1280,7 @@
       "evidence_refs": [],
       "implementation_refs": [],
       "blocker": null,
-      "next_action": "Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states.",
+      "next_action": "Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states. Wire durable reservation creation/expiry into P-03 summary and acceptance before enabling agreement_reservation; preserve the current explicit block and stock_secured=false until an actual hold is committed.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1284,7 +1340,7 @@
       "evidence_refs": [],
       "implementation_refs": [],
       "blocker": null,
-      "next_action": "Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution.",
+      "next_action": "Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution. Integrate the local PricePal PurchaseHistorySource with ledger-backed qualifying payments; keep coverage unavailable until fulfillment and resolution inputs are complete.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1339,7 +1395,7 @@
       "evidence_refs": [],
       "implementation_refs": [],
       "blocker": null,
-      "next_action": "Implement merchant/provider fulfilment choices and verified quotes/serviceability.",
+      "next_action": "Implement merchant/provider fulfilment choices and verified quotes/serviceability. Supply verified fulfillment facts to the scoped PricePal purchase-history producer; pending or claimed delivery must not count.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1456,7 +1512,7 @@
       "evidence_refs": [],
       "implementation_refs": [],
       "blocker": null,
-      "next_action": "Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance.",
+      "next_action": "Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance. Keep PricePal purchase-history eligibility consistent with cancellations, open disputes and full refunds; never count unresolved completion.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1572,7 +1628,7 @@
       "evidence_refs": [],
       "implementation_refs": [],
       "blocker": null,
-      "next_action": "Implement product feed, explicit store/marketplace navigation and scoped search/filters.",
+      "next_action": "Implement product feed, explicit store/marketplace navigation and scoped search/filters. Supply canonical identity/condition/delivery-basis/quantity and current-public-availability evidence through the internal PricePal ComparisonSource before market influence is enabled; raw text matching remains ineligible.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1798,7 +1854,7 @@
       "evidence_refs": [],
       "implementation_refs": [],
       "blocker": null,
-      "next_action": "Implement channel adapters, preferences, consent/subscriptions and recipient-safe events.",
+      "next_action": "Implement channel adapters, preferences, consent/subscriptions and recipient-safe events. Add transactional offer-issued/agreement-accepted notification events when activating the P-03 notification integration; do not leak private pricing or summary tokens.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2530,6 +2586,183 @@
         "docs/implementation/evidence/store-setup-review.md",
         "docs/implementation/evidence/store-setup-source-snapshot.json",
         "docs/development/compose.md"
+      ]
+    },
+    {
+      "id": "E-P-01-002",
+      "task_id": "P-01",
+      "recorded_at": "2026-10-21T11:11:14.741802+00:00",
+      "revision": "Backend b8e6fb9 plus local history slice hashes in p-01-history-source-snapshot.json",
+      "environment": "Managed cloud source; isolated PostgreSQL backend_verify, no model/provider calls or runtime refresh",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_pricepal_context.py verification/test_pricepal_service.py verification/test_pricepal_engine.py -q --tb=short",
+        ".venv/bin/ruff check --select F api/modules/pricepal/context.py verification/test_pricepal_context.py",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-01-history.md",
+        "docs/implementation/evidence/p-01-history-source-snapshot.json",
+        "docs/pricepal/decision-engine-v0.1.0.md"
+      ]
+    },
+    {
+      "id": "E-P-01-003",
+      "task_id": "P-01",
+      "recorded_at": "2026-10-21T11:19:07.128395+00:00",
+      "revision": "Backend b8e6fb9 plus source hashes in p-01-comparables-source-snapshot.json",
+      "environment": "Isolated PostgreSQL/Redis/RabbitMQ verification; no live provider calls or runtime refresh",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        ".venv/bin/ruff check --select F api/modules/pricepal verification/test_pricepal_context.py",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-01-comparables.md",
+        "docs/implementation/evidence/p-01-comparables-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-D-04-002",
+      "task_id": "D-04",
+      "recorded_at": "2026-10-21T11:25:27.042865+00:00",
+      "revision": "Local UI correction; source hashes in human-readable-ui-source-snapshot.json",
+      "environment": "Isolated local PostgreSQL/Redis/RabbitMQ, production frontend build and Chromium; no live provider calls",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run type-check",
+        "npm run build -- --webpack",
+        "npm run lint:baseline",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/human-readable-ui.md",
+        "docs/implementation/evidence/human-readable-ui-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-P-01-004",
+      "task_id": "P-01",
+      "recorded_at": "2026-10-21T11:34:59.452838+00:00",
+      "revision": "Local quantity incentive implementation; hashes in p-01-quantity-source-snapshot.json",
+      "environment": "Isolated backend_verify/PostgreSQL, Redis, RabbitMQ; production frontend build and Chromium; synthetic providers only",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run type-check",
+        "npm run build -- --webpack",
+        "npx eslint components/conversations/preferences.tsx e2e/identity.spec.ts",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-01-quantity.md",
+        "docs/implementation/evidence/p-01-quantity-source-snapshot.json",
+        "docs/pricepal/decision-engine-v0.1.0.md"
+      ]
+    },
+    {
+      "id": "E-P-01-005",
+      "task_id": "P-01",
+      "recorded_at": "2026-10-21T11:42:33.426556+00:00",
+      "revision": "Local consumer implementation; hashes in p-01-purchases-source-snapshot.json",
+      "environment": "Isolated backend_verify PostgreSQL/Redis/RabbitMQ; internal synthetic commerce sources; no live providers or runtime refresh",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        ".venv/bin/ruff check --select F api/modules/pricepal verification/test_pricepal_purchases.py verification/test_pricepal_purchase_service.py",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-01-purchases.md",
+        "docs/implementation/evidence/p-01-purchases-source-snapshot.json",
+        "docs/pricepal/decision-engine-v0.1.0.md"
+      ]
+    },
+    {
+      "id": "E-P-01-006",
+      "task_id": "P-01",
+      "recorded_at": "2026-10-21T11:55:03.154076+00:00",
+      "revision": "Local final sources, SHA256 manifest p-01-completion-source-snapshot.json; base b8e6fb9",
+      "environment": "Isolated PostgreSQL backend_verify plus disposable migration database, Redis15 and verification broker; synthetic source contracts, no live providers or runtime image refresh",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_pricepal_migration.py",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_pricepal_startup.py",
+        "Selected final Python Ruff F checks",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-01-completion.md",
+        "docs/implementation/evidence/p-01-completion-source-snapshot.json",
+        "docs/pricepal/p-01-acceptance.md"
+      ]
+    },
+    {
+      "id": "E-P-03-001",
+      "task_id": "P-03",
+      "recorded_at": "2026-10-21T17:32:30.254869+00:00",
+      "revision": "Local final sources; p-03-completion-source-snapshot.json, Backend base b8e6fb9 / Frontend base 4c67a9c",
+      "environment": "Isolated backend_verify, Redis15, verification broker; production frontend build and Chromium with synthetic accounts; no live providers",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run type-check",
+        "npm run build -- --webpack",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_offers_migration.py",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_offers_startup.py",
+        "Selected Python Ruff F and frontend ESLint checks",
+        "git diff --check",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-03-completion.md",
+        "docs/implementation/evidence/p-03-completion-source-snapshot.json",
+        "docs/pricepal/offers-v0.1.0.md"
+      ]
+    },
+    {
+      "id": "E-P02-001",
+      "task_id": "P-02",
+      "recorded_at": "2026-10-21T19:56:40.322647+00:00",
+      "revision": "Working-tree SHA-256 manifest: docs/implementation/evidence/p-02-foundation-source-snapshot.json",
+      "environment": "Managed cloud /workspace/Backend; Python 3.14.8; isolated backend_verify PostgreSQL and Redis; mock/synthetic model adapters only",
+      "commands": [
+        ".venv/bin/python scripts/run_verification.py --integration",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_dialogue.py verification/test_dialogue_gemini.py verification/test_dialogue_service.py verification/test_settings.py verification/test_telemetry.py -q --tb=short",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_dialogue_migration.py",
+        ".venv/bin/python scripts/evaluate_dialogue.py"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-02-foundation.md",
+        "docs/implementation/evidence/p-02-foundation-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-P02-002",
+      "task_id": "P-02",
+      "recorded_at": "2026-10-21T20:43:49.624190+00:00",
+      "revision": "Working-tree SHA-256 manifest: docs/implementation/evidence/p-02-replies-source-snapshot.json",
+      "environment": "Managed cloud; Python 3.14.8, Node 24.22.0; isolated backend_verify PostgreSQL, Redis DB15, dedicated RabbitMQ vhost and synthetic browser/model fixtures",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_dialogue_migration.py",
+        "npm run type-check (Frontend)",
+        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack (Frontend)",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e (Frontend)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-02-replies.md",
+        "docs/implementation/evidence/p-02-replies-source-snapshot.json"
       ]
     }
   ],

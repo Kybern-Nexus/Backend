@@ -538,6 +538,13 @@ def test_private_policy_route_and_conversation_http_scope(chat):
             and "private_minimum_minor" not in response.text
         )
         assert response.json()["store_availability"]["merchant_presence"] == "away"
+        detail = response.json()
+        assert detail["buyer_name"] == "Synthetic"
+        assert detail["negotiations"][0]["product_name"] == "Synthetic rice"
+        assert detail["negotiations"][0]["unit_name"]
+        listing = client.get("/api/v1/conversations").json()["items"]
+        assert listing[0]["store_name"] == detail["store_name"]
+        assert listing[0]["buyer_name"] == "Synthetic"
         assert response.json()["store_availability"]["accepting_orders"] is True
         assert client.get("/api/v1/conversations/policies").status_code == 403
         principal.id = uuid4()
