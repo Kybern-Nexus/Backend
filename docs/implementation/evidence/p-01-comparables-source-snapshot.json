@@ -1,0 +1,10 @@
+{
+  "recorded_at": "2026-10-21T11:18:03.306381+00:00",
+  "base_commit": "b8e6fb9f61a4a57d06568dd89f582ee9d90895f8",
+  "scope": "P-01 history and public comparable observations; source-only, no frontend or runtime refresh.",
+  "changed_source_sha256": {
+    "api/modules/pricepal/context.py": "9f27d4a3cbd68abe0a8415ed93e2884404bc0153c5e5e7c3a8bb6e414bceb984",
+    "api/modules/pricepal/service.py": "380e415c4dd24d335b4b783351ad82961e077482fb05a9303f73517574850a61",
+    "verification/test_pricepal_context.py": "a94d9c2156fe4514631f81e7dcd3cf8f91b5da67646f250d3178a7b804004c0e"
+  }
+}

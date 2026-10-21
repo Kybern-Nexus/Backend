@@ -34,6 +34,9 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Set the target metadata for Alembic
+from api.modules.offers.models import Offer, Agreement
+from api.modules.dialogue.models import Invocation, Turn
+
 target_metadata = Base.metadata
 
 

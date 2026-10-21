@@ -32,6 +32,8 @@ api_router.include_router(order_resource.router)
 api_router.include_router(notification_resource.router)
 api_router.include_router(conversation_router)
 api_router.include_router(pricepal_router)
+from api.modules.offers.http import router as offer_router
+api_router.include_router(offer_router)
 api_router.include_router(search_router)
 api_router.include_router(media_router)
 

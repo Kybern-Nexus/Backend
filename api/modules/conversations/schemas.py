@@ -32,6 +32,8 @@ class Rules(Input):
     stock_policy: Literal["payment", "agreement_reservation"] = "payment"
     reservation_minutes: int = Field(default=30, ge=1, le=1440, strict=True)
     offer_hours: Literal[24] = 24
+    # Product-scoped base units; null keeps quantity incentives disabled.
+    large_order_minimum_base: Positive | None = None
 
     @model_validator(mode="after")
     def unique(self):
@@ -44,6 +46,12 @@ class PolicyWrite(Input):
     expected_version: int = Field(ge=0)
     product_id: UUID | None = None
     rules: Rules
+
+    @model_validator(mode="after")
+    def product_quantity_threshold(self):
+        if self.rules.large_order_minimum_base is not None and self.product_id is None:
+            raise ValueError("Set quantity incentives on an individual product")
+        return self
 
 
 class RelationshipCreate(Input):

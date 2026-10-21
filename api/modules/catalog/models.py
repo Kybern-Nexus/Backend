@@ -3,6 +3,7 @@
 from uuid import uuid4
 from sqlalchemy import (
     Column,
+    Index,
     String,
     Text,
     Boolean,
@@ -49,6 +50,9 @@ class CatalogProduct(Base):
         onupdate=func.now(),
     )
     __table_args__ = (
+        Index(
+            "ix_catalog_product_comparison", "name", "category", "currency", "base_unit"
+        ),
         CheckConstraint("currency = 'NGN'", name="ck_catalog_currency"),
         CheckConstraint(
             "quantity_kind IN ('count','measure')", name="ck_catalog_quantity_kind"

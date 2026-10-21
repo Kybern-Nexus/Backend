@@ -1,6 +1,7 @@
 from uuid import uuid4
 from sqlalchemy import (
     Column,
+    Index,
     String,
     Integer,
     DateTime,
@@ -32,5 +33,6 @@ class DecisionRecord(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     __table_args__ = (
+        Index("ix_pricepal_history", "negotiation_id", "created_at", "id"),
         UniqueConstraint("negotiation_id", "client_id", name="uq_pricepal_command"),
     )

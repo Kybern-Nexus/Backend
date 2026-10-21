@@ -53,3 +53,82 @@ tests:
       - eval_time: 10m
         alertname: APIErrorRateElevated
         exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_pricepal_daily_budget_ratio{job="collector"}'
+        values: '0.9+0x10'
+      - series: 'martsplaza_pricepal_daily_calls_ratio{job="collector"}'
+        values: '0.1+0x10'
+      - series: 'martsplaza_pricepal_circuit_open_ratio{job="collector"}'
+        values: '1+0x10'
+      - series: 'martsplaza_pricepal_oldest_queued_seconds{job="collector"}'
+        values: '80+0x10'
+      - series: 'martsplaza_pricepal_usage_unknown_calls{job="collector"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PricePalDailyBudgetNearlyUsed
+        exp_alerts:
+          - exp_labels: {job: collector, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: PricePal has reserved at least 80 percent of a daily allowance
+              runbook: docs/pricepal/model-operations.md#budget-and-billing
+      - eval_time: 6m
+        alertname: PricePalProviderCircuitOpen
+        exp_alerts:
+          - exp_labels: {job: collector, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: PricePal has paused provider calls after repeated failures
+              runbook: docs/pricepal/model-operations.md#provider-failures
+      - eval_time: 6m
+        alertname: PricePalTurnsDelayed
+        exp_alerts:
+          - exp_labels: {job: collector, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: PricePal conversations are waiting for assistant processing
+              runbook: docs/pricepal/model-operations.md#delayed-turns
+      - eval_time: 6m
+        alertname: PricePalUsageIncomplete
+        exp_alerts:
+          - exp_labels: {job: collector, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: PricePal has calls whose billed usage cannot yet be estimated
+              runbook: docs/pricepal/model-operations.md#budget-and-billing
+      - eval_time: 6m
+        alertname: PricePalTelemetryMissing
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_pricepal_daily_budget_ratio{job="collector"}'
+        values: '0.1+0x10'
+      - series: 'martsplaza_pricepal_daily_calls_ratio{job="collector"}'
+        values: '0.1+0x10'
+      - series: 'martsplaza_pricepal_circuit_open_ratio{job="collector"}'
+        values: '0+0x10'
+      - series: 'martsplaza_pricepal_oldest_queued_seconds{job="collector"}'
+        values: '10+0x10'
+      - series: 'martsplaza_pricepal_usage_unknown_calls{job="collector"}'
+        values: '0+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PricePalDailyBudgetNearlyUsed
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: PricePalProviderCircuitOpen
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: PricePalTurnsDelayed
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: PricePalUsageIncomplete
+        exp_alerts: []
+  - interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: PricePalTelemetryMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: PricePal usage observations have stopped
+              runbook: docs/pricepal/model-operations.md#delayed-turns

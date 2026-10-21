@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-10-21T11:55:03.154076+00:00",
+  "backend_base": "b8e6fb9f61a4a57d06568dd89f582ee9d90895f8",
+  "engine_version": "pricepal-v3",
+  "scope": "Final P-01 consumer/kernel acceptance; production purchase/comparison producers remain unavailable until downstream records exist.",
+  "source_sha256": {
+    "api/modules/pricepal/engine.py": "bef130d38121cc9a14c34d7bf71cf564697f06c263a8bbee4c711e4fcde439e4",
+    "api/modules/pricepal/service.py": "faec6ff151a99f3d7bacb1041e3d746e76ecbb8dee012c3cb01a1f3e681a1618",
+    "api/modules/pricepal/context.py": "9f27d4a3cbd68abe0a8415ed93e2884404bc0153c5e5e7c3a8bb6e414bceb984",
+    "api/modules/pricepal/purchases.py": "ec19f36fa07e1589a279b87cf5dd6fe2624d6cf6244bc565e83fe82ca5f280ba",
+    "api/modules/pricepal/comparisons.py": "eb0fb3968eebd2b116f0b93c29360031817eb2ba49c0143a19925dc88c9e3e20",
+    "api/modules/pricepal/models.py": "e136ea2e07c0cf378dfbcb3b31d23aeb8b4d44d5e437e212cf50a640cf6db90d",
+    "api/modules/pricepal/http.py": "7cc26cbabb7cb921c98ceb6d8596d31bf9faa8f3086bc21703bb704d0f81220f",
+    "api/modules/pricepal/schemas.py": "bdd5b36fe3c131c0eb60da0d163799ef8268592741753b01a9b7dcf754a2b27f",
+    "api/modules/catalog/models.py": "9b056cb091db89f95c5317a7b38a87e0e29356c55ff316484f05f1bdd8988ef6",
+    "api/modules/conversations/schemas.py": "1fef5e19a4909eb04861bfebe687162c72cc68dd45656a4ab67044b605b4d1f0",
+    "api/modules/conversations/service.py": "5102c78659b81a95b7973aa486158509b1778b822f0b37702070dcc6fa33eed8",
+    "api/modules/conversations/http.py": "1e0acb2ce760d34c93277988773a0cf76510519ee2a55ce94c3ff66379e4b9a6",
+    "api/v1/database/migrations/versions/p01f812bc901a_pricepal_context_indexes.py": "6c91b287996475b0baf4007f43a31fd34d5275988110c1bff9414be407b48a18",
+    "verification/test_pricepal_comparison_service.py": "66c44b37a6def4b0687540a8d12394231ff854fdb18aae943bf3b560f3d686d4",
+    "verification/test_pricepal_comparisons.py": "7e6074a07893cf165f1f99d04520ded8240d4ba7173905e4df38b6718ffbeab5",
+    "verification/test_pricepal_context.py": "a94d9c2156fe4514631f81e7dcd3cf8f91b5da67646f250d3178a7b804004c0e",
+    "verification/test_pricepal_engine.py": "86f5fc4093b22fafd789c3ac9ac953027e103e09ab9240aefbc91cda57e0d8ae",
+    "verification/test_pricepal_purchase_service.py": "6ac682c71b3d2f7aef44ea3eea5b90bd8abb660720b9318a2fb751d080d94619",
+    "verification/test_pricepal_purchases.py": "8b2d9031cfb9896c937bd85a0aec5e985c89711874067877cc2c828b23c3344c",
+    "verification/test_pricepal_service.py": "2994f59c43eae9730b76e13cefd41e5e8ec4ed84df56551aae5360bacf559a96",
+    "scripts/verify_pricepal_migration.py": "a66c29eab96d8d1a246d73abea00aac99f2717e54b40491c6073dc2a331d6905",
+    "scripts/verify_pricepal_startup.py": "81d24374f83fdcfa2d18fd8adb7534bf15a8cb2f39eb09486a1110504c2c32ea"
+  }
+}

@@ -23,6 +23,36 @@ from .schemas import (
 router = APIRouter(prefix="/api/v1/catalog", tags=["Catalog and inventory"])
 
 
+@router.get("/stores")
+def public_stores(
+    q: str = Query(..., min_length=2, max_length=100),
+    db: Session = Depends(get_db),
+):
+    from api.v1.app.store.models.store_model import Store
+    from api.v1.app.enums.enums import StoreStatus
+
+    rows = (
+        db.execute(
+            select(Store.id, Store.store_name, Store.location)
+            .where(
+                Store.deleted_at.is_(None),
+                Store.store_status == StoreStatus.ACTIVE,
+                Store.store_name.icontains(q.strip(), autoescape=True),
+            )
+            .order_by(Store.store_name, Store.id)
+            .limit(20)
+        )
+        if len(q.strip()) >= 2
+        else []
+    )
+    return {
+        "items": [
+            {"id": str(row.id), "name": row.store_name, "location": row.location}
+            for row in rows
+        ]
+    }
+
+
 @router.get("/merchant/products")
 def merchant_products(
     page: int = Query(1, ge=1),

@@ -1,0 +1,21 @@
+{
+  "recorded_at": "2026-10-21T11:25:27.042865+00:00",
+  "backend_base": "b8e6fb9f61a4a57d06568dd89f582ee9d90895f8",
+  "frontend_base": "4c67a9c4690914e89b6a281a0c1e5ae7a508576e",
+  "backend_sha256": {
+    "api/modules/catalog/http.py": "8e1d16662f9fb972c11068b7bc4f49c3c38661462deec2431196eec8a0c47901",
+    "api/modules/conversations/http.py": "27c0db51a0647ab221077d3fe0a0c7b9b1814cc8384080fc89c1912fe46c2931",
+    "api/modules/conversations/service.py": "de7cbf7bfcc40f2221c2577728922282effb054232fbdf11655b322cd333f148",
+    "verification/test_catalog.py": "f2df1398051aff8b7ee8850721710988411f7d7df263aaeeefd1a4f6374f06f4",
+    "verification/test_conversations.py": "0bbbf1b8b63625f65f07005baec7bc05a8e2b79104da74235b71cfb1fbdceec0"
+  },
+  "frontend_sha256": {
+    "AGENTS.md": "7a163ec6f410e53bd829e5a1fafd7d3d3bd7a8d8ad20cdcae6ccb5e805844ace",
+    "app/explore/page.tsx": "739eb4b58e764cc7f866eb87600dc713fcbd01cecb9753f8d6b3e314fd40edea",
+    "components/conversations/workspace.tsx": "7ddddd3ce013c6ac97ade42e355636311182a3c7ab342400122bb82385c3088b",
+    "components/conversations/preferences.tsx": "8cb6e9598f7a23d3bce05e6b9b705e5b68196abfc0a21b69f74d229fcaf256bb",
+    "components/stores/store-picker.tsx": "567f2f2958d148776259dd6cf469da58d1d2d476c241a57128536dd276f2650a",
+    "docs/ui-reference-policy.md": "e3b9406cd14bad6279b95aba71b910da2033e248b592512df827b2944d6619d6",
+    "e2e/identity.spec.ts": "4161fa6c904377b842327bc60459444a047e78be40628a85aab0cf3cf287d2d1"
+  }
+}

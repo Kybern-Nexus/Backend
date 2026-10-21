@@ -1,0 +1,10 @@
+{
+  "recorded_at": "2026-10-21T11:11:14.741802+00:00",
+  "base_commit": "b8e6fb9f61a4a57d06568dd89f582ee9d90895f8",
+  "scope": "P-01 store-history slice after pushed onboarding checkpoint; no credentials, frontend or runtime refresh.",
+  "changed_source_sha256": {
+    "api/modules/pricepal/context.py": "44e5b65d30cd7cba9a531ccda9eb8700a27b19a7c984ae48bbd9e2c7eb412205",
+    "api/modules/pricepal/service.py": "d50d3db29bfa9d4d324418a7c8d62d37e6f08008d273f7c0386193627279882a",
+    "verification/test_pricepal_context.py": "3545ea2e8f6f63ff0cf263c56fdb0f31289d6dde836eaea6d0766e79af66d05b"
+  }
+}

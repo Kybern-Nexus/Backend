@@ -2,9 +2,9 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-21. Plan: 0.3.0. Current focus: **P-01 — Authoritative negotiation decision engine**.
+Snapshot updated: 2026-10-21. Plan: 0.3.0. Current focus: **P-02 — Conversation model orchestration**.
 
-**10 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
+**12 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
 No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.
 
@@ -20,11 +20,11 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 21 |
+| planned | 19 |
 | in_progress | 1 |
 | blocked | 0 |
 | implemented | 0 |
-| verified | 10 |
+| verified | 12 |
 | deferred | 0 |
 
 ## Historically verified development baseline
@@ -65,9 +65,9 @@ Store-scoped conversational bargaining produces only authorized, versioned offer
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [P-01 — Authoritative negotiation decision engine](#p-01) | in_progress | Codex (engineering implementer) | Ready to start / continue |
-| [P-03 — Versioned offers, summary acceptance and conversation cards](#p-03) | planned | Unassigned (engineering) | Needs P-01 |
-| [P-02 — Conversation model orchestration](#p-02) | planned | Unassigned (engineering) | Needs P-01, P-03; Resolve DEC-04 |
+| [P-01 — Authoritative negotiation decision engine](#p-01) | verified | Codex (engineering implementer) | Verified |
+| [P-03 — Versioned offers, summary acceptance and conversation cards](#p-03) | verified | Codex (engineering implementer) | Verified |
+| [P-02 — Conversation model orchestration](#p-02) | in_progress | Codex | Ready to start / continue |
 
 ## 4. Checkout and payment coordination
 
@@ -75,7 +75,7 @@ One-store checkout preserves terms and uses a confirmed race-safe stock/payment 
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | planned | Unassigned (engineering) | Needs P-03; Resolve DEC-12 |
+| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | planned | Unassigned (engineering) | Resolve DEC-12 |
 | [C-02 — Reservation and stock/payment race protocol](#c-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-01, DEC-12 |
 
 ## 5. Fulfilment, proceeds and after-sales
@@ -125,7 +125,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-01 — Financial partner custody, stock/payment protocol and operation capabilities | open / Unassigned (product/provider/legal) | Confirm actual hold/release/refund/payout/KYC and timeout/reconciliation contracts; select the stock/payment race protocol. | C-02, T-01, T-03, T-04, T-05, R-01, R-05 |
 | DEC-02 — Exact catalog money and quantity representation | resolved / Codex (engineering implementer) | NGN integer kobo (BIGINT, bounded to exact browser JSON integer range), NUMERIC(24,6) quantities/conversions capped at 10^12, no float/truncated conversion, rational half-up asking-line and ceiling private-floor rounding. Product price basis is explicit and custom measures require merchant facts. Financial allocations are separated into open DEC-12. | D-02, C-01, C-02, T-01, T-05 |
 | DEC-03 — Nationwide delivery and handover/return evidence | open / Unassigned (product/provider) | Validate provider serviceability, quotes and approved handover/return proof mappings. | T-02, R-01, R-05 |
-| DEC-04 — Conversation model adapter and evaluation | open / Unassigned (engineering/product) | Select provider/data boundaries, structured extraction, evaluation and bounded failure/cost handling. | P-02 |
+| DEC-04 — Conversation model adapter and evaluation | resolved / Codex (engineering selection delegated by user) | Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md. | P-02 |
 | DEC-05 — Negotiation policy details and seller-offer confirmation | resolved / Codex (engineering implementer within approved product authority) | D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md. | D-04, P-01 |
 | DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | Resolve elapsed/calendar periods, notice triggers, item-level handover, return/food and review eligibility rules at the affected slice. | T-02, T-03, T-04, T-05, E-02 |
 | DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities. | T-04, E-04, E-07, R-02, R-03, R-04, R-05 |
@@ -368,7 +368,7 @@ Verification plan:
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
 Implementation references: api/modules/conversations/, api/v1/database/migrations/versions/d04b832e91fa_conversations.py, api/v1/database/registry.py, ../Frontend/components/conversations/, ../Frontend/app/messages/page.tsx, ../Frontend/app/(seller)/conversations/page.tsx, ../Frontend/app/(seller)/selling-preferences/page.tsx, docs/conversations/store-context-and-control-v0.1.0.md
-Evidence: E-D-04-001
+Evidence: E-D-04-001, E-D-04-002
 
 ### P-01
 
@@ -378,20 +378,20 @@ Repositories: backend. Requirements: NEG-*, CAT-03, AUTH-*.
 
 Scenarios: PP-02, PP-03, PP-04, PP-05, PP-06, PP-07, PP-08, PP-30, PP-31.
 
-Next action: Complete verified same-store sales/purchase/negotiation context and provenance-checked public comparables, plus explicit quantity incentive eligibility; keep missing context unknown. Then re-evaluate all P-01 acceptance criteria.
+Next action: P-01 acceptance passed. Proceed to P-03 immutable offers/summary acceptance. Live purchase and verified-comparison producer activation is tracked under T-01/T-02/T-04 and E-01; unknown sources remain disabled.
 
 Acceptance:
 
-- [ ] Implement contextual policy evaluation independent of the language provider. (pending)
-- [ ] Validate intent/exception screening, private boundaries and purposeful concessions. (pending)
-- [ ] Map applicable PP scenarios to deterministic and property/negative checks. (pending)
+- [x] Implement contextual policy evaluation independent of the language provider. (passed)
+- [x] Validate intent/exception screening, private boundaries and purposeful concessions. (passed)
+- [x] Map applicable PP scenarios to deterministic and property/negative checks. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/pricepal/, api/v1/database/migrations/versions/p01c943fa20ab_pricepal_decisions.py, docs/pricepal/decision-engine-v0.1.0.md
-Evidence: E-P-01-001
+Implementation references: api/modules/pricepal/, api/v1/database/migrations/versions/p01c943fa20ab_pricepal_decisions.py, docs/pricepal/decision-engine-v0.1.0.md, api/v1/database/migrations/versions/p01f812bc901a_pricepal_context_indexes.py, docs/pricepal/p-01-acceptance.md
+Evidence: E-P-01-001, E-P-01-002, E-P-01-003, E-P-01-004, E-P-01-005, E-P-01-006
 
 ### P-03
 
@@ -401,20 +401,20 @@ Repositories: backend, frontend. Requirements: NEG-*, ORD-02, ORD-03, ORD-04, OR
 
 Scenarios: PP-15, PP-16, PP-17, PP-18, PP-19, PP-20, PP-21, PP-22, PP-32.
 
-Next action: Persist immutable scoped offers with 24-hour validity and explicit summary acceptance.
+Next action: P-03 lifecycle acceptance passed. Proceed to P-02 language orchestration; C-01/C-02/E-05 retain checkout, durable reservations and notification producer activation. Reservation-backed acceptance remains explicitly blocked until C-02.
 
 Acceptance:
 
-- [ ] Persist immutable scoped offers with 24-hour validity and explicit summary acceptance. (pending)
-- [ ] Implement seller exception/approval and clear expiry/stale state in the UI. (pending)
-- [ ] Verify duplicate acceptance, takeover races and no agreement from ambiguous text. (pending)
+- [x] Persist immutable scoped offers with 24-hour validity and explicit summary acceptance. (passed)
+- [x] Implement seller exception/approval and clear expiry/stale state in the UI. (passed)
+- [x] Verify duplicate acceptance, takeover races and no agreement from ambiguous text. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/offers/, api/v1/database/migrations/versions/p03a710dc452b_versioned_offers.py, Frontend/components/conversations/offers.tsx, api/v1/database/migrations/versions/p03b821ed563c_direct_seller_offers.py, docs/pricepal/offers-v0.1.0.md
+Evidence: E-P-03-001
 
 ### P-02
 
@@ -424,20 +424,20 @@ Repositories: backend, frontend. Requirements: NEG-*, BUY-04, SEC-*, OBS-*.
 
 Scenarios: PP-03, PP-04, PP-08, PP-12, PP-13, PP-14, PP-27, PP-28, PP-29, PP-30, PP-31.
 
-Next action: Add a selected model adapter with store-scoped context and structured interpretation.
+Next action: Run live synthetic Gemini verification locally after adding the server-only key; evaluate the 19 eligible language cases from the 22-case corpus. Gemini is selected and development chat is configured, but missing keys safely disable calls. Global/day/buyer/store/concurrency limits, provider-failure pause, rate snapshots, usage estimates/unknowns, dashboard/alerts and bounded result retention are implemented. Public product questions support exact attributed listing excerpts. General store FAQ, confirmed preference suggestions, richer natural phrasing, invoice reconciliation and final accounting-tombstone/account-erasure policy remain; no live AI calls have been made.
 
 Acceptance:
 
-- [ ] Add a selected model adapter with store-scoped context and structured interpretation. (pending)
-- [ ] Generate buyer-safe explanations only from authorized outputs; clarify uncertainty. (pending)
+- [x] Add a selected model adapter with store-scoped context and structured interpretation. (passed)
+- [x] Generate buyer-safe explanations only from authorized outputs; clarify uncertainty. (passed)
 - [ ] Test prompt injection, authority leakage, handoff races, timeout/cost bounds and fallback. (pending)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md, api/modules/dialogue/usage.py, api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py, scripts/pricepal_usage.py, verification/test_dialogue_usage.py, ops/observability/dashboards/pricepal.json, docs/pricepal/model-operations.md
+Evidence: E-P02-001, E-P02-002, E-P02-003
 
 ### C-01
 
@@ -447,7 +447,7 @@ Repositories: backend, frontend. Requirements: ORD-*, BUY-*, FUL-03.
 
 Scenarios: MP-06, PP-19.
 
-Next action: Group persistent cart items by store and preserve verified guest linking.
+Next action: Group persistent cart items by store and preserve verified guest linking. Consume immutable P-03 merchandise agreements, honor their disclosed expiry, preserve accepted prices and confirm unresolved delivery/pickup fees before payment.
 
 Acceptance:
 
@@ -470,7 +470,7 @@ Repositories: backend. Requirements: ORD-*, PAY-*, CAT-08.
 
 Scenarios: PP-23, PP-24, PP-25, PP-26.
 
-Next action: Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states.
+Next action: Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states. Wire durable reservation creation/expiry into P-03 summary and acceptance before enabling agreement_reservation; preserve the current explicit block and stock_secured=false until an actual hold is committed.
 
 Acceptance:
 
@@ -493,7 +493,7 @@ Repositories: backend. Requirements: PAY-*, DSP-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution.
+Next action: Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution. Integrate the local PricePal PurchaseHistorySource with ledger-backed qualifying payments; keep coverage unavailable until fulfillment and resolution inputs are complete.
 
 Acceptance:
 
@@ -516,7 +516,7 @@ Repositories: backend, frontend. Requirements: FUL-*, PAY-02, PAY-04.
 
 Scenarios: MP-07, MP-08, MP-10.
 
-Next action: Implement merchant/provider fulfilment choices and verified quotes/serviceability.
+Next action: Implement merchant/provider fulfilment choices and verified quotes/serviceability. Supply verified fulfillment facts to the scoped PricePal purchase-history producer; pending or claimed delivery must not count.
 
 Acceptance:
 
@@ -562,7 +562,7 @@ Repositories: backend, frontend. Requirements: CAN-*, DSP-*.
 
 Scenarios: MP-09, MP-11, MP-12, MP-13.
 
-Next action: Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance.
+Next action: Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance. Keep PricePal purchase-history eligibility consistent with cancellations, open disputes and full refunds; never count unresolved completion.
 
 Acceptance:
 
@@ -608,7 +608,7 @@ Repositories: backend, frontend. Requirements: STO-*, DIS-*, WEB-*.
 
 Scenarios: MP-02, MP-03, MP-17, MP-18.
 
-Next action: Implement product feed, explicit store/marketplace navigation and scoped search/filters.
+Next action: Implement product feed, explicit store/marketplace navigation and scoped search/filters. Supply canonical identity/condition/delivery-basis/quantity and current-public-availability evidence through the internal PricePal ComparisonSource before market influence is enabled; raw text matching remains ineligible.
 
 Acceptance:
 
@@ -700,7 +700,7 @@ Repositories: backend, frontend. Requirements: NTF-*, OBS-*, CFG-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Implement channel adapters, preferences, consent/subscriptions and recipient-safe events.
+Next action: Implement channel adapters, preferences, consent/subscriptions and recipient-safe events. Add transactional offer-issued/agreement-accepted notification events when activating the P-03 notification integration; do not leak private pricing or summary tokens.
 
 Acceptance:
 

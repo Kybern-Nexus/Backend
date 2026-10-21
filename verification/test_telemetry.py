@@ -224,3 +224,78 @@ def test_catalog_operations_have_bounded_private_signals(signals):
     assert marker not in str([s.to_json() for s in exported])
     metrics = str(reader.get_metrics_data())
     assert marker not in metrics and "completed" in metrics and "failed" in metrics
+
+
+def test_offer_operations_are_allowed_with_telemetry_enabled(signals):
+    runtime, spans, _, reader = signals
+    for operation in ("offer.issue", "offer.summary", "offer.accept"):
+        with telemetry.span(operation):
+            pass
+        telemetry.observe(operation, "completed", 0.001)
+    runtime.traces.force_flush()
+    assert {s.name for s in spans.get_finished_spans()} == {
+        "offer.issue",
+        "offer.summary",
+        "offer.accept",
+    }
+    metrics = str(reader.get_metrics_data())
+    assert all(
+        name in metrics for name in ("offer.issue", "offer.summary", "offer.accept")
+    )
+
+
+def test_dialogue_operations_use_finite_signals_without_model_context(signals):
+    import asyncio
+    from api.modules.dialogue.adapter import interpret
+    from api.modules.dialogue.contracts import Context, Interpretation
+
+    runtime, spans, _, reader = signals
+    marker = "synthetic-private-chat-do-not-export"
+
+    class Synthetic:
+        async def interpret(self, context):
+            return Interpretation(intent="other")
+
+    context = Context(
+        store_name="Synthetic",
+        product_name="Rice",
+        variant_name="Standard",
+        quantity="1",
+        unit_name="kg",
+        latest_buyer_text=marker,
+    )
+    asyncio.run(interpret(Synthetic(), context))
+    with telemetry.span("dialogue.interpret"):
+        pass
+    with telemetry.span("dialogue.turn"):
+        pass
+    telemetry.observe("dialogue.interpret", "pending", 0.001)
+    runtime.traces.force_flush()
+    finished = spans.get_finished_spans()
+    assert {s.name for s in finished} == {
+        "dialogue.model",
+        "dialogue.interpret",
+        "dialogue.turn",
+    }
+    assert marker not in str([(s.attributes, s.events) for s in finished])
+    metrics = str(reader.get_metrics_data())
+    assert "dialogue.model" in metrics and "dialogue.interpret" in metrics
+    assert marker not in metrics
+
+
+def test_pricepal_usage_metrics_are_aggregate_and_have_no_identity_dimensions(signals):
+    runtime, _, _, reader = signals
+    runtime.dialogue_usage = {
+        'daily_budget_ratio':0.8, 'daily_calls_ratio':0.5,
+        'reserved_microusd':800000, 'estimated_reported_microusd':123,
+        'usage_unknown_calls':1, 'active_calls':2, 'expired_calls':0,
+        'queued_turns':3, 'oldest_queued_seconds':70, 'circuit_open':1,
+        'buyer_id':'PRIVATE_CANARY',
+    }
+    metrics = [metric for resource in reader.get_metrics_data().resource_metrics
+               for scope in resource.scope_metrics for metric in scope.metrics
+               if metric.name.startswith('martsplaza.pricepal.')]
+    assert len(metrics) == 10
+    for metric in metrics:
+        assert all(not point.attributes for point in metric.data.data_points)
+    assert 'PRIVATE_CANARY' not in str(metrics)

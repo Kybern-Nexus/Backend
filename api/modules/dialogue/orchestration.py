@@ -1,0 +1,81 @@
+"""No model call while a business transaction/authority lock is held."""
+
+from types import SimpleNamespace
+from fastapi import HTTPException
+from . import context, adapter, budget
+from .interpretation import propose
+from .observability import observed
+
+
+@observed("dialogue.interpret")
+async def interpret_turn(
+    factory,
+    *,
+    buyer_id,
+    negotiation_id,
+    message_id,
+    model: adapter.Adapter,
+    timeout_seconds=8,
+    limits: budget.Limits | None = None,
+):
+    if not 0 < timeout_seconds <= 30:
+        raise ValueError("Invalid model timeout")
+    actor = SimpleNamespace(id=buyer_id)
+    with factory.begin() as db:
+        prepared = context.prepare(db, actor, negotiation_id, message_id)
+    unavailable = {
+        "status": "unavailable",
+        "proposal": None,
+        "creates_agreement": False,
+    }
+    if isinstance(model, adapter.Disabled):
+        return unavailable
+    limits = limits or budget.Limits()
+    if (
+        getattr(model, "max_output_tokens", limits.max_output_tokens)
+        > limits.max_output_tokens
+        or getattr(model, "model_name", limits.model) != limits.model
+    ):
+        raise ValueError("Model and budget configuration must agree")
+    try:
+        with factory.begin() as db:
+            row, admitted = budget.reserve(
+                db, prepared, limits, timeout_seconds=timeout_seconds
+            )
+            if not admitted:
+                if row.fence != budget.fence(prepared):
+                    return {
+                        "status": "discarded",
+                        "proposal": None,
+                        "creates_agreement": False,
+                    }
+                return budget.replay(row)
+    except adapter.ModelUnavailable:
+        return unavailable
+    # Only the public provider DTO is supplied. Internal scope never reaches model.
+    try:
+        result = await adapter.interpret(
+            model, prepared.context, timeout_seconds=timeout_seconds
+        )
+    except adapter.ModelUnavailable:
+        with factory.begin() as db:
+            budget.finish(db, message_id, "unavailable", unavailable)
+        return unavailable
+    try:
+        with factory.begin() as db:
+            context.revalidate(db, actor, prepared)
+            proposal = propose(
+                prepared.context.latest_buyer_text, result.interpretation, prepared.context
+            )
+            response = {
+                "status": "interpreted",
+                "proposal": proposal.model_dump(),
+                "creates_agreement": False,
+            }
+            budget.finish(db, message_id, "interpreted", response, result.usage)
+    except HTTPException:
+        with factory.begin() as db:
+            budget.finish(db, message_id, "discarded", usage=result.usage)
+        raise
+    # A later durable runner must fence once again when committing an actual action.
+    return response

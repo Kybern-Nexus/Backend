@@ -28,11 +28,19 @@ router = APIRouter(
 )
 
 
-def relationship(row):
+def relationship(row, db):
+    from api.v1.app.user.models.user_model import User
+
+    store = db.get(Store, row.store_id)
+    buyer = db.get(User, row.buyer_id)
     return {
         "id": str(row.id),
         "store_id": str(row.store_id),
         "buyer_id": str(row.buyer_id),
+        "store_name": store.store_name if store else "Store unavailable",
+        "buyer_name": buyer.first_name
+        if buyer and not buyer.deleted_at
+        else "Customer",
         "created_at": row.created_at,
     }
 
@@ -54,9 +62,11 @@ def policy(
     rules, token = service.effective(db, store.id, product_id)
     return {
         "version": latest.version if latest else 0,
-        "rules": rules.model_dump(),
+        "rules": rules.model_dump(mode="json"),
         "policy_token": token,
         "uses_defaults": latest is None,
+        "product_name": product.name if product_id else None,
+        "product_base_unit": product.base_unit if product_id else None,
     }
 
 
@@ -86,7 +96,7 @@ def listing(
         .offset((page - 1) * size)
         .limit(size)
     )
-    return {"items": [relationship(r) for r in rows], "page": page, "size": size}
+    return {"items": [relationship(r, db) for r in rows], "page": page, "size": size}
 
 
 @router.post("", status_code=201)
@@ -96,7 +106,7 @@ def create(
 ):
     row = service.new_relationship(db, user, body.store_id)
     db.flush()
-    result = relationship(row)
+    result = relationship(row, db)
     db.commit()
     return result
 
@@ -128,8 +138,11 @@ def detail(
         .offset((negotiations_page - 1) * 50)
         .limit(50)
     )
+    from api.modules.dialogue.queue import enabled, public_turns
+
+    assistant = public_turns(db, [m.id for m in messages])
     return {
-        **relationship(conv),
+        **relationship(conv, db),
         "viewer": "seller" if user.id == store.owner_id else "buyer",
         "store_name": store.store_name,
         "store_availability": {
@@ -138,7 +151,11 @@ def detail(
             "business_hours": store.business_hours,
         },
         "encrypted_with_authorized_store_assistant_access": True,
-        "messages": [service.message_dict(conv, m) for m in reversed(messages)],
+        "assistant": {"enabled": enabled()},
+        "messages": [
+            {**service.message_dict(conv, m), **assistant.get(str(m.id), {})}
+            for m in reversed(messages)
+        ],
         "negotiations": [service.negotiation_dict(db, n, store) for n in negotiations],
         "messages_page": messages_page,
         "negotiations_page": negotiations_page,
