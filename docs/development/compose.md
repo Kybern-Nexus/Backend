@@ -206,3 +206,19 @@ repeatedly exhausted its cgroup. Defaults `MP_TEMPO_GOMEMLIMIT=320MiB`,
 `MP_TEMPO_GOGC=50`, `MP_TEMPO_GOMAXPROCS=2` bound Go heap/concurrency. The full
 profile has 5920 MiB of configured limits including the one-shot migration. This
 is a development sizing fix, not a sustained-load capacity result.
+
+## D-03 public search and media
+
+Current migration head: `d03a742c81ef`. The app profile now includes a separate
+192-MiB indexer; include the search profile as in the full startup command above.
+Total configured limits are 6112 MiB including the exited migration job. This
+leaves the existing limited host headroom and is not a new capacity approval.
+The API persists local product derivatives in the `public-media` volume, initialized
+with nonroot ownership by the image. Never remove named volumes for an app refresh.
+
+See [projection/media contract](../search/projections-and-media-v0.1.0.md) for
+rebuild/reconciliation, retries, privacy and cache/retention limits. `/inventory`
+accepts product photos and `/explore` exercises public text/store/category search.
+The full social feed/exclusive storefront and complete SEO work remain E-01/E-06.
+The old generic anonymous storage routes are no longer mounted. Private dispute
+uploads and store-logo migration are not part of this product-photo pipeline.

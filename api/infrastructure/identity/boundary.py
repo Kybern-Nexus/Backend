@@ -60,20 +60,34 @@ class BrowserBoundary:
                 )
             await send(message)
 
+        media_upload = request.url.path.startswith("/api/v1/media/merchant/")
+        limit = (
+            settings.MEDIA_MAX_BYTES + 65536
+            if media_upload
+            else settings.AUTH_MAX_BODY_BYTES
+        )
+        if media_upload:
+            try:
+                too_large = int(request.headers.get("content-length", "0")) > limit
+            except ValueError:
+                too_large = True
+            if too_large:
+                return await JSONResponse({"detail": "Image request too large"}, 413)(
+                    scope, receive, guarded
+                )
         received = 0
 
         async def limited_receive():
             nonlocal received
             message = await receive()
             if (
-                request.url.path.startswith("/api/v1/auth/")
-                and message["type"] == "http.request"
-            ):
+                request.url.path.startswith("/api/v1/auth/") or media_upload
+            ) and message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > settings.AUTH_MAX_BODY_BYTES:
+                if received > limit:
                     from fastapi import HTTPException
 
-                    raise HTTPException(413, "Authentication request too large")
+                    raise HTTPException(413, "Request too large")
             return message
 
         await self.app(scope, limited_receive, guarded)

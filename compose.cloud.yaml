@@ -19,6 +19,10 @@ services:
     build:
       secrets:
       - proxy_ca
+  indexer:
+    build:
+      secrets:
+      - proxy_ca
 secrets:
   proxy_ca:
     file: ${CODEX_PROXY_CERT:?Cloud proxy certificate path is required}

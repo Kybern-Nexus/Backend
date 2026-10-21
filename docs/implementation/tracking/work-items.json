@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-10-20",
-  "current_focus": "D-03",
+  "current_focus": "D-04",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -766,9 +766,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "D-02",
         "F-04",
@@ -789,25 +789,43 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-D-03-001"
+      ],
+      "implementation_refs": [
+        "api/modules/search",
+        "api/modules/media",
+        "api/v1/database/migrations/versions/d03a742c81ef_search_media.py",
+        "compose.dev.yaml",
+        "ops/verify_d03_flow.py",
+        "../Frontend/app/explore/page.tsx",
+        "../Frontend/components/media/product-image.tsx",
+        "../Frontend/components/inventory/workspace.tsx",
+        "docs/search/projections-and-media-v0.1.0.md"
+      ],
       "blocker": null,
-      "next_action": "Define allowlisted versioned public index mappings and exact store scope.",
+      "next_action": "D-03 verified locally. Resolve D-04 policy-version/seller-control decision dependencies before the next module.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-03-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-03-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-D-03-001"
+          ]
         }
       ],
       "scenarios": [
@@ -2329,6 +2347,34 @@
         "docs/implementation/evidence/d-02-source-snapshot.json",
         "docs/implementation/evidence/d-02-services.txt",
         "docs/catalog/precision-and-inventory-v0.1.0.md"
+      ]
+    },
+    {
+      "id": "E-D-03-001",
+      "task_id": "D-03",
+      "recorded_at": "2026-10-20T21:41:02.591542+00:00",
+      "revision": "Pushed D-02 bases plus exact working-tree hashes in docs/implementation/evidence/d-03-source-snapshot.json",
+      "environment": "Managed cloud; isolated backend_verify/Redis15/RabbitMQ and disposable Elasticsearch/browser prefixes; real local development Compose smoke with guarded synthetic records",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run type-check",
+        "npm run build -- --webpack (frontend; proxy CA trust enabled)",
+        "npm run lint:baseline",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e",
+        "Fresh scratch Alembic head/downgrade ca8d3476e5f9/head; see report",
+        "Canonical dependency image build, dependency-checked local refresh and Compose readiness; see report",
+        "docker exec -i backend-api-1 venv/bin/python - < ops/verify_d03_flow.py",
+        "Runtime source-hash and search metric export checks; see manifest/report",
+        ".venv/bin/python scripts/update_implementation_tracker.py --check",
+        "git diff --check (both repositories)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/d-03-search-media.md",
+        "docs/implementation/evidence/d-03-source-snapshot.json",
+        "docs/implementation/evidence/d-03-services.txt",
+        "docs/search/projections-and-media-v0.1.0.md"
       ]
     }
   ],

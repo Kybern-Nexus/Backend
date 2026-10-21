@@ -70,6 +70,19 @@ class Settings(BaseSettings):
     SEARCH_INDEX: str = Field(
         default="martsplaza-products-v1", pattern=r"^[a-z0-9][a-z0-9_-]*$"
     )
+    SEARCH_BATCH_SIZE: int = Field(default=25, ge=1, le=200)
+    SEARCH_POLL_SECONDS: float = Field(default=2, gt=0, le=60)
+    SEARCH_LEASE_SECONDS: int = Field(default=60, ge=10, le=600)
+    MEDIA_DRIVER: Literal["local", "s3"] = "local"
+    MEDIA_ROOT: str = "/app/var/public-media"
+    MEDIA_PUBLIC_ORIGIN: str = ""  # empty selects configured frontend origin
+    MEDIA_PUBLIC_BUCKET: str = ""
+    MEDIA_S3_ENDPOINT: str = ""
+    MEDIA_S3_ACCESS_KEY: SecretStr = SecretStr("")
+    MEDIA_S3_SECRET_KEY: SecretStr = SecretStr("")
+    MEDIA_MAX_BYTES: int = Field(default=8388608, ge=1024, le=16777216)
+    MEDIA_MAX_PIXELS: int = Field(default=16000000, ge=10000, le=40000000)
+    MEDIA_CACHE_SECONDS: int = Field(default=300, ge=0, le=3600)
     SERVICE_CA_FILE: str | None = None
     PAYSTACK_BASE_URL: str = "https://api.paystack.co"
     PAYSTACK_SECRET_KEY: SecretStr = SecretStr("")
@@ -94,7 +107,10 @@ class Settings(BaseSettings):
 
     TELEMETRY_ENABLED: bool = False
     OTEL_SERVICE_NAME: Literal[
-        "martsplaza-api", "martsplaza-worker", "martsplaza-dispatcher"
+        "martsplaza-api",
+        "martsplaza-worker",
+        "martsplaza-dispatcher",
+        "martsplaza-indexer",
     ] = "martsplaza-api"
     OTEL_EXPORTER_OTLP_ENDPOINT: str = "http://localhost:4318"
     OTEL_EXPORTER_OTLP_HEADERS: SecretStr = SecretStr("")
@@ -106,6 +122,24 @@ class Settings(BaseSettings):
     SERVICE_VERSION: str = Field(
         default="development", pattern=r"^[a-zA-Z0-9_.-]{1,64}$"
     )
+
+    @field_validator("MEDIA_PUBLIC_ORIGIN", "MEDIA_S3_ENDPOINT")
+    @classmethod
+    def media_origin(cls, value):
+        if value:
+            cls.web_url(value)
+            parsed = urlsplit(value)
+            if parsed.query or parsed.fragment or parsed.path not in ("", "/"):
+                raise ValueError(
+                    "Media endpoints must be origins without paths or query"
+                )
+        return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def media_storage(self):
+        if self.MEDIA_DRIVER == "s3" and not self.MEDIA_PUBLIC_BUCKET:
+            raise ValueError("Public media requires a dedicated public bucket")
+        return self
 
     @field_validator("OTEL_EXPORTER_OTLP_ENDPOINT")
     @classmethod
@@ -217,6 +251,8 @@ class Settings(BaseSettings):
                 self.PAYSTACK_BASE_URL,
                 self.R2_ENDPOINT_URL,
                 self.GOOGLE_REDIRECT_URI,
+                self.MEDIA_PUBLIC_ORIGIN,
+                self.MEDIA_S3_ENDPOINT,
                 *self.R2_PUBLIC_URL_PREFIX.values(),
             ]:
                 if raw and urlsplit(raw).scheme != "https":

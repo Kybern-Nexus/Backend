@@ -161,6 +161,8 @@ class Runtime:
             )
         )
         self.backlog = {}
+        self.search_backlog = {}
+
         from opentelemetry.metrics import Observation
 
         meter.create_observable_gauge(
@@ -180,6 +182,14 @@ class Runtime:
             callbacks=[
                 lambda options: [Observation(self.backlog.get("oldest_due_seconds", 0))]
             ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.search.pending", unit="{record}",
+            callbacks=[lambda options: [Observation(self.search_backlog.get("pending", 0))]],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.search.oldest_pending", unit="s",
+            callbacks=[lambda options: [Observation(self.search_backlog.get("oldest", 0))]],
         )
         self.tracer = self.traces.get_tracer("martsplaza.foundation", "1.0")
         self.logger = self.logs.get_logger("martsplaza.diagnostics", "1.0")
@@ -221,6 +231,8 @@ def span(operation, *, parent=None, kind=SpanKind.INTERNAL):
         "catalog.write",
         "catalog.stock",
         "catalog.quote",
+        "search.project",
+        "media.transform",
     }:
         raise ValueError("Unknown telemetry operation")
     context = None
@@ -252,6 +264,8 @@ def observe(operation, outcome, seconds, **labels):
         "catalog.write",
         "catalog.stock",
         "catalog.quote",
+        "search.project",
+        "media.transform",
     }:
         return
     attrs = {

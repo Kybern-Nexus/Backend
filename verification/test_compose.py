@@ -64,3 +64,26 @@ def test_local_credentials_are_private_and_never_overwritten(tmp_path):
     assert path.stat().st_mode & 0o777 == 0o600
     assert not initialize(path)
     assert path.read_bytes() == original
+
+
+def test_search_and_media_overrides_reach_every_application_process():
+    for name in ["api", "worker", "dispatcher", "indexer"]:
+        env = CONFIG["services"][name]["environment"]
+        for key in [
+            "SEARCH_URL",
+            "SEARCH_INDEX",
+            "SEARCH_API_KEY",
+            "MEDIA_DRIVER",
+            "MEDIA_PUBLIC_ORIGIN",
+            "MEDIA_PUBLIC_BUCKET",
+            "MEDIA_S3_ENDPOINT",
+            "MEDIA_S3_ACCESS_KEY",
+            "MEDIA_S3_SECRET_KEY",
+        ]:
+            assert env[key].startswith("${MP_" + key + ":-")
+        assert env["AWS_DEFAULT_REGION"].startswith("${MP_MEDIA_S3_REGION")
+    assert (
+        CONFIG["services"]["indexer"]["depends_on"]["elasticsearch"]["condition"]
+        == "service_healthy"
+    )
+    assert "public-media:/app/var/public-media" in CONFIG["services"]["api"]["volumes"]

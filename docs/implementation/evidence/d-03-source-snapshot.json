@@ -1,0 +1,75 @@
+{
+  "recorded_at": "2026-10-20T21:37:58.283685+00:00",
+  "scope": "Changed/new non-ignored D-03 source/config; excludes docs, readmes, real environment/credential files.",
+  "repositories": {
+    "backend": {
+      "base_commit": "4979c30c40e08d40726989bd0482f26659286daf",
+      "changed_source_sha256": {
+        ".env.compose.example": "e697e0c80b47d4ad831310a1c23a08d561465786b8b9ff44be03f99f13f66d11",
+        ".env.development.example": "53dd4ca003d476fa03778fb1d71ee8a9961b9ee8906905b107234b76f0777a4e",
+        ".gitignore": "4f58c019b65094d05a197ac65050a558a58a8d58359dec73370008f332fa5749",
+        "Dockerfile": "0e7d1cd7c83f1ddb48d731cb3ba0ebac2b44c9bcca9da2f984c36a9feeb4be21",
+        "Dockerfile.incremental.dev": "e0e171d33f4805b5df6dc77635d7f93775a1ad221acbb9ccd15440b691544987",
+        "api/infrastructure/identity/boundary.py": "4a28572f885ef6ea469105bdf4d014a2fee35b3cfbc5c57de997cc5ea425f960",
+        "api/infrastructure/settings.py": "86693cd69650b265464b345882a645bb4a05ac03f0fc5ad399e2d5567fae13eb",
+        "api/infrastructure/telemetry.py": "1acee436381e9d7a663ca668a3762aa477e9ae4065acef8049119e72fd7d0e90",
+        "api/infrastructure/worker.py": "8be07593adba58ff22fbcd8d73ef8c086ffb6fc5529605af468b5f08a9f292bd",
+        "api/modules/catalog/schemas.py": "97780e423ff0ebb2f30571425bd7531fa6d9e5f61dca2b8115b904d38f4438fe",
+        "api/modules/catalog/service.py": "37b19de8584253ff0cae667f5f63ad50bd5054d6939d6a29034ce3600b0f9841",
+        "api/modules/media/__init__.py": "809602543077ab74ebcfd8f7233bc5984fb80c376ba54654a6417f0711ca5f14",
+        "api/modules/media/http.py": "04441b23502dadd178c3e87f23c1339616ada52506841a5f963685e1a673fce1",
+        "api/modules/media/models.py": "e9d22487de8082baf0a6d8e2fd34842369cca68fba001ebe5282b718ca6d09b9",
+        "api/modules/media/service.py": "936cb341b52facd48758ff36d8b762ea58ee738e14e6cd51739625f0e8499a18",
+        "api/modules/search/__init__.py": "bcdddc0640401cca588db3e7e0e85a8c6b923d124612e6d8a9ec337c0cda9223",
+        "api/modules/search/adapter.py": "b740db1c9aa6678d604532476ce8855c2cce133294dceac3b20be7b44c27f7ab",
+        "api/modules/search/http.py": "7e6222d62d7403cf2959128ad50996402c86119f783e738e7b19cce0bb316b58",
+        "api/modules/search/models.py": "f1201acc375d32eabfc0fd337fe2097f88db2680d3055f28d07fb540db771e8a",
+        "api/modules/search/pipeline.py": "15a32392c70d7de5a2c1b7c3f7869c1fdd278568eb7b04df1f516d69db9604b4",
+        "api/modules/search/projection.py": "c3462f92be6da0ab7c498388372a78ef31f81702d25d7bf9730ef8dc8611f26b",
+        "api/modules/search/pump.py": "44be705f11665f581a83e04922c665b50f32aec0a39a85177c611b12fa0ab4b4",
+        "api/v1/app/router/routers.py": "dc760640949f4d3f2d2832ef8e43fb347e8199a8de41e769c85ffddfeaa4740d",
+        "api/v1/database/migrations/env.py": "41515b9fa0d6a25353571582b40ad8a802ea0980f3ba7d4ba22871c0d4d59970",
+        "api/v1/database/migrations/versions/d03a742c81ef_search_media.py": "b497095faf9f5dd82b9251814c61040455e29ce48955553a4984a73e6ab8b3e3",
+        "compose.cloud.yaml": "92b489ff1b09c2fde5e0e8e8ecf1d9b073a1333842f74caf4203aa84bddb74fb",
+        "compose.dev.yaml": "5bfb17d50741ea00eb579045790310f2e7b4cc9029629049deb8f5d0dc164aad",
+        "ops/observability/dashboards/foundation.json": "ad011257c3be30d41c52d83cfec0e65d83f9af0f38c0184e4c64b9fdf865e314",
+        "ops/verify_d03_flow.py": "57f2bd9787dc5a1af50512b81e79543618eca9ee85123f1c29af9317398c58bf",
+        "requirements-dev.txt": "711ed7272f6014385eb64e0131f80e3412ee5a0080a827fcaf44ded8ff06b418",
+        "requirements.in": "2a6914f97cd66761e58cd5fe7870914a9e94b8e0d2370d993ce4f4f3d6ff571b",
+        "requirements.txt": "420d4e67a42a61862530515a121220d8810ac4fbf60e0ad6370233e8407d1d13",
+        "scripts/browser_verification.py": "875e7be0c38501ddf489246e2276affd3f563870c5f561a2ffaa6d660d0f8294",
+        "verification/isolation.py": "50a7ecad2dd7996ffe00e8a7b804b44500de1469c462d74f2367afc5d355a85f",
+        "verification/test_catalog.py": "ab80ba6d2b52f946e09490fe21111729e5bb42b4040d09b65f05e0dac01e186b",
+        "verification/test_compose.py": "db7756c5c55400bdc13b474005de6650c3c36673ecdde8af2154219b8f733d80",
+        "verification/test_search_media.py": "d5362777b25f1c3da172477d03f12a282fe45574f527906f85c958946cae8772"
+      }
+    },
+    "frontend": {
+      "base_commit": "cab3d960cea96c8231d0dd2f663a914e2c75132a",
+      "changed_source_sha256": {
+        ".env.local.example": "b3391d4a7f3c9f8279ab9609b8708cd15a4cab6932cc64baee0b24f41d4bfa12",
+        "app/api/v1/[...path]/route.ts": "1a0e4a0e66d658890a9877fcfbd494b233b12c38e02b0d0c42fc050c3ab4dee3",
+        "app/explore/page.tsx": "87254fec8ec270f161cf5ad741701b0fef3fc1b37e3a7eef01ae3dafe4c34316",
+        "components/inventory/workspace.tsx": "1241b92067fa9adc7bad1d089781ca2ab4eab708dc34c9a41608a6253b9c1c63",
+        "components/media/product-image.tsx": "04b9b30c67a7a3011323c7c144cb548d06220130ad80d62458545fcebace8013",
+        "e2e/fixtures/product.png": "ccd91cd15a2341842e6ea665579ffb94b527726086e1a3208c74e05c6c03f321",
+        "e2e/identity.spec.ts": "68c8f153ac0acc88dd0cc7aa5e918fab5ac0c7f1f9179e655031119abf33f85a",
+        "next.config.mjs": "88d15528ee1951fc78eeb8489772e38bc552194f764c178c1575e20248a9db73",
+        "playwright.config.ts": "aa67cbf15571c57c0f01e2b8956b2915d2dd522440f2e020008ec50eae874192"
+      }
+    }
+  },
+  "runtime": {
+    "checked_at": "2026-10-20T21:39:02.060727+00:00",
+    "api_changed_source_hashes_match": true,
+    "api_changed_source_files": 20,
+    "images": {
+      "api": "sha256:1493d1d3e740eed9d9ea84d54ef5c03bc885a2116361337b00f2a5a13a11d994",
+      "worker": "sha256:1493d1d3e740eed9d9ea84d54ef5c03bc885a2116361337b00f2a5a13a11d994",
+      "dispatcher": "sha256:1493d1d3e740eed9d9ea84d54ef5c03bc885a2116361337b00f2a5a13a11d994",
+      "indexer": "sha256:1493d1d3e740eed9d9ea84d54ef5c03bc885a2116361337b00f2a5a13a11d994",
+      "frontend": "sha256:5c64e50d0936258017cf1f9fa90c66906dc4f76ba7d94028ea3271f32c20fa84"
+    },
+    "frontend_build_id": "Bf6yXG_NS3K1I-6xIaIbV"
+  }
+}

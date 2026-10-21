@@ -64,6 +64,13 @@ def isolated_environment(source):
         "SMTP_USER": "",
         "SMTP_PASS": "",
         "BROKER_URL": broker_url,
+        "MEDIA_DRIVER": "local",
+        "MEDIA_ROOT": "/tmp/martsplaza-verification-media",
+        "MEDIA_PUBLIC_ORIGIN": "",
+        "MEDIA_S3_ENDPOINT": "",
+        "MEDIA_S3_ACCESS_KEY": "",
+        "MEDIA_S3_SECRET_KEY": "",
+        "MEDIA_PUBLIC_BUCKET": "",
         "SEARCH_URL": "",
         "SEARCH_API_KEY": "",
     }

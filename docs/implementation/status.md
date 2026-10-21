@@ -2,15 +2,15 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-20. Plan: 0.3.0. Current focus: **D-03 — Elasticsearch projections and public media**.
+Snapshot updated: 2026-10-20. Plan: 0.3.0. Current focus: **D-04 — Store conversations, policy versions and seller control**.
 
-**8 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
+**9 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
 No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.
 
 ## What comes next
 
-Ready to start / continue.
+Resolve DEC-05.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,11 +20,11 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 24 |
+| planned | 23 |
 | in_progress | 0 |
 | blocked | 0 |
 | implemented | 0 |
-| verified | 8 |
+| verified | 9 |
 | deferred | 0 |
 
 ## Historically verified development baseline
@@ -56,7 +56,7 @@ A merchant owns one store and manages accurate variant/unit stock; a guest can b
 | --- | --- | --- | --- |
 | [D-01 — HTTP-only identity, guest continuity and store ownership](#d-01) | verified | Codex (engineering implementer) | Verified |
 | [D-02 — Variants, units and inventory movements](#d-02) | verified | Codex (engineering implementer) | Verified |
-| [D-03 — Elasticsearch projections and public media](#d-03) | planned | Unassigned (engineering) | Ready to start / continue |
+| [D-03 — Elasticsearch projections and public media](#d-03) | verified | Codex (engineering implementer) | Verified |
 | [D-04 — Store conversations, policy versions and seller control](#d-04) | planned | Unassigned (engineering) | Resolve DEC-05 |
 
 ## 3. PricePal and agreements
@@ -96,7 +96,7 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | planned | Unassigned (engineering) | Needs D-03 |
+| [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | planned | Unassigned (engineering) | Ready to start / continue |
 | [E-02 — Likes, private saves and verified review threads](#e-02) | planned | Unassigned (engineering) | Needs E-01, T-02, T-04; Resolve DEC-06 |
 | [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs P-02, T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | planned | Unassigned (engineering) | Needs T-04, T-05; Resolve DEC-07 |
@@ -331,20 +331,20 @@ Repositories: backend, frontend. Requirements: DIS-*, STO-*, WEB-*, CAT-*.
 
 Scenarios: MP-02, MP-17.
 
-Next action: Define allowlisted versioned public index mappings and exact store scope.
+Next action: D-03 verified locally. Resolve D-04 policy-version/seller-control decision dependencies before the next module.
 
 Acceptance:
 
-- [ ] Define allowlisted versioned public index mappings and exact store scope. (pending)
-- [ ] Implement event-driven indexing/deletion, reconciliation, rebuild and stale-event protection. (pending)
-- [ ] Provide safe public media pipeline and verify private evidence cannot enter public indexing/CDN. (pending)
+- [x] Define allowlisted versioned public index mappings and exact store scope. (passed)
+- [x] Implement event-driven indexing/deletion, reconciliation, rebuild and stale-event protection. (passed)
+- [x] Provide safe public media pipeline and verify private evidence cannot enter public indexing/CDN. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/search, api/modules/media, api/v1/database/migrations/versions/d03a742c81ef_search_media.py, compose.dev.yaml, ops/verify_d03_flow.py, ../Frontend/app/explore/page.tsx, ../Frontend/components/media/product-image.tsx, ../Frontend/components/inventory/workspace.tsx, docs/search/projections-and-media-v0.1.0.md
+Evidence: E-D-03-001
 
 ### D-04
 
