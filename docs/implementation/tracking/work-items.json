@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-10-21",
-  "current_focus": "P-02",
+  "current_focus": "C-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -1102,9 +1102,9 @@
         "backend",
         "frontend"
       ],
-      "status": "in_progress",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": "Codex",
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "P-01",
         "P-03"
@@ -1129,7 +1129,8 @@
       "evidence_refs": [
         "E-P02-001",
         "E-P02-002",
-        "E-P02-003"
+        "E-P02-003",
+        "E-P02-004"
       ],
       "implementation_refs": [
         "api/modules/dialogue",
@@ -1153,17 +1154,19 @@
         "scripts/pricepal_usage.py",
         "verification/test_dialogue_usage.py",
         "ops/observability/dashboards/pricepal.json",
-        "docs/pricepal/model-operations.md"
+        "docs/pricepal/model-operations.md",
+        "docs/implementation/evidence/p-02-completion.md"
       ],
       "blocker": null,
-      "next_action": "Run live synthetic Gemini verification locally after adding the server-only key; evaluate the 19 eligible language cases from the 22-case corpus. Gemini is selected and development chat is configured, but missing keys safely disable calls. Global/day/buyer/store/concurrency limits, provider-failure pause, rate snapshots, usage estimates/unknowns, dashboard/alerts and bounded result retention are implemented. Public product questions support exact attributed listing excerpts. General store FAQ, confirmed preference suggestions, richer natural phrasing, invoice reconciliation and final accounting-tombstone/account-erasure policy remain; no live AI calls have been made.",
+      "next_action": "P-02 conversation model orchestration passed. Live synthetic Gemini evaluation, prompt injection, authority leakage, handoff races, timeout/cost bounds and fallback verified. Proceed to C-01 durable multi-store cart and checkout.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "passed",
           "evidence_refs": [
             "E-P02-002",
-            "E-P02-003"
+            "E-P02-003",
+            "E-P02-004"
           ]
         },
         {
@@ -1171,15 +1174,17 @@
           "status": "passed",
           "evidence_refs": [
             "E-P02-002",
-            "E-P02-003"
+            "E-P02-003",
+            "E-P02-004"
           ]
         },
         {
           "criterion": 3,
-          "status": "pending",
+          "status": "passed",
           "evidence_refs": [
             "E-P02-002",
-            "E-P02-003"
+            "E-P02-003",
+            "E-P02-004"
           ]
         }
       ],
@@ -2795,6 +2800,25 @@
         "docs/implementation/evidence/p-02-usage.md",
         "docs/implementation/evidence/p-02-usage-source-snapshot.json",
         "docs/pricepal/model-operations.md"
+      ]
+    },
+    {
+      "id": "E-P02-004",
+      "task_id": "P-02",
+      "recorded_at": "2026-10-22T12:47:00.000000+00:00",
+      "revision": "Working-tree verification with live Gemini evaluation",
+      "environment": "Local macOS; isolated backend_verify PostgreSQL, Redis DB15, dedicated RabbitMQ vhost; live Google AI Studio gemini-3.1-flash-lite adapter",
+      "commands": [
+        "TEST_DB_PORT=5433 TEST_REDIS_URL=redis://127.0.0.1:6378/15 venv/bin/python scripts/run_local_broker_verification.py",
+        "TEST_DB_PORT=5433 TEST_REDIS_URL=redis://127.0.0.1:6378/15 MARTSPLAZA_INTEGRATION_TESTS=1 venv/bin/pytest verification/test_dialogue*.py",
+        "venv/bin/python scripts/evaluate_dialogue.py",
+        "PRICEPAL_MODEL_API_KEY=<server-key> venv/bin/python scripts/evaluate_dialogue.py --live-synthetic",
+        "npx tsc --noEmit (Frontend)",
+        "node scripts/check-lint-baseline.mjs (Frontend)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-02-completion.md"
       ]
     }
   ],

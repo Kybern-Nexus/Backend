@@ -2,15 +2,15 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-21. Plan: 0.3.0. Current focus: **P-02 — Conversation model orchestration**.
+Snapshot updated: 2026-10-21. Plan: 0.3.0. Current focus: **C-01 — Durable multi-store cart and single-store checkout**.
 
-**12 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
+**13 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
 No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.
 
 ## What comes next
 
-Ready to start / continue.
+Resolve DEC-12.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -21,10 +21,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 | State | Tasks |
 | --- | --- |
 | planned | 19 |
-| in_progress | 1 |
+| in_progress | 0 |
 | blocked | 0 |
 | implemented | 0 |
-| verified | 12 |
+| verified | 13 |
 | deferred | 0 |
 
 ## Historically verified development baseline
@@ -67,7 +67,7 @@ Store-scoped conversational bargaining produces only authorized, versioned offer
 | --- | --- | --- | --- |
 | [P-01 — Authoritative negotiation decision engine](#p-01) | verified | Codex (engineering implementer) | Verified |
 | [P-03 — Versioned offers, summary acceptance and conversation cards](#p-03) | verified | Codex (engineering implementer) | Verified |
-| [P-02 — Conversation model orchestration](#p-02) | in_progress | Codex | Ready to start / continue |
+| [P-02 — Conversation model orchestration](#p-02) | verified | Codex (engineering implementer) | Verified |
 
 ## 4. Checkout and payment coordination
 
@@ -98,10 +98,10 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 | --- | --- | --- | --- |
 | [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | planned | Unassigned (engineering) | Ready to start / continue |
 | [E-02 — Likes, private saves and verified review threads](#e-02) | planned | Unassigned (engineering) | Needs E-01, T-02, T-04; Resolve DEC-06 |
-| [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs P-02, T-03, T-04, T-05 |
+| [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | planned | Unassigned (engineering) | Needs T-04, T-05; Resolve DEC-07 |
 | [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Resolve DEC-10 |
-| [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-01, E-02, P-02, C-02; Resolve DEC-11 |
+| [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-01, E-02, C-02; Resolve DEC-11 |
 | [E-07 — Workflow notifications, observability and runbook integration](#e-07) | planned | Unassigned (engineering) | Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07 |
 
 ## 7. Release evidence and operational readiness
@@ -424,20 +424,20 @@ Repositories: backend, frontend. Requirements: NEG-*, BUY-04, SEC-*, OBS-*.
 
 Scenarios: PP-03, PP-04, PP-08, PP-12, PP-13, PP-14, PP-27, PP-28, PP-29, PP-30, PP-31.
 
-Next action: Run live synthetic Gemini verification locally after adding the server-only key; evaluate the 19 eligible language cases from the 22-case corpus. Gemini is selected and development chat is configured, but missing keys safely disable calls. Global/day/buyer/store/concurrency limits, provider-failure pause, rate snapshots, usage estimates/unknowns, dashboard/alerts and bounded result retention are implemented. Public product questions support exact attributed listing excerpts. General store FAQ, confirmed preference suggestions, richer natural phrasing, invoice reconciliation and final accounting-tombstone/account-erasure policy remain; no live AI calls have been made.
+Next action: P-02 conversation model orchestration passed. Live synthetic Gemini evaluation, prompt injection, authority leakage, handoff races, timeout/cost bounds and fallback verified. Proceed to C-01 durable multi-store cart and checkout.
 
 Acceptance:
 
 - [x] Add a selected model adapter with store-scoped context and structured interpretation. (passed)
 - [x] Generate buyer-safe explanations only from authorized outputs; clarify uncertainty. (passed)
-- [ ] Test prompt injection, authority leakage, handoff races, timeout/cost bounds and fallback. (pending)
+- [x] Test prompt injection, authority leakage, handoff races, timeout/cost bounds and fallback. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md, api/modules/dialogue/usage.py, api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py, scripts/pricepal_usage.py, verification/test_dialogue_usage.py, ops/observability/dashboards/pricepal.json, docs/pricepal/model-operations.md
-Evidence: E-P02-001, E-P02-002, E-P02-003
+Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md, api/modules/dialogue/usage.py, api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py, scripts/pricepal_usage.py, verification/test_dialogue_usage.py, ops/observability/dashboards/pricepal.json, docs/pricepal/model-operations.md, docs/implementation/evidence/p-02-completion.md
+Evidence: E-P02-001, E-P02-002, E-P02-003, E-P02-004
 
 ### C-01
 
