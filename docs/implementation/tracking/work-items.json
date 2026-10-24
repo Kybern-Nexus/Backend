@@ -1241,7 +1241,8 @@
         "E-C01-004",
         "E-C01-005",
         "E-C01-006",
-        "E-C01-007"
+        "E-C01-007",
+        "E-C01-008"
       ],
       "implementation_refs": [
         "api/modules/commerce",
@@ -1268,7 +1269,8 @@
         "Frontend/app/(seller)/fulfilment/page.tsx",
         "docs/implementation/evidence/c-01-completion-boundaries.md",
         "docs/implementation/evidence/review-ui-integration-2026-10-24.md",
-        "Frontend/docs/design/approved-ui.md"
+        "Frontend/docs/design/approved-ui.md",
+        "docs/implementation/evidence/review-ui-work-2026-10-24.md"
       ],
       "blocker": "Final payable checkout requires DEC-12 allocation policy and implementation. Payment/stock coordination also needs DEC-01/C-02; platform nationwide delivery needs a provider and real serviceability. See c-01-completion-boundaries.md for owners and closure evidence.",
       "next_action": "Provider-independent review validation is verified. Keep C-01 in progress; resolve DEC-12 before financial allocation/final payable order creation. Coordinate stock/payment with C-02 and DEC-01, connect actual platform delivery serviceability, and agree recipient-data retention. Deferred work, responsible roles, manual local checks and closure conditions: docs/implementation/evidence/c-01-completion-boundaries.md.",
@@ -3010,6 +3012,25 @@
       "report_paths": [
         "docs/implementation/evidence/review-ui-integration-2026-10-24.md",
         "docs/implementation/evidence/review-ui-source-snapshot-2026-10-24.json"
+      ]
+    },
+    {
+      "id": "E-C01-008",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-24T08:48:41.962757+00:00",
+      "revision": "Frontend development 5cdd12c merged with ui-work through 63f062d plus corrections; Backend 67b479d plus merchant product detail; exact hashes in review-ui-work-source-snapshot.json",
+      "environment": "Managed cloud spec 517; isolated backend_verify, Redis15, synthetic browser fixtures",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py (475 passed)",
+        "npm run build -- --webpack",
+        "npm run lint:baseline (four existing errors/one warning)",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (21 passed)",
+        "Tracker, whitespace and ignored-environment checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/review-ui-work-2026-10-24.md",
+        "docs/implementation/evidence/review-ui-work-source-snapshot.json"
       ]
     }
   ],

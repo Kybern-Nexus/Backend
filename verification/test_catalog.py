@@ -477,6 +477,16 @@ def test_http_cookie_csrf_ownership_drafts_and_public_allowlist(catalog, monkeyp
         assert "no-store" in response.headers["cache-control"]
         product = response.json()
         ident = product["id"]
+        detail = c.get("/api/v1/catalog/merchant/products/" + ident)
+        assert detail.status_code == 200 and detail.json() == product
+        assert "no-store" in detail.headers["cache-control"]
+        from api.infrastructure.identity.http import current_user
+
+        outsider = User(id=uuid4(), role=RoleType.MERCHANT)
+        app.dependency_overrides[current_user] = lambda: outsider
+        assert c.get("/api/v1/catalog/merchant/products/" + ident).status_code == 404
+        del app.dependency_overrides[current_user]
+
         assert c.get("/api/v1/catalog/products/" + ident).status_code == 404
         assert (
             c.patch(

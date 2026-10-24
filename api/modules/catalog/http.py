@@ -75,6 +75,19 @@ def merchant_products(
     }
 
 
+@router.get("/merchant/products/{ident}")
+def merchant_product(
+    ident: UUID,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "no-store, private"
+    return service.product_dict(
+        db, service.owned_product(db, user, ident), private=True
+    )
+
+
 @router.post("/merchant/products", status_code=201)
 @observed("catalog.write")
 def create(
