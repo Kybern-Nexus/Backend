@@ -1,7 +1,8 @@
 {
   "Backend": {
     "api/modules/catalog/http.py": "e3cb5d6c41ab08c917ca0bae1792c6caac5983f05b958d8fa33070f33ad75f4c",
-    "verification/test_catalog.py": "fb2020d78bbdfa45bf0597f34a92e75bebc4aca11228202c8d010745c0dd7af2"
+    "verification/test_catalog.py": "fb2020d78bbdfa45bf0597f34a92e75bebc4aca11228202c8d010745c0dd7af2",
+    "api/v1/app/store/resources/store_resource.py": "58280be7465f5d6dd91917aec3c8eca81683917c7840aa835f5bdf962f2a892c"
   },
   "Frontend": {
     "README.md": "11a2cb5e96e6669923d0e4ce4e5c88296e32fc8f6cb652587a80634e73a28a8b",

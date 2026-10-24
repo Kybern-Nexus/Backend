@@ -27,6 +27,12 @@ components. The SVGs parse and contain no script or foreignObject elements.
   enforcement; foreign merchants receive 404. No database migration required.
 - Storefront reads the requested public store, scopes discovery to that store,
   and displays actual merchant facts without invented badges/reviews/hours.
+- Final repeated browser QA exposed a store/catalog lock overlap: async store
+  handlers performed synchronous SQLAlchemy work on the event loop, preventing
+  another request from closing its transaction. Converted the four synchronous
+  store lifecycle handlers to normal `def` routes so FastAPI runs them in its
+  worker pool. The isolated stalled run was stopped and its DB sessions released
+  before rerunning verification.
 - Restored signed-out protected-page redirects to login. Sessions remain
   HTTP-only; private price floors stay out of public catalog responses.
 - Merchant availability persists through the real store API. No frontend

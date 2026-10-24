@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/v1/store", tags=["Store Management Endpoints"])
 @router.post(
     "/create", status_code=status.HTTP_201_CREATED, summary="Create a new store"
 )
-async def create_store(
+def create_store(
     store_data: StoreCreateRequest,
     request: Request,
     current_user: User = Depends(oauth2_schema),
@@ -33,7 +33,7 @@ async def create_store(
 @router.patch(
     "/update/{store_id}", status_code=status.HTTP_200_OK, summary="Update store data"
 )
-async def update_store(
+def update_store(
     store_id: str,
     update_data: StoreUpdateRequest,
     request: Request,
@@ -47,7 +47,7 @@ async def update_store(
 
 
 @router.get("/store", status_code=status.HTTP_200_OK, summary="Get user store details")
-async def get_user_store(
+def get_user_store(
     request: Request,
     current_user: User = Depends(oauth2_schema),
     db: Session = Depends(get_db),
@@ -67,7 +67,7 @@ async def get_user_store(
 @router.delete(
     "/delete/{store_id}", status_code=status.HTTP_200_OK, summary="Delete a store"
 )
-async def delete_store(
+def delete_store(
     store_id: str,
     request: Request,
     current_user: User = Depends(oauth2_schema),
