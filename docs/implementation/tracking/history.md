@@ -208,3 +208,17 @@ has partial evidence but stays pending final payable checkout. The blocker and
 next action now explicitly link the deferred-work matrix, responsible roles and
 closure criteria for DEC-12, DEC-01/C-02, connected delivery and recipient-data
 retention. No migration, live provider call, charge, stock hold, commit or push.
+
+
+### Pulled UI integration and approved design reference (2026-10-24)
+
+Committed C-01 checkpoint as Backend 202237c / Frontend c345268 before pulling.
+Frontend incoming db8060b/4ee06bb merged as 39ca3bd; backend had no incoming change.
+E-C01-007 records corrections to live feed/search mapping, store setup, managed
+logos, real navigation, device saves, role upgrade, provider failure UI and mobile
+layout using the owner's approved Sites version 41. Final production build and
+20 real-API browser cases pass. Lint allowances reduced from nine errors to five;
+one pre-existing warning remains. Backend's unchanged application retains its
+475-test baseline. C-01 remains in_progress; financial/final checkout, provider,
+stock-coordination and retention gates are unchanged. The approved source is now
+recorded in Frontend/docs/design/approved-ui.md and Frontend/AGENTS.md.

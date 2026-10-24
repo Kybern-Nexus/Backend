@@ -1240,7 +1240,8 @@
         "E-C01-003",
         "E-C01-004",
         "E-C01-005",
-        "E-C01-006"
+        "E-C01-006",
+        "E-C01-007"
       ],
       "implementation_refs": [
         "api/modules/commerce",
@@ -1265,7 +1266,9 @@
         "Frontend/components/commerce/fulfilment-settings.tsx",
         "Frontend/components/commerce/fulfilment-picker.tsx",
         "Frontend/app/(seller)/fulfilment/page.tsx",
-        "docs/implementation/evidence/c-01-completion-boundaries.md"
+        "docs/implementation/evidence/c-01-completion-boundaries.md",
+        "docs/implementation/evidence/review-ui-integration-2026-10-24.md",
+        "Frontend/docs/design/approved-ui.md"
       ],
       "blocker": "Final payable checkout requires DEC-12 allocation policy and implementation. Payment/stock coordination also needs DEC-01/C-02; platform nationwide delivery needs a provider and real serviceability. See c-01-completion-boundaries.md for owners and closure evidence.",
       "next_action": "Provider-independent review validation is verified. Keep C-01 in progress; resolve DEC-12 before financial allocation/final payable order creation. Coordinate stock/payment with C-02 and DEC-01, connect actual platform delivery serviceability, and agree recipient-data retention. Deferred work, responsible roles, manual local checks and closure conditions: docs/implementation/evidence/c-01-completion-boundaries.md.",
@@ -1275,7 +1278,8 @@
           "status": "passed",
           "evidence_refs": [
             "E-C01-001",
-            "E-C01-004"
+            "E-C01-004",
+            "E-C01-007"
           ]
         },
         {
@@ -2986,6 +2990,26 @@
       "report_paths": [
         "docs/implementation/evidence/c-01-completion-boundaries.md",
         "docs/implementation/evidence/c-01-validation-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-007",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-24T07:50:18.531129+00:00",
+      "revision": "Backend 202237c unchanged application; Frontend merge 39ca3bd plus reviewed corrections; exact working-tree hashes in docs/implementation/evidence/review-ui-source-snapshot-2026-10-24.json",
+      "environment": "Managed cloud spec 511; isolated backend_verify, Redis15 and synthetic browser fixtures; approved Sites reference version41 read-only",
+      "commands": [
+        "git pull --no-rebase origin development (both repositories; after checkpoint commits)",
+        "npm run build -- --webpack (Frontend; TypeScript included)",
+        "npm run lint:baseline (Frontend; reduced to five existing errors/one warning)",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (20 passed)",
+        "Manual approved/local screenshot inspection; viewport/dark-mode QA",
+        "Tracker, source-integrity, credential-pattern and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/review-ui-integration-2026-10-24.md",
+        "docs/implementation/evidence/review-ui-source-snapshot-2026-10-24.json"
       ]
     }
   ],
