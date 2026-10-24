@@ -44,7 +44,7 @@
     "Backend/verification/test_identity_http.py": "0be79ec6ffac42bb8db929220d185346f4cbf7bffbe4514363d6f3c20c9a5a68",
     "Backend/verification/test_local_database.py": "96ca6e9b3cd39232535234dc3f10403eede5cd13f19b7d3c031b9c6ceeb18e8d",
     "Backend/verification/test_marketplace_cart.py": "2499f90376582d8e55e9b20cbfa40817880ee9d5d7e1a90ad6fd7e5d62d7c05a",
-    "Frontend/AGENTS.md": "d632976016e223962868fc5ff5ac0b5ceface10727c492011660111080a4226f",
+    "Frontend/AGENTS.md": "d9e3c9142fcc86756998a7793e1e9810ccf06247e485d231dd96ec1a7eda3dca",
     "Frontend/app/(auth)/check-email/page.tsx": "ad2839978f194282dcf91d2e378e88c163589143693adae2dfc14bf4e5f003d2",
     "Frontend/app/(auth)/forgot-password/page.tsx": "1d70dee1a86ec612742118093afde6bba5bf6b43b926368454801adecbd371ef",
     "Frontend/app/(auth)/login/page.tsx": "ffade08f781db7da9101d7ac4272e020461c074271dc43e0dc744e799262df62",
@@ -124,5 +124,6 @@
     "Frontend/public/assets/orange-mark.png": "1dd6dc943c6743f66e89662228e0b06640167bf2d9e40d46fc8a29b0de6366b1",
     "Frontend/public/assets/product-placeholder.svg": "2481c86d448d4313f2b6fb2b40dfbb4cc568126ec3354b94da4f9730b3ade583",
     "Frontend/scripts/lint-baseline.json": "932399b445400c73f12937a47c3db5a3a56af5231d7692f776bffcc111cb72b0"
-  }
+  },
+  "frontend_commit": "5cdd12c"
 }
