@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-10-21",
+  "last_updated": "2026-10-24",
   "current_focus": "C-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
@@ -1158,7 +1158,7 @@
         "docs/implementation/evidence/p-02-completion.md"
       ],
       "blocker": null,
-      "next_action": "P-02 conversation model orchestration passed. Live synthetic Gemini evaluation, prompt injection, authority leakage, handoff races, timeout/cost bounds and fallback verified. Proceed to C-01 durable multi-store cart and checkout.",
+      "next_action": "Local-reported live smoke and isolated tests support the orchestration checkpoint. Review coverage is three live synthetic examples/outage handling, not a full 19-case model-quality certification. Continue C-01; broader language relevance/FAQ/preferences, invoice reconciliation and retention policy remain documented follow-up.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1210,9 +1210,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "D-02",
         "P-03"
@@ -1234,25 +1234,64 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": null,
-      "next_action": "Group persistent cart items by store and preserve verified guest linking. Consume immutable P-03 merchandise agreements, honor their disclosed expiry, preserve accepted prices and confirm unresolved delivery/pickup fees before payment.",
+      "evidence_refs": [
+        "E-C01-001",
+        "E-C01-002",
+        "E-C01-003",
+        "E-C01-004",
+        "E-C01-005",
+        "E-C01-006"
+      ],
+      "implementation_refs": [
+        "api/modules/commerce",
+        "api/infrastructure/identity/guests.py",
+        "api/v1/database/migrations/versions/c01a487edb29c_durable_market_cart.py",
+        "verification/test_marketplace_cart.py",
+        "scripts/verify_cart_migration.py",
+        "Frontend/components/commerce/cart.tsx",
+        "Frontend/app/cart/page.tsx",
+        "api/modules/commerce/checkout.py",
+        "api/v1/database/migrations/versions/c01b598fec30d_checkout_reviews.py",
+        "Frontend/components/commerce/checkout-review.tsx",
+        "scripts/verify_checkout_migration.py",
+        "api/infrastructure/identity/guest_browser.py",
+        "Frontend/lib/cart-session.ts",
+        "verification/test_guest_cart_http.py",
+        "api/modules/commerce/fulfilment.py",
+        "api/modules/commerce/fulfilment_http.py",
+        "api/modules/commerce/fulfilment_schemas.py",
+        "api/v1/database/migrations/versions/c01c609afe41e_fulfilment_settings.py",
+        "verification/test_fulfilment.py",
+        "Frontend/components/commerce/fulfilment-settings.tsx",
+        "Frontend/components/commerce/fulfilment-picker.tsx",
+        "Frontend/app/(seller)/fulfilment/page.tsx",
+        "docs/implementation/evidence/c-01-completion-boundaries.md"
+      ],
+      "blocker": "Final payable checkout requires DEC-12 allocation policy and implementation. Payment/stock coordination also needs DEC-01/C-02; platform nationwide delivery needs a provider and real serviceability. See c-01-completion-boundaries.md for owners and closure evidence.",
+      "next_action": "Provider-independent review validation is verified. Keep C-01 in progress; resolve DEC-12 before financial allocation/final payable order creation. Coordinate stock/payment with C-02 and DEC-01, connect actual platform delivery serviceability, and agree recipient-data retention. Deferred work, responsible roles, manual local checks and closure conditions: docs/implementation/evidence/c-01-completion-boundaries.md.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-C01-001",
+            "E-C01-004"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-C01-003",
+            "E-C01-005"
+          ]
         },
         {
           "criterion": 3,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-C01-006"
+          ]
         }
       ],
       "scenarios": [
@@ -2819,6 +2858,134 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/p-02-completion.md"
+      ]
+    },
+    {
+      "id": "E-C01-001",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-23T09:13:56.778264+00:00",
+      "revision": "Working-tree source hashes in docs/implementation/evidence/c-01-cart-source-snapshot.json; Backend base ef74ca4 / Frontend base 5eb062f",
+      "environment": "Managed cloud; isolated backend_verify, Redis15 and verification RabbitMQ; synthetic browser/model fixtures; no live model/provider calls",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_cart_migration.py",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_dialogue_migration.py",
+        "npm run type-check (Frontend)",
+        "npm run build -- --webpack (Frontend)",
+        "npm run lint:baseline (Frontend)",
+        "Changed-file ESLint and Ruff F checks; tracker and whitespace checks",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (Frontend)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-cart-foundation.md",
+        "docs/implementation/evidence/c-01-cart-source-snapshot.json",
+        "docs/implementation/evidence/review-local-p02-homepage.md"
+      ]
+    },
+    {
+      "id": "E-C01-002",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-23T09:41:58.393136+00:00",
+      "revision": "Working-tree source hashes in docs/implementation/evidence/c-01-cart-ui-source-snapshot.json; Backend base ef74ca4 / Frontend base 5eb062f",
+      "environment": "Managed cloud; isolated backend_verify, Redis15 and verification RabbitMQ; synthetic browser/model fixtures; no live model/provider calls",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "npm run build -- --webpack (Frontend)",
+        "npm run lint:baseline (Frontend)",
+        "Changed-file ESLint, Ruff F, whitespace and tracker checks",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (Frontend)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-cart-ui.md",
+        "docs/implementation/evidence/c-01-cart-ui-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-003",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-23T12:43:19.769304+00:00",
+      "revision": "Working-tree source hashes in docs/implementation/evidence/c-01-checkout-source-snapshot.json; Backend base ef74ca4 / Frontend base 5eb062f",
+      "environment": "Managed cloud spec 458; isolated backend_verify, Redis15, verification RabbitMQ and synthetic browser accounts; no live provider calls",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_checkout_migration.py",
+        "PYTHONPATH=. .venv/bin/python scripts/verify_cart_migration.py",
+        "npm run type-check (Frontend)",
+        "npm run build -- --webpack (Frontend)",
+        "npm run lint:baseline (Frontend)",
+        "Changed-file ESLint, Ruff F, whitespace and tracker checks",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (Frontend)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-checkout-review.md",
+        "docs/implementation/evidence/c-01-checkout-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-004",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-23T13:29:28.878007+00:00",
+      "revision": "Working-tree source hashes in docs/implementation/evidence/c-01-guest-source-snapshot.json; Backend base ef74ca4 / Frontend base 5eb062f",
+      "environment": "Managed cloud spec 459; isolated backend_verify, Redis15, verification RabbitMQ and synthetic browser accounts; no live provider calls",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_guest_cart_http.py -q --tb=short",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_local_database.py::test_guest_carts_are_isolated_and_expire -q --tb=short",
+        "npm run type-check (Frontend)",
+        "npm run build -- --webpack (Frontend)",
+        "npm run lint:baseline (Frontend)",
+        "Changed implementation-file Ruff F, changed-file ESLint, whitespace and tracker checks",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (Frontend)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-guest-cart.md",
+        "docs/implementation/evidence/c-01-guest-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-005",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-23T14:48:10.941102+00:00",
+      "revision": "Working-tree source hashes in docs/implementation/evidence/c-01-fulfilment-source-snapshot.json; Backend base ef74ca4 / Frontend base 5eb062f",
+      "environment": "Managed cloud spec 472; isolated backend_verify, Redis15, verification RabbitMQ and synthetic browser accounts; no live provider calls",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py (468 passed)",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_fulfilment.py verification/test_marketplace_cart.py -q --tb=short (21 passed)",
+        ".venv/bin/python scripts/verify_checkout_migration.py",
+        ".venv/bin/python scripts/verify_cart_migration.py",
+        "npm run build -- --webpack (Frontend; includes TypeScript)",
+        "npm run lint:baseline (Frontend; existing findings unchanged)",
+        "Changed fulfilment/cart/review implementation-file ESLint; whitespace and tracker checks",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (19 passed)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-fulfilment.md",
+        "docs/implementation/evidence/c-01-fulfilment-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-006",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-24T06:52:41.983947+00:00",
+      "revision": "Working-tree source hashes in docs/implementation/evidence/c-01-validation-source-snapshot.json; Backend base ef74ca4 / Frontend base 5eb062f",
+      "environment": "Managed cloud spec 489; isolated backend_verify, Redis15, verification RabbitMQ and synthetic browser accounts; no live provider calls",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_marketplace_cart.py verification/test_fulfilment.py -q --tb=short (28 passed)",
+        ".venv/bin/python scripts/run_local_broker_verification.py (475 passed)",
+        "npm run build -- --webpack (Frontend; includes TypeScript)",
+        "Changed checkout-review ESLint; npm run lint:baseline (Frontend; existing findings unchanged)",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (19 passed)",
+        "Ruff format/F checks; tracker and whitespace/source-integrity checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-completion-boundaries.md",
+        "docs/implementation/evidence/c-01-validation-source-snapshot.json"
       ]
     }
   ],

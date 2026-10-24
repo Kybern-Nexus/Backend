@@ -1,0 +1,31 @@
+{
+  "backend_base": "ef74ca4",
+  "frontend_base": "5eb062f",
+  "files": {
+    "Backend/api/infrastructure/identity/guests.py": "4a7a46e81100eb0faf41412ab96fd1c6f290862cd9243f20841ff9c3389f4117",
+    "Backend/api/infrastructure/telemetry.py": "6c5470f17359d5875281f531b85f697d861a5f97bca7f98003c6228e7e52946c",
+    "Backend/api/modules/commerce/__init__.py": "54e437253547aae7b7f17fb0218cb6ac6f576e956ab62c3b600cb2845f4906d7",
+    "Backend/api/modules/commerce/http.py": "50e479a314b80af47039539a8c1583d4efb7f895ed51d158d4e716311c5e78a9",
+    "Backend/api/modules/commerce/models.py": "292238145b1d1b6519deb82e584b7866e8bfe0e6914d445d6fbca3c0b7df4229",
+    "Backend/api/modules/commerce/schemas.py": "0ef7aea88d60a3fc77be46247ad08f73077b3cd12868a8b5ff24da2f62ebc863",
+    "Backend/api/modules/commerce/service.py": "581f9b95bd41d74852b3c361223851bce1bd555a8caef76905afa5525151f5c0",
+    "Backend/api/v1/app/cart/resources/cart_resource.py": "2c72a4bb754669b93f278fc7b632b58315d7d47641d728ebfbdf848f4a471abc",
+    "Backend/api/v1/app/router/routers.py": "38ecf3242aaa39a8756e8d7c3a9769f1e0b06ded4aa0470173bb13d68b1805eb",
+    "Backend/api/v1/database/migrations/env.py": "7a43d6ffc4d84b62e034df8bc508ea55208ab023365a6e4134206118abc0a6bd",
+    "Backend/api/v1/database/migrations/versions/c01a487edb29c_durable_market_cart.py": "5106af7ad82b4b31e23a6a0c384437ff9a731eb000783fc0a73a578f8a42869c",
+    "Backend/api/v1/database/registry.py": "db5ec014099cf4b82c21358c5650bfb1b0206085d97dd8534565166afe250abf",
+    "Backend/scripts/browser_verification.py": "e5afeab31252ab5c41b8e052008404e5f7989865b9f3bb9560d587930f7be177",
+    "Backend/scripts/verify_cart_migration.py": "737cbee9508dfc93c8a4ba5cd1119ec171598222ba4ad6bc617197f0f8f5c6dc",
+    "Backend/verification/test_marketplace_cart.py": "43e9427b65db5a0f3ffb858e723624f19384db360b8b378684bc4bfd6ed2f67b",
+    "Frontend/app/(home)/home/page.tsx": "216b7909600eda559ec0bf26a182e2d5084731392ca0c296f25cb53c16b1c84b",
+    "Frontend/components/conversations/workspace.tsx": "f6db68f6901e7013d99acb025e671bc67f659d617f18d228a43882907f5d3d78",
+    "Frontend/components/homepage/liveCatalogFeed.tsx": "d6f7c7d2dd6e7f5ae15cbfc24d557242de4004b12a9698c8f7e4c6488cdf20fb",
+    "Frontend/components/homepage/product.tsx": "e9087e1db3a4f2ba848997fd93af1785cd1c56fd790d666f0cbbbfa320a97d86",
+    "Frontend/components/homepage/sliders/productSlide.tsx": "909df47389c77be36eeab01d2e6b1484c1180fff61e9573567819a2c7fef91fb",
+    "Frontend/components/homepage/sliders/topSellingStores.tsx": "273391fa07d5b58c0fbfc481d29459b2fe9a0fbd12e86643f9070d6d6f01ced4",
+    "Frontend/components/modal/makeOfferModal.tsx": "5f0f7369d7b13c710144e72809f067703cc1cc5ab7746ee865e3c7eaa1393c67",
+    "Frontend/e2e/identity.spec.ts": "1ba305ba516c881e889340c5646effe0c42c483b2d5347d6ed02f57ddbe8e381",
+    "Frontend/hooks/usePublicCatalog.ts": "7d18c0da323f9c96f6b3e56af230b87d830e5d47aa8b3705be8daa753754d8e5",
+    "Frontend/scripts/lint-baseline.json": "10c52910b04262fa33b9a74abc3fe1ecf3719f5dc67a1f9d94c80c12e59e0352"
+  }
+}

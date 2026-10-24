@@ -49,4 +49,6 @@ def claim(db, token, user_id):
     target.items = items
     if old:
         db.delete(old)
+    from api.modules.commerce.service import merge_guest
+    merge_guest(db, guest.id, user_id)
     guest.linked_user_id, guest.linked_at = user_id, utcnow()

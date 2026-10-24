@@ -345,6 +345,12 @@ def test_guest_carts_are_isolated_and_expire(local):
         assert client.post("/api/v1/cart/add", json=item).status_code == 200
         assert len(client.get("/api/v1/cart").json()["items"]) == 1
         assert client.post("/api/v1/auth/create").status_code == 200
+        assert client.cookies.get("anonymous_session") == first_token
+        assert len(client.get("/api/v1/cart").json()["items"]) == 1
+        client.cookies.clear()
+        client.headers["X-CSRF-Token"] = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+        assert client.post("/api/v1/auth/create").status_code == 200
+        assert client.cookies.get("anonymous_session") != first_token
         assert client.get("/api/v1/cart").json()["items"] == []
         client.cookies.clear()
         client.cookies.set("anonymous_session", first_token)

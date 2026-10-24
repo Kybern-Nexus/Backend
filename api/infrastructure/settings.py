@@ -11,6 +11,10 @@ from urllib.parse import urlsplit
 
 
 class Settings(BaseSettings):
+    GUEST_SESSION_CREATE_PER_MINUTE: int = Field(default=20, ge=1, le=1000)
+    CHECKOUT_REVIEW_MAX_ACTIVE: int = Field(default=20, ge=1, le=100)
+    CHECKOUT_REVIEW_TTL_SECONDS: int = Field(default=900, ge=60, le=86400)
+
     model_config = SettingsConfigDict(
         env_file=".env", extra="ignore", hide_input_in_errors=True
     )

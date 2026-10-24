@@ -246,8 +246,11 @@ def set_cookies(response, pair, settings):
     response.headers["Cache-Control"] = "no-store, private"
 
 
-def clear_cookies(response, settings):
-    for name in cookie_names(settings).values():
+def clear_cookies(response, settings, *, preserve_guest=False):
+    names = cookie_names(settings)
+    for name in names.values():
+        if preserve_guest and name == names["guest"]:
+            continue
         response.delete_cookie(
             name,
             path="/",

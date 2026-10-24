@@ -156,3 +156,55 @@ migration/rollback/re-upgrade, final-image source checks and full local stack
 smoke passed. Lint guard is reduced to 13 existing errors/one warning. See
 evidence/d-02-catalog.md for exact scope, hashes and outstanding local telemetry
 capacity finding. Tracker advances to D-03, 8/32 verified. D-02 is not pushed.
+
+
+### C-01 checkout review checkpoint (2026-10-23)
+
+C-01 remains in_progress. E-C01-003 verifies immutable one-store merchandise
+snapshots and the named browser review flow. Criterion 2 moves pending → passed;
+criterion 3 remains pending for final checkout/fulfilment validation. All 456
+backend and 16 browser integration checks pass; the frontend production build,
+private snapshot/CSRF tests, concurrent command replay and rollback data guards
+pass. Existing lint findings are unchanged. Guest cart entry UX, confirmed
+fulfilment charges and DEC-12 financial allocation remain. No stock hold, order,
+charge or deployment is created. Changes remain local and uncommitted.
+
+
+### C-01 guest cart checkpoint (2026-10-23)
+
+C-01 remains in_progress. E-C01-004 extends criterion 1 evidence with browser
+guest entry, concurrent initialization, reload continuity and atomic account
+carryover. The legacy guest entry no longer replaces valid sessions; anonymous
+refresh probes do not erase concurrent sign-in cookies, and invalid account
+credential cleanup/password recovery preserves unrelated guest carts. Explicit
+guest recovery protects active/account carts. Full backend checks: 462 passed;
+browser integration: 18 passed; build and unchanged frontend lint baseline pass.
+Remaining: applicable fulfilment configuration/charges, final checkout validation
+and DEC-12 financial allocation. Stock, orders and payment remain separate. No
+new migration, deployment, commit or push is included in this checkpoint.
+
+
+### C-01 merchant fulfilment checkpoint (2026-10-23)
+
+C-01 remains in_progress. E-C01-005 adds merchant-declared physical pickup and
+seller delivery settings, explicit fees/unknown timing, state coverage and
+revision-checked private checkout snapshots. Criterion 2 gains this evidence;
+criterion 3 remains pending final checkout validation. Full backend: 468 passed;
+focused fulfilment/cart: 21 passed; browser integration: 19 passed; production
+build, unchanged lint baseline and migration rollback/data guards pass. No order,
+charge or stock hold is created. DEC-12 financial allocation and connected
+platform nationwide delivery remain. Changes remain local and uncommitted.
+
+
+### C-01 provider-independent validation and deferred scope (2026-10-24)
+
+C-01 remains in_progress. E-C01-006 verifies a CSRF-protected buyer-only live
+review validation endpoint and browser action. Shared validation checks current
+cart, product, price, agreement, aggregate stock and selected fulfilment terms;
+changed/expired reviews never rewrite snapshots or authorize payment. Focused
+checks: 28 passed; full backend: 475 passed; browser: 19 passed; production build,
+changed-file ESLint, unchanged lint baseline and Ruff F checks pass. Criterion 3
+has partial evidence but stays pending final payable checkout. The blocker and
+next action now explicitly link the deferred-work matrix, responsible roles and
+closure criteria for DEC-12, DEC-01/C-02, connected delivery and recipient-data
+retention. No migration, live provider call, charge, stock hold, commit or push.

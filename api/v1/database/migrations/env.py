@@ -37,6 +37,8 @@ if config.config_file_name is not None:
 from api.modules.offers.models import Offer, Agreement
 from api.modules.dialogue.models import Invocation, Turn
 
+from api.modules.commerce.models import Cart as MarketplaceCart
+
 target_metadata = Base.metadata
 
 

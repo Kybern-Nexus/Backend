@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-21. Plan: 0.3.0. Current focus: **C-01 — Durable multi-store cart and single-store checkout**.
+Snapshot updated: 2026-10-24. Plan: 0.3.0. Current focus: **C-01 — Durable multi-store cart and single-store checkout**.
 
 **13 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -20,8 +20,8 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 19 |
-| in_progress | 0 |
+| planned | 18 |
+| in_progress | 1 |
 | blocked | 0 |
 | implemented | 0 |
 | verified | 13 |
@@ -75,7 +75,7 @@ One-store checkout preserves terms and uses a confirmed race-safe stock/payment 
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | planned | Unassigned (engineering) | Resolve DEC-12 |
+| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | in_progress | Codex | Resolve DEC-12 |
 | [C-02 — Reservation and stock/payment race protocol](#c-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-01, DEC-12 |
 
 ## 5. Fulfilment, proceeds and after-sales
@@ -424,7 +424,7 @@ Repositories: backend, frontend. Requirements: NEG-*, BUY-04, SEC-*, OBS-*.
 
 Scenarios: PP-03, PP-04, PP-08, PP-12, PP-13, PP-14, PP-27, PP-28, PP-29, PP-30, PP-31.
 
-Next action: P-02 conversation model orchestration passed. Live synthetic Gemini evaluation, prompt injection, authority leakage, handoff races, timeout/cost bounds and fallback verified. Proceed to C-01 durable multi-store cart and checkout.
+Next action: Local-reported live smoke and isolated tests support the orchestration checkpoint. Review coverage is three live synthetic examples/outage handling, not a full 19-case model-quality certification. Continue C-01; broader language relevance/FAQ/preferences, invoice reconciliation and retention policy remain documented follow-up.
 
 Acceptance:
 
@@ -447,20 +447,20 @@ Repositories: backend, frontend. Requirements: ORD-*, BUY-*, FUL-03.
 
 Scenarios: MP-06, PP-19.
 
-Next action: Group persistent cart items by store and preserve verified guest linking. Consume immutable P-03 merchandise agreements, honor their disclosed expiry, preserve accepted prices and confirm unresolved delivery/pickup fees before payment.
+Next action: Provider-independent review validation is verified. Keep C-01 in progress; resolve DEC-12 before financial allocation/final payable order creation. Coordinate stock/payment with C-02 and DEC-01, connect actual platform delivery serviceability, and agree recipient-data retention. Deferred work, responsible roles, manual local checks and closure conditions: docs/implementation/evidence/c-01-completion-boundaries.md.
 
 Acceptance:
 
-- [ ] Group persistent cart items by store and preserve verified guest linking. (pending)
-- [ ] Create one-store checkout with immutable item/quantity/terms snapshots. (pending)
+- [x] Group persistent cart items by store and preserve verified guest linking. (passed)
+- [x] Create one-store checkout with immutable item/quantity/terms snapshots. (passed)
 - [ ] Validate server-side prices/identity/availability; leave other stores in the cart. (pending)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/commerce, api/infrastructure/identity/guests.py, api/v1/database/migrations/versions/c01a487edb29c_durable_market_cart.py, verification/test_marketplace_cart.py, scripts/verify_cart_migration.py, Frontend/components/commerce/cart.tsx, Frontend/app/cart/page.tsx, api/modules/commerce/checkout.py, api/v1/database/migrations/versions/c01b598fec30d_checkout_reviews.py, Frontend/components/commerce/checkout-review.tsx, scripts/verify_checkout_migration.py, api/infrastructure/identity/guest_browser.py, Frontend/lib/cart-session.ts, verification/test_guest_cart_http.py, api/modules/commerce/fulfilment.py, api/modules/commerce/fulfilment_http.py, api/modules/commerce/fulfilment_schemas.py, api/v1/database/migrations/versions/c01c609afe41e_fulfilment_settings.py, verification/test_fulfilment.py, Frontend/components/commerce/fulfilment-settings.tsx, Frontend/components/commerce/fulfilment-picker.tsx, Frontend/app/(seller)/fulfilment/page.tsx, docs/implementation/evidence/c-01-completion-boundaries.md
+Evidence: E-C01-001, E-C01-002, E-C01-003, E-C01-004, E-C01-005, E-C01-006
 
 ### C-02
 

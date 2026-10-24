@@ -181,7 +181,7 @@ def reset(body: PasswordBody, response: Response, db: Session = Depends(get_db))
     user.hashed_password = pwd_context.hash(body.hashed_password)
     sessions.revoke_user(db, user.id)
     db.commit()
-    sessions.clear_cookies(response, settings)
+    sessions.clear_cookies(response, settings, preserve_guest=True)
     return {
         "message": "Password reset. Verify your email before signing in."
         if not user.email_verified
@@ -280,5 +280,5 @@ def password_change(
     user.hashed_password = pwd_context.hash(body.hashed_password)
     sessions.revoke_user(db, user.id)
     db.commit()
-    sessions.clear_cookies(response, settings)
+    sessions.clear_cookies(response, settings, preserve_guest=True)
     return {"message": "Password updated. Sign in again."}

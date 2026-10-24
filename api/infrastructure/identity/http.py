@@ -128,7 +128,7 @@ def login(
         except sessions.InvalidSession:
             raise HTTPException(
                 status_code=401,
-                detail="Guest session expired; reload before signing in",
+                detail="Guest session expired. Open your cart to start a new guest session before signing in.",
                 headers=PRIVATE,
             ) from None
         pair = sessions.create(db, user, settings)
@@ -172,7 +172,11 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         result = JSONResponse(
             {"detail": "Authentication required"}, status_code=401, headers=PRIVATE
         )
-        sessions.clear_cookies(result, settings)
+        # An anonymous probe has no account credentials to clear. Its response
+        # must not overwrite cookies issued by a concurrent successful sign-in.
+        names = sessions.cookie_names(settings)
+        if request.cookies.get(names["refresh"]) or request.cookies.get(names["access"]):
+            sessions.clear_cookies(result, settings, preserve_guest=True)
         return result
     except SQLAlchemyError:
         db.rollback()

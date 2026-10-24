@@ -61,7 +61,9 @@ class BrowserBoundary:
             await send(message)
 
         media_upload = request.url.path.startswith("/api/v1/media/merchant/")
-        conversation_body = request.url.path.startswith("/api/v1/conversations")
+        conversation_body = request.url.path.startswith(
+            ("/api/v1/conversations", "/api/v1/commerce/")
+        )
         limit = (
             settings.MEDIA_MAX_BYTES + 65536
             if media_upload

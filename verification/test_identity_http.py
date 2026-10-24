@@ -739,6 +739,7 @@ def test_reset_unverified_account_keeps_verification_required_and_resend_unblock
 ):
     b = browser
     c = b["client"]
+    _, guest_token = guest(b)
     with b["factory"].begin() as db:
         db.get(User, b["id"]).email_verified = False
     assert login(b, password="WrongSyntheticPassword!123").status_code == 401
@@ -764,6 +765,7 @@ def test_reset_unverified_account_keeps_verification_required_and_resend_unblock
         result.status_code == 200
         and result.json()["email_verification_required"] is True
     )
+    assert c.cookies[GUEST_COOKIE] == guest_token
     assert login(b, password=replacement).status_code == 403
     assert (
         post(

@@ -1,7 +1,6 @@
 """care resource module."""
 
-from fastapi import APIRouter, status, Depends
-from api.v1.app.cart.managers.checkout_manager import CheckoutManager
+from fastapi import APIRouter, status, Depends, HTTPException
 from api.v1.app.cart.schemas.requests.checkout import CheckoutRequest
 from api.v1.app.cart.schemas.responses.checkout import CheckoutResponse
 from api.v1.utils.auth2 import oauth2_schema
@@ -45,4 +44,7 @@ async def delete(user_id=Depends(get_cart_user_id)):
 @router.post("/checkout", response_model=CheckoutResponse)
 async def checkout_cart(payload: CheckoutRequest, user: User = Depends(oauth2_schema)):
     """checkout cart endpoint."""
-    return await CheckoutManager.checkout(user.id, payload)
+    raise HTTPException(
+        410,
+        "Legacy checkout is retired. Cart and agreements do not initiate payment; use the forthcoming verified single-store checkout.",
+    )

@@ -39,3 +39,8 @@ api_router.include_router(media_router)
 
 # Register legacy ORM relationships while their commerce modules are replaced.
 from api.v1.database import registry  # noqa: F401,E402
+
+from api.modules.commerce.http import router as marketplace_cart_router
+api_router.include_router(marketplace_cart_router)
+from api.modules.commerce.fulfilment_http import router as fulfilment_router
+api_router.include_router(fulfilment_router)

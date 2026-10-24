@@ -18,6 +18,7 @@ def main():
         choices=["serve", "seed", "cleanup", "suspend", "project", "mail", "dialogue"],
     )
     parser.add_argument("run_id", nargs="?")
+    parser.add_argument("--guest-hashes-stdin", action="store_true")
     args = parser.parse_args()
     os.environ.update(isolated_environment(os.environ))
     os.environ.update(
@@ -96,7 +97,14 @@ def main():
         return
     emails = {
         name: f"browser-{name}-{run}@example.com"
-        for name in ["buyer", "merchant", "returning", "registration", "onboarding"]
+        for name in [
+            "buyer",
+            "merchant",
+            "returning",
+            "registration",
+            "onboarding",
+            "navigation",
+        ]
     }
     if args.mode == "dialogue":
         import asyncio
@@ -114,6 +122,7 @@ def main():
         settings.PRICEPAL_MODEL_PROVIDER = "gemini"
         settings.PRICEPAL_MODEL_CHAT_ENABLED = True
         from pydantic import SecretStr
+
         settings.PRICEPAL_MODEL_API_KEY = SecretStr("synthetic-browser-fixture-key")
         with database.SessionLocal.begin() as db:
             buyer = db.scalar(select(User).where(User.email == emails["returning"]))
@@ -234,9 +243,34 @@ def main():
                     )
                 ).scalars()
             )
+            if args.guest_hashes_stdin:
+                import re
+
+                hashes = json.loads(sys.stdin.read())
+                if (
+                    not isinstance(hashes, list)
+                    or len(hashes) > 100
+                    or any(
+                        not isinstance(h, str) or not re.fullmatch(r"[0-9a-f]{64}", h)
+                        for h in hashes
+                    )
+                ):
+                    raise ValueError("Expected bounded synthetic guest hashes")
+                guests.update(
+                    db.scalars(
+                        select(AnonymousSession.id).where(
+                            AnonymousSession.token_hash.in_(hashes),
+                            AnonymousSession.linked_user_id.is_(None),
+                        )
+                    )
+                )
             db.execute(
                 delete(IdentityCart).where(IdentityCart.owner_id.in_(ids | guests))
             )
+            from api.modules.commerce.models import Cart, CheckoutReview
+
+            db.execute(delete(CheckoutReview).where(CheckoutReview.buyer_id.in_(ids)))
+            db.execute(delete(Cart).where(Cart.owner_id.in_(ids | guests)))
             db.execute(delete(AnonymousSession).where(AnonymousSession.id.in_(guests)))
             from api.modules.catalog.models import CatalogProduct
 

@@ -32,3 +32,26 @@ must be resolved before the unique index can apply; migrations do not erase them
 The remaining marketplace modules retain their own scope: exact catalog/stock
 (D-02), authoritative checkout terms (C-01), notification delivery (E-05), store
 experience and release/security/provider validation. See the tracker for status.
+
+## C-01 browser guest carts
+
+`POST /api/v1/commerce/cart/session` initializes or reuses a cookie-owned cart.
+A valid account cookie takes precedence; an invalid account credential cannot
+silently become a new guest in that request. Guest initialization requires CSRF
+and deduplicates matching signed pre-login challenges in PostgreSQL. The legacy
+`POST /api/v1/auth/create` entry point now shares this idempotent behavior.
+
+The browser serializes initialization with Web Locks across tabs. Listed cart
+selections survive reload and merge atomically on sign-in. Checkout reviews
+require a verified account. Consumed, invalid or expired guest credentials require
+explicit recovery through `POST /api/v1/commerce/cart/session/reset`; active guest
+carts cannot be reset through that endpoint. Recovery changes browser credentials
+without deleting any account cart.
+
+Anonymous refresh probes with no supplied account credentials return 401 without
+cookie changes. Invalid supplied account credentials may still be cleared, while
+the unrelated guest cookie is preserved. Password reset/change also preserves it.
+This avoids losing the guest cart during account-session probes and recovery.
+New guest creation is rate limited; valid guest reuse remains available without
+Redis. See [guest-cart checkpoint](evidence/c-01-guest-cart.md) for verification,
+configuration and remaining fulfilment/retention work.
