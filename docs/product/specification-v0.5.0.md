@@ -133,7 +133,7 @@ not be misrepresented as exclusive buyer–seller end-to-end encryption.
 | ID | Requirement |
 | --- | --- |
 | FUL-01 | Stores can offer delivery and physical-store pickup. Pickup requires a physical store location for launch; ad hoc meeting places/collection points are later scope. |
-| FUL-02 | Offer both merchant-arranged and MartsPlaza-connected delivery. Merchants configure their own coverage, prices, and terms. MartsPlaza-arranged delivery has nationwide Nigeria coverage as a launch requirement, subject to actual address/product serviceability. |
+| FUL-02 | Offer both merchant-arranged and MartsPlaza-connected delivery. Merchants configure their own coverage, prices, and terms. MartsPlaza-arranged delivery launches within Akure, Ondo State, subject to configured and verified address/product serviceability. Expansion beyond Akure is later scope (product-owner update, 2026-10-26). |
 | FUL-03 | Buyers choose among applicable fulfilment options at checkout, with cost and expected timing or clearly identified terms still needing confirmation. PricePal cannot invent delivery promises. |
 | FUL-04 | A paid order must be dispatched or prepared for pickup within its promised timeframe, never more than seven days after payment. Shorter disclosed promises still apply. |
 | FUL-05 | A missed merchant deadline lets the buyer cancel for refund or explicitly agree to a revised date. No silent extension. |
@@ -141,7 +141,7 @@ not be misrepresented as exclusive buyer–seller end-to-end encryption.
 | FUL-07 | After pickup expiry, the seller can cancel the uncollected order or agree an extension with the buyer. Cancellation refunds held payment and restores eligible stock; no collection means no fund release. |
 | FUL-08 | Launch tracking is an order timeline: preparing, dispatched, delivered/collected, with provider updates where available. Merchant delivery uses seller updates plus verified handover. Live maps are later scope. |
 
-Nationwide delivery must not be displayed as a guaranteed quote or ETA for an
+MartsPlaza delivery must not be displayed as a guaranteed quote or ETA for an
 unsupported address, weight, product, or route. Provider coverage and exception
 handling are external dependencies.
 
@@ -437,7 +437,7 @@ launch scope; they are not silently deferred in this document.
 
 ### Delivery and inventory
 
-- Nationwide provider availability, food/weight restrictions, quotes/quote expiry,
+- Akure launch provider availability and exact service zones, food/weight restrictions, quotes/quote expiry,
   merchant-delivery configuration, and liability when delivery fails.
 - Secure code issuance, validation, fallback evidence, and buyer/seller claims
   about false handover. A single code's relation to multiple items requires design.

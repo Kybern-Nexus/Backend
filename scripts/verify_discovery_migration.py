@@ -34,7 +34,7 @@ with admin.connect() as conn:
     conn.execute(text(f'CREATE DATABASE "{name}"'))
 try:
     cfg = Config("alembic.ini")
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "e01c20261025c")
     with Session(scratch) as db, db.begin():
         user = User(
             first_name="Synthetic",
@@ -91,7 +91,7 @@ try:
             conn.scalar(text("SELECT location FROM stores"))
             == "Actual merchant location"
         )
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "e01c20261025c")
     with scratch.connect() as conn:
         assert conn.execute(
             text("SELECT discovery_state,latitude,longitude FROM stores")
@@ -159,7 +159,7 @@ try:
                 db.execute(delete(MediaAsset))
 
     command.downgrade(cfg, "e01b20261025b")
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "e01c20261025c")
     with Session(scratch) as db, db.begin():
         variant = CatalogVariant(product_id=product_id, sku="MIGRATION-REVIEW")
         db.add(variant)

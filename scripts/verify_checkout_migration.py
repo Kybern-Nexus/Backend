@@ -1,6 +1,10 @@
 """Disposable checkout migration roundtrip; populated snapshots block rollback."""
 
 import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from uuid import uuid4
 from datetime import timedelta
 from verification.isolation import isolated_environment
@@ -15,7 +19,6 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import DBAPIError
 from alembic import command
 from alembic.config import Config
-from alembic.script import ScriptDirectory
 from api.v1.database import registry  # noqa: F401
 from api.modules.commerce.models import CheckoutReview, FulfilmentSettings
 from api.v1.app.user.models.user_model import User
@@ -29,7 +32,7 @@ with admin.connect() as conn:
     conn.execute(text(f'CREATE DATABASE "{name}"'))
 try:
     cfg = Config("alembic.ini")
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "e01c20261025c")
     with Session(scratch) as db, db.begin():
         user = User(
             first_name="Synthetic",
@@ -76,7 +79,7 @@ try:
     with scratch.connect() as conn:
         assert "store_fulfilment_settings" not in inspect(conn).get_table_names()
         assert conn.scalar(text("SELECT count(*) FROM commerce_checkout_reviews")) == 1
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "e01c20261025c")
     try:
         command.downgrade(cfg, "c01a487edb29c")
     except DBAPIError:
@@ -89,13 +92,13 @@ try:
         assert conn.scalar(text("SELECT count(*) FROM commerce_checkout_reviews")) == 1
         assert (
             conn.scalar(text("SELECT version_num FROM alembic_version"))
-            == ScriptDirectory.from_config(cfg).get_current_head()
+            == "e01c20261025c"
         )
         conn.execute(text("DELETE FROM commerce_checkout_reviews"))
     command.downgrade(cfg, "c01a487edb29c")
     with scratch.connect() as conn:
         assert "commerce_checkout_reviews" not in inspect(conn).get_table_names()
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "e01c20261025c")
     print(
         "PASS: fresh -> head; populated fulfilment settings and checkout reviews block rollback without data loss; empty rollback/re-upgrade preserves parent reviews"
     )

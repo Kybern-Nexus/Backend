@@ -15,7 +15,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "mode",
-        choices=["serve", "seed", "cleanup", "suspend", "project", "mail", "dialogue"],
+        choices=[
+            "serve",
+            "seed",
+            "cleanup",
+            "suspend",
+            "project",
+            "mail",
+            "dialogue",
+            "benefit",
+        ],
     )
     parser.add_argument("run_id", nargs="?")
     parser.add_argument("--guest-hashes-stdin", action="store_true")
@@ -226,6 +235,17 @@ def main():
                 db.flush()
                 users[name] = {"id": str(user.id), "email": email}
             print(json.dumps(users))
+        elif args.mode == "benefit":
+            from datetime import timedelta
+            from api.infrastructure.jobs.models import utcnow
+            from api.modules.commerce.benefits import record_waitlist_entry
+
+            record_waitlist_entry(
+                db,
+                email=emails["merchant"],
+                joined_at=utcnow() - timedelta(days=1),
+                source_ref="synthetic-browser-benefit-" + run,
+            )
         elif args.mode == "suspend":
             user = db.execute(
                 select(User).where(User.email == emails["buyer"]).with_for_update()
@@ -236,6 +256,21 @@ def main():
                 db.execute(
                     select(User.id).where(User.email.in_(emails.values()))
                 ).scalars()
+            )
+            from api.modules.commerce.benefit_models import (
+                MerchantActivation,
+                WaitlistEntry,
+            )
+
+            db.execute(
+                delete(MerchantActivation).where(
+                    MerchantActivation.merchant_id.in_(ids)
+                )
+            )
+            db.execute(
+                delete(WaitlistEntry).where(
+                    WaitlistEntry.source_ref == "synthetic-browser-benefit-" + run
+                )
             )
             guests = set(
                 db.execute(

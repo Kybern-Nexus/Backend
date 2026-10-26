@@ -458,7 +458,7 @@ Foundation implementation can begin now; use the
 the following at the affected slice and record evidence before production:
 
 1. Refine module command/data contracts against the approved architecture direction.
-2. Validate a financial partner and nationwide delivery capability; resolve the
+2. Validate a financial partner and Akure launch delivery capability; resolve the
    payment-versus-stock protocol and exact holding/release/refund capabilities.
 3. Set money/quantity precision, allocation/fee rules, notice/deadline semantics,
    seller-offer confirmation, review eligibility, raw-food policy, and relevant

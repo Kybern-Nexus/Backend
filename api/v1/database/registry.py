@@ -50,3 +50,5 @@ from api.modules.commerce.models import Cart as MarketplaceCart
 from api.modules.pricepal.comparison_models import CatalogEquivalenceReview
 
 from api.modules.discovery.models import DiscoveryPreferences, DiscoverySignal
+
+from api.modules.commerce.benefit_models import WaitlistEntry, MerchantActivation

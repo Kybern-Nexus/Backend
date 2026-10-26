@@ -125,6 +125,7 @@ def test_pickup_fee_is_server_validated_and_review_does_not_change_later(buyer_c
             snapshot["known_total_minor"]
             == snapshot["merchandise_subtotal_minor"] + 25000
         )
+        assert snapshot["delivery_allocation"] is None
         assert snapshot["payable_total_minor"] is None and not review["payment_ready"]
         assert service.view(db, chat[2]) == saved
         assert db.get(CatalogVariant, body(chat).variant_id).reserved_base == 0
@@ -168,6 +169,7 @@ def test_delivery_validates_address_and_coverage_without_inventing_fee_or_eta(
             db, chat[2], command(chat, saved, "delivery", None, address=address)
         )
         value = result["snapshot"]
+        assert value["delivery_allocation"] is None
         assert value["fulfilment_status"] == "requires_confirmation"
         assert (
             value["fulfilment_fee_minor"] is None and value["known_total_minor"] is None
@@ -258,3 +260,52 @@ def test_revalidation_detects_changed_pickup_terms_without_rewriting_snapshot(
         checked = checkout.revalidate(db, chat[2], UUID(review["id"]))
         assert checked["status"] == "changed"
         assert checkout.read(db, chat[2], UUID(review["id"])) == review
+
+
+def test_delivery_review_freezes_exact_allocation_without_payment_authority(buyer_cart):
+    chat, _ = buyer_cart
+    configure(
+        chat,
+        schema.Update(
+            expected_revision=0,
+            delivery={
+                "enabled": True,
+                "coverage": "states",
+                "states": ["Lagos"],
+                "fee_minor": 150000,
+                "dispatch_within_days": 1,
+                "estimated_min_days": 1,
+                "estimated_max_days": 2,
+            },
+        ),
+    )
+    saved = cart(chat)
+    address = {
+        "recipient": "Synthetic Buyer",
+        "phone": "+2348012345678",
+        "line": "20 Synthetic Buyer Street",
+        "city": "Ikeja",
+        "state": "Lagos",
+    }
+    with chat[0].begin() as db:
+        review = checkout.prepare(
+            db, chat[2], command(chat, saved, "delivery", 150000, address=address)
+        )
+        allocation = review["snapshot"]["delivery_allocation"]
+        assert allocation["policy"] == "merchandise-proportional-largest-remainder-v1"
+        assert sum(allocation["items"].values()) == 150000
+        assert set(allocation["items"]) == {
+            i["key"] for i in review["snapshot"]["items"]
+        }
+        assert review["snapshot"]["payable_total_minor"] is None
+        assert not review["payment_ready"] and not review["stock_secured"]
+        assert (
+            checkout.revalidate(db, chat[2], UUID(review["id"]))["status"] == "current"
+        )
+    with chat[0].begin() as db:
+        assert (
+            checkout.read(db, chat[2], UUID(review["id"]))["snapshot"][
+                "delivery_allocation"
+            ]
+            == allocation
+        )

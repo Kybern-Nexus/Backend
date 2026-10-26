@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-26. Plan: 0.3.0. Current focus: **E-01 — Marketplace feed and exclusive storefront experience**.
+Snapshot updated: 2026-10-26. Plan: 0.3.0. Current focus: **C-01 — Durable multi-store cart and single-store checkout**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Verified.
+Resolve DEC-12.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -122,18 +122,18 @@ Resolve engineering details within the affected slice. Product, financial or leg
 
 | Decision | State / owner | Required resolution | Directly gates |
 | --- | --- | --- | --- |
-| DEC-01 — Financial partner custody, stock/payment protocol and operation capabilities | open / Unassigned (product/provider/legal) | Confirm actual hold/release/refund/payout/KYC and timeout/reconciliation contracts; select the stock/payment race protocol. | C-02, T-01, T-03, T-04, T-05, R-01, R-05 |
+| DEC-01 — Financial partner custody, stock/payment protocol and operation capabilities | open / Unassigned (product/provider/legal) | Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. Product owner prefers Payluk, pending capability/contract/sandbox validation. Review wallet versus bank refunds, withdrawal minimums, independent item holds/releases, receipt-based three-day timers and fee/commission reversal behavior. Confirm Payluk checkout funding/processor route before assuming a separate direct Paystack integration. No requirements relaxed and no provider activated. | C-02, T-01, T-03, T-04, T-05, R-01, R-05 |
 | DEC-02 — Exact catalog money and quantity representation | resolved / Codex (engineering implementer) | NGN integer kobo (BIGINT, bounded to exact browser JSON integer range), NUMERIC(24,6) quantities/conversions capped at 10^12, no float/truncated conversion, rational half-up asking-line and ceiling private-floor rounding. Product price basis is explicit and custom measures require merchant facts. Financial allocations are separated into open DEC-12. | D-02, C-01, C-02, T-01, T-05 |
-| DEC-03 — Nationwide delivery and handover/return evidence | open / Unassigned (product/provider) | Validate provider serviceability, quotes and approved handover/return proof mappings. | T-02, R-01, R-05 |
+| DEC-03 — Akure launch delivery and handover/return evidence | open / Unassigned (product/provider) | Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. GIGL preferred. Public BASIC/CLASS plans and prepaid-wallet model documented; no fixed Akure tariff verified. Confirm intra-Akure merchant pickup (Akure omitted from published pickup-city list), actual quotes/fees, API wallet debit timing, return costs and receipt evidence. Coordinate prepaid-carrier cash flow with Payluk escrow; Akure launch scope unchanged. | T-02, R-01, R-05 |
 | DEC-04 — Conversation model adapter and evaluation | resolved / Codex (engineering selection delegated by user) | Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md. | P-02 |
 | DEC-05 — Negotiation policy details and seller-offer confirmation | resolved / Codex (engineering implementer within approved product authority) | D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md. | D-04, P-01 |
 | DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | Resolve elapsed/calendar periods, notice triggers, item-level handover, return/food and review eligibility rules at the affected slice. | T-02, T-03, T-04, T-05, E-02 |
 | DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities. | T-04, E-04, E-07, R-02, R-03, R-04, R-05 |
-| DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Choose actual fees/revenue policy and treatment of price changes, delivery costs, reversals and refunds. | T-01, T-05, R-05 |
+| DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Commercial questions answered: 3% agreed pre-promotion negotiated/listed price, proportional commission reversals, confirmed seller-provider-fee/fault-based shipping rules, waitlist verified-email/first-live-store 30 days and payment-time lock. Pending verified provider charges/tax and actual custody/reversal contracts, not further discount-basis clarification. See docs/product/launch-commercial-policy.md. | T-01, T-05, R-05 |
 | DEC-09 — Browser session topology and lifecycle | resolved / Codex (engineering implementer) | Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback. | D-01 |
 | DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | Select and configure testable email/push channels, consent and safe ingestion/provider contracts. | E-05 |
 | DEC-11 — CDN/hosting integration and performance budgets | open / Unassigned (engineering/operations) | Select production cache/image/hosting integration and measured invalidation/browser targets. | E-06 |
-| DEC-12 — Financial item/quantity allocation and rounding rules | open / Unassigned (engineering/product/financial) | Specify distribution/remainders for fees, discounts, delivery, tax and partial refunds with provider/accounting contracts. Catalog line rounding does not choose these policies. | C-01, C-02, T-01, T-05 |
+| DEC-12 — Financial item/quantity allocation and rounding rules | open / Unassigned (engineering/product/financial) | Commercial allocation questions answered: proportional eligible merchant discounts, actual-paid proportional quantity refunds, pre-promotion commission with proportional reversal, fault-only delivery refunds and rejection of commission/provider-fee shortfalls. Exact arithmetic implemented; final financial snapshots/ledger/refund execution and verified provider/tax allocations still required before payable checkout. Do not infer unknown provider fees. | C-01, C-02, T-01, T-05 |
 | DEC-13 — Numerical concession curves, small-gap limits and credible-intent scoring | resolved / Codex (engineering implementer within merchant price/consent boundaries) | pricepal-v1 defines integer headroom targets by style/ranked priorities, high-water 1%-asking movement screening, 5% platform cap intersected with merchant zero-default range, and selection/readiness/explicit wait screening that permits first-time buyers. No learned permission or unverified history inputs. Numerical defaults and remaining contextual adapters are documented in docs/pricepal/decision-engine-v0.1.0.md. | P-01 |
 
 ## Task scope and evidence
@@ -447,7 +447,7 @@ Repositories: backend, frontend. Requirements: ORD-*, BUY-*, FUL-03.
 
 Scenarios: MP-06, PP-19.
 
-Next action: Provider-independent review validation is verified. Keep C-01 in progress; resolve DEC-12 before financial allocation/final payable order creation. Coordinate stock/payment with C-02 and DEC-01, connect actual platform delivery serviceability, and agree recipient-data retention. Deferred work, responsible roles, manual local checks and closure conditions: docs/implementation/evidence/c-01-completion-boundaries.md.
+Next action: Complete local authoritative promotion/fee/order snapshots and payment-time commission-locking foundation. Trusted waitlist ingestion, one-time activation and private dashboard benefit status are implemented in this slice; keep live payment/shipping disabled while user completes provider verification. Retention/history reconciliation requires trusted facts and explicit scope.
 
 Acceptance:
 
@@ -459,8 +459,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/commerce, api/infrastructure/identity/guests.py, api/v1/database/migrations/versions/c01a487edb29c_durable_market_cart.py, verification/test_marketplace_cart.py, scripts/verify_cart_migration.py, Frontend/components/commerce/cart.tsx, Frontend/app/cart/page.tsx, api/modules/commerce/checkout.py, api/v1/database/migrations/versions/c01b598fec30d_checkout_reviews.py, Frontend/components/commerce/checkout-review.tsx, scripts/verify_checkout_migration.py, api/infrastructure/identity/guest_browser.py, Frontend/lib/cart-session.ts, verification/test_guest_cart_http.py, api/modules/commerce/fulfilment.py, api/modules/commerce/fulfilment_http.py, api/modules/commerce/fulfilment_schemas.py, api/v1/database/migrations/versions/c01c609afe41e_fulfilment_settings.py, verification/test_fulfilment.py, Frontend/components/commerce/fulfilment-settings.tsx, Frontend/components/commerce/fulfilment-picker.tsx, Frontend/app/(seller)/fulfilment/page.tsx, docs/implementation/evidence/c-01-completion-boundaries.md, docs/implementation/evidence/review-ui-integration-2026-10-24.md, Frontend/docs/design/approved-ui.md, docs/implementation/evidence/review-ui-work-2026-10-24.md, Frontend/components/commerce/checkout-shell.tsx, Frontend/components/commerce/checkout.module.css, docs/implementation/evidence/c-01-approved-checkout-ui.md
-Evidence: E-C01-001, E-C01-002, E-C01-003, E-C01-004, E-C01-005, E-C01-006, E-C01-007, E-C01-008, E-C01-009
+Implementation references: api/modules/commerce, api/infrastructure/identity/guests.py, api/v1/database/migrations/versions/c01a487edb29c_durable_market_cart.py, verification/test_marketplace_cart.py, scripts/verify_cart_migration.py, Frontend/components/commerce/cart.tsx, Frontend/app/cart/page.tsx, api/modules/commerce/checkout.py, api/v1/database/migrations/versions/c01b598fec30d_checkout_reviews.py, Frontend/components/commerce/checkout-review.tsx, scripts/verify_checkout_migration.py, api/infrastructure/identity/guest_browser.py, Frontend/lib/cart-session.ts, verification/test_guest_cart_http.py, api/modules/commerce/fulfilment.py, api/modules/commerce/fulfilment_http.py, api/modules/commerce/fulfilment_schemas.py, api/v1/database/migrations/versions/c01c609afe41e_fulfilment_settings.py, verification/test_fulfilment.py, Frontend/components/commerce/fulfilment-settings.tsx, Frontend/components/commerce/fulfilment-picker.tsx, Frontend/app/(seller)/fulfilment/page.tsx, docs/implementation/evidence/c-01-completion-boundaries.md, docs/implementation/evidence/review-ui-integration-2026-10-24.md, Frontend/docs/design/approved-ui.md, docs/implementation/evidence/review-ui-work-2026-10-24.md, Frontend/components/commerce/checkout-shell.tsx, Frontend/components/commerce/checkout.module.css, docs/implementation/evidence/c-01-approved-checkout-ui.md, api/modules/commerce/allocation.py, verification/test_commerce_allocation.py, docs/implementation/evidence/c-01-financial-calculation-foundation.md, docs/implementation/evidence/c-01-discount-refund-arithmetic.md, api/modules/commerce/benefits.py, api/modules/commerce/benefit_models.py, api/modules/commerce/benefits_http.py, api/v1/database/migrations/versions/c01d20261026d_launch_benefits.py, scripts/import_merchant_waitlist.py, scripts/verify_benefit_migration.py, verification/test_merchant_benefits.py, Frontend/components/seller/MerchantBenefits.tsx, docs/commerce/merchant-launch-benefits.md, docs/implementation/evidence/c-01-launch-benefits.md
+Evidence: E-C01-001, E-C01-002, E-C01-003, E-C01-004, E-C01-005, E-C01-006, E-C01-007, E-C01-008, E-C01-009, E-C01-010, E-C01-011, E-C01-012
 
 ### C-02
 
@@ -608,7 +608,7 @@ Repositories: backend, frontend. Requirements: STO-*, DIS-*, WEB-*.
 
 Scenarios: MP-02, MP-03, MP-17, MP-18.
 
-Next action: E-01 complete. Follow the dependency hierarchy for subsequent modules: E-02 still requires T-02/T-04; C-01 financial/provider decisions and C-02 remain unchanged. Future ads must satisfy MP-18 before activation; no ads producer is enabled.
+Next action: E-01 and approved homepage product-panel correction verified. Return to C-01/DEC-12 clarification; explicit independent work and downstream deferrals are in docs/implementation/sequence-and-blockers.md.
 
 Acceptance:
 
@@ -621,7 +621,7 @@ Verification plan:
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
 Implementation references: api/modules/catalog/service.py, verification/test_catalog.py, Frontend/app/product/[productId]/page.tsx, Frontend/components/products/ProductDetail.tsx, Frontend/components/products/ProductDetail.module.css, Frontend/components/feed/LiveFeedPost.tsx, Frontend/e2e/identity.spec.ts, docs/implementation/evidence/e-01-product-detail.md, Frontend/components/navigation/PlatformHeader.tsx, Frontend/components/store/Storefront.tsx, Frontend/app/store/[storeId]/page.tsx, api/modules/discovery/service.py, api/modules/discovery/http.py, api/modules/pricepal/catalog_comparisons.py, api/modules/media/service.py, verification/test_discovery.py, verification/test_product_gallery.py, verification/test_catalog_comparison_source.py, scripts/verify_discovery_migration.py, Frontend/lib/discovery-preferences.ts, Frontend/components/feed/DiscoveryPreferencesForm.tsx, Frontend/components/store/MerchantDiscoveryLocation.tsx, docs/implementation/evidence/e-01-completion.md
-Evidence: E-E01-001, E-E01-002
+Evidence: E-E01-001, E-E01-002, E-E01-003
 
 ### E-02
 

@@ -1,0 +1,12 @@
+{
+  "Backend": {},
+  "Frontend": {
+    "components/commerce/cart.tsx": "2e899c2353da7aae7fbd9d4f3bbbbdd1741bed452bdae06289825a8c2a8f840d",
+    "components/feed/FeedPostCard.tsx": "d61b4accd0f69a4f20f90d53744db592e13dea8bbc9495bab1e6c385023bb41c",
+    "components/feed/LiveFeedPost.tsx": "9adadedac1610b4d60da9ba8eea08c4499067777fd8a67839a847db0447a843f",
+    "components/feed/feed-post-card.module.css": "3689b382c773156d3a11b1d0dd1f469f83239f9631d4243652e972f9a97e538b",
+    "e2e/identity.spec.ts": "282d535e796e4008dd68376b5ae6c4c886bf58c94a1411da3bc5b32806afc48e",
+    "eslint.config.mjs": "5b22232a6c46ccbc589db764d597aadef3035862b87be531a5c49ee60eb23c34",
+    "public/assets/product-placeholder.svg": "fdf0c8b1c35c8417cb4b8790ca0aeed6d0a5c30ab14df8e6e1b87efada11446c"
+  }
+}

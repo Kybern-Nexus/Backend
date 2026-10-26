@@ -14,7 +14,7 @@ from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
 from api.v1.utils.config import settings
 from .models import CheckoutReview
-from . import fulfilment
+from . import fulfilment, allocation
 from .service import locked_cart, agreement_for, reject
 
 
@@ -229,6 +229,18 @@ def validate_selection(db, ident, body, cart, now):
         "known_total_minor": known_total,
         "payable_total_minor": None,
     }
+    # Review metadata only: no payable total, hold or refund authority. Unknown
+    # fees stay unknown; pickup fees are not silently treated as delivery.
+    snapshot["delivery_allocation"] = (
+        {
+            "policy": allocation.DELIVERY_POLICY,
+            "items": allocation.allocate_delivery(
+                fee, {item["key"]: item["total_minor"] for item in items}
+            ),
+        }
+        if fulfilment_terms["method"] == "delivery" and fee is not None
+        else None
+    )
     return snapshot, expiry
 
 

@@ -36,7 +36,7 @@ successful validation response must never be trusted as payment authority.
 | Final payable checkout and order creation | DEC-12, allocation implementation; commerce engineering | Freeze complete financial/item/fulfilment terms, revalidate live authority and availability, add idempotent order creation and remove only committed store selections. Verify concurrent retries, changed carts/prices, expired deals, ownership and failure atomicity. Current reviews remain nonpayable. |
 | Payment and merchant withdrawals/refunds | Financial custody/provider contract (DEC-01), provider capability and KYC; product/financial/payments engineering | Confirm provider-controlled custody, release, dispute holds, refunds and withdrawal semantics. Verify signed webhooks, deduplication, settlement/reconciliation and failure recovery in sandbox before enabling money movement. No platform-held balance or provider capability is assumed. |
 | Payment/reservation stock coordination | C-02; inventory/payments engineering | Implement the agreed payment-secures-stock default and explicit merchant alternatives. Prove no overselling under parallel purchases, retries, expiration and failed payment. Cart, negotiation acceptance and review validation never hold stock. |
-| MartsPlaza nationwide delivery option | Provider choice, credentials and serviceability contract; product/logistics/integration engineering | Implement configurable carrier adapter, actual address/product serviceability and live quote expiry; bind accepted quote to checkout. Test unsupported addresses/items, provider outages and changed prices. Merchant-declared nationwide delivery is not proof of platform coverage. |
+| MartsPlaza Akure launch delivery option | Provider choice, credentials and serviceability contract; product/logistics/integration engineering | Implement configurable carrier adapter, actual address/product serviceability and live quote expiry; bind accepted quote to checkout. Test unsupported addresses/items, provider outages and changed prices. Merchant-declared coverage is not proof of platform coverage. Product-owner update on 2026-10-26 limits platform launch delivery to Akure; exact zones still require verified serviceability. |
 | Recipient-data/expired review lifecycle | Launch retention decision; product/security/engineering | Define retention, deletion/export and audit obligations for review addresses and expired records; implement bounded cleanup and prove it preserves live cart/order/financial records. No destructive TTL is guessed. |
 
 C-01 stays `in_progress`; its final checkout acceptance criterion stays pending.
@@ -76,3 +76,11 @@ payment, delivery provider or live AI request is needed for these checks.
 - Lint baseline: unchanged nine existing errors and one warning; full lint still fails.
 - Ruff F checks and tracker/whitespace/source-integrity checks: passed.
 - No schema change; prior migration evidence remains E-C01-005.
+
+## Financial calculation follow-up (2026-10-26)
+
+Versioned proportional delivery shares now persist on new reviews when the
+delivery fee is known. Exact 3% commission/waiver and full-line original-delivery
+refund calculators are implemented without enabling billing or payment. Full
+financial allocation and final payable checkout remain pending; see
+[c-01-financial-calculation-foundation.md](c-01-financial-calculation-foundation.md).

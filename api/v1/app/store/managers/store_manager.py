@@ -88,6 +88,10 @@ class StoreManager:
                 setattr(store, key, value)
                 if key == "location":
                     store.address = value
+        from api.modules.commerce.benefits import record_first_activation
+
+        db.flush()
+        record_first_activation(db, store)
         try:
             db.commit()
         except IntegrityError:

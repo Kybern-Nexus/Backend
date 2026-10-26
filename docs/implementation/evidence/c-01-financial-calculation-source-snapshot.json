@@ -1,0 +1,6 @@
+{
+  "api/modules/commerce/allocation.py": "d580a8f001469a0f4ab20a2f25d9269af796b11207fe235c6a1e912b57960e34",
+  "api/modules/commerce/checkout.py": "61768e97677a084e7b6d5d6e124ea8bfbc7fb96b8528660c3b837ca90f56c281",
+  "verification/test_commerce_allocation.py": "8f1b396cbfe0cc4b998037c5ec8562c52d1e9e030085337a5a431065a6924b97",
+  "verification/test_fulfilment.py": "4b993bc23b0d36bfbdc150ece75d0094e8e90cac97e1816164cca755f41e699e"
+}

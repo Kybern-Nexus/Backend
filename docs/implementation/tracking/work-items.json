@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-10-26",
-  "current_focus": "E-01",
+  "current_focus": "C-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -82,7 +82,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Confirm actual hold/release/refund/payout/KYC and timeout/reconciliation contracts; select the stock/payment race protocol."
+      "next_action": "Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. Product owner prefers Payluk, pending capability/contract/sandbox validation. Review wallet versus bank refunds, withdrawal minimums, independent item holds/releases, receipt-based three-day timers and fee/commission reversal behavior. Confirm Payluk checkout funding/processor route before assuming a separate direct Paystack integration. No requirements relaxed and no provider activated."
     },
     {
       "id": "DEC-02",
@@ -98,13 +98,13 @@
     },
     {
       "id": "DEC-03",
-      "title": "Nationwide delivery and handover/return evidence",
+      "title": "Akure launch delivery and handover/return evidence",
       "status": "open",
       "owner_role": "product/provider",
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Validate provider serviceability, quotes and approved handover/return proof mappings."
+      "next_action": "Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. GIGL preferred. Public BASIC/CLASS plans and prepaid-wallet model documented; no fixed Akure tariff verified. Confirm intra-Akure merchant pickup (Akure omitted from published pickup-city list), actual quotes/fees, API wallet debit timing, return costs and receipt evidence. Coordinate prepaid-carrier cash flow with Payluk escrow; Akure launch scope unchanged."
     },
     {
       "id": "DEC-04",
@@ -159,7 +159,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Choose actual fees/revenue policy and treatment of price changes, delivery costs, reversals and refunds."
+      "next_action": "Commercial questions answered: 3% agreed pre-promotion negotiated/listed price, proportional commission reversals, confirmed seller-provider-fee/fault-based shipping rules, waitlist verified-email/first-live-store 30 days and payment-time lock. Pending verified provider charges/tax and actual custody/reversal contracts, not further discount-basis clarification. See docs/product/launch-commercial-policy.md."
     },
     {
       "id": "DEC-09",
@@ -201,7 +201,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Specify distribution/remainders for fees, discounts, delivery, tax and partial refunds with provider/accounting contracts. Catalog line rounding does not choose these policies."
+      "next_action": "Commercial allocation questions answered: proportional eligible merchant discounts, actual-paid proportional quantity refunds, pre-promotion commission with proportional reversal, fault-only delivery refunds and rejection of commission/provider-fee shortfalls. Exact arithmetic implemented; final financial snapshots/ledger/refund execution and verified provider/tax allocations still required before payable checkout. Do not infer unknown provider fees."
     },
     {
       "id": "DEC-13",
@@ -1243,7 +1243,10 @@
         "E-C01-006",
         "E-C01-007",
         "E-C01-008",
-        "E-C01-009"
+        "E-C01-009",
+        "E-C01-010",
+        "E-C01-011",
+        "E-C01-012"
       ],
       "implementation_refs": [
         "api/modules/commerce",
@@ -1274,10 +1277,24 @@
         "docs/implementation/evidence/review-ui-work-2026-10-24.md",
         "Frontend/components/commerce/checkout-shell.tsx",
         "Frontend/components/commerce/checkout.module.css",
-        "docs/implementation/evidence/c-01-approved-checkout-ui.md"
+        "docs/implementation/evidence/c-01-approved-checkout-ui.md",
+        "api/modules/commerce/allocation.py",
+        "verification/test_commerce_allocation.py",
+        "docs/implementation/evidence/c-01-financial-calculation-foundation.md",
+        "docs/implementation/evidence/c-01-discount-refund-arithmetic.md",
+        "api/modules/commerce/benefits.py",
+        "api/modules/commerce/benefit_models.py",
+        "api/modules/commerce/benefits_http.py",
+        "api/v1/database/migrations/versions/c01d20261026d_launch_benefits.py",
+        "scripts/import_merchant_waitlist.py",
+        "scripts/verify_benefit_migration.py",
+        "verification/test_merchant_benefits.py",
+        "Frontend/components/seller/MerchantBenefits.tsx",
+        "docs/commerce/merchant-launch-benefits.md",
+        "docs/implementation/evidence/c-01-launch-benefits.md"
       ],
-      "blocker": "Final payable checkout requires DEC-12 allocation policy and implementation. Payment/stock coordination also needs DEC-01/C-02; platform nationwide delivery needs a provider and real serviceability. See c-01-completion-boundaries.md for owners and closure evidence.",
-      "next_action": "Provider-independent review validation is verified. Keep C-01 in progress; resolve DEC-12 before financial allocation/final payable order creation. Coordinate stock/payment with C-02 and DEC-01, connect actual platform delivery serviceability, and agree recipient-data retention. Deferred work, responsible roles, manual local checks and closure conditions: docs/implementation/evidence/c-01-completion-boundaries.md.",
+      "blocker": "Live payable checkout still requires verified Payluk/GIGL contracts and C-02 stock/payment coordination; provider verification is explicitly deferred by the user. Local promotion/order snapshots, payment-time commission locking and retention work can proceed. Approved commercial policy is documented; do not describe it as unanswered original-price/discount questions.",
+      "next_action": "Complete local authoritative promotion/fee/order snapshots and payment-time commission-locking foundation. Trusted waitlist ingestion, one-time activation and private dashboard benefit status are implemented in this slice; keep live payment/shipping disabled while user completes provider verification. Retention/history reconciliation requires trusted facts and explicit scope.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1345,7 +1362,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks C-01. Unresolved decisions: DEC-01, DEC-12. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states. Wire durable reservation creation/expiry into P-03 summary and acceptance before enabling agreement_reservation; preserve the current explicit block and stock_secured=false until an actual hold is committed.",
       "acceptance_results": [
         {
@@ -1405,7 +1422,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks C-01, C-02. Unresolved decisions: DEC-01, DEC-08, DEC-12. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution. Integrate the local PricePal PurchaseHistorySource with ledger-backed qualifying payments; keep coverage unavailable until fulfillment and resolution inputs are complete.",
       "acceptance_results": [
         {
@@ -1460,7 +1477,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks C-01. Unresolved decisions: DEC-03, DEC-06. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Implement merchant/provider fulfilment choices and verified quotes/serviceability. Supply verified fulfillment facts to the scoped PricePal purchase-history producer; pending or claimed delivery must not count.",
       "acceptance_results": [
         {
@@ -1518,7 +1535,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks T-01, T-02. Unresolved decisions: DEC-01, DEC-06. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Implement receipt confirmation and guarded three-day automatic release.",
       "acceptance_results": [
         {
@@ -1577,7 +1594,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks T-01, T-02. Unresolved decisions: DEC-01, DEC-06, DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance. Keep PricePal purchase-history eligibility consistent with cancellations, open disputes and full refunds; never count unresolved completion.",
       "acceptance_results": [
         {
@@ -1639,7 +1656,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks T-04, T-03. Unresolved decisions: DEC-01, DEC-06, DEC-08, DEC-12. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Implement return/waiver evidence, seller confirmation and three-day return deadline.",
       "acceptance_results": [
         {
@@ -1693,7 +1710,8 @@
       ],
       "evidence_refs": [
         "E-E01-001",
-        "E-E01-002"
+        "E-E01-002",
+        "E-E01-003"
       ],
       "implementation_refs": [
         "api/modules/catalog/service.py",
@@ -1721,7 +1739,7 @@
         "docs/implementation/evidence/e-01-completion.md"
       ],
       "blocker": null,
-      "next_action": "E-01 complete. Follow the dependency hierarchy for subsequent modules: E-02 still requires T-02/T-04; C-01 financial/provider decisions and C-02 remain unchanged. Future ads must satisfy MP-18 before activation; no ads producer is enabled.",
+      "next_action": "E-01 and approved homepage product-panel correction verified. Return to C-01/DEC-12 clarification; explicit independent work and downstream deferrals are in docs/implementation/sequence-and-blockers.md.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1785,7 +1803,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks T-02, T-04. Unresolved decisions: DEC-06. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Implement counted likes, private saves and verified product/store reviews.",
       "acceptance_results": [
         {
@@ -1843,7 +1861,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks T-03, T-04, T-05. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Integrate decisions needed, fulfilment, PricePal activity, stock, proceeds and payouts.",
       "acceptance_results": [
         {
@@ -1897,7 +1915,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks T-04, T-05. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Implement scoped case/evidence access and accountable support resolution/review controls.",
       "acceptance_results": [
         {
@@ -1952,7 +1970,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Unresolved decisions: DEC-10. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Implement channel adapters, preferences, consent/subscriptions and recipient-safe events. Add transactional offer-issued/agreement-accepted notification events when activating the P-03 notification integration; do not leak private pricing or summary tokens.",
       "acceptance_results": [
         {
@@ -2009,7 +2027,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks E-02, C-02. Unresolved decisions: DEC-11. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Verify optimized media, public rendering/metadata/sitemaps and bounded feed loading.",
       "acceptance_results": [
         {
@@ -2066,7 +2084,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks E-03, E-04, E-05, E-06, T-05. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Complete all workflow event/trace/metric/audit and notification contracts.",
       "acceptance_results": [
         {
@@ -2121,7 +2139,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks E-07. Unresolved decisions: DEC-01, DEC-03. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Execute product/PP scenarios, negative access and all financial/stock invariants against exact release candidate.",
       "acceptance_results": [
         {
@@ -2177,7 +2195,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Measure agreed load/SLOs, connection/concurrency limits and queue isolation.",
       "acceptance_results": [
         {
@@ -2230,7 +2248,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Complete scoped security baseline and independent assessment of release candidate.",
       "acceptance_results": [
         {
@@ -2282,7 +2300,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Restore a backup and validate data, jobs and external-operation reconciliation.",
       "acceptance_results": [
         {
@@ -2340,7 +2358,7 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": null,
+      "blocker": "Full completion requires unfinished tasks R-02, R-03, R-04. Unresolved decisions: DEC-01, DEC-03, DEC-07, DEC-08. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
       "next_action": "Complete G-01\u2013G-08 with accountable owners and current evidence.",
       "acceptance_results": [
         {
@@ -3130,6 +3148,80 @@
       "report_paths": [
         "docs/implementation/evidence/e-01-completion.md",
         "docs/implementation/evidence/e-01-completion-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-E01-003",
+      "task_id": "E-01",
+      "recorded_at": "2026-10-26T10:19:18.600744+00:00",
+      "revision": "Frontend 3d354c9 and Backend d4d1354 plus pending follow-up; exact source hashes in e-01-feed-card-source-snapshot.json",
+      "environment": "Managed cloud; isolated real PostgreSQL/Redis/Elasticsearch APIs and synthetic merchant/buyer browser accounts",
+      "commands": [
+        "npm run build -- --webpack with inherited CA \u2014 passed",
+        "npm run lint:baseline \u2014 unchanged four existing errors/one warning",
+        "Full browser suite \u2014 25 passed; final five focused real-service browser cases \u2014 passed",
+        "Read approved repository handover; dark card visual inspection; git diff --check and tracker validation"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/e-01-feed-card-handover.md",
+        "docs/implementation/evidence/e-01-feed-card-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-010",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-26T11:35:43.921966+00:00",
+      "revision": "Backend d4d1354 plus pending financial calculation slice; source hashes in c-01-financial-calculation-source-snapshot.json",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ verification; no live payment or carrier",
+      "commands": [
+        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short \u2014 10 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 534 passed in 55.17s",
+        "Ruff F and formatting on changed runtime/tests; git diff --check; tracker validation"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-financial-calculation-foundation.md",
+        "docs/implementation/evidence/c-01-financial-calculation-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-011",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-26T12:01:13.887533+00:00",
+      "revision": "Backend d4d1354 plus pending approved financial calculation changes; final hashes in c-01-discount-refund-source-snapshot.json",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ; no live payment or shipping activation",
+      "commands": [
+        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short \u2014 15 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 539 passed in 58.13s",
+        "Ruff F/format, git diff --check and tracker validation"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-discount-refund-arithmetic.md",
+        "docs/implementation/evidence/c-01-discount-refund-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-012",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-26T14:11:43.384016+00:00",
+      "revision": "Backend d4d1354 / Frontend 3d354c9 plus pending changes; exact final reviewed source hashes in c-01-launch-benefits-source-snapshot.json",
+      "environment": "Managed cloud spec628; isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ and synthetic real-service browser accounts; no payment/carrier activation",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 547 passed",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_merchant_benefits.py -q --tb=short \u2014 final 9 passed",
+        ".venv/bin/python scripts/verify_benefit_migration.py \u2014 passed",
+        ".venv/bin/python scripts/verify_checkout_migration.py and scripts/verify_discovery_migration.py \u2014 passed at scoped predecessor schema heads",
+        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack \u2014 passed",
+        "npm run lint:baseline \u2014 unchanged four existing errors/one warning",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 25 passed",
+        "Ruff F, git diff --check, tracker/source hashes/credential-pattern checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-launch-benefits.md",
+        "docs/implementation/evidence/c-01-launch-benefits-source-snapshot.json"
       ]
     }
   ],

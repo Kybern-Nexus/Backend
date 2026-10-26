@@ -1,0 +1,100 @@
+# Implementation sequence and explicit deferrals — 2026-10-26
+
+The tracker is a dependency graph, not permission to silently bypass unfinished
+work. Before changing modules, record what is complete, what is deferred, why,
+and which dependency/decision closes it. A partially implemented screen is not
+verification of its full module. Engineering choices should be proposed and
+resolved by engineering; missing production credentials alone do not block all
+provider-independent implementation.
+
+## Current priority: finish checkout foundations
+
+C-01 is still in progress. E-01 could run independently because it required only
+D-01/D-03, but that transition should have been explained before starting it.
+Return first to C-01's allocation policy (DEC-12); then implement exact allocation
+and order foundations, and work with C-02 on the stock/payment protocol. No payable
+checkout is enabled until its required contracts and safeguards are implemented.
+
+Pending clarification, not adopted policy:
+
+- Normal commission and any buyer service fees. The product owner clarified that
+  the waitlist already advertises zero MartsPlaza commission for eligible merchants
+  for the first month; this is an introductory waiver, not blanket zero commission.
+  Waiver clock is confirmed as 30 days from store activation. The standard commission is now agreed at 3% of the final completed item price,
+  excluding delivery; provider charges are separately disclosed. Exact provider
+  charges and fee/refund allocation remain unresolved.
+- Delivery charged once per merchant; proposal to allocate it proportionally to
+  item merchandise totals, with deterministic whole-kobo remainder distribution.
+- Discounts allocated only across eligible items; tax applicability and treatment
+  of delivery/fees on partial cancellation, return and refund still need explicit
+  rules. No default rule may turn a tentative proposal into financial authority.
+- Selected financial custody/refund/payout partner and Akure delivery partner,
+  if any. We can implement neutral contracts and simulations while selection is
+  pending; simulations must never enable actual money movement.
+
+After those answers, discuss refundability of fees/delivery, partial measured
+quantities and recipient-data retention before closing the affected acceptance.
+Existing decisions remain open until their exact resolution is recorded.
+
+## Deferred tasks and independent work
+
+| Task | Why full completion waits | What can be built beforehand |
+| --- | --- | --- |
+| C-02 | C-01; DEC-01/DEC-12 stock/payment and allocation contracts | Local stock policy, hold lifecycle and race tests after agreeing the protocol; keep unavailable policies disabled until committed holds exist. |
+| T-01 | C-01/C-02; fees, allocation and custody decisions | Balanced journal primitives and exact allocation tests after policy agreement; no invented provider settlement. |
+| T-02 | C-01; provider coverage and verified handover/return semantics | Merchant fulfilment and handover contracts; no claim of nationwide platform serviceability. |
+| T-03 | T-01/T-02; custody and release/deadline rules | State/event contracts; real payout activation needs provider capability and reconciliation evidence. |
+| T-04 | T-01/T-02; dispute authority/deadline rules | Case/evidence contracts and item-level hold design; money changes require authoritative allocations. |
+| T-05 | T-04/T-03; refund/return/fee rules | Return evidence and refund-state contracts; actual bank refunds require confirmed provider behavior. |
+| E-02 | T-02/T-04 for verified-review eligibility | Counted likes/private saves can be scoped separately; verified reviews must wait for verified purchase/resolution facts. |
+| E-03 | T-03/T-04/T-05 for complete merchant operations | Existing catalog, stock and availability screens are partial coverage; payouts/proceeds cannot be fabricated. |
+| E-04 | T-04/T-05 and human-support authority | Accessible workspace shell/contracts; case decisions need real rules, permissions and audit. |
+| E-05 | DEC-10 notification delivery/consent choices; technical prerequisites complete | In-app delivery, subscriptions/preferences, event contracts and local email/push adapters. This is an engineering decision to resolve, not a financial-provider dependency. |
+| E-06 | E-02/C-02 and hosting/cache budgets | Optimize each implemented screen now; reserve whole-product performance/SEO acceptance for the complete scope. |
+| E-07 | Complete owning workflows and notification/performance modules | Add instrumentation with each feature; do not claim final operational coverage yet. |
+| R-01–R-05 | Complete product flows and agreed operational owners/targets | Run feature tests/security checks now; final release, load, assessment and recovery acceptance needs the actual release candidate. |
+
+Full closure evidence for C-01 remains in
+[evidence/c-01-completion-boundaries.md](evidence/c-01-completion-boundaries.md).
+This document does not resolve decisions, change accepted product requirements,
+or mark partial tasks complete.
+
+## Product-owner clarification, 2026-10-26
+
+Platform-arranged delivery launches within Akure, replacing the previous nationwide
+launch requirement. Merchant-arranged coverage remains merchant-configurable;
+nationwide browsing is unchanged. Financial and delivery providers are not yet
+selected. Provider research is required; no provider capability is assumed. DEC-12
+was not understood or approved; explain launch fees and partial-refund examples
+one at a time rather than adopting the proposed allocation policy.
+
+Seller-fault delivery refund clarification: the product owner approved refunding
+the affected item’s merchandise-value-proportional share of original delivery.
+Merchant-approved change-of-mind returns retain the original delivery charge.
+Return-shipping costs and commission/provider-fee reversals are separate decisions.
+
+Further approved commercial rules: reverse platform commission on refunded
+merchandise; sellers bear provider charges on successful sales and non-refundable
+charges on seller-fault refunds without buyer deductions. Return shipping is
+seller-paid for seller fault and buyer-paid for approved change of mind, unless
+an alternative is explicitly agreed. Partial-quantity/discount basis and precise
+promotion eligibility/timing are the next clarification batch.
+
+Latest clarification: proportional partial-quantity refunds use actual paid
+amounts. Waitlist verified-email eligibility, first opening-for-orders activation
+with a published product, one-time 30-day clock and payment-confirmation fee lock
+are approved. Promotional discounts do not reduce commission; PricePal negotiated
+price versus original listing price and discounted-item reversal arithmetic are
+being clarified explicitly before financial authority is wired.
+
+Commission clarification resolved: use the agreed negotiated price before
+promotion (or listed sale price absent negotiation), and reverse proportionally
+on refunded quantities, fully on full refunds. Remaining discount questions are
+store-wide proportional allocation and fee-shortfall handling. Provider/tax facts
+remain external confirmations, not unanswered original-price policy questions.
+
+The owner approved proportional store-wide merchant discounts over eligible
+agreed pre-promotion amounts and rejection of promotions with commission/provider
+fee shortfalls. The commercial questions raised in these clarification batches
+are now answered. Outstanding provider/tax/custody facts and workflow execution
+are tracked separately, not described as unanswered discount-policy questions.

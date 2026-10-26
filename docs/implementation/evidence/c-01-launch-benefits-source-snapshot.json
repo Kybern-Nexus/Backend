@@ -1,0 +1,34 @@
+{
+  "Backend": {
+    "api/modules/catalog/service.py": "47c9108501e5e43688a80b9c1f50750ad210a66f611a0377aa97bcc95690b993",
+    "api/modules/commerce/allocation.py": "09549e18fb0260721d595a2d4da4f2124e268f526f6932e737a1094b6721232b",
+    "api/modules/commerce/benefit_models.py": "06a2d70f4704958838f8c1a13591139e7b0948c359027de9971706c08f109049",
+    "api/modules/commerce/benefits.py": "ed6cc95ae71ccc571bde70ef360d0893e7ea3f552aafc8dc06a7f943a08d8fae",
+    "api/modules/commerce/benefits_http.py": "c479af291781d7563ffdf0eec3798f86705f383176e9d3f98bddbc64b8531419",
+    "api/modules/commerce/checkout.py": "61768e97677a084e7b6d5d6e124ea8bfbc7fb96b8528660c3b837ca90f56c281",
+    "api/v1/app/router/routers.py": "d637c5151ee89f95a16f5d6345251544aa71c96cd7084da6f5c00c7b91cb57de",
+    "api/v1/app/store/managers/store_manager.py": "68041f43920598fd947a9d2dab09398e5c67db214c73a5042e3ffb97b6b0504a",
+    "api/v1/database/migrations/env.py": "b8d21be42f4763d790a9c4f18894b0fa67468373d0427d6d5d2bc1338eaf3c4f",
+    "api/v1/database/migrations/versions/c01d20261026d_launch_benefits.py": "89ffd883519ca00af8a40deafaf43b5bc1db5cd02ca98078a2298888768f32d7",
+    "api/v1/database/registry.py": "f8673e26badced2651ec595e1e2e43b98ae4e5cce28b1d84279cc95d7d8b768f",
+    "scripts/browser_verification.py": "d246a398ca4d6a7f5bdc9cd03c098e4beb3c0a4092619e8bb8f178f5760c6324",
+    "scripts/import_merchant_waitlist.py": "b75ba2db64bbf3438b67fb1e78c4b3cae6648eb644043abe1d0e1b076c592a14",
+    "scripts/verify_benefit_migration.py": "8f443ec7fea08ef7b20b5df8dda9c0ef0128264fcea304553b9024584286bd4a",
+    "scripts/verify_checkout_migration.py": "edd38d03e085a9156a715f6d6a0688e542fa5d07b6affe763e2057e7f48878c2",
+    "scripts/verify_discovery_migration.py": "ec5f55ec3292d6ffd25661eb3606bc0c1cc1b9aa09edd595acfc60f7a04bbca2",
+    "verification/test_commerce_allocation.py": "12eab44672e15f028afca186b8e3b2b7826710b285247e495f9e9bb04532fe56",
+    "verification/test_fulfilment.py": "4b993bc23b0d36bfbdc150ece75d0094e8e90cac97e1816164cca755f41e699e",
+    "verification/test_merchant_benefits.py": "648069337dda142cb0c321c98cc90bc326d68087873cb5d099f4d32b778e555d"
+  },
+  "Frontend": {
+    "components/commerce/cart.tsx": "2e899c2353da7aae7fbd9d4f3bbbbdd1741bed452bdae06289825a8c2a8f840d",
+    "components/feed/FeedPostCard.tsx": "d61b4accd0f69a4f20f90d53744db592e13dea8bbc9495bab1e6c385023bb41c",
+    "components/feed/LiveFeedPost.tsx": "9adadedac1610b4d60da9ba8eea08c4499067777fd8a67839a847db0447a843f",
+    "components/feed/feed-post-card.module.css": "3689b382c773156d3a11b1d0dd1f469f83239f9631d4243652e972f9a97e538b",
+    "components/seller/MerchantBenefits.tsx": "11634e7c13b89e37086be02611f788d9d5cc05c442d7a8c3baeb8951199e15c4",
+    "components/seller/MerchantDashboard.tsx": "7dee1e945eca19bb0ff095926ca8260ea7d05ee31796767ff7f4a7d3cca50aa7",
+    "e2e/identity.spec.ts": "63060f250247db1c2870ea4798c53d3681fafb51f65f51e1c4753b6623bc4651",
+    "eslint.config.mjs": "5b22232a6c46ccbc589db764d597aadef3035862b87be531a5c49ee60eb23c34",
+    "public/assets/product-placeholder.svg": "fdf0c8b1c35c8417cb4b8790ca0aeed6d0a5c30ab14df8e6e1b87efada11446c"
+  }
+}

@@ -47,3 +47,6 @@ api_router.include_router(fulfilment_router)
 
 from api.modules.discovery.http import router as discovery_router
 api_router.include_router(discovery_router)
+
+from api.modules.commerce.benefits_http import router as benefits_router
+api_router.include_router(benefits_router)

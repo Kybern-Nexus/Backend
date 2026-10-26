@@ -173,6 +173,9 @@ def update_product(db, user, ident, body):
     db.flush()
     if product.state == "published":
         validate_publication(db, product)
+        from api.modules.commerce.benefits import record_first_activation
+
+        record_first_activation(db, db.get(Store, product.store_id))
     product.version += 1
     return product
 
