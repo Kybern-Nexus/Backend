@@ -15,10 +15,11 @@ from api.modules.catalog.models import CatalogProduct, CatalogVariant
 from api.modules.catalog.precision import line_amount
 from api.modules.conversations import service as conversations
 from api.modules.conversations.schemas import ReviewRequest
+from .ledger_purchases import LOCAL_LEDGER_PURCHASES
 from .models import DecisionRecord
 from .engine import evaluate, Snapshot, Request, Memory, VERSION
 from .context import store_history, public_comparables
-from .purchases import PurchaseScope, PurchaseHistorySource, UNAVAILABLE, load_purchases
+from .purchases import PurchaseScope, PurchaseHistorySource, load_purchases
 from api.infrastructure.jobs.models import utcnow
 from . import comparisons
 from .catalog_comparisons import LOCAL_COMPARISON
@@ -42,7 +43,7 @@ def decide(
     ident,
     body,
     *,
-    purchase_source: PurchaseHistorySource = UNAVAILABLE,
+    purchase_source: PurchaseHistorySource = LOCAL_LEDGER_PURCHASES,
     comparison_source: comparisons.ComparisonSource = LOCAL_COMPARISON,
 ):
     neg, conv, store = conversations.negotiation(db, user, ident)

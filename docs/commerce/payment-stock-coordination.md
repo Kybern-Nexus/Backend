@@ -107,3 +107,10 @@ Automated checks use only disposable/isolated databases:
 From Frontend, the real local browser suite uses
 `MARTSPLAZA_BROWSER_INTEGRATION=1 npm run test:e2e`; build the frontend first.
 Never point synthetic verification at real merchant data or provider credentials.
+
+## T-01 accounting follow-up
+
+T-01 now records immutable cash and item-accounting journals from verified C-02
+observations in the same transaction. See [ledger and reconciliation](ledger-and-reconciliation.md).
+Stock coordination still does not itself grant release, custody or fulfilment
+authority; the live provider and later workflow gates remain.

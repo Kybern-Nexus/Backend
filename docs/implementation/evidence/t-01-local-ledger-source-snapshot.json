@@ -1,0 +1,19 @@
+{
+  "backend/api/infrastructure/telemetry.py": "89f9f7d82afbe369df1efeb9c3b3f45ef7e794fef35d153b56d191f00d0b0552",
+  "backend/api/modules/commerce/ledger.py": "ac7ba166f2f2e25a1563cc2950ab091093ac808f20c0e024a45ebdc38dfc46ee",
+  "backend/api/modules/commerce/ledger_http.py": "feff1cb7c25f328603c41e18368107bcd9869a5a37771cfb753ed7debfed5524",
+  "backend/api/modules/commerce/ledger_models.py": "e5d4eacc9f271985a017363807ba9ee264c37712e6e54134844868374b077dd1",
+  "backend/api/modules/commerce/payments.py": "11490a38d4a84595fe5380d7ad6ce5940d2692853695c9355a7f0ee850d2e0b8",
+  "backend/api/modules/pricepal/ledger_purchases.py": "4cc7167f305c609263b38f6f1a53dc3740c29729ac10a909c0f06506d51af14f",
+  "backend/api/modules/pricepal/service.py": "862c4d31e5175d706a8cf9c090ed00fb09bc13066604b23541981213dec19f7d",
+  "backend/api/v1/app/router/routers.py": "154e29959804d065d7e951964e592386d6408edd170dc08de2af57d572bf970f",
+  "backend/api/v1/database/migrations/env.py": "db469b3ca03c578d7e620fd6a37d80bb825c2638dc054c2c0756e4d4684b21e9",
+  "backend/api/v1/database/migrations/versions/t01a20261026a_immutable_ledger.py": "4f83ff5a30ad08dd18605ab9a2fc90d0e59c6a406597ac9be0d5c79e97131226",
+  "backend/api/v1/database/registry.py": "3d0f4f41d3f2af657bb39c404154f6e2923a3b142ac5d2bb8db8981ba630cb88",
+  "backend/docs/commerce/ledger-and-reconciliation.md": "0f2d3e185d0fffc3f94f95f7ed0c95679e7a233da63fa5ac329a4cf1dbd36f78",
+  "backend/docs/commerce/payment-stock-coordination.md": "8c50533305a983fd096201b7ac5fa287bbbee20782322beea39ecec92e45782a",
+  "backend/scripts/verify_ledger_migration.py": "093747d9a7afa05b4a9d8f8a82c2d552aa8370017c7c26d5e9689c24b31d61d5",
+  "backend/scripts/verify_payment_coordination_migration.py": "c48fc97055550e533e9d48e4597582259f87e23eb93b5127f79bb473e15d26be",
+  "backend/verification/test_commerce_ledger.py": "db5ed243bc2e175e197b03771a8c5e73e3cd8359fad875ec6be6e9315919001b",
+  "backend/verification/test_telemetry.py": "3e10e3817f39cf14f2d1403321b3454a7598ae9daf869502826f0601a486469a"
+}

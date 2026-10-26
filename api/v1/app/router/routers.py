@@ -56,3 +56,6 @@ api_router.include_router(promotion_router)
 
 from api.modules.commerce.orders_http import router as checkout_orders_router
 api_router.include_router(checkout_orders_router)
+
+from api.modules.commerce.ledger_http import router as ledger_router
+api_router.include_router(ledger_router)

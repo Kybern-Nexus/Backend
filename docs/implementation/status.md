@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-26. Plan: 0.3.0. Current focus: **C-02 — Reservation and stock/payment race protocol**.
+Snapshot updated: 2026-10-26. Plan: 0.3.0. Current focus: **T-01 — Item allocations, immutable ledger and reconciliation**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs C-01; Resolve DEC-01, DEC-12.
+Needs C-01, C-02; Resolve DEC-01, DEC-08, DEC-12.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 16 |
+| planned | 15 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 2 |
+| implemented | 3 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -84,7 +84,7 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | planned | Unassigned (engineering) | Needs C-01, C-02; Resolve DEC-01, DEC-08, DEC-12 |
+| [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | implemented | Codex | Needs C-01, C-02; Resolve DEC-01, DEC-08, DEC-12 |
 | [T-02 — Delivery, pickup and verified handover](#t-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-03, DEC-06 |
 | [T-03 — Item proceeds release and seller payouts](#t-03) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
 | [T-04 — Cancellation, item disputes and human decisions](#t-04) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
@@ -493,20 +493,20 @@ Repositories: backend. Requirements: PAY-*, DSP-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution. Integrate the local PricePal PurchaseHistorySource with ledger-backed qualifying payments; keep coverage unavailable until fulfillment and resolution inputs are complete.
+Next action: Obtain signed provider operation/statement acceptance when verification is available. Next independent module is T-02 fulfilment. Later workflows must use the guarded internal accounting contracts; E-03 consumes the private proceeds read. PricePal must keep completed-purchase coverage unavailable until fulfilment/resolution evidence is complete.
 
 Acceptance:
 
-- [ ] Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution. (pending)
+- [x] Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution. (passed)
 - [ ] Separate held/disputed/available/processing amounts and reconcile provider operations. (pending)
-- [ ] Verify conservation, partial quantities, rollback and duplicate event processing. (pending)
+- [x] Verify conservation, partial quantities, rollback and duplicate event processing. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/commerce/ledger_models.py, api/modules/commerce/ledger.py, api/modules/commerce/ledger_http.py, api/modules/commerce/payments.py, api/modules/pricepal/ledger_purchases.py, api/v1/database/migrations/versions/t01a20261026a_immutable_ledger.py, verification/test_commerce_ledger.py, scripts/verify_ledger_migration.py, docs/commerce/ledger-and-reconciliation.md, docs/implementation/evidence/t-01-local-ledger.md
+Evidence: E-T01-001
 
 ### T-02
 

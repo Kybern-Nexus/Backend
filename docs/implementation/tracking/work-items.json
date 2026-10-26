@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-10-26",
-  "current_focus": "C-02",
+  "current_focus": "T-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -1465,9 +1465,9 @@
       "repositories": [
         "backend"
       ],
-      "status": "planned",
+      "status": "implemented",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "C-01",
         "C-02"
@@ -1490,25 +1490,44 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks C-01, C-02. Unresolved decisions: DEC-01, DEC-08, DEC-12. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Implement exact item/quantity allocations, balanced journals and deterministic charges/fee distribution. Integrate the local PricePal PurchaseHistorySource with ledger-backed qualifying payments; keep coverage unavailable until fulfillment and resolution inputs are complete.",
+      "evidence_refs": [
+        "E-T01-001"
+      ],
+      "implementation_refs": [
+        "api/modules/commerce/ledger_models.py",
+        "api/modules/commerce/ledger.py",
+        "api/modules/commerce/ledger_http.py",
+        "api/modules/commerce/payments.py",
+        "api/modules/pricepal/ledger_purchases.py",
+        "api/v1/database/migrations/versions/t01a20261026a_immutable_ledger.py",
+        "verification/test_commerce_ledger.py",
+        "scripts/verify_ledger_migration.py",
+        "docs/commerce/ledger-and-reconciliation.md",
+        "docs/implementation/evidence/t-01-local-ledger.md"
+      ],
+      "blocker": "Local accounting, allocation, proceeds buckets and reconciliation core are implemented. Only live provider/statement/custody/fee-tax/reversal acceptance remains user-deferred under DEC-01/DEC-08/DEC-12. Completed purchase qualification also needs T-02/T-04 evidence; release/dispute/refund authority belongs to T-03/T-04/T-05, not a public ledger bypass.",
+      "next_action": "Obtain signed provider operation/statement acceptance when verification is available. Next independent module is T-02 fulfilment. Later workflows must use the guarded internal accounting contracts; E-03 consumes the private proceeds read. PricePal must keep completed-purchase coverage unavailable until fulfilment/resolution evidence is complete.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-T01-001"
+          ]
         },
         {
           "criterion": 2,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-T01-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-T01-001"
+          ]
         }
       ],
       "scenarios": []
@@ -3391,6 +3410,25 @@
       "report_paths": [
         "docs/implementation/evidence/c-02-local-completion.md",
         "docs/implementation/evidence/c-02-local-completion-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-T01-001",
+      "task_id": "T-01",
+      "recorded_at": "2026-10-26",
+      "revision": "Backend f10c1dd plus local T-01 source; exact hashes in t-01-local-ledger-source-snapshot.json. Frontend afbed0f unchanged.",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ and synthetic verified adapter facts; no provider activation or real money movement",
+      "commands": [
+        "Full isolated backend/broker suite and final locked ledger checks: exact results in t-01-local-ledger.md",
+        "scripts/verify_ledger_migration.py: balanced/sealed commit, immutable audit and populated rollback guards passed",
+        "scripts/verify_payment_coordination_migration.py: current-head compatibility and protected C-02 rollback passed",
+        "Chromium regression against real isolated API; exact final result in report",
+        "Changed-runtime/new-test Ruff F, whitespace, credential-shaped pattern scan, source hashes and unchanged Compose ports"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-01-local-ledger.md",
+        "docs/implementation/evidence/t-01-local-ledger-source-snapshot.json"
       ]
     }
   ],

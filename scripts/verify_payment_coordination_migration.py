@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import DBAPIError
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from api.v1.app.user.models.user_model import User
 from api.v1.app.store.models.store_model import Store
 from api.modules.catalog.models import CatalogProduct, CatalogVariant
@@ -39,6 +40,7 @@ with admin.connect() as conn:
     conn.execute(text(f'CREATE DATABASE "{name}"'))
 try:
     cfg = Config("alembic.ini")
+    expected_head = ScriptDirectory.from_config(cfg).get_current_head()
     command.upgrade(cfg, "head")
     command.downgrade(cfg, "c02a20261026a")
     command.upgrade(cfg, "head")
@@ -209,7 +211,7 @@ try:
     with scratch.begin() as conn:
         assert (
             conn.scalar(text("SELECT version_num FROM alembic_version"))
-            == "c02c20261026c"
+            == expected_head
         )
         assert (
             conn.scalar(

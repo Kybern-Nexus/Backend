@@ -380,8 +380,7 @@ def allocate_stock(db, order, now):
     db.flush()
 
 
-@observed("payment.coordinate")
-def observe(db, obs: TrustedObservation, *, now=None):
+def _observe(db, obs: TrustedObservation, *, now=None):
     """No route calls this until an authenticated provider adapter is verified."""
     now = reservations.instant(now)
     stub = db.scalar(
@@ -568,6 +567,17 @@ def observe(db, obs: TrustedObservation, *, now=None):
     order.status = "paid"
     db.flush()
     return dto(attempt, order)
+
+
+@observed("payment.coordinate")
+def observe(db, obs: TrustedObservation, *, now=None):
+    """Stock, payment evidence and accounting commit or roll back together."""
+    from . import ledger
+
+    now = reservations.instant(now)
+    result = _observe(db, obs, now=now)
+    ledger.record_result(db, obs, now=now)
+    return result
 
 
 @observed("payment.coordinate")
