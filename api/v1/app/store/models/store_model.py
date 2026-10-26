@@ -2,7 +2,17 @@
 
 import uuid
 
-from sqlalchemy import Boolean, Column, String, Text, ForeignKey, DateTime, Enum, Index
+from sqlalchemy import (
+    Boolean,
+    Column,
+    String,
+    Text,
+    ForeignKey,
+    DateTime,
+    Enum,
+    Index,
+    Float,
+)
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -83,6 +93,11 @@ class Store(Base):
 
     # Store location
     location = Column(String(255), nullable=False, comment="Store's physical location.")
+
+    # Optional merchant-supplied discovery facts; never inferred from addresses.
+    discovery_state = Column(String(20), nullable=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
 
     # Relationships
     owner = relationship(User, back_populates="stores")  # Remove uselist=False

@@ -267,11 +267,12 @@ Nonnegotiable selections stay at asking and receive no market_context reason.
 Source IDs, raw market price and revision remain private; the finite market_context
 reason is safe for public generation. Provenance-only refreshes do not reset memory.
 
-The production source is UnavailableComparison until E-01's catalog/public-source
-integration can establish equivalence. No client field, model claim or arbitrary
-URL can supply it. Synthetic internal adapters exercise the positive path, while
-live public catalog observations exercise the safe unknown path. P-01 verifies
-this consumer without claiming a live verified-market integration.
+E-01 now supplies a local operator-reviewed catalog source; its trust and activation
+contract is in `reviewed-catalog-comparisons.md`. It remains unknown until actual
+reviewed canonical identity, condition, delivery and quantity-equivalence facts
+exist. No client field, model claim, arbitrary URL or name matching can create
+those records. P-01 verified the consumer independently; E-01 verifies the live
+local producer with current public quotes and fail-closed reviewed provenance.
 
 Migration p01f812bc901a adds indexes for public exact matching and scoped decision
 history. Downgrade removes indexes only. Fresh empty/head/down/up verification is

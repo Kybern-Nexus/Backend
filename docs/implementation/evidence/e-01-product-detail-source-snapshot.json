@@ -1,0 +1,30 @@
+{
+  "Backend": {
+    "api/modules/catalog/service.py": "fd6f39acbd4dd81b4ffb45c97cbed1c589dfdb988bf972ff47cc382f92579522",
+    "api/modules/commerce/checkout.py": "d2f4549e74802073f916de07af935ca7340f32c10a78a8b0680dca7b69ea5c9d",
+    "api/modules/commerce/http.py": "7d949823535b0a33906e358e2cad50a2b7ae522735f95636e11abff9e0dcfb38",
+    "api/modules/commerce/service.py": "4cc26d6ca5737e3990e2218be4b863b780a7c0f87b48f2d50689b314d403998f",
+    "verification/test_catalog.py": "85e2ec46913654381791f0e8e5077856153c30a4a5f48e6e8255a066bac09feb",
+    "verification/test_marketplace_cart.py": "82592c9d2c59b13ef599ee6882b14ed87eb82afc53ce7a6a6e0c4d6351b67f9b"
+  },
+  "Frontend": {
+    "app/cart/checkouts/[reviewId]/page.tsx": "450bafe2e5cb2b28061d2258b4ffb295d9ae6920eb22dbdd7d452ec1489740ed",
+    "app/cart/page.tsx": "5df34e3af184f5e0e1abb511d998e4e15fe782e820186a7a8724141610d14fa0",
+    "app/product/[productId]/page.tsx": "e2e67b49b21e5facd67501479a570f657608024a648d819692b71241924ac94f",
+    "app/store/[storeId]/page.tsx": "f81ef567bfd0d2e88ed81dc9d49ca294395161ad4b73a9fd2ee5a98b122ca1b6",
+    "components/commerce/cart.tsx": "123eb86e7ef1a170ee7b549290a4d6561967d3a933581ef4695bed43a822b254",
+    "components/commerce/checkout-review.tsx": "826a3828562555a2926b8bfd3b0bbfb4c10ab2ec7c0424a02d027f0d66bc2ece",
+    "components/commerce/checkout-shell.tsx": "619f422c6ae4a6d86fa17deca9123daee06faafb1a21ee55663a553e7070af9e",
+    "components/commerce/checkout.module.css": "74ad22820aff2562d7946cdf1f1492df1e527e7a94c862535f761b8c3d515f7c",
+    "components/commerce/fulfilment-picker.tsx": "08ee16d97f70a67b35ffe3429bf1d09a2ace3ab0c7d45c66e6ee8d2813dab639",
+    "components/feed/LiveFeedPost.tsx": "810c459e08cd61f6e4bb2046923acea1b6f657d266f16d1d1ba7ef79e746269e",
+    "components/homepage/liveCatalogFeed.tsx": "b987f2deb899297286aa90f368e5820eec95f7dfea508f396834dc4a6f027bbb",
+    "components/navigation/PlatformHeader.tsx": "cce4c1825922aa4cfd7e686749f0a1879b2867254941d39ba7c40309cbb50b97",
+    "components/products/ProductDetail.module.css": "1374a5bb701e35400097ef6116a2caf9d2934600c31e813200e9d055d4b16bee",
+    "components/products/ProductDetail.tsx": "63ef1aceb0bbd809b058920968ad63cc51ab537298e90251afe8a82192637c18",
+    "components/store/Storefront.tsx": "91f24e5fc1ca56d20e59f17229bde2bd5cc05b40a29be8eaea84ee88f8fe166b",
+    "docs/design/approved-ui.md": "0b9a9021409917a700025d8812c40d1dc476f6b77adffc843c7ff983a0d2e159",
+    "e2e/identity.spec.ts": "23e85cefa4e41a52f0fa1304100b3e911d0bcf75bef98d95a7be3933ef2e1ce6",
+    "hooks/usePublicCatalog.ts": "7d2ca30bb1553930a3507efb97ef526e0acda1c52b260cfcc3a375e29cdbb7e8"
+  }
+}

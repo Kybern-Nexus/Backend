@@ -2,15 +2,15 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-24. Plan: 0.3.0. Current focus: **C-01 — Durable multi-store cart and single-store checkout**.
+Snapshot updated: 2026-10-26. Plan: 0.3.0. Current focus: **E-01 — Marketplace feed and exclusive storefront experience**.
 
-**13 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
+**14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
 No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.
 
 ## What comes next
 
-Resolve DEC-12.
+Verified.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,11 +20,11 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 18 |
+| planned | 17 |
 | in_progress | 1 |
 | blocked | 0 |
 | implemented | 0 |
-| verified | 13 |
+| verified | 14 |
 | deferred | 0 |
 
 ## Historically verified development baseline
@@ -96,12 +96,12 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | planned | Unassigned (engineering) | Ready to start / continue |
-| [E-02 — Likes, private saves and verified review threads](#e-02) | planned | Unassigned (engineering) | Needs E-01, T-02, T-04; Resolve DEC-06 |
+| [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | verified | Codex | Verified |
+| [E-02 — Likes, private saves and verified review threads](#e-02) | planned | Unassigned (engineering) | Needs T-02, T-04; Resolve DEC-06 |
 | [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | planned | Unassigned (engineering) | Needs T-04, T-05; Resolve DEC-07 |
 | [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Resolve DEC-10 |
-| [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-01, E-02, C-02; Resolve DEC-11 |
+| [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-02, C-02; Resolve DEC-11 |
 | [E-07 — Workflow notifications, observability and runbook integration](#e-07) | planned | Unassigned (engineering) | Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07 |
 
 ## 7. Release evidence and operational readiness
@@ -459,8 +459,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/commerce, api/infrastructure/identity/guests.py, api/v1/database/migrations/versions/c01a487edb29c_durable_market_cart.py, verification/test_marketplace_cart.py, scripts/verify_cart_migration.py, Frontend/components/commerce/cart.tsx, Frontend/app/cart/page.tsx, api/modules/commerce/checkout.py, api/v1/database/migrations/versions/c01b598fec30d_checkout_reviews.py, Frontend/components/commerce/checkout-review.tsx, scripts/verify_checkout_migration.py, api/infrastructure/identity/guest_browser.py, Frontend/lib/cart-session.ts, verification/test_guest_cart_http.py, api/modules/commerce/fulfilment.py, api/modules/commerce/fulfilment_http.py, api/modules/commerce/fulfilment_schemas.py, api/v1/database/migrations/versions/c01c609afe41e_fulfilment_settings.py, verification/test_fulfilment.py, Frontend/components/commerce/fulfilment-settings.tsx, Frontend/components/commerce/fulfilment-picker.tsx, Frontend/app/(seller)/fulfilment/page.tsx, docs/implementation/evidence/c-01-completion-boundaries.md, docs/implementation/evidence/review-ui-integration-2026-10-24.md, Frontend/docs/design/approved-ui.md, docs/implementation/evidence/review-ui-work-2026-10-24.md
-Evidence: E-C01-001, E-C01-002, E-C01-003, E-C01-004, E-C01-005, E-C01-006, E-C01-007, E-C01-008
+Implementation references: api/modules/commerce, api/infrastructure/identity/guests.py, api/v1/database/migrations/versions/c01a487edb29c_durable_market_cart.py, verification/test_marketplace_cart.py, scripts/verify_cart_migration.py, Frontend/components/commerce/cart.tsx, Frontend/app/cart/page.tsx, api/modules/commerce/checkout.py, api/v1/database/migrations/versions/c01b598fec30d_checkout_reviews.py, Frontend/components/commerce/checkout-review.tsx, scripts/verify_checkout_migration.py, api/infrastructure/identity/guest_browser.py, Frontend/lib/cart-session.ts, verification/test_guest_cart_http.py, api/modules/commerce/fulfilment.py, api/modules/commerce/fulfilment_http.py, api/modules/commerce/fulfilment_schemas.py, api/v1/database/migrations/versions/c01c609afe41e_fulfilment_settings.py, verification/test_fulfilment.py, Frontend/components/commerce/fulfilment-settings.tsx, Frontend/components/commerce/fulfilment-picker.tsx, Frontend/app/(seller)/fulfilment/page.tsx, docs/implementation/evidence/c-01-completion-boundaries.md, docs/implementation/evidence/review-ui-integration-2026-10-24.md, Frontend/docs/design/approved-ui.md, docs/implementation/evidence/review-ui-work-2026-10-24.md, Frontend/components/commerce/checkout-shell.tsx, Frontend/components/commerce/checkout.module.css, docs/implementation/evidence/c-01-approved-checkout-ui.md
+Evidence: E-C01-001, E-C01-002, E-C01-003, E-C01-004, E-C01-005, E-C01-006, E-C01-007, E-C01-008, E-C01-009
 
 ### C-02
 
@@ -608,20 +608,20 @@ Repositories: backend, frontend. Requirements: STO-*, DIS-*, WEB-*.
 
 Scenarios: MP-02, MP-03, MP-17, MP-18.
 
-Next action: Implement product feed, explicit store/marketplace navigation and scoped search/filters. Supply canonical identity/condition/delivery-basis/quantity and current-public-availability evidence through the internal PricePal ComparisonSource before market influence is enabled; raw text matching remains ineligible.
+Next action: E-01 complete. Follow the dependency hierarchy for subsequent modules: E-02 still requires T-02/T-04; C-01 financial/provider decisions and C-02 remain unchanged. Future ads must satisfy MP-18 before activation; no ads producer is enabled.
 
 Acceptance:
 
-- [ ] Implement product feed, explicit store/marketplace navigation and scoped search/filters. (pending)
-- [ ] Support optional interests/location and personalized projections using allowed signals. (pending)
-- [ ] Verify no silent scope widening and no cross-store private history in ranking. (pending)
+- [x] Implement product feed, explicit store/marketplace navigation and scoped search/filters. (passed)
+- [x] Support optional interests/location and personalized projections using allowed signals. (passed)
+- [x] Verify no silent scope widening and no cross-store private history in ranking. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/catalog/service.py, verification/test_catalog.py, Frontend/app/product/[productId]/page.tsx, Frontend/components/products/ProductDetail.tsx, Frontend/components/products/ProductDetail.module.css, Frontend/components/feed/LiveFeedPost.tsx, Frontend/e2e/identity.spec.ts, docs/implementation/evidence/e-01-product-detail.md, Frontend/components/navigation/PlatformHeader.tsx, Frontend/components/store/Storefront.tsx, Frontend/app/store/[storeId]/page.tsx, api/modules/discovery/service.py, api/modules/discovery/http.py, api/modules/pricepal/catalog_comparisons.py, api/modules/media/service.py, verification/test_discovery.py, verification/test_product_gallery.py, verification/test_catalog_comparison_source.py, scripts/verify_discovery_migration.py, Frontend/lib/discovery-preferences.ts, Frontend/components/feed/DiscoveryPreferencesForm.tsx, Frontend/components/store/MerchantDiscoveryLocation.tsx, docs/implementation/evidence/e-01-completion.md
+Evidence: E-E01-001, E-E01-002
 
 ### E-02
 

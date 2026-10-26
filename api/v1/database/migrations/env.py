@@ -39,6 +39,8 @@ from api.modules.dialogue.models import Invocation, Turn
 
 from api.modules.commerce.models import Cart as MarketplaceCart
 
+from api.modules.discovery.models import DiscoveryPreferences, DiscoverySignal
+
 target_metadata = Base.metadata
 
 

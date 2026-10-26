@@ -266,7 +266,7 @@ def revalidate(db, ident, review_id):
             db, ident, PrepareCheckout.model_validate(row.request), cart, now
         )
     except HTTPException as error:
-        if error.status_code not in {404, 409}:
+        if error.status_code not in {404, 409, 422}:
             raise
         return {**result, "status": "changed", "message": error.detail}
     # Older snapshots remain readable; only fields they recorded are compared.

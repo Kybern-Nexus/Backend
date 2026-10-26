@@ -46,3 +46,7 @@ from api.modules.offers.models import Offer, Agreement
 from api.modules.dialogue.models import Invocation, Turn
 
 from api.modules.commerce.models import Cart as MarketplaceCart
+
+from api.modules.pricepal.comparison_models import CatalogEquivalenceReview
+
+from api.modules.discovery.models import DiscoveryPreferences, DiscoverySignal

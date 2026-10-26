@@ -594,3 +594,92 @@ def test_store_name_search_is_bounded_public_and_literal(catalog):
             ]
             == []
         )
+
+
+@pytest.mark.parametrize(
+    "on_hand,reserved,minimum,first,kg_available,cup_available",
+    [
+        ("0.4", "0", "0.5", "0.5", False, True),
+        ("0.25", "0.01", "0.5", "0.5", False, False),
+        ("0.5", "0.25", "0.5", "0.5", False, True),
+        ("0.75", "0", "1", "1", False, True),
+        ("1", "0", "1", "1", True, True),
+    ],
+)
+def test_public_selection_availability_respects_exact_measures_and_reservations(
+    catalog, on_hand, reserved, minimum, first, kg_available, cup_available
+):
+    """Positive stock alone is insufficient for a purchasable selling measure."""
+    from api.modules.catalog.http import router
+    from api.v1.database import db as database
+    import json
+
+    product, variant, unit = seeded(catalog)
+    with catalog[0].begin() as db:
+        stock = db.get(CatalogVariant, variant)
+        stock.on_hand_base = Decimal(on_hand)
+        stock.reserved_base = Decimal(reserved)
+        db.get(CatalogUnit, unit).minimum_quantity = Decimal(minimum)
+        db.flush()
+        service.validate_publication(db, db.get(CatalogProduct, product))
+        db.get(Store, catalog[2]).location = "Merchant's actual Lagos location"
+
+    app = FastAPI()
+    app.include_router(router)
+
+    def session():
+        with catalog[0]() as db:
+            yield db
+
+    app.dependency_overrides[database.get_db] = session
+    with TestClient(app) as client:
+        response = client.get("/api/v1/catalog/products/" + str(product))
+        assert response.status_code == 200
+        public = response.json()
+        assert public["store"]["location"] == "Merchant's actual Lagos location"
+        assert public["image_url"] is None  # No manufactured or arbitrary media.
+        option = public["variants"][0]
+        measures = {row["name"]: row for row in option["units"]}
+        assert measures["kg"]["minimum_quantity"] == minimum
+        assert measures["kg"]["minimum_order_quantity"] == first
+        assert measures["kg"]["available"] is kg_available
+        assert measures["cup"]["available"] is cup_available
+        assert option["available"] is (kg_available or cup_available)
+        serialized = json.dumps(public)
+        assert not any(
+            key in serialized
+            for key in (
+                "private_minimum",
+                "on_hand_base",
+                "reserved_base",
+                "balance_after",
+            )
+        )
+        for measure in measures.values():
+            quote = client.get(
+                f"/api/v1/catalog/products/{product}/quote",
+                params={
+                    "variant_id": str(variant),
+                    "unit_id": measure["id"],
+                    "quantity": measure["minimum_order_quantity"],
+                },
+            )
+            assert quote.status_code == (200 if measure["available"] else 409)
+            if measure["available"]:
+                assert quote.json()["stock_secured"] is False
+        # A public availability hint never enables ordering from a paused store.
+        with catalog[0].begin() as db:
+            db.get(Store, catalog[2]).accepting_orders = False
+        paused = client.get("/api/v1/catalog/products/" + str(product)).json()
+        assert paused["store"]["accepting_orders"] is False
+        assert (
+            client.get(
+                f"/api/v1/catalog/products/{product}/quote",
+                params={
+                    "variant_id": str(variant),
+                    "unit_id": str(unit),
+                    "quantity": first,
+                },
+            ).status_code
+            == 409
+        )

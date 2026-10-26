@@ -8,7 +8,7 @@ from fastapi import HTTPException
 
 from api.infrastructure.jobs.models import utcnow
 from api.modules.catalog import service as catalog
-from api.modules.catalog.models import CatalogVariant, CatalogUnit
+from api.modules.catalog.models import CatalogProduct, CatalogVariant, CatalogUnit
 from api.modules.catalog.precision import text, converted, decimal_quantity
 from api.modules.conversations.models import NegotiationSession
 from api.modules.offers.models import Agreement
@@ -147,6 +147,16 @@ def view(db, owner_id):
                     UUID(saved["unit_id"]),
                     Decimal(saved["quantity"]),
                 )
+                product = db.get(CatalogProduct, UUID(saved["product_id"]))
+                variant = db.get(CatalogVariant, UUID(saved["variant_id"]))
+                unit = db.get(CatalogUnit, UUID(saved["unit_id"]))
+                store = db.get(Store, product.store_id)
+                item.update(
+                    product_name=product.name,
+                    variant_name=" · ".join(variant.attributes.values()) or "Standard",
+                    unit_name=unit.name,
+                    store_name=store.store_name,
+                )
                 if saved["agreement_id"]:
                     agreement = agreement_for(
                         db,
@@ -159,6 +169,8 @@ def view(db, owner_id):
                     )
                     item["total_minor"] = agreement.total_minor
                     item["terms"] = agreement.terms
+                    for name in ("product_name", "variant_name", "unit_name"):
+                        item[name] = agreement.terms[name]
                     item["expires_at"] = agreement.expires_at
                 else:
                     item["total_minor"] = quote["total_minor"]
@@ -171,7 +183,7 @@ def view(db, owner_id):
             saved["store_id"],
             {
                 "store_id": saved["store_id"],
-                "store_name": saved["store_name"],
+                "store_name": item["store_name"],
                 "items": [],
             },
         )

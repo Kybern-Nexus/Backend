@@ -104,6 +104,7 @@ def main():
             "registration",
             "onboarding",
             "navigation",
+            "discovery",
         ]
     }
     if args.mode == "dialogue":

@@ -2,21 +2,23 @@
 
 # ruff: noqa: F811
 from concurrent.futures import ThreadPoolExecutor
+import asyncio
+from threading import Event
 from datetime import timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 import pytest
-from fastapi import HTTPException, FastAPI
+from fastapi import HTTPException, FastAPI, Request
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from verification.test_conversations import chat, catalog, identity, work  # noqa: F401
 from verification.test_catalog import seeded
 from verification.test_offers import price_offer, confirmation
 from api.modules.commerce import service as s, schemas, http, checkout
 from api.modules.commerce.models import Cart, CheckoutReview
 from api.modules.conversations.models import NegotiationSession
-from api.modules.catalog.models import CatalogProduct, CatalogVariant
+from api.modules.catalog.models import CatalogProduct, CatalogVariant, CatalogUnit
 from api.modules.offers import service as offers
 from api.modules.offers.models import Agreement
 from api.infrastructure.identity import sessions, guests
@@ -29,7 +31,7 @@ from api.infrastructure.identity.http import router as auth_router
 from api.infrastructure.identity.boundary import BrowserBoundary
 from api.infrastructure.jobs.models import utcnow
 from api.v1.app.user.models.user_model import User
-from api.v1.app.user.models.anonymous_user import AnonymousSession
+from api.v1.app.user.models.anonymous_user import AnonymousSession, GUEST_COOKIE
 from api.v1.app.store.models.store_model import Store
 from api.v1.database import db as database
 from api.v1.utils.config import settings
@@ -164,9 +166,13 @@ def test_agreement_price_is_kept_after_catalog_repricing_and_wrong_owner_rejecte
     with chat[0].begin() as db:
         product = db.get(CatalogProduct, value.product_id)
         product.asking_price_minor = 200000
+        product.name = "Renamed since the accepted deal"
         result = s.put_item(db, chat[2], value)
         item = result["stores"][0]["items"][0]
         assert item["total_minor"] == agreement["total_minor"]
+        assert item["product_name"] == agreement["terms"]["product_name"]
+        assert item["variant_name"] == agreement["terms"]["variant_name"]
+        assert item["unit_name"] == agreement["terms"]["unit_name"]
     with pytest.raises(HTTPException):
         with chat[0].begin() as db:
             s.put_item(
@@ -482,7 +488,9 @@ def test_checkout_limits_new_reviews_but_allows_existing_replay(
         assert checkout.prepare(db, chat[2], command) == first
 
 
-@pytest.mark.parametrize("change", ["price", "stock", "cart", "store", "fulfilment"])
+@pytest.mark.parametrize(
+    "change", ["price", "stock", "cart", "store", "fulfilment", "minimum", "increment"]
+)
 def test_revalidation_detects_live_changes_without_rewriting_review(buyer_cart, change):
     from api.modules.commerce.models import FulfilmentSettings
     from api.modules.commerce.fulfilment import defaults
@@ -505,6 +513,12 @@ def test_revalidation_detects_live_changes_without_rewriting_review(buyer_cart, 
             )
         elif change == "store":
             db.get(Store, chat[3]).accepting_orders = False
+        elif change in {"minimum", "increment"}:
+            unit = db.get(CatalogUnit, body(chat).unit_id)
+            if change == "minimum":
+                unit.minimum_quantity = Decimal("2")
+            else:
+                unit.increment = Decimal("2")
         else:
             # An unresolved selection remains unresolved when settings change;
             # it must never be inferred as a newly enabled/confirmed method.
@@ -547,3 +561,85 @@ def test_revalidation_is_private_expires_and_never_confirms_unknown_terms(
         assert (
             checkout.revalidate(db, chat[2], UUID(review["id"]))["status"] == "expired"
         )
+
+
+def test_listed_cart_uses_current_catalog_names_without_rewriting_intent(buyer_cart):
+    chat, _ = buyer_cart
+    selection = body(chat)
+    with chat[0].begin() as db:
+        original = s.put_item(db, chat[2], selection)
+        saved = list(db.get(Cart, chat[2]).items)
+        db.get(CatalogProduct, selection.product_id).name = "Updated product"
+        db.get(CatalogVariant, selection.variant_id).attributes = {
+            "grade": "Updated grade"
+        }
+        db.get(CatalogUnit, selection.unit_id).name = "Updated selling unit"
+        db.get(Store, chat[3]).store_name = "Updated store"
+    with chat[0].begin() as db:
+        current = s.view(db, chat[2])
+        group = current["stores"][0]
+        item = group["items"][0]
+        assert group["store_name"] == item["store_name"] == "Updated store"
+        assert item["product_name"] == "Updated product"
+        assert item["variant_name"] == "Updated grade"
+        assert item["unit_name"] == "Updated selling unit"
+        assert current["revision"] == original["revision"]
+        assert db.get(Cart, chat[2]).items == saved
+        review = checkout.prepare(db, chat[2], checkout_body(current, chat[3]))
+        assert review["snapshot"]["items"][0]["product_name"] == item["product_name"]
+        assert review["snapshot"]["store_name"] == group["store_name"]
+
+
+@pytest.mark.parametrize("authenticated", [False, True])
+def test_contended_cart_ownership_does_not_block_other_requests(
+    buyer_cart, authenticated
+):
+    """A response must be able to release its lock while a second request waits."""
+    chat, guest = buyer_cart
+    token = "synthetic-cart-contention-" + str(guest)
+    with chat[0].begin() as db:
+        if authenticated:
+            pair = sessions.create(db, db.get(User, chat[2]), settings)
+            cookie = sessions.cookie_names(settings)["access"] + "=" + pair.access
+        else:
+            db.add(
+                AnonymousSession(
+                    id=guest,
+                    token_hash=sessions.digest(token),
+                    expires_at=utcnow() + timedelta(days=1),
+                )
+            )
+            cookie = GUEST_COOKIE + "=" + token
+    ready, release = Event(), Event()
+
+    def earlier_request():
+        with chat[0].begin() as db:
+            model, ident = (
+                (User, chat[2]) if authenticated else (AnonymousSession, guest)
+            )
+            db.scalar(select(model).where(model.id == ident).with_for_update())
+            ready.set()
+            # Backstop prevents a regression from hanging the verification suite.
+            return release.wait(2)
+
+    async def waiting_request():
+        request = Request(
+            {"type": "http", "method": "GET", "headers": [(b"cookie", cookie.encode())]}
+        )
+        # Represents unrelated response cleanup on the same ASGI event loop.
+        asyncio.get_running_loop().call_later(0.05, release.set)
+        with chat[0]() as db:
+            return await http.owner(request, db)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        lock = pool.submit(earlier_request)
+        assert ready.wait(2)
+        try:
+            assert asyncio.run(waiting_request()) == (
+                chat[2] if authenticated else guest
+            )
+            assert lock.result(timeout=3), (
+                "Ownership wait blocked ASGI response cleanup"
+            )
+        finally:
+            release.set()

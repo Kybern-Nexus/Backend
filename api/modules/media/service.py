@@ -4,11 +4,13 @@ from io import BytesIO
 from pathlib import Path
 import os
 import warnings
+import re
+from uuid import UUID
 from PIL import Image, ImageOps, UnidentifiedImageError
 from fastapi import HTTPException
 from sqlalchemy import select
 from api.v1.utils.config import settings
-from .models import MediaAsset
+from .models import MediaAsset, ProductPhoto
 
 WIDTHS = (320, 768, 1600)
 
@@ -116,17 +118,81 @@ def url(ident):
     return origin.rstrip("/") + f"/api/v1/media/public/{ident}/768.webp"
 
 
-def trusted_image(db, product):
+def cover_asset(db, product):
     if not product.image_url:
         return None
-    asset = db.scalar(
-        select(MediaAsset)
-        .where(
-            MediaAsset.product_id == product.id,
-            MediaAsset.store_id == product.store_id,
-            MediaAsset.state == "public",
-        )
-        .order_by(MediaAsset.created_at.desc())
-        .limit(1)
+    match = re.search(
+        r"/api/v1/media/public/([0-9a-f-]{36})/768\.webp$", product.image_url
     )
-    return url(asset.id) if asset and product.image_url == url(asset.id) else None
+    try:
+        ident = UUID(match.group(1)) if match else None
+    except ValueError:
+        return None
+    asset = db.get(MediaAsset, ident) if ident else None
+    return (
+        asset
+        if (
+            asset
+            and asset.product_id == product.id
+            and asset.store_id == product.store_id
+            and asset.state == "public"
+            and product.image_url == url(asset.id)
+        )
+        else None
+    )
+
+
+def trusted_gallery(db, product):
+    assets = list(
+        db.scalars(
+            select(MediaAsset)
+            .join(ProductPhoto, ProductPhoto.asset_id == MediaAsset.id)
+            .where(
+                ProductPhoto.product_id == product.id,
+                MediaAsset.product_id == product.id,
+                MediaAsset.store_id == product.store_id,
+                MediaAsset.state == "public",
+            )
+            .order_by(ProductPhoto.position, ProductPhoto.asset_id)
+            .limit(8)
+        )
+    )
+    cover = cover_asset(db, product)
+    if not assets and cover:
+        assets = [cover]
+    elif cover and any(a.id == cover.id for a in assets):
+        assets.sort(key=lambda a: a.id != cover.id)
+    return [{"id": str(a.id), "url": url(a.id)} for a in assets]
+
+
+def trusted_image(db, product):
+    photos = trusted_gallery(db, product)
+    return photos[0]["url"] if photos else None
+
+
+def seed_gallery(db, product):
+    """Preserve exactly the existing trusted cover, never historical uploads."""
+    if (
+        db.scalar(
+            select(ProductPhoto.asset_id)
+            .where(ProductPhoto.product_id == product.id)
+            .limit(1)
+        )
+        is None
+    ):
+        cover = cover_asset(db, product)
+        if cover:
+            db.add(ProductPhoto(product_id=product.id, asset_id=cover.id, position=0))
+            db.flush()
+
+
+def discard(ident):
+    """Best-effort rollback cleanup; unreferenced objects are never public."""
+    if settings.MEDIA_DRIVER == "s3":
+        s3().delete_objects(
+            Bucket=settings.MEDIA_PUBLIC_BUCKET,
+            Delete={"Objects": [{"Key": key(ident, width)} for width in WIDTHS]},
+        )
+    else:
+        for width in WIDTHS:
+            local_path(ident, width).unlink(missing_ok=True)

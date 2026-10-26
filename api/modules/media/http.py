@@ -1,13 +1,25 @@
 from threading import BoundedSemaphore
+import hashlib
 from uuid import UUID, uuid4
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    UploadFile,
+    File,
+    Form,
+    HTTPException,
+    Response,
+    Query,
+)
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 from api.infrastructure.identity.http import current_user
 from api.v1.database.db import get_db
 from api.modules.catalog import service as catalog
 from api.v1.utils.config import settings
 from api.modules.catalog.observability import observed
-from .models import MediaAsset
+from .models import MediaAsset, ProductPhoto
 from . import service
 
 router = APIRouter(prefix="/api/v1/media", tags=["Public catalog images"])
@@ -47,26 +59,201 @@ def store_logo(
 def upload(
     ident: UUID,
     file: UploadFile = File(...),
+    expected_version: int | None = Form(None, ge=1),
+    command_id: UUID | None = Form(None),
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
     # Authorize before decoding or writing. Never accept client keys/buckets/purposes.
     product = catalog.owned_product(db, user, ident)
+    raw = file.file.read(settings.MEDIA_MAX_BYTES + 1)
+    if len(raw) > settings.MEDIA_MAX_BYTES:
+        file.file.close()
+        raise HTTPException(413, "Image is too large")
+    fingerprint = hashlib.sha256(raw).hexdigest()
+    if command_id:
+        repeated = db.scalar(
+            select(MediaAsset).where(
+                MediaAsset.product_id == product.id,
+                MediaAsset.upload_command_id == command_id,
+            )
+        )
+        if repeated:
+            asset = repeated
+            if asset.upload_fingerprint != fingerprint:
+                raise HTTPException(
+                    409, "This upload command was already used for another photo."
+                )
+            if not asset or asset.state != "public":
+                raise HTTPException(409, "This upload was removed. Choose a new photo.")
+            file.file.close()
+            return {"id": str(asset.id), "url": service.url(asset.id)}
+    catalog.require_version(product, expected_version)
+    service.seed_gallery(db, product)
+    photos = service.trusted_gallery(db, product)
+    if len(photos) >= 8:
+        raise HTTPException(
+            409, "A product can have up to eight photos. Remove one before uploading."
+        )
     if not processing.acquire(blocking=False):
         raise HTTPException(429, "Image processor busy", headers={"Retry-After": "2"})
+    asset_id = uuid4()
+    commit_attempted = False
     try:
-        raw = file.file.read(settings.MEDIA_MAX_BYTES + 1)
         variants = service.transform(raw)
-        asset = MediaAsset(id=uuid4(), store_id=product.store_id, product_id=product.id)
+        asset = MediaAsset(
+            id=asset_id,
+            store_id=product.store_id,
+            product_id=product.id,
+            upload_command_id=command_id,
+            upload_fingerprint=fingerprint,
+        )
         service.put(asset.id, variants)
         db.add(asset)
-        product.image_url = service.url(asset.id)
+        db.flush()
+        db.add(
+            ProductPhoto(product_id=product.id, asset_id=asset.id, position=len(photos))
+        )
+        if not photos:
+            product.image_url = service.url(asset.id)
         product.version += 1
+        commit_attempted = True
         db.commit()
-        return {"id": str(asset.id), "url": product.image_url}
+        return {"id": str(asset.id), "url": service.url(asset.id)}
+    except Exception:
+        db.rollback()
+        # A failed commit acknowledgement may still represent a committed asset.
+        # Preserve its files so a replay can recover the durable result. Files
+        # without a public DB record remain inaccessible and can be reconciled.
+        if not commit_attempted:
+            try:
+                service.discard(asset_id)
+            except Exception:
+                pass  # Orphan objects have no public DB authority.
+        raise
     finally:
         processing.release()
         file.file.close()
+
+
+class GalleryUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: int = Field(ge=1)
+    asset_ids: list[UUID] = Field(max_length=8)
+    cover_id: UUID | None = None
+
+
+def remove_photo(db, product, asset):
+    before = service.trusted_gallery(db, product)
+    db.execute(
+        delete(ProductPhoto).where(
+            ProductPhoto.product_id == product.id, ProductPhoto.asset_id == asset.id
+        )
+    )
+    asset.state = "revoked"
+    db.flush()
+    remaining = [photo for photo in before if photo["id"] != str(asset.id)]
+    if product.image_url == service.url(asset.id):
+        product.image_url = remaining[0]["url"] if remaining else None
+    rows = list(
+        db.scalars(
+            select(ProductPhoto)
+            .where(ProductPhoto.product_id == product.id)
+            .order_by(ProductPhoto.position, ProductPhoto.asset_id)
+        )
+    )
+    for position, row in enumerate(rows):
+        row.position = position
+    product.version += 1
+
+
+@router.patch("/merchant/products/{ident}/gallery")
+def update_gallery(
+    ident: UUID,
+    body: GalleryUpdate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    product = catalog.owned_product(db, user, ident)
+    catalog.require_version(product, body.expected_version)
+    service.seed_gallery(db, product)
+    current = {UUID(photo["id"]) for photo in service.trusted_gallery(db, product)}
+    if (
+        len(body.asset_ids) != len(set(body.asset_ids))
+        or set(body.asset_ids) != current
+    ):
+        raise HTTPException(
+            409, "The photo selection changed. Refresh before arranging photos."
+        )
+    if (current and body.cover_id not in current) or (
+        not current and body.cover_id is not None
+    ):
+        raise HTTPException(422, "Choose a cover from this product's photos.")
+    order = (
+        ([body.cover_id] + [i for i in body.asset_ids if i != body.cover_id])
+        if current
+        else []
+    )
+    rows = {
+        row.asset_id: row
+        for row in db.scalars(
+            select(ProductPhoto).where(ProductPhoto.product_id == product.id)
+        )
+    }
+    for position, ident in enumerate(order):
+        rows[ident].position = position
+    product.image_url = service.url(order[0]) if order else None
+    product.version += 1
+    db.commit()
+    return {"images": service.trusted_gallery(db, product), "version": product.version}
+
+
+@router.delete("/merchant/products/{ident}/photos/{asset_id}", status_code=204)
+def delete_photo(
+    ident: UUID,
+    asset_id: UUID,
+    expected_version: int = Query(ge=1),
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    product = catalog.owned_product(db, user, ident)
+    catalog.require_version(product, expected_version)
+    service.seed_gallery(db, product)
+    if str(asset_id) not in {
+        photo["id"] for photo in service.trusted_gallery(db, product)
+    }:
+        raise HTTPException(404, "Product photo not found")
+    remove_photo(db, product, db.get(MediaAsset, asset_id))
+    db.commit()
+    return Response(status_code=204)
+
+
+@router.get("/merchant/products/{ident}/photos/{asset_id}/{width}.webp")
+def merchant_photo(
+    ident: UUID,
+    asset_id: UUID,
+    width: int,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    product = catalog.owned_product(db, user, ident)
+    if str(asset_id) not in {
+        photo["id"] for photo in service.trusted_gallery(db, product)
+    }:
+        raise HTTPException(404, "Product photo not found")
+    try:
+        raw = service.read(asset_id, width)
+    except FileNotFoundError:
+        raise HTTPException(404, "Product photo not found") from None
+    return Response(
+        raw,
+        media_type="image/webp",
+        headers={
+            "Cache-Control": "no-store, private",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'",
+        },
+    )
 
 
 @router.delete("/merchant/{ident}", status_code=204)
@@ -84,10 +271,8 @@ def revoke(ident: UUID, user=Depends(current_user), db: Session = Depends(get_db
         db.commit()
         return Response(status_code=204)
     product = catalog.owned_product(db, user, asset.product_id)
-    asset.state = "revoked"
-    if product.image_url == service.url(asset.id):
-        product.image_url = None
-        product.version += 1
+    service.seed_gallery(db, product)
+    remove_photo(db, product, asset)
     db.commit()
     return Response(status_code=204)
 
@@ -111,7 +296,9 @@ def public(ident: UUID, width: int, db: Session = Depends(get_db)):
             raise HTTPException(404, "Image not found")
     else:
         product = catalog.public_product(db, asset.product_id)
-        if service.trusted_image(db, product) != service.url(ident):
+        if str(ident) not in {
+            photo["id"] for photo in service.trusted_gallery(db, product)
+        }:
             raise HTTPException(404, "Image not found")
     try:
         raw = service.read(ident, width)

@@ -59,9 +59,10 @@ of the entire marketplace or a production-readiness declaration.
 Remaining work outside P-01:
 - T-01/T-02/T-04 must produce consistent verified purchase aggregates before real
   introductory/loyalty history activates. The production source is unavailable.
-- E-01 must supply canonical identity/condition/delivery/quantity equivalence and
-  current public-listing evidence before the comparison producer activates. Exact
-  catalog text matching alone remains insufficient; no external crawler exists.
+- E-01 supplies the operator-reviewed local catalog comparison producer described
+  in `reviewed-catalog-comparisons.md`. It stays unknown without eligible reviewed
+  identity/condition/delivery/quantity facts; text matching remains insufficient.
+  No external crawler or automatically trusted merchant claims are introduced.
 - Product-detail recall, language interpretation and constrained learning belong
   to P-02; this engine cannot learn new merchant permissions.
 - P-03 must revalidate selection, prices, policy, seller exceptions, expiry and stock

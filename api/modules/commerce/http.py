@@ -18,24 +18,24 @@ from api.modules.catalog.observability import observed
 router = APIRouter(prefix="/api/v1/commerce/cart", tags=["Marketplace cart"])
 
 
-async def owner(request: Request, db: Session = Depends(get_db)):
-    names = cookie_names(settings)
-    if request.cookies.get(names["access"]) or request.cookies.get(names["refresh"]):
-        user = await current_user(request, db)
-        locked = db.scalar(
-            select(User)
-            .where(User.id == user.id)
-            .with_for_update(read=True)
-            .execution_options(populate_existing=True)
-        )
-        if (
-            not locked
-            or not locked.is_active
-            or locked.deleted_at is not None
-            or not locked.email_verified
-        ):
-            raise HTTPException(403, "Buyer account unavailable", headers=PRIVATE)
-        return user.id
+def authenticated_owner(db, user_id):
+    locked = db.scalar(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update(read=True)
+        .execution_options(populate_existing=True)
+    )
+    if (
+        not locked
+        or not locked.is_active
+        or locked.deleted_at is not None
+        or not locked.email_verified
+    ):
+        raise HTTPException(403, "Buyer account unavailable", headers=PRIVATE)
+    return locked.id
+
+
+def guest_owner(request, db):
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         check_csrf(request, db)
     token = request.cookies.get(GUEST_COOKIE)
@@ -44,6 +44,7 @@ async def owner(request: Request, db: Session = Depends(get_db)):
             select(AnonymousSession)
             .where(AnonymousSession.token_hash == digest(token))
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if token
         else None
@@ -53,6 +54,17 @@ async def owner(request: Request, db: Session = Depends(get_db)):
             401, "A valid buyer or guest session is required", headers=PRIVATE
         )
     return guest.id
+
+
+async def owner(request: Request, db: Session = Depends(get_db)):
+    # Ownership locks can wait behind another request. Keep that wait off the
+    # event loop so its response/session cleanup can release the earlier lock.
+    # Each request uses its SQLAlchemy session sequentially, never concurrently.
+    names = cookie_names(settings)
+    if request.cookies.get(names["access"]) or request.cookies.get(names["refresh"]):
+        user = await current_user(request, db)
+        return await run_in_threadpool(authenticated_owner, db, user.id)
+    return await run_in_threadpool(guest_owner, request, db)
 
 
 @router.get("")

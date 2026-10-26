@@ -1,6 +1,8 @@
 """Caller-owned transactions; stock, history and catalog versions change together."""
 
 from decimal import Decimal
+from fractions import Fraction
+from math import ceil
 from uuid import uuid4
 import hashlib
 import json
@@ -12,7 +14,7 @@ from .models import (
     CatalogUnit as Unit,
     StockMovement,
 )
-from .precision import converted, aligned, text, line_amount
+from .precision import MAX_QUANTITY, converted, aligned, text, line_amount
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.enums.enums import RoleType, StoreStatus
 
@@ -247,25 +249,54 @@ def unit_dict(unit):
     }
 
 
+def public_unit_dict(product, variant, unit):
+    # The configured minimum is a lower bound; valid quantities must also align
+    # to the increment. Fractions avoid rounded division near decimal bounds.
+    steps = ceil(Fraction(unit.minimum_quantity) / Fraction(unit.increment))
+    first_quantity = steps * unit.increment
+    available = bool(variant.active and unit.active)
+    try:
+        base = converted(first_quantity, unit.base_units_per_unit)
+        available = (
+            available
+            and first_quantity <= MAX_QUANTITY
+            and (base <= variant.on_hand_base - variant.reserved_base)
+        )
+        if product.quantity_kind == "count":
+            available = available and aligned(base, Decimal(1))
+    except ValueError:
+        available = False
+    return {
+        **unit_dict(unit),
+        "minimum_order_quantity": text(first_quantity),
+        "available": bool(available),
+    }
+
+
 def variant_dict(db, product, variant, *, private=False):
     asking, minimum = effective(product, variant)
+    units = [
+        unit_dict(u) if private else public_unit_dict(product, variant, u)
+        for u in db.execute(
+            select(Unit)
+            .where(Unit.variant_id == variant.id)
+            .where(True if private else Unit.active.is_(True))
+            .order_by(Unit.name)
+        ).scalars()
+    ]
     data = {
         "id": str(variant.id),
         "sku": variant.sku,
         "attributes": variant.attributes,
         "asking_price_minor": asking,
-        "available": variant.active and variant.on_hand_base > variant.reserved_base,
+        "available": bool(
+            variant.active and variant.on_hand_base > variant.reserved_base
+        )
+        if private
+        else any(unit["available"] for unit in units),
         "active": variant.active,
         "version": variant.version,
-        "units": [
-            unit_dict(u)
-            for u in db.execute(
-                select(Unit)
-                .where(Unit.variant_id == variant.id)
-                .where(True if private else Unit.active.is_(True))
-                .order_by(Unit.name)
-            ).scalars()
-        ],
+        "units": units,
     }
     if private:
         data.update(
@@ -279,8 +310,10 @@ def variant_dict(db, product, variant, *, private=False):
 
 
 def product_dict(db, product, *, private=False):
-    from api.modules.media.service import trusted_image
+    from api.modules.media.service import trusted_gallery
+
     store = db.get(Store, product.store_id)
+    photos = trusted_gallery(db, product)
     query = (
         select(Variant).where(Variant.product_id == product.id).order_by(Variant.sku)
     )
@@ -291,6 +324,7 @@ def product_dict(db, product, *, private=False):
         "store": {
             "id": str(store.id),
             "name": store.store_name,
+            "location": store.location,
             "accepting_orders": store.accepting_orders
             and store.store_status == StoreStatus.ACTIVE,
         },
@@ -298,7 +332,8 @@ def product_dict(db, product, *, private=False):
         "description": product.description,
         "category": product.category,
         "attributes": product.attributes,
-        "image_url": trusted_image(db, product),
+        "image_url": photos[0]["url"] if photos else None,
+        "images": photos,
         "currency": product.currency,
         "quantity_kind": product.quantity_kind,
         "base_unit": product.base_unit,

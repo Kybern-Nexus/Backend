@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-10-24",
-  "current_focus": "C-01",
+  "last_updated": "2026-10-26",
+  "current_focus": "E-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -1242,7 +1242,8 @@
         "E-C01-005",
         "E-C01-006",
         "E-C01-007",
-        "E-C01-008"
+        "E-C01-008",
+        "E-C01-009"
       ],
       "implementation_refs": [
         "api/modules/commerce",
@@ -1270,7 +1271,10 @@
         "docs/implementation/evidence/c-01-completion-boundaries.md",
         "docs/implementation/evidence/review-ui-integration-2026-10-24.md",
         "Frontend/docs/design/approved-ui.md",
-        "docs/implementation/evidence/review-ui-work-2026-10-24.md"
+        "docs/implementation/evidence/review-ui-work-2026-10-24.md",
+        "Frontend/components/commerce/checkout-shell.tsx",
+        "Frontend/components/commerce/checkout.module.css",
+        "docs/implementation/evidence/c-01-approved-checkout-ui.md"
       ],
       "blocker": "Final payable checkout requires DEC-12 allocation policy and implementation. Payment/stock coordination also needs DEC-01/C-02; platform nationwide delivery needs a provider and real serviceability. See c-01-completion-boundaries.md for owners and closure evidence.",
       "next_action": "Provider-independent review validation is verified. Keep C-01 in progress; resolve DEC-12 before financial allocation/final payable order creation. Coordinate stock/payment with C-02 and DEC-01, connect actual platform delivery serviceability, and agree recipient-data retention. Deferred work, responsible roles, manual local checks and closure conditions: docs/implementation/evidence/c-01-completion-boundaries.md.",
@@ -1281,7 +1285,8 @@
           "evidence_refs": [
             "E-C01-001",
             "E-C01-004",
-            "E-C01-007"
+            "E-C01-007",
+            "E-C01-009"
           ]
         },
         {
@@ -1289,7 +1294,8 @@
           "status": "passed",
           "evidence_refs": [
             "E-C01-003",
-            "E-C01-005"
+            "E-C01-005",
+            "E-C01-009"
           ]
         },
         {
@@ -1664,9 +1670,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "verified",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "D-03",
         "D-01"
@@ -1685,25 +1691,58 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-E01-001",
+        "E-E01-002"
+      ],
+      "implementation_refs": [
+        "api/modules/catalog/service.py",
+        "verification/test_catalog.py",
+        "Frontend/app/product/[productId]/page.tsx",
+        "Frontend/components/products/ProductDetail.tsx",
+        "Frontend/components/products/ProductDetail.module.css",
+        "Frontend/components/feed/LiveFeedPost.tsx",
+        "Frontend/e2e/identity.spec.ts",
+        "docs/implementation/evidence/e-01-product-detail.md",
+        "Frontend/components/navigation/PlatformHeader.tsx",
+        "Frontend/components/store/Storefront.tsx",
+        "Frontend/app/store/[storeId]/page.tsx",
+        "api/modules/discovery/service.py",
+        "api/modules/discovery/http.py",
+        "api/modules/pricepal/catalog_comparisons.py",
+        "api/modules/media/service.py",
+        "verification/test_discovery.py",
+        "verification/test_product_gallery.py",
+        "verification/test_catalog_comparison_source.py",
+        "scripts/verify_discovery_migration.py",
+        "Frontend/lib/discovery-preferences.ts",
+        "Frontend/components/feed/DiscoveryPreferencesForm.tsx",
+        "Frontend/components/store/MerchantDiscoveryLocation.tsx",
+        "docs/implementation/evidence/e-01-completion.md"
+      ],
       "blocker": null,
-      "next_action": "Implement product feed, explicit store/marketplace navigation and scoped search/filters. Supply canonical identity/condition/delivery-basis/quantity and current-public-availability evidence through the internal PricePal ComparisonSource before market influence is enabled; raw text matching remains ineligible.",
+      "next_action": "E-01 complete. Follow the dependency hierarchy for subsequent modules: E-02 still requires T-02/T-04; C-01 financial/provider decisions and C-02 remain unchanged. Future ads must satisfy MP-18 before activation; no ads producer is enabled.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E01-002"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E01-002"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E01-002"
+          ]
         }
       ],
       "scenarios": [
@@ -3031,6 +3070,66 @@
       "report_paths": [
         "docs/implementation/evidence/review-ui-work-2026-10-24.md",
         "docs/implementation/evidence/review-ui-work-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-009",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-25T15:17:28.753528+00:00",
+      "revision": "Backend de61230 and Frontend a50788b plus approved checkout UI and reviewed API fixes; exact working-tree hashes in c-01-approved-checkout-source-snapshot.json",
+      "environment": "Managed cloud spec560; isolated backend_verify, Redis15, RabbitMQ, Elasticsearch and synthetic merchant/buyer/guest browser accounts",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py (480 passed after disposable build-cache cleanup)",
+        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack",
+        "npm run lint:baseline (four existing errors/one warning; no new findings)",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (22 passed)",
+        "Read-only approved prototype flow simulation and actual cart/checkout screenshot review",
+        "Ruff F, tracker, whitespace, ignored-environment and reviewed-source checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-approved-checkout-ui.md",
+        "docs/implementation/evidence/c-01-approved-checkout-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-E01-001",
+      "task_id": "E-01",
+      "recorded_at": "2026-10-25T21:01:07.615120+00:00",
+      "revision": "Backend de61230 and Frontend a50788b plus pending C-01/E-01 changes; exact final reviewed hashes in e-01-product-detail-source-snapshot.json",
+      "environment": "Managed cloud spec567; isolated backend_verify, Redis15, RabbitMQ and Elasticsearch, synthetic browser merchant/buyer accounts",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py (485 passed)",
+        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack",
+        "npm run lint:baseline (four existing errors/one warning; no new findings)",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 (23 passed)",
+        "Read-only approved product flow simulation; desktop/mobile/dark visual review",
+        "Ruff F for changed catalog service; tracker, whitespace, credential-pattern and reviewed-source checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/e-01-product-detail.md",
+        "docs/implementation/evidence/e-01-product-detail-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-E01-002",
+      "task_id": "E-01",
+      "recorded_at": "2026-10-26T09:22:13.645037+00:00",
+      "revision": "Backend de61230 and Frontend a50788b plus pending changes; exact reviewed source hashes in e-01-completion-source-snapshot.json",
+      "environment": "Managed cloud spec594; isolated backend_verify, Redis15, RabbitMQ and Elasticsearch; real synthetic merchant/buyer browser accounts",
+      "commands": [
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 523 passed (54.97s)",
+        ".venv/bin/python scripts/verify_discovery_migration.py \u2014 fresh/guarded upgrade and downgrade passed",
+        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack \u2014 passed",
+        "npm run lint:baseline \u2014 unchanged four existing errors/one warning; no new findings",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 25 passed",
+        "Ruff F; reviewed-source SHA256; git diff --check; ignored environment and credential-pattern checks; independent final review"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/e-01-completion.md",
+        "docs/implementation/evidence/e-01-completion-source-snapshot.json"
       ]
     }
   ],

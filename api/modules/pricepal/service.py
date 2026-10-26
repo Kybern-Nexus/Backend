@@ -21,6 +21,7 @@ from .context import store_history, public_comparables
 from .purchases import PurchaseScope, PurchaseHistorySource, UNAVAILABLE, load_purchases
 from api.infrastructure.jobs.models import utcnow
 from . import comparisons
+from .catalog_comparisons import LOCAL_COMPARISON
 
 
 def public_record(row, neg):
@@ -42,7 +43,7 @@ def decide(
     body,
     *,
     purchase_source: PurchaseHistorySource = UNAVAILABLE,
-    comparison_source: comparisons.ComparisonSource = comparisons.UNAVAILABLE,
+    comparison_source: comparisons.ComparisonSource = LOCAL_COMPARISON,
 ):
     neg, conv, store = conversations.negotiation(db, user, ident)
     if user.id != conv.buyer_id:
