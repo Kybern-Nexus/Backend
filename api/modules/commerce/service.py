@@ -188,6 +188,11 @@ def view(db, owner_id):
             },
         )
         group["items"].append(item)
+    from .promotions import preview
+
+    for group in groups.values():
+        store = db.get(Store, UUID(group["store_id"]))
+        group["promotion"] = preview(db, store, group["items"]) if store else None
     return {
         "revision": row.revision if row else 0,
         "stores": list(groups.values()),

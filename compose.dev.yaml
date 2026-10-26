@@ -6,6 +6,11 @@ x-application-logging: &id001
     max-file: '3'
     mode: non-blocking
     max-buffer-size: 1m
+x-commerce-env: &commerce-env
+  COMMERCE_RETENTION_ENABLED: ${MP_COMMERCE_RETENTION_ENABLED:-true}
+  COMMERCE_RETENTION_DAYS: ${MP_COMMERCE_RETENTION_DAYS:-30}
+  COMMERCE_RETENTION_BATCH_SIZE: ${MP_COMMERCE_RETENTION_BATCH_SIZE:-100}
+  COMMERCE_RETENTION_INTERVAL_SECONDS: ${MP_COMMERCE_RETENTION_INTERVAL_SECONDS:-3600}
 x-pricepal-model-env: &pricepal-model-env
   PRICEPAL_MODEL_CHAT_ENABLED: ${MP_PRICEPAL_MODEL_CHAT_ENABLED:-true}
   PRICEPAL_MODEL_PROVIDER: ${MP_PRICEPAL_MODEL_PROVIDER:-gemini}
@@ -284,7 +289,7 @@ services:
       AWS_DEFAULT_REGION: ${MP_MEDIA_S3_REGION:-auto}
       CONVERSATION_ENCRYPTION_KEYS: ${MP_CONVERSATION_ENCRYPTION_KEYS:-}
       CONVERSATION_ACTIVE_KEY_ID: ${MP_CONVERSATION_ACTIVE_KEY_ID:-v1}
-      <<: *pricepal-model-env
+      <<: [*pricepal-model-env, *commerce-env]
     ports:
     - 127.0.0.1:${MP_API_PORT:-8000}:8000
     depends_on:
@@ -373,7 +378,7 @@ services:
       AWS_DEFAULT_REGION: ${MP_MEDIA_S3_REGION:-auto}
       CONVERSATION_ENCRYPTION_KEYS: ${MP_CONVERSATION_ENCRYPTION_KEYS:-}
       CONVERSATION_ACTIVE_KEY_ID: ${MP_CONVERSATION_ACTIVE_KEY_ID:-v1}
-      <<: *pricepal-model-env
+      <<: [*pricepal-model-env, *commerce-env]
     command:
     - venv/bin/celery
     - -A
@@ -586,7 +591,7 @@ services:
     build:
       context: .
     environment:
-      <<: *pricepal-model-env
+      <<: [*pricepal-model-env, *commerce-env]
       OTEL_SERVICE_NAME: martsplaza-dispatcher
       TELEMETRY_ENABLED: ${MP_TELEMETRY_ENABLED:-true}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${MP_OTEL_ENDPOINT:-http://collector:4318}

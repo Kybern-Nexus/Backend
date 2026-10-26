@@ -12,6 +12,10 @@ from urllib.parse import urlsplit
 
 class Settings(BaseSettings):
     GUEST_SESSION_CREATE_PER_MINUTE: int = Field(default=20, ge=1, le=1000)
+    COMMERCE_RETENTION_ENABLED: bool = True
+    COMMERCE_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
+    COMMERCE_RETENTION_BATCH_SIZE: int = Field(default=100, ge=1, le=1000)
+    COMMERCE_RETENTION_INTERVAL_SECONDS: int = Field(default=3600, ge=60, le=86400)
     CHECKOUT_REVIEW_MAX_ACTIVE: int = Field(default=20, ge=1, le=100)
     CHECKOUT_REVIEW_TTL_SECONDS: int = Field(default=900, ge=60, le=86400)
 

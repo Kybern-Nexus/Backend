@@ -50,3 +50,9 @@ api_router.include_router(discovery_router)
 
 from api.modules.commerce.benefits_http import router as benefits_router
 api_router.include_router(benefits_router)
+
+from api.modules.commerce.promotions_http import router as promotion_router
+api_router.include_router(promotion_router)
+
+from api.modules.commerce.orders_http import router as checkout_orders_router
+api_router.include_router(checkout_orders_router)

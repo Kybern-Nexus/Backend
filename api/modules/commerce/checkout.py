@@ -14,7 +14,7 @@ from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
 from api.v1.utils.config import settings
 from .models import CheckoutReview
-from . import fulfilment, allocation
+from . import fulfilment, allocation, financials, promotions
 from .service import locked_cart, agreement_for, reject
 
 
@@ -70,6 +70,13 @@ def prepare(db, ident, body):
         payload.pop(
             "fulfilment"
         )  # Preserve pre-fulfilment command replay compatibility.
+    if not payload["apply_promotion"]:
+        for key in (
+            "apply_promotion",
+            "expected_promotion_revision",
+            "expected_discount_minor",
+        ):
+            payload.pop(key)
     existing = db.scalar(
         select(CheckoutReview).where(
             CheckoutReview.buyer_id == ident, CheckoutReview.client_id == body.client_id
@@ -111,6 +118,8 @@ def prepare(db, ident, body):
     )
     db.add(row)
     db.flush()
+    merchant_id = db.scalar(select(Store.owner_id).where(Store.id == body.store_id))
+    financials.capture(db, row, merchant_id, at=now)
     return output(row)
 
 
@@ -213,6 +222,29 @@ def validate_selection(db, ident, body, cart, now):
                 "base_units_per_unit": text(unit.base_units_per_unit),
             }
         )
+    before_discount = subtotal
+    applied = None
+    if body.apply_promotion:
+        promotion = promotions.preview(db, store, items, at=now, lock=True)
+        if (
+            not promotion
+            or promotion["status"] != "review_only"
+            or promotion["revision"] != body.expected_promotion_revision
+            or promotion["discount_minor"] != body.expected_discount_minor
+        ):
+            reject(
+                "This promotion changed or cannot apply. Refresh your cart and review it again."
+            )
+        applied = {key: value for key, value in promotion.items() if key != "discounts"}
+        for item in items:
+            item["agreed_total_minor"] = item["total_minor"]
+            item["discount_minor"] = promotion["discounts"][item["key"]]
+            item["total_minor"] -= item["discount_minor"]
+        subtotal = promotion["paid_merchandise_minor"]
+        if promotion["ends_at"]:
+            from datetime import datetime
+
+            expiry = min(expiry, datetime.fromisoformat(promotion["ends_at"]))
     fee = fulfilment_terms["fee_minor"]
     known_total = subtotal + fee if fee is not None else None
     if known_total is not None and known_total > MAX_MONEY:
@@ -223,6 +255,8 @@ def validate_selection(db, ident, body, cart, now):
         "cart_revision": cart.revision,
         "items": items,
         "merchandise_subtotal_minor": subtotal,
+        "merchandise_before_discount_minor": before_discount,
+        "promotion": applied,
         "fulfilment_status": fulfilment_terms["status"],
         "fulfilment": fulfilment_terms,
         "fulfilment_fee_minor": fee,
@@ -235,7 +269,11 @@ def validate_selection(db, ident, body, cart, now):
         {
             "policy": allocation.DELIVERY_POLICY,
             "items": allocation.allocate_delivery(
-                fee, {item["key"]: item["total_minor"] for item in items}
+                fee,
+                {
+                    item["key"]: item.get("agreed_total_minor", item["total_minor"])
+                    for item in items
+                },
             ),
         }
         if fulfilment_terms["method"] == "delivery" and fee is not None

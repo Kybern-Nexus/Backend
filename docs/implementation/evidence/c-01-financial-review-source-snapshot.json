@@ -1,0 +1,10 @@
+{
+  "api/modules/commerce/financials.py": "2e584def0e38e5a7673cff15410e63b0eb2be6345403b7d7a70014b873b3a303",
+  "api/modules/commerce/financial_models.py": "2baa30f8f74a6d8226f3e4faa4b3d22075fb6615564bb078bca7a8718eb3a31f",
+  "api/modules/commerce/checkout.py": "fb104e3ef8914885c04d0848cd6b9e365e6ab59b2a7a2a54c37fd536bea8358b",
+  "api/v1/database/registry.py": "f240396fc50204d8a4dcb3b9dd2e5ef59c3ca0e957bfc8ef0e058c4ce04eac68",
+  "api/v1/database/migrations/env.py": "3f3d307bbd230e9a4e4a9ec9b6224a1c979fb2e87f62c1434d5f798e7722ab02",
+  "api/v1/database/migrations/versions/c01e20261026e_financial_review_terms.py": "5bcf09cafbaea56011d12c999c3f9bae1e022ac2c72f0a8084a11665b6cd05ce",
+  "scripts/verify_financial_terms_migration.py": "63ea4a4e1f88f387577df5eed4e7df9603839f43c04dafcaf25ccf06a390776d",
+  "verification/test_checkout_financial_terms.py": "1046a45b59c4d2a69ce55181f4427d9852677de6d2fc49d7a54c0726594b9f22"
+}

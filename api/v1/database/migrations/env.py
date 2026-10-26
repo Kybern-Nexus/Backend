@@ -43,6 +43,12 @@ from api.modules.discovery.models import DiscoveryPreferences, DiscoverySignal
 
 from api.modules.commerce.benefit_models import WaitlistEntry, MerchantActivation
 
+from api.modules.commerce.financial_models import CheckoutFinancialTerms  # noqa: F401 - register metadata
+
+from api.modules.commerce.promotion_models import PromotionSettings  # noqa: F401
+
+from api.modules.commerce.order_models import CheckoutOrder  # noqa: F401
+
 target_metadata = Base.metadata
 
 

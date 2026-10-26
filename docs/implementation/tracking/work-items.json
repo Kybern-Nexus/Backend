@@ -1210,7 +1210,7 @@
         "backend",
         "frontend"
       ],
-      "status": "in_progress",
+      "status": "implemented",
       "owner_role": "engineering",
       "owner": "Codex",
       "depends_on": [
@@ -1246,7 +1246,10 @@
         "E-C01-009",
         "E-C01-010",
         "E-C01-011",
-        "E-C01-012"
+        "E-C01-012",
+        "E-C01-013",
+        "E-C01-014",
+        "E-C01-015"
       ],
       "implementation_refs": [
         "api/modules/commerce",
@@ -1291,10 +1294,48 @@
         "verification/test_merchant_benefits.py",
         "Frontend/components/seller/MerchantBenefits.tsx",
         "docs/commerce/merchant-launch-benefits.md",
-        "docs/implementation/evidence/c-01-launch-benefits.md"
+        "docs/implementation/evidence/c-01-launch-benefits.md",
+        "api/modules/commerce/financials.py",
+        "api/modules/commerce/financial_models.py",
+        "api/v1/database/registry.py",
+        "api/v1/database/migrations/env.py",
+        "api/v1/database/migrations/versions/c01e20261026e_financial_review_terms.py",
+        "scripts/verify_financial_terms_migration.py",
+        "verification/test_checkout_financial_terms.py",
+        "docs/commerce/checkout-financial-reviews.md",
+        "docs/implementation/evidence/c-01-financial-review-terms.md",
+        "api/modules/commerce/promotion_models.py",
+        "api/modules/commerce/promotion_schemas.py",
+        "api/modules/commerce/promotions.py",
+        "api/modules/commerce/promotions_http.py",
+        "api/v1/database/migrations/versions/c01f20261026f_merchant_promotions.py",
+        "verification/test_merchant_promotions.py",
+        "scripts/verify_promotions_migration.py",
+        "Frontend/components/commerce/promotion-settings.tsx",
+        "Frontend/app/(seller)/promotions/page.tsx",
+        "docs/commerce/merchant-promotions.md",
+        "docs/implementation/evidence/c-01-merchant-promotions.md",
+        "api/modules/commerce/order_models.py",
+        "api/modules/commerce/orders.py",
+        "api/modules/commerce/orders_http.py",
+        "api/modules/commerce/retention.py",
+        "api/v1/database/migrations/versions/c01g20261026g_unpaid_checkout_orders.py",
+        "api/infrastructure/jobs/pump.py",
+        "api/infrastructure/settings.py",
+        "api/infrastructure/telemetry.py",
+        "verification/test_checkout_orders.py",
+        "scripts/cleanup_commerce.py",
+        "scripts/verify_checkout_order_migration.py",
+        "Frontend/components/commerce/orders.tsx",
+        "Frontend/components/commerce/orders.module.css",
+        "Frontend/app/orders/page.tsx",
+        "Frontend/app/orders/[orderId]/page.tsx",
+        "docs/commerce/unpaid-checkout-orders.md",
+        "docs/implementation/evidence/c-01-local-flow-completion.md",
+        "api/v1/database/migrations/versions/c01h20261026h_review_retention_index.py"
       ],
-      "blocker": "Live payable checkout still requires verified Payluk/GIGL contracts and C-02 stock/payment coordination; provider verification is explicitly deferred by the user. Local promotion/order snapshots, payment-time commission locking and retention work can proceed. Approved commercial policy is documented; do not describe it as unanswered original-price/discount questions.",
-      "next_action": "Complete local authoritative promotion/fee/order snapshots and payment-time commission-locking foundation. Trusted waitlist ingestion, one-time activation and private dashboard benefit status are implemented in this slice; keep live payment/shipping disabled while user completes provider verification. Retention/history reconciliation requires trusted facts and explicit scope.",
+      "blocker": "Only deferred live acceptance: Payluk payment/custody and verified complete fee/tax terms, GIGL serviceability/quotes, and integration with the separately scoped C-02 stock/payment protocol. Providers remain explicitly user-deferred; no paid/fulfillable state or stock hold is enabled.",
+      "next_action": "Provider-independent C-01 flow is complete: atomic unpaid submission and cart removal, immutable terms, own-order history/detail/revalidation, cancellation/export and bounded retention. Full launch verification waits only for deferred live provider fee/tax/custody/quote acceptance and C-02 stock/payment coordination. No local C-01 implementation remains; next engineering module is C-02 within its own dependency/activation boundaries.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1317,9 +1358,10 @@
         },
         {
           "criterion": 3,
-          "status": "pending",
+          "status": "passed",
           "evidence_refs": [
-            "E-C01-006"
+            "E-C01-006",
+            "E-C01-015"
           ]
         }
       ],
@@ -3222,6 +3264,69 @@
       "report_paths": [
         "docs/implementation/evidence/c-01-launch-benefits.md",
         "docs/implementation/evidence/c-01-launch-benefits-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-013",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-26T14:27:23.159303+00:00",
+      "revision": "Backend d33cec4 plus local financial-review snapshot slice; Frontend c352a0b unchanged; exact source hashes in c-01-financial-review-source-snapshot.json",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ, synthetic real-service browser users; no Payluk/GIGL activation",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_checkout_financial_terms.py -q --tb=short \u2014 5 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 553 passed in 65.05s",
+        ".venv/bin/python scripts/verify_financial_terms_migration.py \u2014 passed",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 25 passed",
+        "Changed-runtime/test/script Ruff F; tracker, whitespace, source and credential-pattern checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-financial-review-terms.md",
+        "docs/implementation/evidence/c-01-financial-review-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-014",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-26T15:13:42.451803+00:00",
+      "revision": "Backend d33cec4 and Frontend c352a0b plus local financial review and merchant promotion slices; current exact source hashes in c-01-promotion-source-snapshot.json",
+      "environment": "Isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ, synthetic merchant/buyer browser accounts; provider activation deferred",
+      "commands": [
+        "Focused merchant promotions integration \u2014 7 passed",
+        "scripts/run_local_broker_verification.py \u2014 560 passed in 58.35s",
+        "scripts/verify_promotions_migration.py \u2014 passed",
+        "scripts/verify_financial_terms_migration.py \u2014 passed at c01f head",
+        "Frontend npm run build -- --webpack \u2014 passed",
+        "Frontend npm run lint:baseline \u2014 unchanged 4 errors/1 warning; no new findings",
+        "Targeted real-service catalog/fulfilment/gallery/promotion browser flow \u2014 4 passed",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 26 passed in 2.6m",
+        "Changed-source Ruff F, whitespace, source hashes and credential-pattern checks; 320/390/1440px overflow and screenshot inspection \u2014 passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-merchant-promotions.md",
+        "docs/implementation/evidence/c-01-promotion-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C01-015",
+      "task_id": "C-01",
+      "recorded_at": "2026-10-26T16:51:30.986767+00:00",
+      "revision": "Backend d33cec4 / Frontend c352a0b plus local C-01 completion; exact final source hashes in c-01-local-completion-source-snapshot.json",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ; synthetic cookie-authenticated merchant/buyer browsers; no provider activation",
+      "commands": [
+        "scripts/run_local_broker_verification.py \u2014 582 passed in 96.59s",
+        "Focused unpaid-order and enabled-SDK telemetry verification \u2014 32 passed",
+        "scripts/verify_checkout_order_migration.py \u2014 fresh/empty roundtrip, immutability/lifecycle, referenced-review guard, expiry index and populated rollback refusal passed at c01h",
+        "npm run build -- --webpack \u2014 passed; npm run lint:baseline \u2014 unchanged 4 prior errors/1 warning, no new findings",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 27 passed in 2.7m",
+        "COMMERCE_RETENTION_DAYS=7 targeted real-service merchant/catalog/fulfilment/discovery/gallery/promotion/order browser flow \u2014 8 passed in 1.2m",
+        "Compose config --quiet, preserved-port/config propagation checks, Ruff F, whitespace, source hashes, ignored env/credential-pattern and screenshot/320/390/1440px checks \u2014 passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-01-local-flow-completion.md",
+        "docs/implementation/evidence/c-01-local-completion-source-snapshot.json"
       ]
     }
   ],

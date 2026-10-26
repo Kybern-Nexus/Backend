@@ -305,6 +305,8 @@ def main():
             )
             from api.modules.commerce.models import Cart, CheckoutReview
 
+            from api.modules.commerce.order_models import CheckoutOrder
+            db.execute(delete(CheckoutOrder).where(CheckoutOrder.buyer_id.in_(ids)))
             db.execute(delete(CheckoutReview).where(CheckoutReview.buyer_id.in_(ids)))
             db.execute(delete(Cart).where(Cart.owner_id.in_(ids | guests)))
             db.execute(delete(AnonymousSession).where(AnonymousSession.id.in_(guests)))

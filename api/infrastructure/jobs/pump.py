@@ -33,6 +33,7 @@ def main():
     configure_logging()
     configure(settings)
     next_metrics = 0
+    next_commerce_cleanup = 0
     stopped = threading.Event()
     signal.signal(signal.SIGTERM, lambda *args: stopped.set())
     signal.signal(signal.SIGINT, lambda *args: stopped.set())
@@ -85,6 +86,16 @@ def main():
                 if telemetry._runtime:
                     telemetry._runtime.dialogue_usage = usage
                 next_metrics = time.monotonic() + settings.OTEL_METRIC_INTERVAL_SECONDS
+            if settings.COMMERCE_RETENTION_ENABLED and time.monotonic() >= next_commerce_cleanup:
+                from api.modules.commerce.retention import cleanup
+
+                with SessionLocal.begin() as db:
+                    result = cleanup(db, retention_days=settings.COMMERCE_RETENTION_DAYS, limit=settings.COMMERCE_RETENTION_BATCH_SIZE, dry_run=False)
+                logging.getLogger(__name__).info(
+                    "Checkout retention removed %s unpaid orders and %s reviews",
+                    result["unpaid_orders"], result["reviews"],
+                )
+                next_commerce_cleanup = time.monotonic() + settings.COMMERCE_RETENTION_INTERVAL_SECONDS
             HEARTBEAT.touch()
         except Exception as exc:
             logging.getLogger(__name__).error(

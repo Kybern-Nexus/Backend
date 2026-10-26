@@ -21,9 +21,9 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 | State | Tasks |
 | --- | --- |
 | planned | 17 |
-| in_progress | 1 |
+| in_progress | 0 |
 | blocked | 0 |
-| implemented | 0 |
+| implemented | 1 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -75,7 +75,7 @@ One-store checkout preserves terms and uses a confirmed race-safe stock/payment 
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | in_progress | Codex | Resolve DEC-12 |
+| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | implemented | Codex | Resolve DEC-12 |
 | [C-02 — Reservation and stock/payment race protocol](#c-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-01, DEC-12 |
 
 ## 5. Fulfilment, proceeds and after-sales
@@ -447,20 +447,20 @@ Repositories: backend, frontend. Requirements: ORD-*, BUY-*, FUL-03.
 
 Scenarios: MP-06, PP-19.
 
-Next action: Complete local authoritative promotion/fee/order snapshots and payment-time commission-locking foundation. Trusted waitlist ingestion, one-time activation and private dashboard benefit status are implemented in this slice; keep live payment/shipping disabled while user completes provider verification. Retention/history reconciliation requires trusted facts and explicit scope.
+Next action: Provider-independent C-01 flow is complete: atomic unpaid submission and cart removal, immutable terms, own-order history/detail/revalidation, cancellation/export and bounded retention. Full launch verification waits only for deferred live provider fee/tax/custody/quote acceptance and C-02 stock/payment coordination. No local C-01 implementation remains; next engineering module is C-02 within its own dependency/activation boundaries.
 
 Acceptance:
 
 - [x] Group persistent cart items by store and preserve verified guest linking. (passed)
 - [x] Create one-store checkout with immutable item/quantity/terms snapshots. (passed)
-- [ ] Validate server-side prices/identity/availability; leave other stores in the cart. (pending)
+- [x] Validate server-side prices/identity/availability; leave other stores in the cart. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/commerce, api/infrastructure/identity/guests.py, api/v1/database/migrations/versions/c01a487edb29c_durable_market_cart.py, verification/test_marketplace_cart.py, scripts/verify_cart_migration.py, Frontend/components/commerce/cart.tsx, Frontend/app/cart/page.tsx, api/modules/commerce/checkout.py, api/v1/database/migrations/versions/c01b598fec30d_checkout_reviews.py, Frontend/components/commerce/checkout-review.tsx, scripts/verify_checkout_migration.py, api/infrastructure/identity/guest_browser.py, Frontend/lib/cart-session.ts, verification/test_guest_cart_http.py, api/modules/commerce/fulfilment.py, api/modules/commerce/fulfilment_http.py, api/modules/commerce/fulfilment_schemas.py, api/v1/database/migrations/versions/c01c609afe41e_fulfilment_settings.py, verification/test_fulfilment.py, Frontend/components/commerce/fulfilment-settings.tsx, Frontend/components/commerce/fulfilment-picker.tsx, Frontend/app/(seller)/fulfilment/page.tsx, docs/implementation/evidence/c-01-completion-boundaries.md, docs/implementation/evidence/review-ui-integration-2026-10-24.md, Frontend/docs/design/approved-ui.md, docs/implementation/evidence/review-ui-work-2026-10-24.md, Frontend/components/commerce/checkout-shell.tsx, Frontend/components/commerce/checkout.module.css, docs/implementation/evidence/c-01-approved-checkout-ui.md, api/modules/commerce/allocation.py, verification/test_commerce_allocation.py, docs/implementation/evidence/c-01-financial-calculation-foundation.md, docs/implementation/evidence/c-01-discount-refund-arithmetic.md, api/modules/commerce/benefits.py, api/modules/commerce/benefit_models.py, api/modules/commerce/benefits_http.py, api/v1/database/migrations/versions/c01d20261026d_launch_benefits.py, scripts/import_merchant_waitlist.py, scripts/verify_benefit_migration.py, verification/test_merchant_benefits.py, Frontend/components/seller/MerchantBenefits.tsx, docs/commerce/merchant-launch-benefits.md, docs/implementation/evidence/c-01-launch-benefits.md
-Evidence: E-C01-001, E-C01-002, E-C01-003, E-C01-004, E-C01-005, E-C01-006, E-C01-007, E-C01-008, E-C01-009, E-C01-010, E-C01-011, E-C01-012
+Implementation references: api/modules/commerce, api/infrastructure/identity/guests.py, api/v1/database/migrations/versions/c01a487edb29c_durable_market_cart.py, verification/test_marketplace_cart.py, scripts/verify_cart_migration.py, Frontend/components/commerce/cart.tsx, Frontend/app/cart/page.tsx, api/modules/commerce/checkout.py, api/v1/database/migrations/versions/c01b598fec30d_checkout_reviews.py, Frontend/components/commerce/checkout-review.tsx, scripts/verify_checkout_migration.py, api/infrastructure/identity/guest_browser.py, Frontend/lib/cart-session.ts, verification/test_guest_cart_http.py, api/modules/commerce/fulfilment.py, api/modules/commerce/fulfilment_http.py, api/modules/commerce/fulfilment_schemas.py, api/v1/database/migrations/versions/c01c609afe41e_fulfilment_settings.py, verification/test_fulfilment.py, Frontend/components/commerce/fulfilment-settings.tsx, Frontend/components/commerce/fulfilment-picker.tsx, Frontend/app/(seller)/fulfilment/page.tsx, docs/implementation/evidence/c-01-completion-boundaries.md, docs/implementation/evidence/review-ui-integration-2026-10-24.md, Frontend/docs/design/approved-ui.md, docs/implementation/evidence/review-ui-work-2026-10-24.md, Frontend/components/commerce/checkout-shell.tsx, Frontend/components/commerce/checkout.module.css, docs/implementation/evidence/c-01-approved-checkout-ui.md, api/modules/commerce/allocation.py, verification/test_commerce_allocation.py, docs/implementation/evidence/c-01-financial-calculation-foundation.md, docs/implementation/evidence/c-01-discount-refund-arithmetic.md, api/modules/commerce/benefits.py, api/modules/commerce/benefit_models.py, api/modules/commerce/benefits_http.py, api/v1/database/migrations/versions/c01d20261026d_launch_benefits.py, scripts/import_merchant_waitlist.py, scripts/verify_benefit_migration.py, verification/test_merchant_benefits.py, Frontend/components/seller/MerchantBenefits.tsx, docs/commerce/merchant-launch-benefits.md, docs/implementation/evidence/c-01-launch-benefits.md, api/modules/commerce/financials.py, api/modules/commerce/financial_models.py, api/v1/database/registry.py, api/v1/database/migrations/env.py, api/v1/database/migrations/versions/c01e20261026e_financial_review_terms.py, scripts/verify_financial_terms_migration.py, verification/test_checkout_financial_terms.py, docs/commerce/checkout-financial-reviews.md, docs/implementation/evidence/c-01-financial-review-terms.md, api/modules/commerce/promotion_models.py, api/modules/commerce/promotion_schemas.py, api/modules/commerce/promotions.py, api/modules/commerce/promotions_http.py, api/v1/database/migrations/versions/c01f20261026f_merchant_promotions.py, verification/test_merchant_promotions.py, scripts/verify_promotions_migration.py, Frontend/components/commerce/promotion-settings.tsx, Frontend/app/(seller)/promotions/page.tsx, docs/commerce/merchant-promotions.md, docs/implementation/evidence/c-01-merchant-promotions.md, api/modules/commerce/order_models.py, api/modules/commerce/orders.py, api/modules/commerce/orders_http.py, api/modules/commerce/retention.py, api/v1/database/migrations/versions/c01g20261026g_unpaid_checkout_orders.py, api/infrastructure/jobs/pump.py, api/infrastructure/settings.py, api/infrastructure/telemetry.py, verification/test_checkout_orders.py, scripts/cleanup_commerce.py, scripts/verify_checkout_order_migration.py, Frontend/components/commerce/orders.tsx, Frontend/components/commerce/orders.module.css, Frontend/app/orders/page.tsx, Frontend/app/orders/[orderId]/page.tsx, docs/commerce/unpaid-checkout-orders.md, docs/implementation/evidence/c-01-local-flow-completion.md, api/v1/database/migrations/versions/c01h20261026h_review_retention_index.py
+Evidence: E-C01-001, E-C01-002, E-C01-003, E-C01-004, E-C01-005, E-C01-006, E-C01-007, E-C01-008, E-C01-009, E-C01-010, E-C01-011, E-C01-012, E-C01-013, E-C01-014, E-C01-015
 
 ### C-02
 

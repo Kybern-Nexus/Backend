@@ -1,6 +1,7 @@
 from uuid import uuid4
 from sqlalchemy import (
     Column,
+    Index,
     Integer,
     CheckConstraint,
     DateTime,
@@ -39,6 +40,7 @@ class CheckoutReview(Base):
     __table_args__ = (
         UniqueConstraint("buyer_id", "client_id", name="uq_checkout_review_command"),
         CheckConstraint("expires_at>created_at", name="ck_checkout_review_expiry"),
+        Index("ix_checkout_reviews_expiry", "expires_at", "id"),
     )
 
 

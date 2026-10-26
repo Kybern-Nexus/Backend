@@ -286,16 +286,55 @@ def test_dialogue_operations_use_finite_signals_without_model_context(signals):
 def test_pricepal_usage_metrics_are_aggregate_and_have_no_identity_dimensions(signals):
     runtime, _, _, reader = signals
     runtime.dialogue_usage = {
-        'daily_budget_ratio':0.8, 'daily_calls_ratio':0.5,
-        'reserved_microusd':800000, 'estimated_reported_microusd':123,
-        'usage_unknown_calls':1, 'active_calls':2, 'expired_calls':0,
-        'queued_turns':3, 'oldest_queued_seconds':70, 'circuit_open':1,
-        'buyer_id':'PRIVATE_CANARY',
+        "daily_budget_ratio": 0.8,
+        "daily_calls_ratio": 0.5,
+        "reserved_microusd": 800000,
+        "estimated_reported_microusd": 123,
+        "usage_unknown_calls": 1,
+        "active_calls": 2,
+        "expired_calls": 0,
+        "queued_turns": 3,
+        "oldest_queued_seconds": 70,
+        "circuit_open": 1,
+        "buyer_id": "PRIVATE_CANARY",
     }
-    metrics = [metric for resource in reader.get_metrics_data().resource_metrics
-               for scope in resource.scope_metrics for metric in scope.metrics
-               if metric.name.startswith('martsplaza.pricepal.')]
+    metrics = [
+        metric
+        for resource in reader.get_metrics_data().resource_metrics
+        for scope in resource.scope_metrics
+        for metric in scope.metrics
+        if metric.name.startswith("martsplaza.pricepal.")
+    ]
     assert len(metrics) == 10
     for metric in metrics:
         assert all(not point.attributes for point in metric.data.data_points)
-    assert 'PRIVATE_CANARY' not in str(metrics)
+    assert "PRIVATE_CANARY" not in str(metrics)
+
+
+def test_checkout_and_promotion_operations_work_with_real_sdk_and_do_not_export_payloads(
+    signals,
+):
+    from api.modules.catalog.observability import observed
+
+    runtime, spans, _, reader = signals
+    operations = [
+        "commerce.promotion.write",
+        "checkout.submit",
+        "checkout.cancel_unpaid",
+        "checkout.order_validate",
+        "checkout.retention",
+    ]
+    marker = "PRIVATE_UNPAID_ORDER_ADDRESS_CANARY"
+    for operation in operations:
+
+        @observed(operation)
+        def attempt():
+            return {"address": marker, "financial_terms": marker}
+
+        assert attempt()["address"] == marker
+    runtime.traces.force_flush()
+    assert {span.name for span in spans.get_finished_spans()} == set(operations)
+    exported = str([span.to_json() for span in spans.get_finished_spans()])
+    metrics = str(reader.get_metrics_data())
+    assert marker not in exported + metrics
+    assert all(operation in metrics for operation in operations)

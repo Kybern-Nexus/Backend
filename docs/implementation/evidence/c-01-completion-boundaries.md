@@ -84,3 +84,33 @@ delivery fee is known. Exact 3% commission/waiver and full-line original-deliver
 refund calculators are implemented without enabling billing or payment. Full
 financial allocation and final payable checkout remain pending; see
 [c-01-financial-calculation-foundation.md](c-01-financial-calculation-foundation.md).
+
+## Promotion review follow-up (2026-10-26)
+
+The historical allocation questions above have since received product decisions.
+Exact arithmetic, launch benefits, private immutable financial review estimates
+and merchant-authored fixed NGN promotions are implemented. Buyers explicitly
+opt in; preparation validates configuration/product eligibility and freezes
+allocated discounted amounts. Commission continues to use the agreed amount
+before promotion. See [merchant promotion evidence](c-01-merchant-promotions.md)
+and [promotion contracts](../../commerce/merchant-promotions.md).
+
+Remaining work is durable unpaid order/payment command state, retention rules and
+cleanup, C-02 stock/payment coordination, and verified provider/tax charges before
+payable checkout. Provider verification/activation is user-deferred, rather than
+an unanswered commission or discount policy. Review-time estimates never lock
+commission/waiver eligibility or secure stock. C-01 remains in progress.
+
+## Local C-01 completion (2026-10-26)
+
+The remaining local work listed in the historical checkpoints above is now
+implemented: durable unpaid order/command state, atomic selected-store cart
+removal, order history/detail/revalidation, cancellation/export and configurable
+bounded retention. See [current completion evidence](c-01-local-flow-completion.md)
+and [contracts/manual flow](../../commerce/unpaid-checkout-orders.md).
+
+The current boundary is **implemented locally, pending only deferred live
+provider acceptance and its C-02 coordination**. Unpaid state and retention are
+no longer blockers. Unknown provider/tax values stay null; no paid order,
+reservation, dispatch, ledger, refund or payout is claimed. The separate C-02
+and transactional modules retain their own planned implementation scope.
