@@ -76,6 +76,8 @@ def agreement_for(db, owner_id, agreement_id, product, variant, unit, quantity):
 
 
 def put_item(db, owner_id, body):
+    from . import reservations
+
     row = locked_cart(db, owner_id)
     key = selection_key(
         body.product_id, body.variant_id, body.unit_id, body.agreement_id
@@ -90,7 +92,16 @@ def put_item(db, owner_id, body):
     if not current and len(row.items) >= MAX_ITEMS:
         reject("Your cart is full. Remove a selection before adding another.")
     product = catalog.public_product(db, body.product_id)
-    catalog.quote(db, body.product_id, body.variant_id, body.unit_id, body.quantity)
+    catalog.quote(
+        db,
+        body.product_id,
+        body.variant_id,
+        body.unit_id,
+        body.quantity,
+        reserved_credit=reservations.credit(
+            db, body.agreement_id, owner_id, body.variant_id
+        ),
+    )
     variant = db.get(CatalogVariant, body.variant_id)
     unit = db.get(CatalogUnit, body.unit_id)
     store = db.get(Store, product.store_id)
@@ -132,6 +143,8 @@ def put_item(db, owner_id, body):
 
 
 def view(db, owner_id):
+    from . import reservations
+
     row = db.get(Cart, owner_id)
     groups = {}
     for saved in row.items if row else []:
@@ -146,6 +159,12 @@ def view(db, owner_id):
                     UUID(saved["variant_id"]),
                     UUID(saved["unit_id"]),
                     Decimal(saved["quantity"]),
+                    reserved_credit=reservations.credit(
+                        db,
+                        UUID(saved["agreement_id"]) if saved["agreement_id"] else None,
+                        owner_id,
+                        UUID(saved["variant_id"]),
+                    ),
                 )
                 product = db.get(CatalogProduct, UUID(saved["product_id"]))
                 variant = db.get(CatalogVariant, UUID(saved["variant_id"]))

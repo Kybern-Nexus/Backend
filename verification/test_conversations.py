@@ -70,6 +70,14 @@ def chat(catalog):
             nids = select(Negotiation.id).where(Negotiation.conversation_id == cid)
             own = list(db.scalars(nids))
             refs = [str(x) for x in own]
+            from api.modules.commerce.reservation_models import StockReservation
+            from api.modules.commerce.reservations import release
+            from api.modules.offers.models import Agreement
+            holds = list(db.scalars(select(StockReservation).join(Agreement).where(Agreement.negotiation_id.in_(own))))
+            for hold in holds:
+                release(db, hold.id)
+                db.delete(hold)
+            db.flush()
             events = select(OutboxEvent.id).where(
                 OutboxEvent.event_type == "conversations.handback",
                 OutboxEvent.refs["negotiation_id"].astext.in_(refs),

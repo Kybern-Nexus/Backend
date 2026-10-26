@@ -38,7 +38,7 @@ class CheckoutOrder(Base):
     __table_args__ = (
         UniqueConstraint("buyer_id", "client_id", name="uq_checkout_order_command"),
         CheckConstraint(
-            "status IN ('unpaid','cancelled','expired')",
+            "status IN ('unpaid','cancelled','expired','payment_pending','paid','refund_required','refunded')",
             name="ck_checkout_order_status",
         ),
         CheckConstraint("expires_at>created_at", name="ck_checkout_order_expiry"),

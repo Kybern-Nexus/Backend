@@ -7,40 +7,30 @@ verification of its full module. Engineering choices should be proposed and
 resolved by engineering; missing production credentials alone do not block all
 provider-independent implementation.
 
-## Current priority: finish checkout foundations
+## Current checkout position
 
-C-01 is still in progress. E-01 could run independently because it required only
-D-01/D-03, but that transition should have been explained before starting it.
-Return first to C-01's allocation policy (DEC-12); then implement exact allocation
-and order foundations, and work with C-02 on the stock/payment protocol. No payable
-checkout is enabled until its required contracts and safeguards are implemented.
+C-01 local implementation is committed and pushed. C-02 local implementation now
+includes public optional reservations, payment/stock coordination and recovery;
+see [completion evidence](evidence/c-02-local-completion.md). Only the explicitly
+deferred live provider adapter and provider acceptance remain. The tracker uses
+`implemented`, not `verified`, while those external acceptance facts are absent.
 
-Pending clarification, not adopted policy:
+Launch commercial policy is resolved: 3% on the agreed pre-promotion merchandise
+price, excluding delivery, with the eligible one-time 30-day waitlist waiver.
+Proportional discounts, delivery allocation, partial refunds and commission
+reversals follow the recorded DEC-12 rules. Real provider charges, tax facts and
+custody/refund capabilities still require provider confirmation; unknown is not
+zero. Further clarifications below are chronological history, not open policy.
 
-- Normal commission and any buyer service fees. The product owner clarified that
-  the waitlist already advertises zero MartsPlaza commission for eligible merchants
-  for the first month; this is an introductory waiver, not blanket zero commission.
-  Waiver clock is confirmed as 30 days from store activation. The standard commission is now agreed at 3% of the final completed item price,
-  excluding delivery; provider charges are separately disclosed. Exact provider
-  charges and fee/refund allocation remain unresolved.
-- Delivery charged once per merchant; proposal to allocate it proportionally to
-  item merchandise totals, with deterministic whole-kobo remainder distribution.
-- Discounts allocated only across eligible items; tax applicability and treatment
-  of delivery/fees on partial cancellation, return and refund still need explicit
-  rules. No default rule may turn a tentative proposal into financial authority.
-- Selected financial custody/refund/payout partner and Akure delivery partner,
-  if any. We can implement neutral contracts and simulations while selection is
-  pending; simulations must never enable actual money movement.
-
-After those answers, discuss refundability of fees/delivery, partial measured
-quantities and recipient-data retention before closing the affected acceptance.
-Existing decisions remain open until their exact resolution is recorded.
+Next independent implementation follows the tracker into T-01 ledger primitives
+and exact allocation, with real settlement activation still gated. No module is
+silently skipped and no local synthetic funding proof authorizes launch.
 
 ## Deferred tasks and independent work
 
 | Task | Why full completion waits | What can be built beforehand |
 | --- | --- | --- |
-| C-02 | C-01; DEC-01/DEC-12 stock/payment and allocation contracts | Local stock policy, hold lifecycle and race tests after agreeing the protocol; keep unavailable policies disabled until committed holds exist. |
+| C-02 | Live DEC-01/DEC-12 provider capabilities and signed sandbox evidence are user-deferred | Local policy, holds, consumption, expiry, uncertainty and recovery implemented; initiation/callback adapter remains disabled. |
 | T-01 | C-01/C-02; fees, allocation and custody decisions | Balanced journal primitives and exact allocation tests after policy agreement; no invented provider settlement. |
 | T-02 | C-01; provider coverage and verified handover/return semantics | Merchant fulfilment and handover contracts; no claim of nationwide platform serviceability. |
 | T-03 | T-01/T-02; custody and release/deadline rules | State/event contracts; real payout activation needs provider capability and reconciliation evidence. |

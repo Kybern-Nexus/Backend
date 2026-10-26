@@ -5,7 +5,7 @@ import copy
 import hashlib
 import json
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 from api.v1.utils.config import settings
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict
@@ -32,7 +32,44 @@ def effective_status(row, now=None):
     )
 
 
-def output(row):
+def output(row, *, db=None):
+    from . import reservations
+    from .payment_models import PaymentAttempt, PaymentRecovery
+
+    holds = reservations.order_summary(db, row) if db is not None else []
+    attempts = (
+        list(
+            db.scalars(
+                select(PaymentAttempt)
+                .where(PaymentAttempt.order_id == row.id)
+                .order_by(PaymentAttempt.created_at.desc(), PaymentAttempt.id.desc())
+            )
+        )
+        if db is not None
+        else []
+    )
+    recovery_open = (
+        bool(
+            db.scalar(
+                select(PaymentRecovery.attempt_id)
+                .join(PaymentAttempt)
+                .where(
+                    PaymentAttempt.order_id == row.id, PaymentRecovery.state == "open"
+                )
+                .limit(1)
+            )
+        )
+        if db is not None
+        else False
+    )
+    canonical = (
+        next(
+            (attempt for attempt in attempts if attempt.state == "confirmed"),
+            attempts[0] if attempts else None,
+        )
+        if row.status == "paid"
+        else (attempts[0] if attempts else None)
+    )
     status = effective_status(row)
     return {
         "id": str(row.id),
@@ -41,16 +78,46 @@ def output(row):
         "snapshot": row.snapshot,
         "created_at": row.created_at,
         "expires_at": row.expires_at,
-        "retention_expires_at": row.expires_at
-        + timedelta(days=settings.COMMERCE_RETENTION_DAYS),
+        "retention_expires_at": (
+            row.expires_at + timedelta(days=settings.COMMERCE_RETENTION_DAYS)
+        )
+        if not attempts
+        else None,
         "payment_ready": False,
-        "stock_secured": False,
+        "payment_total_minor": canonical.quote["payable_total_minor"]
+        if canonical
+        else None,
+        "buyer_taxes_minor": sum(canonical.quote["buyer_taxes"].values())
+        if canonical
+        else None,
+        "recovery_required": recovery_open,
+        "stock_secured": row.status == "paid"
+        or (
+            len(holds) == len(row.snapshot["items"])
+            and bool(holds)
+            and all(h["stock_secured"] for h in holds)
+        ),
+        "reservations": holds,
         "fulfilment_authorized": False,
-        "payment_status": "unavailable",
-        "message": "This order is unpaid. Payment is not available yet, and stock is not reserved."
-        if status == "unpaid"
-        else "This unpaid order "
-        + ("was cancelled." if status == "cancelled" else "has expired."),
+        "payment_status": (
+            next(
+                (attempt.state for attempt in attempts if attempt.state == "confirmed"),
+                attempts[0].state,
+            )
+            if row.status == "paid"
+            else attempts[0].state
+        )
+        if attempts
+        else "unavailable",
+        "message": {
+            "unpaid": "This order is unpaid. Payment is not available yet.",
+            "cancelled": "This unpaid order was cancelled.",
+            "expired": "This unpaid order has expired.",
+            "payment_pending": "The payment result needs confirmation. Do not pay again.",
+            "paid": "Payment is confirmed and stock allocated. Fulfilment is not enabled yet.",
+            "refund_required": "Payment needs recovery. No goods were allocated for this payment.",
+            "refunded": "The provider confirmed the recovery refund.",
+        }[status],
     }
 
 
@@ -65,14 +132,14 @@ def submit(db, ident, review_id, body):
     if previous:
         if previous.review_id != review_id:
             reject("This submission changed. Return to your checkout review.")
-        return output(previous)
+        return output(previous, db=db)
     previous = db.scalar(
         select(CheckoutOrder).where(
             CheckoutOrder.buyer_id == ident, CheckoutOrder.review_id == review_id
         )
     )
     if previous:
-        return output(previous)
+        return output(previous, db=db)
     review = db.scalar(
         select(CheckoutReview)
         .where(CheckoutReview.id == review_id, CheckoutReview.buyer_id == ident)
@@ -100,6 +167,22 @@ def submit(db, ident, review_id, body):
     ).hexdigest()
     if not terms or terms.review_digest != digest:
         reject("Financial review needs confirmation. Prepare a new checkout review.")
+    # A review is short-lived consent to submit, not the accepted deal's price
+    # lifetime. Preserve the original deal deadline after successful submission.
+    # Listed/mixed selections retain the review deadline and must be re-reviewed.
+    order_expiry = min(expiry, review.expires_at)
+    if all(item["agreement_id"] for item in snapshot["items"]):
+        from api.modules.offers.models import Agreement
+
+        order_expiry = min(
+            db.get(Agreement, UUID(item["agreement_id"])).expires_at
+            for item in snapshot["items"]
+        )
+        promotion = snapshot.get("promotion")
+        if promotion and promotion.get("ends_at"):
+            order_expiry = min(
+                order_expiry, datetime.fromisoformat(promotion["ends_at"])
+            )
     # Review estimates stay estimates. No commission lock, provider fee guess,
     # stock hold, fulfilment event or payment session is created here.
     order = CheckoutOrder(
@@ -115,9 +198,18 @@ def submit(db, ident, review_id, body):
         snapshot=copy.deepcopy(review.snapshot),
         financial_terms=copy.deepcopy(terms.terms),
         created_at=now,
-        expires_at=min(expiry, review.expires_at),
+        expires_at=order_expiry,
     )
     db.add(order)
+    db.flush()
+    from .payment_models import OrderAgreement
+
+    for item in snapshot["items"]:
+        if item["agreement_id"]:
+            aid = UUID(item["agreement_id"])
+            if db.get(OrderAgreement, aid):
+                reject("This agreement already belongs to an order. Open Your orders.")
+            db.add(OrderAgreement(agreement_id=aid, order_id=order.id))
     db.flush()
     selected = {item["key"] for item in snapshot["items"]}
     cart.items = [
@@ -127,7 +219,7 @@ def submit(db, ident, review_id, body):
     ]
     cart.revision += 1
     db.flush()
-    return output(order)
+    return output(order, db=db)
 
 
 def owned(db, ident, order_id, *, lock=False):
@@ -144,15 +236,20 @@ def owned(db, ident, order_id, *, lock=False):
 
 
 def read(db, ident, order_id):
-    return output(owned(db, ident, order_id))
+    return output(owned(db, ident, order_id), db=db)
 
 
 def cancel(db, ident, order_id):
     row = owned(db, ident, order_id, lock=True)
+    if row.status in {"payment_pending", "paid", "refund_required"}:
+        reject("Payment needs confirmation before this order can be cancelled.")
     if row.status == "unpaid":
+        from .reservations import release_order
+
+        release_order(db, row.id)
         row.status = "expired" if row.expires_at <= utcnow() else "cancelled"
         db.flush()
-    return output(row)
+    return output(row, db=db)
 
 
 def listing(db, ident, *, page=1, state="all", query=""):
@@ -194,20 +291,20 @@ def listing(db, ident, *, page=1, state="all", query=""):
         .limit(20)
     )
     return {
-        "items": [output(row) for row in rows],
+        "items": [output(row, db=db) for row in rows],
         "total": count,
         "page": page,
         "page_size": 20,
     }
 
 
-def validate(db, ident, order_id):
+def validate(db, ident, order_id, *, now=None):
     """Recheck frozen selections independently of the cart; never authorize money."""
     from types import SimpleNamespace
     from fastapi import HTTPException
 
     row = owned(db, ident, order_id, lock=True)
-    now = utcnow()
+    now = now or utcnow()
     state = effective_status(row, now)
     result = {
         "status": "current",
@@ -252,10 +349,43 @@ def validate(db, ident, order_id):
         if error.status_code not in {404, 409, 422}:
             raise
         return {**result, "status": "changed", "message": error.detail}
-    if any(snapshot.get(key) != value for key, value in row.snapshot.items()):
+    if not same_terms(snapshot, row.snapshot):
         return {
             **result,
             "status": "changed",
             "message": "The product or fulfilment terms changed. Review new selections from your cart.",
         }
     return result
+
+
+def same_terms(snapshot, saved):
+    import copy
+
+    def normalized(value):
+        data = copy.deepcopy(value)
+        for item in data["items"]:
+            item.pop("product_version", None)
+            item.pop("variant_version", None)
+        return data
+
+    return normalized(snapshot) == normalized(saved)
+
+
+def expire_unpaid(db, *, now=None, limit=100):
+    from .reservations import release_order
+
+    now = now or utcnow()
+    rows = list(
+        db.scalars(
+            select(CheckoutOrder)
+            .where(CheckoutOrder.status == "unpaid", CheckoutOrder.expires_at <= now)
+            .order_by(CheckoutOrder.expires_at, CheckoutOrder.id)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+    )
+    for row in rows:
+        release_order(db, row.id, now=now)
+        row.status = "expired"
+    db.flush()
+    return len(rows)

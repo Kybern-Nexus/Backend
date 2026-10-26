@@ -247,7 +247,7 @@ def test_unresolved_fulfilment_and_legacy_financial_provenance_block_submission(
 def test_final_failure_rolls_back_order_and_cart_together(prepared, monkeypatch):
     ctx, saved, review = prepared
 
-    def fail(_):
+    def fail(*args, **kwargs):
         raise RuntimeError("Synthetic post-write failure")
 
     monkeypatch.setattr(orders, "output", fail)
@@ -404,6 +404,18 @@ def test_real_cookie_csrf_owner_checks_and_payload_injection(prepared):
             client.post(url + "/validate", headers=headers).json()["status"]
             == "current"
         )
+        assert client.post(url + "/payment", json=value).status_code == 403
+        assert (
+            client.post(
+                url + "/payment", json={**value, "quote": {}}, headers=headers
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(url + "/payment", json=value, headers=headers).status_code
+            == 503
+        )
+        assert client.get(url).json()["payment_status"] == "unavailable"
         assert client.post(url + "/cancel").status_code == 403
         assert (
             client.post(url + "/cancel", headers=headers).json()["status"]

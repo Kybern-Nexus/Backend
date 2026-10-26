@@ -156,6 +156,18 @@ def validate_selection(db, ident, body, cart, now):
                 .execution_options(populate_existing=True)
             )
         )
+    from . import reservations
+
+    credits = {}
+    for saved in selected:
+        vid = UUID(saved["variant_id"])
+        credits[vid] = credits.get(vid, Decimal(0)) + reservations.credit(
+            db,
+            UUID(saved["agreement_id"]) if saved["agreement_id"] else None,
+            ident,
+            vid,
+            now=now,
+        )
     items, quantities = [], {}
     expiry = now + timedelta(seconds=settings.CHECKOUT_REVIEW_TTL_SECONDS)
     subtotal = 0
@@ -164,7 +176,18 @@ def validate_selection(db, ident, body, cart, now):
             UUID(saved[k]) for k in ("product_id", "variant_id", "unit_id")
         )
         quote = catalog.quote(
-            db, product_id, variant_id, unit_id, Decimal(saved["quantity"])
+            db,
+            product_id,
+            variant_id,
+            unit_id,
+            Decimal(saved["quantity"]),
+            reserved_credit=reservations.credit(
+                db,
+                UUID(saved["agreement_id"]) if saved["agreement_id"] else None,
+                ident,
+                variant_id,
+                now=now,
+            ),
         )
         product, variant, unit = (
             db.get(CatalogProduct, product_id),
@@ -197,7 +220,11 @@ def validate_selection(db, ident, body, cart, now):
         quantities[variant_id] = quantities.get(variant_id, Decimal(0)) + Decimal(
             quote["base_quantity"]
         )
-        if quantities[variant_id] > variant.on_hand_base - variant.reserved_base:
+        if quantities[
+            variant_id
+        ] > variant.on_hand_base - variant.reserved_base + credits.get(
+            variant_id, Decimal(0)
+        ):
             reject(
                 "The combined quantity for a product is unavailable. Review your cart."
             )

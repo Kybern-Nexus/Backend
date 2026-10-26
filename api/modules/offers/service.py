@@ -74,7 +74,16 @@ def selection(db, neg, store):
     return product, variant, unit, quote, rules, policy, fingerprint, floor
 
 
-def agreement_dict(row, now):
+def agreement_dict(row, now, db=None):
+    from api.modules.commerce.reservation_models import StockReservation
+
+    hold = (
+        db.scalar(
+            select(StockReservation).where(StockReservation.agreement_id == row.id)
+        )
+        if db is not None
+        else None
+    )
     return {
         "id": str(row.id),
         "offer_id": str(row.offer_id),
@@ -83,7 +92,11 @@ def agreement_dict(row, now):
         "terms": row.terms,
         "expires_at": row.expires_at,
         "status": "expired" if row.expires_at <= now else "accepted",
-        "stock_secured": False,
+        "stock_secured": bool(
+            hold and hold.state == "active" and hold.expires_at > now
+        ),
+        "reservation_expires_at": hold.expires_at if hold else None,
+        "reservation_state": hold.state if hold else None,
         "creates_order": False,
     }
 
@@ -278,7 +291,7 @@ def listing(db, user, ident, *, now=None, page=1):
         "items": [
             offer_dict(r, status(db, r, neg, conv, store, now)) for r in rows[:20]
         ],
-        "agreement": agreement_dict(agreement, now) if agreement else None,
+        "agreement": agreement_dict(agreement, now, db) if agreement else None,
         "epoch": neg.epoch,
         "page": page,
         "has_more": len(rows) > 20,
@@ -299,11 +312,6 @@ def summary(db, user, ident, *, now=None):
     if user.id != conv.buyer_id:
         conversations.reject("Only this buyer can prepare the summary", 403)
     validate(db, row, neg, conv, store, now)
-    if row.terms["stock_policy"] != "payment":
-        conversations.reject(
-            "This reservation option is not available yet. Ask the seller to use payment-secured stock.",
-            409,
-        )
     token = jwt.encode(
         {
             "iss": "martsplaza-summary",
@@ -344,16 +352,18 @@ def accept(db, user, ident, body, *, now=None):
         conversations.reject("Prepare a fresh deal summary", 409)
     existing = db.scalar(select(Agreement).where(Agreement.offer_id == row.id))
     if existing:
-        return agreement_dict(existing, now)
+        return agreement_dict(existing, now, db)
     if (
         type(payload.get("exp")) is not int
         or payload["exp"] <= now.timestamp()
         or payload.get("epoch") != neg.epoch
     ):
         conversations.reject("Summary changed or expired; prepare a fresh summary", 409)
+    if row.terms["stock_policy"] == "agreement_reservation":
+        from api.modules.commerce.reservations import position
+
+        position(db, neg.variant_id)
     validate(db, row, neg, conv, store, now)
-    if row.terms["stock_policy"] != "payment":
-        conversations.reject("This reservation option is not available yet", 409)
     if db.scalar(select(Agreement.id).where(Agreement.negotiation_id == neg.id)):
         conversations.reject("A deal has already been accepted for this selection", 409)
     agreement = Agreement(
@@ -382,4 +392,8 @@ def accept(db, user, ident, body, *, now=None):
         cancel_deadline(db, neg.deadline_id)
         neg.deadline_id = None
     db.flush()
-    return agreement_dict(agreement, now)
+    if agreement.terms["stock_policy"] == "agreement_reservation":
+        from api.modules.commerce.reservations import reserve_agreement
+
+        reserve_agreement(db, agreement.id, now=now)
+    return agreement_dict(agreement, now, db)

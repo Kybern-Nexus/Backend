@@ -34,6 +34,7 @@ def main():
     configure(settings)
     next_metrics = 0
     next_commerce_cleanup = 0
+    next_reservation_sweep = 0
     stopped = threading.Event()
     signal.signal(signal.SIGTERM, lambda *args: stopped.set())
     signal.signal(signal.SIGINT, lambda *args: stopped.set())
@@ -96,6 +97,16 @@ def main():
                     result["unpaid_orders"], result["reviews"],
                 )
                 next_commerce_cleanup = time.monotonic() + settings.COMMERCE_RETENTION_INTERVAL_SECONDS
+            if time.monotonic() >= next_reservation_sweep:
+                from api.modules.commerce.reservations import expire_due
+
+                with SessionLocal.begin() as db:
+                    from api.modules.commerce.orders import expire_unpaid
+                    from api.modules.commerce.payments import reconcile_due
+                    reconcile_due(db, limit=settings.STOCK_RESERVATION_BATCH_SIZE)
+                    expire_unpaid(db, limit=settings.STOCK_RESERVATION_BATCH_SIZE)
+                    expire_due(db, limit=settings.STOCK_RESERVATION_BATCH_SIZE)
+                next_reservation_sweep = time.monotonic() + settings.STOCK_RESERVATION_SWEEP_SECONDS
             HEARTBEAT.touch()
         except Exception as exc:
             logging.getLogger(__name__).error(

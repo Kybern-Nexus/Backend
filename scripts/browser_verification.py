@@ -374,6 +374,14 @@ def main():
                     PersistedDeadline.refs["negotiation_id"].astext.in_(negotiations),
                 )
             )
+            from api.modules.commerce.reservation_models import StockReservation
+            from api.modules.commerce.reservations import release
+            from api.modules.offers.models import Agreement
+            holds = list(db.scalars(select(StockReservation).join(Agreement).where(Agreement.buyer_id.in_(ids))))
+            for hold in holds:
+                release(db, hold.id)
+                db.delete(hold)
+            db.flush()
             db.execute(delete(Conversation).where(Conversation.store_id.in_(stores)))
             db.execute(delete(PolicyVersion).where(PolicyVersion.store_id.in_(stores)))
             db.execute(

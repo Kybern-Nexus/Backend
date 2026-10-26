@@ -254,9 +254,10 @@ def test_stock_rechecked_and_optional_reservation_never_silently_skipped(chat):
             ),
         )
         fresh, _ = price_offer(db, buyer, nid)
-        with pytest.raises(HTTPException):
-            offers.summary(db, user, fresh["id"])
-        assert variant.reserved_base == 0
+        prepared = offers.summary(db, user, fresh["id"])
+        assert not prepared["stock_secured"] and variant.reserved_base == 0
+        accepted = offers.accept(db, user, fresh["id"], confirmation(prepared))
+        assert accepted["stock_secured"] and variant.reserved_base == 1
 
 
 def test_strict_confirmation_and_no_agreement_from_chat_text():

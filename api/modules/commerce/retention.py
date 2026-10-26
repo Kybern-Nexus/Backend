@@ -6,6 +6,7 @@ from api.infrastructure.jobs.models import utcnow
 from api.modules.catalog.observability import observed
 from .models import CheckoutReview
 from .order_models import CheckoutOrder
+from .payment_models import PaymentAttempt
 
 
 @observed("checkout.retention")
@@ -21,6 +22,7 @@ def cleanup(db, *, retention_days=30, limit=100, now=None, dry_run=True):
             .where(
                 CheckoutOrder.expires_at <= cutoff,
                 CheckoutOrder.status.in_(["unpaid", "expired", "cancelled"]),
+                ~exists().where(PaymentAttempt.order_id == CheckoutOrder.id),
             )
             .order_by(CheckoutOrder.expires_at, CheckoutOrder.id)
             .limit(limit)

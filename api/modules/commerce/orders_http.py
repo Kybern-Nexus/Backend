@@ -33,7 +33,16 @@ def submit(
 def listing(
     response: Response,
     page: int = Query(default=1, ge=1, le=500),
-    state: Literal["all", "unpaid", "cancelled", "expired"] = "all",
+    state: Literal[
+        "all",
+        "unpaid",
+        "cancelled",
+        "expired",
+        "payment_pending",
+        "paid",
+        "refund_required",
+        "refunded",
+    ] = "all",
     q: str = Query(default="", max_length=100),
     user=Depends(current_user),
     db: Session = Depends(get_db),
@@ -83,3 +92,20 @@ def validate(
     db.commit()
     response.headers.update(PRIVATE)
     return result
+
+
+@router.post("/orders/{order_id}/payment")
+def initiate_payment(
+    order_id: UUID,
+    body: orders.Submit,
+    request: Request,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    from fastapi import HTTPException
+
+    check_csrf(request, db)
+    orders.owned(db, user.id, order_id)
+    raise HTTPException(
+        503, "Payment is not available yet. No charge was initiated.", headers=PRIVATE
+    )

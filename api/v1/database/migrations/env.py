@@ -49,6 +49,10 @@ from api.modules.commerce.promotion_models import PromotionSettings  # noqa: F40
 
 from api.modules.commerce.order_models import CheckoutOrder  # noqa: F401
 
+from api.modules.commerce.reservation_models import StockReservation, StockReservationEvent  # noqa: F401
+
+from api.modules.commerce.payment_models import OrderAgreement, PaymentAttempt, PaymentReceipt, StockAllocation, PaymentRecovery  # noqa: F401
+
 target_metadata = Base.metadata
 
 

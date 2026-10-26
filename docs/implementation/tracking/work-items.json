@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-10-26",
-  "current_focus": "C-01",
+  "current_focus": "C-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -1375,11 +1375,12 @@
       "title": "Reservation and stock/payment race protocol",
       "phase": "commerce",
       "repositories": [
-        "backend"
+        "backend",
+        "frontend"
       ],
-      "status": "planned",
+      "status": "implemented",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "C-01",
         "F-04"
@@ -1402,15 +1403,40 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks C-01. Unresolved decisions: DEC-01, DEC-12. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states. Wire durable reservation creation/expiry into P-03 summary and acceptance before enabling agreement_reservation; preserve the current explicit block and stock_secured=false until an actual hold is committed.",
+      "evidence_refs": [
+        "E-C02-001",
+        "E-C02-002"
+      ],
+      "implementation_refs": [
+        "api/modules/commerce/reservation_models.py",
+        "api/modules/commerce/reservations.py",
+        "api/v1/database/migrations/versions/c02a20261026a_stock_reservations.py",
+        "api/infrastructure/jobs/pump.py",
+        "api/infrastructure/settings.py",
+        "api/infrastructure/telemetry.py",
+        "verification/test_stock_reservations.py",
+        "scripts/verify_stock_reservation_migration.py",
+        "docs/commerce/stock-reservation-foundation.md",
+        "docs/implementation/evidence/c-02-reservation-foundation.md",
+        "api/modules/commerce/payment_models.py",
+        "api/modules/commerce/payments.py",
+        "api/modules/commerce/orders.py",
+        "api/v1/database/migrations/versions/c02b20261026b_payment_stock_coordination.py",
+        "api/v1/database/migrations/versions/c02c20261026c_payment_reconciliation_indexes.py",
+        "verification/test_payment_stock_coordination.py",
+        "scripts/verify_payment_coordination_migration.py",
+        "docs/commerce/payment-stock-coordination.md",
+        "docs/implementation/evidence/c-02-local-completion.md"
+      ],
+      "blocker": "Only user-deferred external acceptance remains: Payluk capability/protocol verification, real adapter/signatures and sandbox evidence, confirmed fees/taxes/custody/refunds under DEC-01/DEC-12 and C-01 live acceptance. No public funding or callback bypass is enabled. All provider-independent C-02 implementation is complete.",
+      "next_action": "Resume provider adapter and signed sandbox protocol acceptance after account verification. Continue independently to T-01 ledger/allocation, keeping real settlement and fulfilment gated. See E-C02-002 for local concurrency, recovery, migration and browser evidence.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-C02-002"
+          ]
         },
         {
           "criterion": 2,
@@ -1419,8 +1445,10 @@
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-C02-002"
+          ]
         }
       ],
       "scenarios": [
@@ -3327,6 +3355,42 @@
       "report_paths": [
         "docs/implementation/evidence/c-01-local-flow-completion.md",
         "docs/implementation/evidence/c-01-local-completion-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C02-001",
+      "task_id": "C-02",
+      "recorded_at": "2026-10-26T17:08:33.805944+00:00",
+      "revision": "Backend 0a91fea plus local reservation foundation (exact hashes in c-02-reservation-source-snapshot.json); Frontend 381eab7 unchanged. Both C-01 checkpoints pushed before this slice.",
+      "environment": "Isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ; internal-only hold tests, no provider/AI calls, no public activation",
+      "commands": [
+        "Focused reservation/real-SDK telemetry \u2014 24 passed in 3.62s",
+        "scripts/run_local_broker_verification.py \u2014 595 passed in 92.35s",
+        "scripts/verify_stock_reservation_migration.py \u2014 fresh/empty roundtrip, immutable audit/terms, lifecycle guard, populated rollback refusal and parent cleanup passed",
+        "Changed-runtime/test/script Ruff F; Compose preserved-port/config propagation; whitespace and credential-pattern/source hash checks \u2014 passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-02-reservation-foundation.md",
+        "docs/implementation/evidence/c-02-reservation-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-C02-002",
+      "task_id": "C-02",
+      "recorded_at": "2026-10-26",
+      "revision": "Backend 0a91fea / Frontend 381eab7 plus C-02 completion; exact final source hashes in c-02-local-completion-source-snapshot.json",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ and Chromium; synthetic merchant/buyer and trusted adapter evidence only; no real money or provider calls",
+      "commands": [
+        "Final isolated broker/backend suite and focused payment/order verification: see completion report for final counts",
+        "Production webpack build; lint baseline (4 existing errors/1 warning unchanged); 28 browser checks",
+        "Disposable payment and reservation migration guards, immutable audit, populated downgrade refusal and parent cleanup",
+        "Ruff F, whitespace, preserved Compose ports and source/credential checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-02-local-completion.md",
+        "docs/implementation/evidence/c-02-local-completion-source-snapshot.json"
       ]
     }
   ],

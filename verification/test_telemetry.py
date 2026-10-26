@@ -323,6 +323,8 @@ def test_checkout_and_promotion_operations_work_with_real_sdk_and_do_not_export_
         "checkout.cancel_unpaid",
         "checkout.order_validate",
         "checkout.retention",
+        "stock.reservation",
+        "payment.coordinate",
     ]
     marker = "PRIVATE_UNPAID_ORDER_ADDRESS_CANARY"
     for operation in operations:

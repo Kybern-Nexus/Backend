@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-26. Plan: 0.3.0. Current focus: **C-01 — Durable multi-store cart and single-store checkout**.
+Snapshot updated: 2026-10-26. Plan: 0.3.0. Current focus: **C-02 — Reservation and stock/payment race protocol**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Resolve DEC-12.
+Needs C-01; Resolve DEC-01, DEC-12.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 17 |
+| planned | 16 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 1 |
+| implemented | 2 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -76,7 +76,7 @@ One-store checkout preserves terms and uses a confirmed race-safe stock/payment 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
 | [C-01 — Durable multi-store cart and single-store checkout](#c-01) | implemented | Codex | Resolve DEC-12 |
-| [C-02 — Reservation and stock/payment race protocol](#c-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-01, DEC-12 |
+| [C-02 — Reservation and stock/payment race protocol](#c-02) | implemented | Codex | Needs C-01; Resolve DEC-01, DEC-12 |
 
 ## 5. Fulfilment, proceeds and after-sales
 
@@ -466,24 +466,24 @@ Evidence: E-C01-001, E-C01-002, E-C01-003, E-C01-004, E-C01-005, E-C01-006, E-C0
 
 **Reservation and stock/payment race protocol**
 
-Repositories: backend. Requirements: ORD-*, PAY-*, CAT-08.
+Repositories: backend, frontend. Requirements: ORD-*, PAY-*, CAT-08.
 
 Scenarios: PP-23, PP-24, PP-25, PP-26.
 
-Next action: Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states. Wire durable reservation creation/expiry into P-03 summary and acceptance before enabling agreement_reservation; preserve the current explicit block and stock_secured=false until an actual hold is committed.
+Next action: Resume provider adapter and signed sandbox protocol acceptance after account verification. Continue independently to T-01 ledger/allocation, keeping real settlement and fulfilment gated. See E-C02-002 for local concurrency, recovery, migration and browser evidence.
 
 Acceptance:
 
-- [ ] Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states. (pending)
+- [x] Implement merchant stock policy, reservation consumption/expiry and explicit payment uncertainty states. (passed)
 - [ ] Apply the validated provider protocol without silently reserving under payment-secures-stock policy. (pending)
-- [ ] Demonstrate last-unit concurrency, retries, out-of-order confirmation and required refund/recovery path. (pending)
+- [x] Demonstrate last-unit concurrency, retries, out-of-order confirmation and required refund/recovery path. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/commerce/reservation_models.py, api/modules/commerce/reservations.py, api/v1/database/migrations/versions/c02a20261026a_stock_reservations.py, api/infrastructure/jobs/pump.py, api/infrastructure/settings.py, api/infrastructure/telemetry.py, verification/test_stock_reservations.py, scripts/verify_stock_reservation_migration.py, docs/commerce/stock-reservation-foundation.md, docs/implementation/evidence/c-02-reservation-foundation.md, api/modules/commerce/payment_models.py, api/modules/commerce/payments.py, api/modules/commerce/orders.py, api/v1/database/migrations/versions/c02b20261026b_payment_stock_coordination.py, api/v1/database/migrations/versions/c02c20261026c_payment_reconciliation_indexes.py, verification/test_payment_stock_coordination.py, scripts/verify_payment_coordination_migration.py, docs/commerce/payment-stock-coordination.md, docs/implementation/evidence/c-02-local-completion.md
+Evidence: E-C02-001, E-C02-002
 
 ### T-01
 

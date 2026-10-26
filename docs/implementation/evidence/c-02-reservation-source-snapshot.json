@@ -1,0 +1,16 @@
+{
+  ".env.compose.example": "2cdc897529edecc53161992eebc9790cafb752ecb2dbe06df0f6fc8012f263c7",
+  "api/infrastructure/jobs/pump.py": "0ea0df2a20e01af22a0700f8038dc32f141a3ddc87fbdfd161f3ded3fe16f674",
+  "api/infrastructure/settings.py": "52bbe236f8bbeb0d595fd1a819e39d3229522caae84317c789d51ecef2c13c06",
+  "api/infrastructure/telemetry.py": "c9c857d55ab8d810f6447a4bc1b67748286a4ad5bed5dd1b59f2f4ac847f508c",
+  "api/modules/commerce/reservation_models.py": "4747d6f11a3cb07dcce10b73cf9a3621550c5da397346d99de00f73d6ebe17df",
+  "api/modules/commerce/reservations.py": "11e4f95c593ed617aace92f4006077d2cb134ea19e98accb07d1db26c8a2f53a",
+  "api/v1/database/migrations/env.py": "a1ac292b6589e23ab2ddbb41e7dea18b989ea8580d15d6b327e04b3f713c5e0c",
+  "api/v1/database/migrations/versions/c02a20261026a_stock_reservations.py": "b0ba47d715477915d85cac5b4aa9ab6ecf5ae14d18ce69dc0b37c373b8105752",
+  "api/v1/database/registry.py": "c7c37363933a94b1ad4c776a56fea0067a29109662d90e1a022075b03ddc5434",
+  "compose.dev.yaml": "600a390175b72a3b9940562374ac26c81c47ccf40a008abb942dd0a8570fcd56",
+  "docs/commerce/stock-reservation-foundation.md": "7c1f1f341642390e6a43d81e471f719a056d4a185ffe505d2b4917e0fd098c7c",
+  "scripts/verify_stock_reservation_migration.py": "1175b5fa97d64a9db8720de258416543a60886a446a7c764242b027eb394c731",
+  "verification/test_stock_reservations.py": "f8e4f9fcc885ed8edc70607ef2edd7879f8b56b6e168c409045014d1ef3670be",
+  "verification/test_telemetry.py": "8a3486c8723addd15813bbf756a87c9a9a521e6ea6d8a078975ffef78e7a682f"
+}

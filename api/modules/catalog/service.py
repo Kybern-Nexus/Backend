@@ -393,7 +393,7 @@ def public_list(db, *, store_id=None, page=1, size=20):
     ]
 
 
-def quote(db, product_id, variant_id, unit_id, quantity):
+def quote(db, product_id, variant_id, unit_id, quantity, *, reserved_credit=Decimal(0)):
     product = public_product(db, product_id)
     variant = db.get(Variant, variant_id)
     unit = db.get(Unit, unit_id)
@@ -414,7 +414,9 @@ def quote(db, product_id, variant_id, unit_id, quantity):
         reject("Quantity does not match the minimum and allowed increment")
     try:
         base = converted(quantity, unit.base_units_per_unit)
-        if base > variant.on_hand_base - variant.reserved_base:
+        if reserved_credit < 0 or reserved_credit > variant.reserved_base:
+            reject("Reserved capacity changed", 409)
+        if base > variant.on_hand_base - variant.reserved_base + reserved_credit:
             reject("The requested quantity is unavailable", 409)
         asking, minimum = effective(product, variant)
         total = line_amount(asking, base, product.price_basis_quantity)
