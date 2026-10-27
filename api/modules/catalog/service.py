@@ -328,6 +328,8 @@ def product_dict(db, product, *, private=False):
             "id": str(store.id),
             "name": store.store_name,
             "location": store.location,
+            "verification_state": getattr(store, "verification_state", "unverified"),
+            "is_verified": getattr(store, "verification_state", "unverified") == "verified",
             "accepting_orders": store.accepting_orders
             and store.store_status == StoreStatus.ACTIVE,
         },
