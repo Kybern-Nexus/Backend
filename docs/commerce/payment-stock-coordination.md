@@ -71,7 +71,8 @@ immutable audit fields and database guards. Financial attempts are excluded from
 the short unpaid-order retention sweep. This is coordination, not the T-01 ledger,
 a wallet, a payout system or fulfilment authorization. Those modules retain their
 own acceptance gates. No platform/provider custody is inferred from local paid
-state; `fulfilment_authorized` remains false.
+state; T-02 now derives `fulfilment_authorized` from guarded merchant preparation/dispatch
+actions. It does not authorize verified handover or financial release.
 
 ## Remaining external acceptance
 

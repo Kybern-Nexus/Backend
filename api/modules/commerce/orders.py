@@ -33,9 +33,10 @@ def effective_status(row, now=None):
 
 
 def output(row, *, db=None):
-    from . import reservations
+    from . import reservations, shipments
     from .payment_models import PaymentAttempt, PaymentRecovery
 
+    tracking = shipments.view(db, row) if db is not None else None
     holds = reservations.order_summary(db, row) if db is not None else []
     attempts = (
         list(
@@ -98,7 +99,10 @@ def output(row, *, db=None):
             and all(h["stock_secured"] for h in holds)
         ),
         "reservations": holds,
-        "fulfilment_authorized": False,
+        "fulfilment_tracking": tracking,
+        "fulfilment_authorized": bool(
+            tracking and tracking["merchant_actions_available"]
+        ),
         "payment_status": (
             next(
                 (attempt.state for attempt in attempts if attempt.state == "confirmed"),
@@ -114,7 +118,9 @@ def output(row, *, db=None):
             "cancelled": "This unpaid order was cancelled.",
             "expired": "This unpaid order has expired.",
             "payment_pending": "The payment result needs confirmation. Do not pay again.",
-            "paid": "Payment is confirmed and stock allocated. Fulfilment is not enabled yet.",
+            "paid": "Payment is confirmed and stock allocated. See the fulfilment timeline for updates."
+            if tracking
+            else "Payment is confirmed and stock allocated. Fulfilment tracking is not available yet.",
             "refund_required": "Payment needs recovery. No goods were allocated for this payment.",
             "refunded": "The provider confirmed the recovery refund.",
         }[status],

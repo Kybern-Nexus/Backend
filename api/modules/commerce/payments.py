@@ -577,6 +577,10 @@ def observe(db, obs: TrustedObservation, *, now=None):
     now = reservations.instant(now)
     result = _observe(db, obs, now=now)
     ledger.record_result(db, obs, now=now)
+    from . import shipments
+    attempt = db.scalar(select(PaymentAttempt).where(PaymentAttempt.provider == obs.provider, PaymentAttempt.reference == obs.reference))
+    if attempt and attempt.state == "confirmed":
+        shipments.ensure(db, db.get(CheckoutOrder, attempt.order_id), now=now)
     return result
 
 

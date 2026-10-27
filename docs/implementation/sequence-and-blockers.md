@@ -90,3 +90,20 @@ agreed pre-promotion amounts and rejection of promotions with commission/provide
 fee shortfalls. The commercial questions raised in these clarification batches
 are now answered. Outstanding provider/tax/custody facts and workflow execution
 are tracked separately, not described as unanswered discount-policy questions.
+
+## T-02 provider-independent implementation
+
+T-01 was pushed at Backend `89a496c`. T-02 now implements atomic paid scope,
+merchant packing/dispatch queue and UI, durable pickup readiness/explicit notice
+acknowledgment and collection clock, buyer-approved deadline decisions, overdue
+cancellation/refund requests, private code budgets and exact paid-item physical
+handover proof. Original promises remain immutable; no activity releases funds.
+See [evidence](evidence/t-02-fulfilment-foundation.md).
+
+T-02 is implemented locally, not launch-verified: DEC-03 GIGL real serviceability,
+quotes, booking and carrier evidence remain user-deferred; E-05 owns external
+push/email delivery evidence, background reminders and unacknowledged-readiness
+escalation; T-05 executes/reconciles cancellation refunds and eligible stock
+restoration. T-03/T-04 apply confirmation/dispute/release authority to handover
+proof. These are explicit acceptance boundaries, not silently skipped local work.
+The next independent module is T-03; live financial authority remains gated.

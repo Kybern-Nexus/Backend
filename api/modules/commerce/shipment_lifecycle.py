@@ -1,0 +1,345 @@
+"""Order-locked readiness, explicit deadline decisions and buyer-held physical proof.
+
+No provider calls, money movement or quality acceptance. Codes are never persisted
+in plaintext and invalid attempts are committed by the HTTP boundary.
+"""
+
+import hashlib
+import hmac
+import secrets
+from datetime import datetime, timedelta
+from typing import Annotated
+from uuid import UUID
+from pydantic import BaseModel, ConfigDict, Field, AwareDatetime
+from sqlalchemy import select, func
+from api.infrastructure.jobs.models import utcnow
+from api.v1.utils.config import settings
+from api.modules.catalog.observability import observed
+from .ledger import digest
+from .order_models import CheckoutOrder
+from .shipment_models import (
+    OrderFulfilment,
+    FulfilmentControl,
+    LifecycleEvent,
+    FulfilmentEvent,
+)
+from .service import reject
+
+
+class Command(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    client_id: UUID
+    expected_revision: Annotated[int, Field(strict=True, ge=0)]
+
+
+class Extension(Command):
+    until: AwareDatetime
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class Decision(Command):
+    accept: Annotated[bool, Field(strict=True)]
+
+
+class Handover(Command):
+    code: str = Field(pattern=r"^[0-9]{8}$")
+
+
+def events(db, order_id):
+    return list(
+        db.scalars(
+            select(LifecycleEvent)
+            .where(LifecycleEvent.order_id == order_id)
+            .order_by(LifecycleEvent.sequence)
+        )
+    )
+
+
+def snapshot(db, order, row, *, now=None):
+    now = now or utcnow()
+    history = events(db, order.id)
+    control = db.get(FulfilmentControl, order.id)
+    ready = notice = handover = None
+    extension = None
+    effective = row.action_due_at
+    cancelled = False
+    for event in history:
+        if event.kind == "ready":
+            ready = event.occurred_at
+        elif event.kind == "notice":
+            notice = event.occurred_at
+            effective = notice + timedelta(days=7)
+        elif event.kind == "extension_proposed":
+            extension = {**event.data, "status": "pending"}
+        elif event.kind in {"extension_accepted", "extension_declined"}:
+            extension = {
+                **event.data,
+                "status": "accepted"
+                if event.kind == "extension_accepted"
+                else "declined",
+            }
+            if event.kind == "extension_accepted":
+                effective = datetime.fromisoformat(event.data["until"])
+        elif event.kind == "cancel_requested":
+            cancelled = True
+        elif event.kind == "handover_verified":
+            handover = event.occurred_at
+    if (
+        extension
+        and extension["status"] == "pending"
+        and datetime.fromisoformat(extension["until"]) <= now
+    ):
+        extension = {**extension, "status": "expired"}
+    # Readiness stops the preparation clock; collection starts only on buyer acknowledgment.
+    deadline_applies = (
+        not handover
+        and not cancelled
+        and (bool(notice) or (not ready and row.state != "dispatched"))
+    )
+    overdue = bool(deadline_applies and effective <= now)
+    return {
+        "lifecycle_revision": control.revision if control else 0,
+        "pickup_ready_at": ready,
+        "ready_notice_pending": bool(ready and not notice and not cancelled),
+        "pickup_ready_notified": bool(notice),
+        "collection_deadline": effective if notice else None,
+        "collection_reminder_due": bool(
+            notice
+            and not handover
+            and not cancelled
+            and effective - timedelta(days=2) <= now < effective
+        ),
+        "effective_due_at": effective,
+        "extension": extension,
+        "cancellation_requested": cancelled,
+        "refund_execution_pending": cancelled,
+        "handover_verified": bool(handover),
+        "handover_at": handover,
+        "confirmation_due_at": handover + timedelta(days=3) if handover else None,
+        "release_clock_started": bool(handover),
+        "deadline_missed": overdue,
+        "buyer_decision_required": not cancelled
+        and not handover
+        and (overdue or bool(extension and extension["status"] == "pending")),
+        "lifecycle_timeline": [
+            {
+                "kind": e.kind,
+                "occurred_at": e.occurred_at,
+                "source": "buyer_confirmed"
+                if e.kind
+                in {
+                    "notice",
+                    "extension_accepted",
+                    "extension_declined",
+                    "handover_verified",
+                }
+                else "merchant_reported",
+                **({"until": e.data["until"]} if "until" in e.data else {}),
+            }
+            for e in history
+            if e.kind != "code_issued"
+        ],
+    }
+
+
+def decorate(db, order, row, result, *, now=None):
+    result.update(snapshot(db, order, row, now=now))
+    result["timeline"] += result.pop("lifecycle_timeline")
+    result["timeline"].sort(key=lambda e: e["occurred_at"])
+    actions, buyer_actions = [], []
+    if (
+        not result["payment_blocked"]
+        and not result["cancellation_requested"]
+        and not result["handover_verified"]
+    ):
+        if not result["deadline_missed"]:
+            if row.state == "preparing":
+                actions.append("pack")
+            elif row.state == "packed" and row.method == "delivery":
+                actions.append("dispatch")
+            if (
+                row.method == "pickup"
+                and row.state == "packed"
+                and not result["pickup_ready_at"]
+            ):
+                actions.append("ready")
+        pending = result["extension"] and result["extension"]["status"] == "pending"
+        if result["deadline_missed"]:
+            if not pending:
+                actions.append("extension")
+            if result["collection_deadline"]:
+                actions.append("cancel")
+            else:
+                buyer_actions.append("cancel")
+        if pending:
+            buyer_actions.append("accept_extension")
+        if result["ready_notice_pending"]:
+            buyer_actions.append("notice")
+        eligible = (row.method == "pickup" and result["pickup_ready_notified"]) or (
+            row.method == "delivery" and row.state == "dispatched"
+        )
+        if eligible and not result["deadline_missed"]:
+            buyer_actions.append("code")
+            actions.append("handover")
+    result["actions"] = actions
+    result["buyer_actions"] = buyer_actions
+    result["merchant_actions_available"] = bool(actions)
+    return result
+
+
+def code_hash(order_id, code):
+    return hmac.new(
+        settings.SECRET_KEY.get_secret_value().encode(),
+        f"fulfilment-handover-v1:{order_id}:{code}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+@observed("fulfilment.lifecycle")
+def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
+    from . import shipments
+
+    now = now or utcnow()
+    condition = [CheckoutOrder.id == order_id]
+    if merchant:
+        condition.append(
+            CheckoutOrder.store_id == shipments.merchant_store(db, user).id
+        )
+    else:
+        condition.append(CheckoutOrder.buyer_id == user.id)
+    order = db.scalar(
+        select(CheckoutOrder)
+        .where(*condition)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    row = db.get(OrderFulfilment, order_id) if order else None
+    if not row:
+        reject("Order unavailable", 404)
+    control = db.get(FulfilmentControl, order_id)
+    if not control:
+        control = FulfilmentControl(order_id=order_id, revision=0, failed_attempts=0)
+        db.add(control)
+        db.flush()
+    # Secret input is not included in persisted fingerprints, logs or audit payloads.
+    payload = command.model_dump(mode="json")
+    if kind == "handover":
+        payload["code"] = code_hash(order_id, command.code)
+    fingerprint = digest({"kind": kind, **payload})
+    old = db.scalar(
+        select(LifecycleEvent).where(
+            LifecycleEvent.order_id == order_id,
+            LifecycleEvent.client_id == command.client_id,
+        )
+    )
+    if old:
+        if old.fingerprint != fingerprint:
+            reject("This fulfilment command changed")
+        if kind == "code":
+            reject("Code already issued. Request a new code to replace it.")
+        return {"tracking": shipments.view(db, order, now=now)}
+    tracked = shipments.view(db, order, now=now)
+    allowed = tracked["actions" if merchant else "buyer_actions"]
+    action = {
+        "extension_proposed": "extension",
+        "extension_decision": "accept_extension",
+        "cancel_requested": "cancel",
+    }.get(kind, kind)
+    if action not in allowed:
+        reject("This fulfilment action is not available at the current stage")
+    if command.expected_revision != control.revision:
+        reject("Fulfilment changed. Refresh the order.")
+    history = events(db, order_id)
+    latest_stage = db.scalar(
+        select(func.max(FulfilmentEvent.occurred_at)).where(
+            FulfilmentEvent.order_id == order_id
+        )
+    )
+    if (
+        now < row.paid_at
+        or (latest_stage and now < latest_stage)
+        or any(e.occurred_at > now for e in history)
+    ):
+        reject("Fulfilment activity cannot precede its recorded history")
+    data = {}
+    event_kind = kind
+    result = None
+    if kind == "extension_proposed":
+        if command.until <= now or command.until > now + timedelta(days=7):
+            reject("Propose a future deadline within seven days")
+        data = {"until": command.until.isoformat(), "reason": command.reason}
+    elif kind == "extension_decision":
+        data = {k: tracked["extension"][k] for k in ["until", "reason"]}
+        if command.accept and datetime.fromisoformat(data["until"]) <= now:
+            reject("That proposed deadline has passed; request a new proposal")
+        event_kind = "extension_accepted" if command.accept else "extension_declined"
+    elif kind == "cancel_requested":
+        data = {
+            "actor": "merchant" if merchant else "buyer",
+            "reason": "collection_overdue"
+            if tracked["collection_deadline"]
+            else "preparation_overdue",
+            "refund_state": "execution_pending",
+        }
+        control.code_digest = None
+    elif kind == "code":
+        if control.code_issued_at and now < control.code_issued_at + timedelta(
+            seconds=60
+        ):
+            reject("Wait one minute before replacing the handover code", 429)
+        code = f"{secrets.randbelow(100000000):08d}"
+        control.code_digest = code_hash(order_id, code)
+        control.code_expires_at = now + timedelta(minutes=15)
+        control.code_issued_at = now
+        # Rotation never resets a merchant's verification budget.
+        event_kind = "code_issued"
+        result = {"code": code, "expires_at": control.code_expires_at}
+    elif kind == "handover":
+        if control.verify_locked_until and control.verify_locked_until > now:
+            return {
+                "error": "Too many handover attempts. Wait fifteen minutes.",
+                "status": 429,
+            }
+        if (
+            not control.code_digest
+            or not control.code_expires_at
+            or control.code_expires_at <= now
+            or not hmac.compare_digest(
+                control.code_digest, code_hash(order_id, command.code)
+            )
+        ):
+            control.failed_attempts += 1
+            if control.failed_attempts >= 5:
+                control.verify_locked_until = now + timedelta(minutes=15)
+                control.failed_attempts = 0
+            db.flush()
+            return {"error": "Invalid or expired handover code", "status": 400}
+        control.code_digest = None
+        # Exact paid item linkage: all and only this fulfilment's immutable item scope.
+        data = {
+            "item_ids": [
+                str(i)
+                for i in db.scalars(
+                    select(shipments.FulfilmentItem.item_id).where(
+                        shipments.FulfilmentItem.order_id == order_id
+                    )
+                )
+            ],
+            "quality_accepted": False,
+            "funds_released": False,
+        }
+        event_kind = "handover_verified"
+    control.revision += 1
+    db.add(
+        LifecycleEvent(
+            order_id=order_id,
+            client_id=command.client_id,
+            sequence=control.revision,
+            kind=event_kind,
+            fingerprint=fingerprint,
+            data=data,
+            occurred_at=now,
+        )
+    )
+    db.flush()
+    return result or {"tracking": shipments.view(db, order, now=now)}

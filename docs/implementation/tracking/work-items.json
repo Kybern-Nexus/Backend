@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-10-26",
-  "current_focus": "T-01",
+  "last_updated": "2026-10-27",
+  "current_focus": "T-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -139,7 +139,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Resolve elapsed/calendar periods, notice triggers, item-level handover, return/food and review eligibility rules at the affected slice."
+      "next_action": "T-02 implements elapsed 24-hour days and explicit buyer acknowledgment of a durable in-app readiness notice as the safe current collection trigger; external delivery evidence belongs to E-05. Current handover verifies all paid store-order items and records exact item links. Confirm separate partial shipment/collection codes and confirmation windows before enabling them; return/food/review semantics remain for affected modules."
     },
     {
       "id": "DEC-07",
@@ -1540,9 +1540,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "implemented",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "C-01",
         "F-04"
@@ -1564,10 +1564,29 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks C-01. Unresolved decisions: DEC-03, DEC-06. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Implement merchant/provider fulfilment choices and verified quotes/serviceability. Supply verified fulfillment facts to the scoped PricePal purchase-history producer; pending or claimed delivery must not count.",
+      "evidence_refs": [
+        "E-T02-001"
+      ],
+      "implementation_refs": [
+        "api/modules/commerce/shipment_models.py",
+        "api/modules/commerce/shipments.py",
+        "api/modules/commerce/payments.py",
+        "api/modules/commerce/orders.py",
+        "api/v1/database/migrations/versions/t02a20261026a_fulfilment_scope.py",
+        "verification/test_order_fulfilment.py",
+        "scripts/verify_fulfilment_migration.py",
+        "scripts/browser_verification.py",
+        "docs/commerce/fulfilment-foundation.md",
+        "docs/implementation/evidence/t-02-fulfilment-foundation.md",
+        "api/modules/commerce/shipment_http.py",
+        "api/modules/commerce/shipment_lifecycle.py",
+        "api/v1/database/migrations/versions/t02b20261027b_fulfilment_lifecycle.py",
+        "verification/test_fulfilment_lifecycle.py",
+        "verification/test_fulfilment_lifecycle_http.py",
+        "scripts/migrate_fulfilment_verification.py"
+      ],
+      "blocker": "Provider-independent T-02 lifecycle is implemented. Deferred acceptance: DEC-03 GIGL real Akure quotes/serviceability/booking and authenticated carrier evidence; E-05 evidenced external push/email delivery, background reminders and unacknowledged-readiness escalation; T-05 actual refund execution/eligible stock restoration; T-03/T-04 confirmation, disputes and financial release. No fake carrier/refund/release success is enabled. DEC-06 partial handover policy is still open: current proof explicitly covers all paid items in one store order; separate partial shipment/code windows are not enabled.",
+      "next_action": "Obtain GIGL activation for signed sandbox/live acceptance. E-05 will deliver readiness/reminders externally with delivery evidence; until then explicit buyer in-app acknowledgment starts collection. T-05 consumes durable cancellation/refund requests; T-03 consumes exact verified handover/item proof for guarded confirmation/release. Continue next independent module T-03 without declaring T-02 launch-verified.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1581,8 +1600,10 @@
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-T02-001"
+          ]
         }
       ],
       "scenarios": [
@@ -3429,6 +3450,26 @@
       "report_paths": [
         "docs/implementation/evidence/t-01-local-ledger.md",
         "docs/implementation/evidence/t-01-local-ledger-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-T02-001",
+      "task_id": "T-02",
+      "recorded_at": "2026-10-27",
+      "revision": "Backend 89a496c / Frontend afbed0f plus T-02 provider-independent lifecycle; exact source hashes in snapshot",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ/Chromium and fixed synthetic funding facts; no live provider or public funding bypass",
+      "commands": [
+        "Focused lifecycle/HTTP/telemetry: 54 passed in 13.52s",
+        "Full isolated backend/broker: 701 passed in 143.01s",
+        "Fresh and empty migration roundtrip, immutable scope/lifecycle, populated rollback refusal and cleanup: passed",
+        "Frontend production webpack build and type check: passed",
+        "Lint baseline unchanged: 4 pre-existing errors / 1 warning",
+        "Real API browser regression: 30 passed in 3.8 minutes; approved UI/privacy/mobile checks passed; exact commands and source hashes in report"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-02-fulfilment-foundation.md",
+        "docs/implementation/evidence/t-02-fulfilment-source-snapshot.json"
       ]
     }
   ],

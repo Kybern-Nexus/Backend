@@ -55,6 +55,8 @@ from api.modules.commerce.payment_models import OrderAgreement, PaymentAttempt, 
 
 from api.modules.commerce.ledger_models import LedgerJournal, LedgerItem, LedgerEntry, LedgerReconciliation  # noqa: F401
 
+from api.modules.commerce.shipment_models import OrderFulfilment, FulfilmentItem, FulfilmentEvent, FulfilmentControl, LifecycleEvent  # noqa: F401
+
 target_metadata = Base.metadata
 
 

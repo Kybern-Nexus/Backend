@@ -139,7 +139,7 @@ def test_default_policy_does_not_hold_stock_before_confirmation_and_confirms_onc
         assert terms["commission_locked_at"] == obs.funded_at.isoformat()
         assert terms["items"][0]["commission_minor"] == 3000
         assert (
-            orders.read(db, ctx[2], UUID(order["id"]))["fulfilment_authorized"] is False
+            orders.read(db, ctx[2], UUID(order["id"]))["fulfilment_authorized"] is True
         )
 
 

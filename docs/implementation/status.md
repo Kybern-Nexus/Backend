@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-26. Plan: 0.3.0. Current focus: **T-01 — Item allocations, immutable ledger and reconciliation**.
+Snapshot updated: 2026-10-27. Plan: 0.3.0. Current focus: **T-02 — Delivery, pickup and verified handover**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs C-01, C-02; Resolve DEC-01, DEC-08, DEC-12.
+Needs C-01; Resolve DEC-03, DEC-06.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 15 |
+| planned | 14 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 3 |
+| implemented | 4 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -85,7 +85,7 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
 | [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | implemented | Codex | Needs C-01, C-02; Resolve DEC-01, DEC-08, DEC-12 |
-| [T-02 — Delivery, pickup and verified handover](#t-02) | planned | Unassigned (engineering) | Needs C-01; Resolve DEC-03, DEC-06 |
+| [T-02 — Delivery, pickup and verified handover](#t-02) | implemented | Codex | Needs C-01; Resolve DEC-03, DEC-06 |
 | [T-03 — Item proceeds release and seller payouts](#t-03) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
 | [T-04 — Cancellation, item disputes and human decisions](#t-04) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
 | [T-05 — Returns and bank refunds](#t-05) | planned | Unassigned (engineering) | Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12 |
@@ -127,7 +127,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-03 — Akure launch delivery and handover/return evidence | open / Unassigned (product/provider) | Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. GIGL preferred. Public BASIC/CLASS plans and prepaid-wallet model documented; no fixed Akure tariff verified. Confirm intra-Akure merchant pickup (Akure omitted from published pickup-city list), actual quotes/fees, API wallet debit timing, return costs and receipt evidence. Coordinate prepaid-carrier cash flow with Payluk escrow; Akure launch scope unchanged. | T-02, R-01, R-05 |
 | DEC-04 — Conversation model adapter and evaluation | resolved / Codex (engineering selection delegated by user) | Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md. | P-02 |
 | DEC-05 — Negotiation policy details and seller-offer confirmation | resolved / Codex (engineering implementer within approved product authority) | D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md. | D-04, P-01 |
-| DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | Resolve elapsed/calendar periods, notice triggers, item-level handover, return/food and review eligibility rules at the affected slice. | T-02, T-03, T-04, T-05, E-02 |
+| DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | T-02 implements elapsed 24-hour days and explicit buyer acknowledgment of a durable in-app readiness notice as the safe current collection trigger; external delivery evidence belongs to E-05. Current handover verifies all paid store-order items and records exact item links. Confirm separate partial shipment/collection codes and confirmation windows before enabling them; return/food/review semantics remain for affected modules. | T-02, T-03, T-04, T-05, E-02 |
 | DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities. | T-04, E-04, E-07, R-02, R-03, R-04, R-05 |
 | DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Commercial questions answered: 3% agreed pre-promotion negotiated/listed price, proportional commission reversals, confirmed seller-provider-fee/fault-based shipping rules, waitlist verified-email/first-live-store 30 days and payment-time lock. Pending verified provider charges/tax and actual custody/reversal contracts, not further discount-basis clarification. See docs/product/launch-commercial-policy.md. | T-01, T-05, R-05 |
 | DEC-09 — Browser session topology and lifecycle | resolved / Codex (engineering implementer) | Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback. | D-01 |
@@ -516,20 +516,20 @@ Repositories: backend, frontend. Requirements: FUL-*, PAY-02, PAY-04.
 
 Scenarios: MP-07, MP-08, MP-10.
 
-Next action: Implement merchant/provider fulfilment choices and verified quotes/serviceability. Supply verified fulfillment facts to the scoped PricePal purchase-history producer; pending or claimed delivery must not count.
+Next action: Obtain GIGL activation for signed sandbox/live acceptance. E-05 will deliver readiness/reminders externally with delivery evidence; until then explicit buyer in-app acknowledgment starts collection. T-05 consumes durable cancellation/refund requests; T-03 consumes exact verified handover/item proof for guarded confirmation/release. Continue next independent module T-03 without declaring T-02 launch-verified.
 
 Acceptance:
 
 - [ ] Implement merchant/provider fulfilment choices and verified quotes/serviceability. (pending)
 - [ ] Enforce dispatch/ready/pickup deadlines, explicit extensions and secure buyer-held handover proofs. (pending)
-- [ ] Deliver truthful tracking and verified item/shipment linkage. (pending)
+- [x] Deliver truthful tracking and verified item/shipment linkage. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/commerce/shipment_models.py, api/modules/commerce/shipments.py, api/modules/commerce/payments.py, api/modules/commerce/orders.py, api/v1/database/migrations/versions/t02a20261026a_fulfilment_scope.py, verification/test_order_fulfilment.py, scripts/verify_fulfilment_migration.py, scripts/browser_verification.py, docs/commerce/fulfilment-foundation.md, docs/implementation/evidence/t-02-fulfilment-foundation.md, api/modules/commerce/shipment_http.py, api/modules/commerce/shipment_lifecycle.py, api/v1/database/migrations/versions/t02b20261027b_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle_http.py, scripts/migrate_fulfilment_verification.py
+Evidence: E-T02-001
 
 ### T-03
 

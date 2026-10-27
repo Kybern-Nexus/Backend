@@ -24,6 +24,7 @@ def main():
             "mail",
             "dialogue",
             "benefit",
+            "fulfilment",
         ],
     )
     parser.add_argument("run_id", nargs="?")
@@ -190,6 +191,34 @@ def main():
             runner.process_event(database.SessionLocal, eid, model=SyntheticModel())
         )
         print(json.dumps({"status": state, "live_model_calls": 0}))
+        return
+    if args.mode == "fulfilment":
+        # Fixed synthetic scope in backend_verify only. Never a runtime HTTP
+        # payment bypass: this executable is excluded from application images.
+        from uuid import uuid4
+        from api.infrastructure.jobs.models import utcnow
+        from api.modules.commerce import payments
+        from api.modules.commerce.order_models import CheckoutOrder
+        from api.modules.commerce.payment_models import PaymentAttempt
+        with database.SessionLocal.begin() as db:
+            buyer = db.scalar(select(User).where(User.email == emails["discovery"]))
+            merchant = db.scalar(select(User).where(User.email == emails["merchant"]))
+            assert buyer and merchant
+            store = db.scalar(select(Store).where(Store.owner_id == merchant.id))
+            order = db.scalar(select(CheckoutOrder).where(
+                CheckoutOrder.buyer_id == buyer.id, CheckoutOrder.store_id == store.id,
+                CheckoutOrder.status == "unpaid").order_by(CheckoutOrder.created_at.desc()).limit(1).with_for_update())
+            assert order and any(line["product_name"] == "Synthetic rice" for line in order.snapshot["items"])
+            keys = {line["key"]: 0 for line in order.snapshot["items"]}
+            result = payments.create_attempt(db, buyer.id, order.id, uuid4(), payments.TrustedCheckoutQuote(
+                provider="synthetic_browser", quote_id="synthetic-local-only", protocol="capture_then_allocate_or_recover",
+                expires_at=order.expires_at, provider_fees=keys, buyer_taxes=keys, seller_taxes=keys))
+            attempt = db.get(PaymentAttempt, UUID(result["id"]))
+            now = utcnow()
+            payments.observe(db, payments.TrustedObservation(provider=attempt.provider, reference=attempt.reference,
+                event_id=str(uuid4()), charge_id=str(uuid4()), outcome="captured",
+                amount_minor=attempt.quote["payable_total_minor"], currency="NGN", funded_at=now), now=now)
+            print(json.dumps({"id": str(order.id), "reference": order.reference, "provider_calls": 0}))
         return
     if args.mode == "project":
         from api.modules.search.adapter import Elasticsearch
