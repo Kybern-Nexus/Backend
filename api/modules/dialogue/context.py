@@ -26,7 +26,7 @@ def active_buyer(db, buyer_id):
         or buyer.deleted_at is not None
         or not buyer.email_verified
     ):
-        conversations.reject("Account unavailable for PricePal", 403)
+        conversations.reject("Account unavailable for Marts", 403)
 
 
 @dataclass(frozen=True)

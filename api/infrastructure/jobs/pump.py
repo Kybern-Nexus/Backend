@@ -2,13 +2,14 @@
 
 import argparse
 import logging
-from pathlib import Path
 import signal
 import threading
 import time
-from api.infrastructure.worker import app, policy
+from pathlib import Path
+
 from api.infrastructure.jobs.broker import ConfirmedPublisher
 from api.infrastructure.jobs.service import promote_deadlines, publish_due
+from api.infrastructure.worker import app, policy
 from api.v1.database.db import SessionLocal
 from api.v1.utils.config import settings
 
@@ -48,7 +49,8 @@ def main():
                 SessionLocal, publisher, limit=settings.OUTBOX_BATCH_SIZE, policy=policy
             )
             if time.monotonic() >= next_metrics:
-                from sqlalchemy import select, func
+                from sqlalchemy import func, select
+
                 from api.infrastructure import telemetry
                 from api.infrastructure.jobs.models import OutboxEvent, utcnow
 
@@ -79,13 +81,19 @@ def main():
                         else 0,
                     }
                 from api.modules.dialogue.provider import configured_limits
-                from api.modules.dialogue.usage import snapshot, prune_results
+                from api.modules.dialogue.usage import prune_results, snapshot
 
                 with SessionLocal.begin() as db:
                     usage = snapshot(db, configured_limits(settings))
                     prune_results(db, retention_days=settings.PRICEPAL_MODEL_RESULT_RETENTION_DAYS)
                 if telemetry._runtime:
                     telemetry._runtime.dialogue_usage = usage
+                    from api.infrastructure.finance_monitoring import refresh
+
+                    refresh(
+                        SessionLocal, telemetry._runtime,
+                        timeout_ms=settings.FINANCE_METRICS_QUERY_TIMEOUT_MS,
+                    )
                 next_metrics = time.monotonic() + settings.OTEL_METRIC_INTERVAL_SECONDS
             if settings.COMMERCE_RETENTION_ENABLED and time.monotonic() >= next_commerce_cleanup:
                 from api.modules.commerce.retention import cleanup

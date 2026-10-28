@@ -41,9 +41,22 @@ app.conf.broker_use_ssl = tls_options(settings)
 from api.modules.search.projection import request_projection
 from api.modules.conversations.service import handback
 from api.modules.dialogue.queue import accept_event
+from api.modules.commerce.receipts import review_deadline
+from api.modules.commerce.receipt_reminders import record as record_receipt_reminder
+from api.modules.commerce.release_orchestration import (
+    accept_event as accept_release_event,
+)
+from api.modules.commerce.payout_dispatch import accept_event as accept_payout_event
 
 handlers = {
     "system.health": lambda db, event: None,
+    "commerce.release.review": review_deadline,
+    "commerce.receipt.remind_first": record_receipt_reminder,
+    "commerce.receipt.remind_final": record_receipt_reminder,
+    "commerce.release.execute": accept_release_event,
+    "commerce.release.recover": accept_release_event,
+    "commerce.payout.execute": accept_payout_event,
+    "commerce.payout.recover": accept_payout_event,
     "catalog.project": request_projection,
     "conversations.handback": handback,
     "dialogue.respond": accept_event,
@@ -68,6 +81,16 @@ def execute(self, event_id):
             # External effects must run after the database-only consumer commits.
             # Redelivery is fenced by a durable one-call invocation reservation.
             asyncio.run(process_event(SessionLocal, event_id))
+            from api.modules.commerce.payout_dispatch import (
+                process_event as process_payout,
+            )
+
+            asyncio.run(process_payout(SessionLocal, event_id))
+            from api.modules.commerce.release_orchestration import (
+                process_event as process_release,
+            )
+
+            asyncio.run(process_release(SessionLocal, event_id))
         return result
     except Exception:
         # Broker rejection/DLQ plus visibility-timeout recovery remains possible;

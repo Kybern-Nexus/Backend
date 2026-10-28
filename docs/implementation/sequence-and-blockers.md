@@ -107,3 +107,40 @@ escalation; T-05 executes/reconciles cancellation refunds and eligible stock
 restoration. T-03/T-04 apply confirmation/dispute/release authority to handover
 proof. These are explicit acceptance boundaries, not silently skipped local work.
 The next independent module is T-03; live financial authority remains gated.
+
+## T-03 first receipt/review slice
+
+T-02 is pushed as Backend `d838b46` / Frontend `7ae4996`. T-03 is now in progress:
+item/quantity receipt acknowledgments and durable three-day review scheduling
+are implemented locally. The review is deliberately blocked while dispute and
+custody authority are unavailable; no local acknowledgment releases proceeds.
+Trusted KYC/bank facts, payout reservations, provider-neutral request/lookup and
+reversal/reconciliation are still local T-03 work, not only provider deferrals.
+See [receipt contracts](../commerce/receipt-confirmation.md).
+
+T-03 payout follow-up now implements trusted current KYC/bank bindings, exact
+multi-item reservations, one-call submission fences, lookup-only timeout recovery,
+canonical outcomes, fee-aware return accounting and reconciliation quarantine.
+See [payout contracts](../commerce/payout-orchestration.md) and E-T03-002. Actual
+item release authority, production dispatch wiring, complete statement matching
+and controlled conflict resolution remain local work; signed provider integration
+and sandbox acceptance remain externally deferred. Public withdrawals stay off.
+
+T-03 dispatch/release follow-up now wires durable payout outbox/worker execution,
+watchdog leases, bounded lookup recovery and no-adapter waiting/resume. Guarded
+internal item release binds current per-item coverage to exact provider approval,
+with cumulative quantity/rounding and causal receipt/deadline checks (E-T03-003).
+Actual T-04 coverage, release-request orchestration, external statement mapping,
+controlled support resolution and commission-release authority remain incomplete.
+No live source/adapter/public payout activation is implied.
+
+## T-03 local completion follow-up (2026-10-28)
+
+The historical unfinished lists above describe earlier slices. Release-request
+orchestration, controlled non-financial review and local observation-window
+matching are now implemented (E-T03-004). This follow-up completes merchant
+proceeds/history UI, partial receipt UI, bounded/minimal payout reservation
+locking, durable reminder intents and workflow/backlog observability.
+See [the completion matrix](../commerce/t03-provider-independent-completion.md).
+Only provider/module acceptance boundaries may remain; no historical local gap
+should be relabeled as an external provider dependency.

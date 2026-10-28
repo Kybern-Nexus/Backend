@@ -345,3 +345,18 @@ def test_collection_reminder_and_expiry_do_not_release_funds(funded):
             "code" not in expired["buyer_actions"]
             and "handover" not in expired["actions"]
         )
+
+
+def test_merchant_pickup_filter_applies_before_count_and_pagination(funded):
+    from api.modules.commerce import shipments
+
+    ctx, order, *_ = funded
+    with ctx[0]() as db:
+        actor = db.get(User, ctx[1])
+        actual = db.get(shipments.CheckoutOrder, UUID(order["id"])).snapshot[
+            "fulfilment"
+        ]["method"]
+        assert shipments.merchant_listing(db, actor, method=actual)["total"] == 1
+        other = "delivery" if actual == "pickup" else "pickup"
+        excluded = shipments.merchant_listing(db, actor, method=other)
+        assert excluded["total"] == 0 and excluded["items"] == []

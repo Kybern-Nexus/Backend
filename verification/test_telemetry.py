@@ -331,6 +331,15 @@ def test_checkout_and_promotion_operations_work_with_real_sdk_and_do_not_export_
         "fulfilment.record",
         "fulfilment.advance",
         "fulfilment.lifecycle",
+        "receipt.confirm",
+        "receipt.review",
+        "payout.eligibility",
+        "payout.reserve",
+        "payout.claim",
+        "payout.observe",
+        "payout.dispatch",
+        "release.assess",
+        "release.book",
     ]
     marker = "PRIVATE_UNPAID_ORDER_ADDRESS_CANARY"
     for operation in operations:
@@ -340,6 +349,9 @@ def test_checkout_and_promotion_operations_work_with_real_sdk_and_do_not_export_
             return {"address": marker, "financial_terms": marker}
 
         assert attempt()["address"] == marker
+        # Exercise each allowed name without overflowing the intentionally tiny
+        # exporter queue; queue saturation has its own bounded-recovery tests.
+        runtime.traces.force_flush()
     runtime.traces.force_flush()
     assert {span.name for span in spans.get_finished_spans()} == set(operations)
     exported = str([span.to_json() for span in spans.get_finished_spans()])

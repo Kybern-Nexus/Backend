@@ -143,7 +143,7 @@ def validate(db, row, neg, conv, store, now):
         if row.review_id:
             approved_review(db, row, neg, conv, now)
     elif not rules.automatic_sales or row.total_minor < floor:
-        conversations.reject("PricePal no longer has authority for this offer", 409)
+        conversations.reject("Marts no longer has authority for this offer", 409)
 
 
 def issue(db, user, ident, body, *, now=None):
@@ -166,7 +166,7 @@ def issue(db, user, ident, body, *, now=None):
     review = None
     if body.decision_id:
         if user.id != conv.buyer_id:
-            conversations.reject("Only this buyer can request a PricePal offer", 403)
+            conversations.reject("Only this buyer can request a Marts offer", 403)
         conversations.guard_engine(
             db, neg, store, epoch=body.expected_epoch, policy_token=policy
         )

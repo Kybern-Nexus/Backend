@@ -55,6 +55,8 @@ def buyer_cart(chat):
             )
         )
         db.execute(delete(BrowserSession).where(BrowserSession.user_id == chat[2]))
+        from verification.receipt_cleanup import clear_receipt_work
+        clear_receipt_work(db, [chat[2]])
         db.execute(delete(CheckoutReview).where(CheckoutReview.buyer_id == chat[2]))
         db.execute(delete(Cart).where(Cart.owner_id.in_([chat[2], guest])))
         db.execute(

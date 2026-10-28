@@ -1,7 +1,7 @@
 """notification resources module."""
 
 # resources/notifications.py
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from api.v1.app.notifications.schemas.requests.notification import NotificationCreate
 from api.v1.app.notifications.schemas.reponses.notification import MessageResponse
 from api.v1.app.notifications.notification_manager import NotificationManager
@@ -21,14 +21,19 @@ async def get_notifications(
 
 
 @router.post("/send", status_code=201)
-async def send_notification(notification: NotificationCreate):
-    return await NotificationManager.create_notification(notification.model_dump())
+async def send_notification(
+    notification: NotificationCreate, current_user=Depends(oauth2_schema)
+):
+    # Browser principals cannot forge platform events, including for themselves.
+    raise HTTPException(403, "Notification publishing is unavailable")
 
 
 @router.post("/email", status_code=201)
-async def send_email_notification(user_id: str, subject: str, body: str):
-    """send email notification endpoint."""
-    return await NotificationManager.send_email_notification(user_id, subject, body)
+async def send_email_notification(
+    user_id: str, subject: str, body: str, current_user=Depends(oauth2_schema)
+):
+    """Email dispatch belongs to trusted internal workflows, never browser input."""
+    raise HTTPException(403, "Notification publishing is unavailable")
 
 
 @router.post("/read", status_code=200, response_model=MessageResponse)

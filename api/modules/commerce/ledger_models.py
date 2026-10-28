@@ -66,7 +66,7 @@ class LedgerJournal(Base):
         Index("ix_ledger_provider_recorded", "provider", "recorded_at", "id"),
         CheckConstraint("currency='NGN'", name="ck_ledger_currency"),
         CheckConstraint(
-            "kind IN ('funding','refund','sale_allocation','proceeds_transfer')",
+            "kind IN ('funding','refund','sale_allocation','proceeds_transfer','payout_settlement','payout_reversal','payout_failure')",
             name="ck_ledger_kind",
         ),
         CheckConstraint(

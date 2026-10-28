@@ -4,10 +4,11 @@ import base64
 import json
 import re
 from typing import Literal
+from urllib.parse import urlsplit
+
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
-from urllib.parse import urlsplit
 
 
 class Settings(BaseSettings):
@@ -76,6 +77,11 @@ class Settings(BaseSettings):
     OUTBOX_REDELIVERY_SECONDS: float = Field(default=60, ge=5, le=86400)
     OUTBOX_MAX_PUBLISH_ATTEMPTS: int = Field(default=8, ge=1, le=100)
     WORK_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=100)
+    PAYOUT_EXECUTION_LEASE_SECONDS: int = Field(default=120, ge=30, le=3600)
+    PAYOUT_MAX_ALLOCATION_ITEMS: int = Field(default=1000, ge=1, le=10000)
+    PAYOUT_IO_TIMEOUT_SECONDS: float = Field(default=30, ge=0.1, le=300)
+    PAYOUT_LOOKUP_DELAY_SECONDS: int = Field(default=60, ge=5, le=3600)
+    PAYOUT_LOOKUP_MAX_ATTEMPTS: int = Field(default=12, ge=1, le=1000)
     WORK_RETRY_BASE_SECONDS: float = Field(default=2, gt=0, le=300)
     WORK_RETRY_MAX_SECONDS: float = Field(default=300, gt=0, le=86400)
     SEARCH_URL: SecretStr = SecretStr("")
@@ -89,7 +95,9 @@ class Settings(BaseSettings):
     CONVERSATION_ENCRYPTION_KEYS: SecretStr = SecretStr("")
     PRICEPAL_MODEL_PROVIDER: Literal["disabled", "gemini"] = "gemini"
     PRICEPAL_MODEL_CHAT_ENABLED: bool = False
-    PRICEPAL_MODEL_NAME: str = Field(default="gemini-3.1-flash-lite", pattern=r"^[a-zA-Z0-9._-]{1,100}$")
+    PRICEPAL_MODEL_NAME: str = Field(
+        default="gemini-3.1-flash-lite", pattern=r"^[a-zA-Z0-9._-]{1,100}$"
+    )
     PRICEPAL_MODEL_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta"
     PRICEPAL_MODEL_API_KEY: SecretStr = SecretStr("")
     PRICEPAL_MODEL_TIMEOUT_SECONDS: float = Field(default=8, gt=0, le=30)
@@ -155,6 +163,7 @@ class Settings(BaseSettings):
     OTEL_EXPORT_QUEUE_SIZE: int = Field(default=256, ge=16, le=4096)
     OTEL_TRACE_SAMPLE_RATIO: float = Field(default=0.1, ge=0, le=1)
     OTEL_METRIC_INTERVAL_SECONDS: int = Field(default=15, ge=5, le=300)
+    FINANCE_METRICS_QUERY_TIMEOUT_MS: int = Field(default=1000, ge=50, le=10000)
     SERVICE_VERSION: str = Field(
         default="development", pattern=r"^[a-zA-Z0-9_.-]{1,64}$"
     )
@@ -174,9 +183,17 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def model_configuration(self):
         endpoint = urlsplit(self.PRICEPAL_MODEL_BASE_URL)
-        if (endpoint.scheme != "https" or not endpoint.hostname or endpoint.username
-                or endpoint.password or endpoint.query or endpoint.fragment):
-            raise ValueError("Model endpoint must be HTTPS without embedded credentials")
+        if (
+            endpoint.scheme != "https"
+            or not endpoint.hostname
+            or endpoint.username
+            or endpoint.password
+            or endpoint.query
+            or endpoint.fragment
+        ):
+            raise ValueError(
+                "Model endpoint must be HTTPS without embedded credentials"
+            )
         return self
 
     @model_validator(mode="after")
@@ -289,6 +306,14 @@ class Settings(BaseSettings):
                     "CORS requires explicit origins without paths or wildcards"
                 )
         return values
+
+    @model_validator(mode="after")
+    def payout_timeouts(self):
+        if self.PAYOUT_IO_TIMEOUT_SECONDS >= self.PAYOUT_EXECUTION_LEASE_SECONDS:
+            raise ValueError(
+                "Payout I/O timeout must be shorter than its execution lease"
+            )
+        return self
 
     @model_validator(mode="after")
     def deployment_security(self):

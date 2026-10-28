@@ -109,3 +109,23 @@ def initiate_payment(
     raise HTTPException(
         503, "Payment is not available yet. No charge was initiated.", headers=PRIVATE
     )
+
+
+from . import receipts
+
+
+@router.post("/orders/{order_id}/receipt")
+def confirm_receipt(
+    order_id: UUID,
+    body: receipts.Confirm,
+    request: Request,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    check_csrf(request, db)
+    receipts.confirm(db, user.id, order_id, body)
+    result = orders.read(db, user.id, order_id)
+    db.commit()
+    response.headers.update(PRIVATE)
+    return result

@@ -389,7 +389,7 @@ def control(db, user, ident, body, *, now=None):
         user.id,
         "system",
         {
-            "resume": "PricePal can continue within the store’s permissions.",
+            "resume": "Marts can continue within the store’s permissions.",
             "close": "This negotiation was closed. The store conversation remains open.",
             "manual": "The seller retained manual control.",
             "takeover": "The seller took over this negotiation.",
@@ -445,7 +445,7 @@ def handback(db, event, *, now=None):
         conv,
         store.owner_id,
         "system",
-        "PricePal is back and can continue within the store’s permissions.",
+        "Marts is back and can continue within the store’s permissions.",
         negotiation_id=neg.id,
     )
 

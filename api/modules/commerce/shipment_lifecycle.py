@@ -342,4 +342,7 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         )
     )
     db.flush()
+    if event_kind == "handover_verified":
+        from . import receipts
+        receipts.schedule_handover(db, receipts.handover(db, order_id))
     return result or {"tracking": shipments.view(db, order, now=now)}

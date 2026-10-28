@@ -11,7 +11,7 @@ from api.modules.conversations import service as conversations
 from api.modules.conversations.models import NegotiationSession
 
 router = APIRouter(
-    prefix="/api/v1/conversations/negotiations", tags=["PricePal decisions"]
+    prefix="/api/v1/conversations/negotiations", tags=["Marts decisions"]
 )
 
 

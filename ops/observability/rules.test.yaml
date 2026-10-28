@@ -132,3 +132,145 @@ tests:
             exp_annotations:
               summary: PricePal usage observations have stopped
               runbook: docs/pricepal/model-operations.md#delayed-turns
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_finance_collection_up{instance="dispatcher-a"}'
+        values: '1+0x20'
+      - series: 'martsplaza_finance_collection_age_seconds{instance="dispatcher-a"}'
+        values: '1+0x20'
+      - series: 'martsplaza_finance_collection_interval_seconds{instance="dispatcher-a"}'
+        values: '15+0x20'
+      - series: 'martsplaza_finance_oldest_seconds{operation="payout",outcome="expired_lease",instance="dispatcher-a"}'
+        values: '120+0x20'
+      - series: 'martsplaza_finance_oldest_seconds{operation="release",outcome="uncertain",instance="dispatcher-a"}'
+        values: '1800+0x20'
+      - series: 'martsplaza_finance_work_records{operation="review",outcome="financial_hold",instance="dispatcher-a"}'
+        values: '2+0x20'
+      - series: 'martsplaza_finance_oldest_seconds{operation="receipt",outcome="due_review",instance="dispatcher-a"}'
+        values: '120+0x20'
+      - series: 'martsplaza_finance_oldest_seconds{operation="payout",outcome="restoration_pending",instance="dispatcher-a"}'
+        values: '1800+0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: FinancialExecutionLeaseOverdue
+        exp_alerts:
+          - exp_labels: {operation: payout, outcome: expired_lease, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Financial execution lease recovery is overdue
+              runbook: docs/implementation/financial-observability.md#execution-recovery
+      - eval_time: 10m
+        alertname: FinancialOutcomeUncertain
+        exp_alerts:
+          - exp_labels: {operation: release, outcome: uncertain, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: A submitted financial operation still needs an authoritative outcome
+              runbook: docs/implementation/financial-observability.md#execution-recovery
+      - eval_time: 10m
+        alertname: FinancialHoldRequiresReview
+        exp_alerts:
+          - exp_labels: {operation: review, outcome: financial_hold, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Financial contradictions remain held for authorized review
+              runbook: docs/implementation/financial-observability.md#held-financial-cases
+      - eval_time: 10m
+        alertname: ReceiptReleaseReviewOverdue
+        exp_alerts:
+          - exp_labels: {operation: receipt, outcome: due_review, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: A due verified-handover release review has not completed
+              runbook: docs/implementation/financial-observability.md#receipt-review-deadlines
+      - eval_time: 10m
+        alertname: FinancialReturnRestorationPending
+        exp_alerts:
+          - exp_labels: {operation: payout, outcome: restoration_pending, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: A failed payout still needs a safe confirmed-return reconciliation
+              runbook: docs/implementation/financial-observability.md#held-financial-cases
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_finance_collection_up{instance="dispatcher-a"}'
+        values: '1+0x20'
+      - series: 'martsplaza_finance_collection_age_seconds{instance="dispatcher-a"}'
+        values: '1+0x20'
+      - series: 'martsplaza_finance_collection_interval_seconds{instance="dispatcher-a"}'
+        values: '15+0x20'
+      - series: 'martsplaza_finance_oldest_seconds{operation="payout",outcome="uncertain"}'
+        values: '0+0x20'
+      - series: 'martsplaza_finance_oldest_seconds{operation="payout",outcome="expired_lease"}'
+        values: '0+0x20'
+      - series: 'martsplaza_finance_work_records{operation="review",outcome="financial_hold"}'
+        values: '0+0x20'
+      - series: 'martsplaza_finance_oldest_seconds{operation="receipt",outcome="due_review"}'
+        values: '0+0x20'
+      - series: 'martsplaza_finance_oldest_seconds{operation="payout",outcome="restoration_pending"}'
+        values: '0+0x20'
+      - series: 'martsplaza_finance_oldest_seconds{operation="payout",outcome="waiting_provider"}'
+        values: '999999+0x20'
+    alert_rule_test:
+      - {eval_time: 10m, alertname: FinancialDiagnosticsUnavailable, exp_alerts: []}
+      - {eval_time: 10m, alertname: FinancialDiagnosticsStale, exp_alerts: []}
+      - {eval_time: 10m, alertname: FinancialDiagnosticsMissing, exp_alerts: []}
+      - {eval_time: 10m, alertname: FinancialExecutionLeaseOverdue, exp_alerts: []}
+      - {eval_time: 10m, alertname: FinancialOutcomeUncertain, exp_alerts: []}
+      - {eval_time: 10m, alertname: FinancialHoldRequiresReview, exp_alerts: []}
+      - {eval_time: 10m, alertname: ReceiptReleaseReviewOverdue, exp_alerts: []}
+      - {eval_time: 10m, alertname: FinancialReturnRestorationPending, exp_alerts: []}
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_finance_collection_up{instance="dispatcher-a"}'
+        values: '0+0x20'
+      - series: 'martsplaza_finance_collection_age_seconds{instance="dispatcher-a"}'
+        values: '300+0x20'
+      - series: 'martsplaza_finance_collection_interval_seconds{instance="dispatcher-a"}'
+        values: '15+0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: FinancialDiagnosticsUnavailable
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Financial workflow diagnostics cannot read their bounded snapshot
+              runbook: docs/implementation/financial-observability.md#diagnostics-unavailable
+      - {eval_time: 10m, alertname: FinancialDiagnosticsStale, exp_alerts: []}
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_finance_collection_up{instance="dispatcher-a"}'
+        values: '1+0x20'
+      - series: 'martsplaza_finance_collection_age_seconds{instance="dispatcher-a"}'
+        values: '300+0x20'
+      - series: 'martsplaza_finance_collection_interval_seconds{instance="dispatcher-a"}'
+        values: '15+0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: FinancialDiagnosticsStale
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Financial workflow snapshots have stopped advancing
+              runbook: docs/implementation/financial-observability.md#diagnostics-unavailable
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_finance_collection_up{instance="dispatcher-a"}'
+        values: '1+0x20'
+      - series: 'martsplaza_finance_collection_age_seconds{instance="dispatcher-a"}'
+        values: '600+0x20'
+      - series: 'martsplaza_finance_collection_interval_seconds{instance="dispatcher-a"}'
+        values: '300+0x20'
+    alert_rule_test:
+      - {eval_time: 10m, alertname: FinancialDiagnosticsStale, exp_alerts: []}
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_finance_collection_up{instance="dispatcher-a"}'
+        values: '1+0x20'
+      - series: 'martsplaza_finance_collection_age_seconds{instance="dispatcher-a"}'
+        values: '901+0x20'
+      - series: 'martsplaza_finance_collection_interval_seconds{instance="dispatcher-a"}'
+        values: '300+0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: FinancialDiagnosticsStale
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Financial workflow snapshots have stopped advancing
+              runbook: docs/implementation/financial-observability.md#diagnostics-unavailable

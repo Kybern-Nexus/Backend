@@ -25,6 +25,8 @@ def main():
             "dialogue",
             "benefit",
             "fulfilment",
+            "release",
+            "payout",
         ],
     )
     parser.add_argument("run_id", nargs="?")
@@ -220,6 +222,55 @@ def main():
                 amount_minor=attempt.quote["payable_total_minor"], currency="NGN", funded_at=now), now=now)
             print(json.dumps({"id": str(order.id), "reference": order.reference, "provider_calls": 0}))
         return
+    if args.mode == "release":
+        # Private synthetic approval fixture only; never a public funding/release API.
+        from uuid import uuid5,uuid4
+        from api.infrastructure.jobs.models import utcnow
+        from api.modules.commerce import item_release,receipts
+        from api.modules.commerce.ledger_models import LedgerItem
+        from api.modules.commerce.order_models import CheckoutOrder
+        from api.modules.commerce.payment_models import PaymentAttempt
+        with database.SessionLocal.begin() as db:
+            buyer=db.scalar(select(User).where(User.email==emails['discovery']))
+            merchant=db.scalar(select(User).where(User.email==emails['merchant']))
+            assert buyer and merchant
+            store=db.scalar(select(Store).where(Store.owner_id==merchant.id))
+            order=db.scalar(select(CheckoutOrder).where(CheckoutOrder.buyer_id==buyer.id,CheckoutOrder.store_id==store.id,CheckoutOrder.status=='paid').order_by(CheckoutOrder.created_at.desc()).limit(1).with_for_update())
+            assert order and receipts.handover(db,order.id)
+            items=list(db.scalars(select(LedgerItem).where(LedgerItem.order_id==order.id)))
+            assert items and all(i.terms['selection']['product_name']=='Synthetic rice' and receipts.confirmed(db,i.id)==i.quantity for i in items)
+            for item in items:
+                old=item_release.latest(db,item.id)
+                if old and old.cumulative_quantity==item.quantity:continue
+                version=uuid5(item.id,'synthetic-browser-release');stamp=utcnow()
+                class SyntheticCoverage:
+                    def read(self,db,current,*,now):
+                        assert current.id==item.id
+                        return item_release.Coverage(item.id,store.id,version,stamp,item.quantity,item.quantity,True)
+                provider=db.get(PaymentAttempt,item.attempt_id).provider
+                assert provider=='synthetic_browser'
+                item_release.apply(db,item_release.TrustedRelease(provider=provider,event_id=str(uuid4()),operation_id='synthetic-release-'+item.id.hex,item_id=item.id,coverage_version=version,cumulative_quantity=str(item.quantity),amount_minor=item.seller_net_minor-(old.cumulative_minor if old else 0),observed_at=stamp),SyntheticCoverage(),now=stamp)
+            print(json.dumps({'recorded':True,'provider_calls':0}))
+        return
+    if args.mode == "payout":
+        # Isolated internal accounting fixture: no real provider or bank call.
+        from uuid import uuid4
+        from datetime import timedelta
+        from api.infrastructure.jobs.models import utcnow
+        from api.modules.commerce import payouts
+        with database.SessionLocal.begin() as db:
+            merchant = db.scalar(select(User).where(User.email == emails['merchant']))
+            assert merchant
+            store = db.scalar(select(Store).where(Store.owner_id == merchant.id))
+            assert store
+            now = utcnow()
+            beneficiary = 'synthetic-browser-beneficiary'
+            payouts.attest(db, payouts.TrustedEligibility(store_id=store.id, provider='synthetic_browser', beneficiary_token=beneficiary, event_id=str(uuid4()), observed_at=now, expires_at=now+timedelta(hours=1), kyc_verified=True, bank_verified=True), now=now)
+            for _ in range(21):
+                quote = payouts.TrustedPayoutQuote(store_id=store.id, provider='synthetic_browser', beneficiary_token=beneficiary, quote_id=str(uuid4()), amount_minor=1000, fee_minor=10, bank_net_minor=990, min_amount_minor=1, max_amount_minor=100000, currency='NGN', issued_at=now, expires_at=now+timedelta(minutes=10))
+                payouts.request(db,merchant,payouts.Request(client_id=uuid4(),amount_minor=1000),quote,now=now)
+            print(json.dumps({'recorded':True,'provider_calls':0}))
+        return
     if args.mode == "project":
         from api.modules.search.adapter import Elasticsearch
         from api.modules.search import pipeline
@@ -335,6 +386,8 @@ def main():
             from api.modules.commerce.models import Cart, CheckoutReview
 
             from api.modules.commerce.order_models import CheckoutOrder
+            from verification.receipt_cleanup import clear_receipt_work
+            clear_receipt_work(db, list(ids))
             db.execute(delete(CheckoutOrder).where(CheckoutOrder.buyer_id.in_(ids)))
             db.execute(delete(CheckoutReview).where(CheckoutReview.buyer_id.in_(ids)))
             db.execute(delete(Cart).where(Cart.owner_id.in_(ids | guests)))

@@ -1,12 +1,13 @@
 """Portable diagnostics. No business record or audit depends on successful export."""
 
-from contextlib import contextmanager
-from functools import wraps
 import logging
 import re
 import threading
+from contextlib import contextmanager
+from functools import wraps
 from time import perf_counter
 from uuid import uuid4
+
 from opentelemetry import trace
 from opentelemetry.trace import SpanKind, Status, StatusCode
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
@@ -48,22 +49,22 @@ class Runtime:
     def __init__(
         self, settings, *, span_exporter=None, log_exporter=None, metric_reader=None
     ):
-        from opentelemetry.sdk.resources import Resource
-        from opentelemetry.sdk.trace import TracerProvider, SpanLimits
-        from opentelemetry.sdk.trace.sampling import ParentBased, TraceIdRatioBased
-        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+        from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+        from opentelemetry.exporter.otlp.proto.http.metric_exporter import (
+            OTLPMetricExporter,
+        )
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
+            OTLPSpanExporter,
+        )
         from opentelemetry.sdk._logs import LoggerProvider
         from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
         from opentelemetry.sdk.metrics import MeterProvider
         from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
         from opentelemetry.sdk.metrics.view import View
-        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
-            OTLPSpanExporter,
-        )
-        from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
-        from opentelemetry.exporter.otlp.proto.http.metric_exporter import (
-            OTLPMetricExporter,
-        )
+        from opentelemetry.sdk.resources import Resource
+        from opentelemetry.sdk.trace import SpanLimits, TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+        from opentelemetry.sdk.trace.sampling import ParentBased, TraceIdRatioBased
 
         resource = Resource(
             {
@@ -163,6 +164,9 @@ class Runtime:
         self.backlog = {}
         self.search_backlog = {}
         self.dialogue_usage = {}
+        self.finance_work = {}
+        self.finance_collection_ok = None
+        self.finance_updated_at = None
 
         from opentelemetry.metrics import Observation
 
@@ -185,27 +189,93 @@ class Runtime:
             ],
         )
         meter.create_observable_gauge(
-            "martsplaza.search.pending", unit="{record}",
-            callbacks=[lambda options: [Observation(self.search_backlog.get("pending", 0))]],
+            "martsplaza.search.pending",
+            unit="{record}",
+            callbacks=[
+                lambda options: [Observation(self.search_backlog.get("pending", 0))]
+            ],
         )
         meter.create_observable_gauge(
-            "martsplaza.search.oldest_pending", unit="s",
-            callbacks=[lambda options: [Observation(self.search_backlog.get("oldest", 0))]],
+            "martsplaza.search.oldest_pending",
+            unit="s",
+            callbacks=[
+                lambda options: [Observation(self.search_backlog.get("oldest", 0))]
+            ],
         )
         for key, unit in (
-            ("daily_budget_ratio", "1"), ("daily_calls_ratio", "1"),
+            ("daily_budget_ratio", "1"),
+            ("daily_calls_ratio", "1"),
             ("reserved_microusd", "{microusd}"),
             ("estimated_reported_microusd", "{microusd}"),
-            ("usage_unknown_calls", "{call}"), ("active_calls", "{call}"),
-            ("expired_calls", "{call}"), ("queued_turns", "{turn}"),
-            ("oldest_queued_seconds", "s"), ("circuit_open", "1"),
+            ("usage_unknown_calls", "{call}"),
+            ("active_calls", "{call}"),
+            ("expired_calls", "{call}"),
+            ("queued_turns", "{turn}"),
+            ("oldest_queued_seconds", "s"),
+            ("circuit_open", "1"),
         ):
             meter.create_observable_gauge(
-                "martsplaza.pricepal." + key, unit=unit,
-                callbacks=[lambda options, field=key: [
-                    Observation(self.dialogue_usage[field])
-                ] if field in self.dialogue_usage else []],
+                "martsplaza.pricepal." + key,
+                unit=unit,
+                callbacks=[
+                    lambda options, field=key: (
+                        [Observation(self.dialogue_usage[field])]
+                        if field in self.dialogue_usage
+                        else []
+                    )
+                ],
             )
+        from api.infrastructure.finance_monitoring import BUCKETS
+
+        for metric, unit, offset in (
+            ("martsplaza.finance.work.records", "{record}", 0),
+            ("martsplaza.finance.oldest", "s", 1),
+        ):
+            meter.create_observable_gauge(
+                metric,
+                unit=unit,
+                callbacks=[
+                    lambda options, value_index=offset: [
+                        Observation(
+                            self.finance_work[key][value_index],
+                            {"operation": key[0], "outcome": key[1]},
+                        )
+                        for key in BUCKETS
+                        if key in self.finance_work
+                    ]
+                ],
+            )
+        meter.create_observable_gauge(
+            "martsplaza.finance.collection_up",
+            unit="",
+            callbacks=[
+                lambda options: (
+                    [Observation(int(self.finance_collection_ok))]
+                    if self.finance_collection_ok is not None
+                    else []
+                )
+            ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.finance.collection_age",
+            unit="s",
+            callbacks=[
+                lambda options: (
+                    [Observation(max(0, perf_counter() - self.finance_updated_at))]
+                    if self.finance_updated_at is not None
+                    else []
+                )
+            ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.finance.collection_interval",
+            unit="s",
+            callbacks=[
+                lambda options, interval=settings.OTEL_METRIC_INTERVAL_SECONDS: [
+                    Observation(interval)
+                ]
+            ],
+        )
         self.tracer = self.traces.get_tracer("martsplaza.foundation", "1.0")
         self.logger = self.logs.get_logger("martsplaza.diagnostics", "1.0")
 
@@ -266,6 +336,23 @@ def span(operation, *, parent=None, kind=SpanKind.INTERNAL):
         "fulfilment.record",
         "fulfilment.advance",
         "fulfilment.lifecycle",
+        "receipt.confirm",
+        "receipt.review",
+        "receipt.remind",
+        "payout.eligibility",
+        "payout.reserve",
+        "payout.claim",
+        "payout.observe",
+        "payout.dispatch",
+        "release.assess",
+        "release.book",
+        "release.prepare",
+        "release.observe",
+        "release.dispatch",
+        "finance.case.open",
+        "finance.case.decide",
+        "payout.statement",
+        "finance.collect",
         "commerce.promotion.write",
         "fulfilment.write",
         "dialogue.model",
@@ -324,6 +411,23 @@ def observe(operation, outcome, seconds, **labels):
         "fulfilment.record",
         "fulfilment.advance",
         "fulfilment.lifecycle",
+        "receipt.confirm",
+        "receipt.review",
+        "receipt.remind",
+        "payout.eligibility",
+        "payout.reserve",
+        "payout.claim",
+        "payout.observe",
+        "payout.dispatch",
+        "release.assess",
+        "release.book",
+        "release.prepare",
+        "release.observe",
+        "release.dispatch",
+        "finance.case.open",
+        "finance.case.decide",
+        "payout.statement",
+        "finance.collect",
         "commerce.promotion.write",
         "fulfilment.write",
         "dialogue.model",
@@ -342,6 +446,27 @@ def observe(operation, outcome, seconds, **labels):
     )
     runtime.count.add(1, attrs)
     runtime.duration.record(max(0, seconds), attrs)
+
+
+def observed_async(operation):
+    """Measure an awaited workflow without exporting arguments or return values."""
+
+    def decorate(function):
+        @wraps(function)
+        async def run(*args, **kwargs):
+            started = perf_counter()
+            outcome = "failed"
+            try:
+                with span(operation):
+                    result = await function(*args, **kwargs)
+                outcome = "completed"
+                return result
+            finally:
+                observe(operation, outcome, perf_counter() - started)
+
+        return run
+
+    return decorate
 
 
 def diagnostic(event, **fields):

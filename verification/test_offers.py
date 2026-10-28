@@ -444,3 +444,62 @@ def test_direct_seller_offer_does_not_invent_waiting_consent_or_change_minimum(c
             ).private_minimum_minor
             == 80000
         )
+
+
+@pytest.mark.parametrize("completion", ["accepted", "closed"])
+@pytest.mark.parametrize("speaker", ["buyer", "seller"])
+def test_completed_deal_keeps_store_conversation_open_without_new_authority(
+    chat, monkeypatch, completion, speaker
+):
+    """Post-sale chat is store context, never a new instruction for an old deal."""
+    from api.modules.dialogue import queue
+    from api.modules.dialogue.models import Turn
+    from api.modules.pricepal.models import DecisionRecord
+
+    factory, seller, buyer, _, cid, nid = chat
+    # Exercise the no-context boundary even when model conversation is enabled;
+    # no provider call or model invocation is needed for store-level messages.
+    monkeypatch.setattr(queue, "enabled", lambda: True)
+    with factory.begin() as db:
+        buyer_user = db.get(User, buyer)
+        if completion == "accepted":
+            issued, _ = price_offer(db, buyer, nid)
+            summary = offers.summary(db, buyer_user, issued["id"])
+            offers.accept(db, buyer_user, issued["id"], confirmation(summary))
+        else:
+            conversations.control(
+                db, buyer_user, nid, cs.Control(action="close", expected_epoch=1)
+            )
+        neg = db.get(NegotiationSession, nid)
+        assert neg.state == "closed"
+        authority = (neg.epoch, neg.control_token, neg.controller)
+        snapshots = {}
+        for model in (Offer, Agreement, DecisionRecord):
+            snapshots[model] = list(
+                db.scalars(select(model.id).where(model.negotiation_id == nid))
+            )
+        user = db.get(User, buyer if speaker == "buyer" else seller)
+        invalid = cs.MessageCreate(
+            client_id=uuid4(), text="Please update me about this purchase",
+            negotiation_id=nid, expected_epoch=neg.epoch,
+        )
+        with pytest.raises(HTTPException) as closed:
+            conversations.post_message(db, user, cid, invalid)
+        assert closed.value.status_code == 409
+        body = cs.MessageCreate(
+            client_id=uuid4(), text="Please update me about this purchase"
+        )
+        row = conversations.post_message(db, user, cid, body)
+        assert row.negotiation_id is None
+        assert row.author_kind == speaker
+        assert body.text not in row.ciphertext
+        conv, _ = conversations.access(db, user, cid)
+        assert conversations.message_dict(conv, row)["text"] == body.text
+        assert conversations.post_message(db, user, cid, body).id == row.id
+        assert db.get(Turn, row.id) is None
+        assert neg.state == "closed"
+        assert (neg.epoch, neg.control_token, neg.controller) == authority
+        for model, before in snapshots.items():
+            assert list(
+                db.scalars(select(model.id).where(model.negotiation_id == nid))
+            ) == before

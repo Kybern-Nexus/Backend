@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-10-27",
-  "current_focus": "T-02",
+  "last_updated": "2026-10-28",
+  "current_focus": "T-03",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -1617,11 +1617,12 @@
       "title": "Item proceeds release and seller payouts",
       "phase": "transactions",
       "repositories": [
-        "backend"
+        "backend",
+        "frontend"
       ],
-      "status": "planned",
+      "status": "implemented",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "T-01",
         "T-02",
@@ -1643,25 +1644,89 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks T-01, T-02. Unresolved decisions: DEC-01, DEC-06. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Implement receipt confirmation and guarded three-day automatic release.",
+      "evidence_refs": [
+        "E-T03-001",
+        "E-T03-002",
+        "E-T03-003",
+        "E-T03-004",
+        "E-T03-005",
+        "E-T03-006"
+      ],
+      "implementation_refs": [
+        "api/modules/commerce/receipt_models.py",
+        "api/modules/commerce/receipts.py",
+        "api/modules/commerce/orders_http.py",
+        "api/v1/database/migrations/versions/t03a20261027a_receipt_reviews.py",
+        "api/infrastructure/worker.py",
+        "verification/test_receipt_confirmation.py",
+        "docs/commerce/receipt-confirmation.md",
+        "docs/implementation/evidence/t-03-receipt-foundation.md",
+        "../Frontend/components/commerce/receipt-confirmation.tsx",
+        "api/modules/commerce/payout_models.py",
+        "api/modules/commerce/payouts.py",
+        "api/modules/commerce/payout_adapters.py",
+        "api/modules/commerce/ledger_http.py",
+        "api/v1/database/migrations/versions/t03b20261027b_payout_reservations.py",
+        "api/v1/database/migrations/versions/t03c20261027c_payout_returns.py",
+        "verification/test_payouts.py",
+        "verification/test_payout_execution.py",
+        "docs/commerce/payout-orchestration.md",
+        "api/modules/commerce/execution_models.py",
+        "api/modules/commerce/payout_dispatch.py",
+        "api/modules/commerce/item_release.py",
+        "api/v1/database/migrations/versions/t03d20261027d_dispatch_item_release.py",
+        "verification/test_durable_payout_dispatch.py",
+        "verification/test_guarded_item_release.py",
+        "docs/commerce/dispatch-and-item-release.md",
+        "api/modules/commerce/release_orchestration.py",
+        "api/modules/commerce/finance_cases.py",
+        "api/modules/commerce/payout_statement.py",
+        "verification/test_finance_reconciliation.py",
+        "verification/test_release_orchestration.py",
+        "docs/commerce/release-orchestration-and-reconciliation.md",
+        "api/modules/commerce/orchestration_models.py",
+        "api/v1/database/migrations/versions/t03e20261027e_release_work_and_cases.py",
+        "api/v1/database/migrations/versions/t03f20261027f_payout_counter_evidence.py",
+        "docs/implementation/evidence/t-03-release-orchestration.md",
+        "api/modules/commerce/receipt_reminders.py",
+        "api/infrastructure/finance_monitoring.py",
+        "api/v1/database/migrations/versions/t03g20261028g_receipt_reminders.py",
+        "verification/test_receipt_reminders.py",
+        "verification/test_finance_monitoring.py",
+        "verification/test_finance_telemetry.py",
+        "../Frontend/components/commerce/merchant-proceeds.tsx",
+        "../Frontend/components/commerce/merchant-proceeds.module.css",
+        "../Frontend/app/(seller)/seller/proceeds/page.tsx",
+        "../Frontend/components/seller/MerchantDashboard.tsx",
+        "ops/observability/dashboards/finance.json",
+        "docs/implementation/financial-observability.md",
+        "docs/commerce/t03-provider-independent-completion.md",
+        "docs/implementation/evidence/t-03-local-completion.md"
+      ],
+      "blocker": "Provider-independent T-03 code is implemented: partial receipt UI, original-clock reminders, conditional release/dispatch, eligibility/reservations/outcomes, merchant proceeds/history, controlled non-financial reconciliation and financial observability. Live acceptance still requires T-04 coverage, E-04 staff authority, E-05 notification delivery and user-deferred provider SDK/signature/KYC/bank/quote/settlement contracts. Public withdrawal/release gates remain closed. Full backend/broker rerun: 844 passed; one disk-watermark Elasticsearch failure subsequently passed after regenerable build-cache cleanup, alongside the pickup-filter and notification authorization checks. Live provider acceptance remains pending.",
+      "next_action": "Proceed to T-04 authoritative dispute/refund coverage. Connect E-04 staff authority and E-05 delivery when ready; obtain provider acceptance before activating live release/withdrawal/commission settlement. Retain provider/launch acceptance as pending.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-T03-005"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-T03-002",
+            "E-T03-005"
+          ]
         },
         {
           "criterion": 3,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-T03-005"
+          ]
         }
       ],
       "scenarios": [
@@ -3470,6 +3535,130 @@
       "report_paths": [
         "docs/implementation/evidence/t-02-fulfilment-foundation.md",
         "docs/implementation/evidence/t-02-fulfilment-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-T03-001",
+      "task_id": "T-03",
+      "recorded_at": "2026-10-27",
+      "revision": "Backend d838b46 / Frontend 7ae4996 plus local receipt/review foundation; exact hashes in t-03-receipt-source-snapshot.json",
+      "environment": "Isolated PostgreSQL backend_verify/Redis/Elasticsearch/RabbitMQ/Chromium; scratch database DST boundary; no live provider calls",
+      "commands": [
+        "Focused receipt/lifecycle/HTTP/telemetry: 60 passed in 11.71s before additional counted-goods case",
+        "Final full isolated backend/broker: 730 passed in 93.53s",
+        "Migration fresh/empty/backfill/immutability/cumulative quantity/populated rollback/DST-safe 72-hour evidence: passed",
+        "Frontend webpack production build and type check: passed",
+        "Browser real receipt confirmation plus unchanged merchant proceeds: 30 passed in 4.0 minutes",
+        "Lint baseline unchanged: 4 existing errors / 1 warning; Ruff F, whitespace, credential-shaped scan and Compose preservation passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-03-receipt-foundation.md",
+        "docs/implementation/evidence/t-03-receipt-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-T03-002",
+      "task_id": "T-03",
+      "recorded_at": "2026-10-27",
+      "revision": "Backend d838b46 / Frontend 7ae4996 plus cumulative local T-03 work; exact hashes in t-03-payout-source-snapshot.json",
+      "environment": "Isolated PostgreSQL backend_verify/Redis/Elasticsearch/RabbitMQ; disposable DST migration proof; no live financial calls",
+      "commands": [
+        "Payout core/execution/HTTP/real-SDK telemetry: 65 passed in 16.96s",
+        "Full backend/broker: 784 passed in 127.66s",
+        "Fresh/empty migration roundtrip, immutable eligibility, populated rollback refusal and original DST-safe deadlines: passed",
+        "Ruff F, whitespace, credential-shaped scan and preserved Compose/env checks passed",
+        "No new UI runtime; receipt production build/30 browser cases retained in E-T03-001; new payout cookie/CSRF HTTP guards tested"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-03-payout-core.md",
+        "docs/implementation/evidence/t-03-payout-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-T03-003",
+      "task_id": "T-03",
+      "recorded_at": "2026-10-27",
+      "revision": "Backend d838b46 / Frontend 7ae4996 plus cumulative local T-03; exact latest hashes in t-03-dispatch-release-source-snapshot.json",
+      "environment": "Isolated PostgreSQL backend_verify/Redis/Elasticsearch/RabbitMQ; synthetic adapters/coverage; disposable DST migration proof; no live provider calls",
+      "commands": [
+        "Focused dispatch/release/payout/receipt/HTTP/telemetry: 105 passed in 41.68s before additional delayed-approval regression",
+        "Final full backend/broker: 796 passed in 116.66s",
+        "Fresh/empty migrations, immutable release/eligibility history, populated rollback refusal, cumulative scope and DST-safe backfill: passed",
+        "Ruff F, whitespace, credential-shaped scan, source hashes and Compose/env preservation passed",
+        "No new UI runtime; earlier production build/30 browser cases retained in E-T03-001"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-03-dispatch-release.md",
+        "docs/implementation/evidence/t-03-dispatch-release-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-T03-004",
+      "task_id": "T-03",
+      "recorded_at": "2026-10-28",
+      "revision": "Backend d838b46 / Frontend 7ae4996 plus cumulative local T-03; hashes in t-03-orchestration-source-snapshot.json",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ; disposable migration DB; real browser with synthetic provider facts and no live provider calls",
+      "commands": [
+        "Full backend/broker: 861 passed, 2 failed; corrected fixture reference and recovered Elasticsearch disk watermark, targeted rechecks passed (see report)",
+        "Final release/orchestration/finance: 36 passed in 19.41s",
+        "Production Next.js webpack build including TypeScript: passed",
+        "Expanded fresh/empty and populated migration/rollback/immutability proof: passed",
+        "Final real-API browser suite: 30 passed in 4.5m; recorded-release screenshot inspected",
+        "Modified frontend lint, Ruff F, whitespace, tracker and credential-shaped scan: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-03-release-orchestration.md",
+        "docs/implementation/evidence/t-03-orchestration-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-T03-005",
+      "task_id": "T-03",
+      "recorded_at": "2026-10-28",
+      "revision": "Backend d838b46 / Frontend 7ae4996 plus cumulative local T-03; exact hashes in t-03-completion-source-snapshot.json",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ; disposable migration DB; real browser with synthetic accounts and trusted synthetic provider observations; pinned Prometheus tool",
+      "commands": [
+        "Focused T-03 suite: 131 passed in 81.83s",
+        "Receipt/reminder suite: 32 passed in 13.80s",
+        "Final financial monitoring/telemetry/execution/reconciliation suite: 29 passed in 10.69s",
+        "Expanded browser: 29 passed before final test selector issue; corrected affected flow/setup recheck: 6 passed in 1.6m",
+        "Production Next.js webpack/TypeScript build: passed",
+        "Fresh/empty and populated migration/backfill/rollback proof through t03g: passed",
+        "Pinned promtool rules fixtures, normal/long interval freshness: SUCCESS",
+        "Full backend/broker rerun canceled; no passing result claimed",
+        "Static, whitespace, tracker and changed-source credential checks passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-03-local-completion.md",
+        "docs/implementation/evidence/t-03-completion-source-snapshot.json",
+        "docs/commerce/t03-provider-independent-completion.md",
+        "docs/implementation/financial-observability.md"
+      ]
+    },
+    {
+      "id": "E-T03-006",
+      "task_id": "T-03",
+      "recorded_at": "2026-10-28",
+      "revision": "Backend cb4e681 / Frontend ff8dd84 plus cumulative T-03 and development integration; exact changed source hashes attached",
+      "environment": "Isolated local development services; real production browser with synthetic accounts and provider observations",
+      "commands": [
+        "Full backend/broker: 844 passed, one disk-watermark search failure; corrected-resource Elasticsearch/pickup/notification recheck: 4 passed",
+        "Production Next.js webpack build and TypeScript: passed, 36 routes",
+        "Full ESLint and empty lint baseline: passed; final changed-file checks passed",
+        "Real-API browser suite: 30 passed, including buyer/seller post-deal messaging",
+        "Post-deal chat and notification authorization regression: 6 passed",
+        "Final message retry browser regression and catalog setup: 2 passed",
+        "Tracker, whitespace, changed-source credential checks: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/development-integration-2026-10-28.md",
+        "docs/implementation/evidence/development-integration-source-snapshot.json"
       ]
     }
   ],

@@ -14,7 +14,7 @@ existing repositories do not yet satisfy the full baseline. Items labelled
 **proposed**, **open**, or **dependency** are not settled product behaviour or
 confirmed external capabilities. Implementation readiness is not launch approval.
 
-The [PricePal specification v0.1.0](../pricepal/specification-v0.1.0.md) remains the
+The [Marts specification v0.1.0](../pricepal/specification-v0.1.0.md) remains the
 detailed companion for bargaining. This document adds the wider marketplace,
 merchant, fulfilment, financial, discovery, and support context. Later requirements
 are consolidated here without silently rewriting the earlier version.
@@ -50,7 +50,7 @@ established food scope.
 | MER-03 | Payouts are blocked until both merchant KYC and bank-account verification are complete. |
 | MER-04 | Successful identity verification earns an explicitly named identity-verification badge; it does not imply business, location, or product verification. |
 | MER-05 | Store identity includes name, logo, description, public link, relevant contact details, opening hours, and physical address where applicable. |
-| MER-06 | Buyers can distinguish merchant availability, PricePal availability, and physical-store opening hours. Physical closure or an away merchant does not automatically stop authorized online selling. |
+| MER-06 | Buyers can distinguish merchant availability, Marts availability, and physical-store opening hours. Physical closure or an away merchant does not automatically stop authorized online selling. |
 
 Whether the chosen partner can accept and hold payments for merchants before KYC
 is a provider-selection dependency, not a capability already confirmed.
@@ -88,7 +88,7 @@ open. The previous purchase and negotiation history is private to its store.
 | CAT-02 | Each variant has its own stock and can have its own asking price and private minimum. A product-wide minimum is the default when the variant does not override it. |
 | CAT-03 | Negotiable products require a positive effective private minimum no higher than the applicable asking price before publication. Non-negotiable products do not require a minimum. |
 | CAT-04 | Raw food buyers can request custom quantities. Merchants define units, price basis, minimum quantities, and allowed increments. |
-| CAT-05 | Merchants can define measures such as cups or paint buckets and explain their size. Shared inventory requires a merchant-supplied conversion to the base stock unit; PricePal must not guess equivalence. |
+| CAT-05 | Merchants can define measures such as cups or paint buckets and explain their size. Shared inventory requires a merchant-supplied conversion to the base stock unit; Marts must not guess equivalence. |
 | CAT-06 | No preorders or made-to-order sales for launch. Purchases require available inventory for the selected variant and quantity. |
 | CAT-07 | Merchants can record external sales, restocking, damage/loss, and corrections, with reasons and stock history. External sales reduce stock without a MartsPlaza payment or commission. |
 | CAT-08 | Checkout validates current inventory before payment secures it. Known unavailable items are excluded from a payable order. |
@@ -96,7 +96,7 @@ open. The previous purchase and negotiation history is private to its store.
 Stock measurements must support the agreed increments rather than assume all
 quantities are whole items. Rounding and conversion precision require design.
 
-### 2.5 PricePal and merchant authority
+### 2.5 Marts and merchant authority
 
 | ID | Requirement |
 | --- | --- |
@@ -104,9 +104,9 @@ quantities are whole items. Rounding and conversion precision require design.
 | NEG-02 | Bargaining is contextual and natural. An offer meeting the minimum is not automatically accepted. Repeated low bids do not automatically earn concessions. |
 | NEG-03 | Merchants combine selling preferences and priorities. Learning adapts within authority; changing permissions requires approval. Every configurable setting has a visible default unless it is a required merchant fact such as the minimum. |
 | NEG-04 | Relevant context can include verified product facts, inventory/scarcity, store sales, comparable public prices, quantity, new/regular customer status, and this store's purchase and negotiation history. |
-| NEG-05 | PricePal can use buyer–merchant conversations within that store for continuity. It has no access to private dealings in other stores. Public response generation must not expose private pricing boundaries. |
+| NEG-05 | Marts can use buyer–merchant conversations within that store for continuity. It has no access to private dealings in other stores. Public response generation must not expose private pricing boundaries. |
 | NEG-06 | Only the seller can approve below-minimum exceptions. Automatic escalation requires a configured small-gap range, credible buying intent, and buyer consent to wait. A wide gap is declined without automatic seller interruption. |
-| NEG-07 | Buyers can request the merchant. Merchants can require involvement in every sale. Seller takeover pauses PricePal; authorized resumption defaults to 10 minutes of seller inactivity unless manual control is retained. |
+| NEG-07 | Buyers can request the merchant. Merchants can require involvement in every sale. Seller takeover pauses Marts; authorized resumption defaults to 10 minutes of seller inactivity unless manual control is retained. |
 | NEG-08 | Explicit seller exceptions apply only to their stated buyer, product, quantity, and conditions; they do not change the general minimum. Ambiguous seller statements require clarification/confirmation. |
 | NEG-09 | Clear acceptance intent presents a summary; ambiguity prompts clarification first. Only explicit acceptance of the authoritative summary records an agreement. |
 | NEG-10 | Each offer has a 24-hour validity window. Applicable changes invalidate unaccepted offers; accepted agreements keep their disclosed terms until expiry, subject to stock policy. |
@@ -134,7 +134,7 @@ not be misrepresented as exclusive buyer–seller end-to-end encryption.
 | --- | --- |
 | FUL-01 | Stores can offer delivery and physical-store pickup. Pickup requires a physical store location for launch; ad hoc meeting places/collection points are later scope. |
 | FUL-02 | Offer both merchant-arranged and MartsPlaza-connected delivery. Merchants configure their own coverage, prices, and terms. MartsPlaza-arranged delivery launches within Akure, Ondo State, subject to configured and verified address/product serviceability. Expansion beyond Akure is later scope (product-owner update, 2026-10-26). |
-| FUL-03 | Buyers choose among applicable fulfilment options at checkout, with cost and expected timing or clearly identified terms still needing confirmation. PricePal cannot invent delivery promises. |
+| FUL-03 | Buyers choose among applicable fulfilment options at checkout, with cost and expected timing or clearly identified terms still needing confirmation. Marts cannot invent delivery promises. |
 | FUL-04 | A paid order must be dispatched or prepared for pickup within its promised timeframe, never more than seven days after payment. Shorter disclosed promises still apply. |
 | FUL-05 | A missed merchant deadline lets the buyer cancel for refund or explicitly agree to a revised date. No silent extension. |
 | FUL-06 | Buyers have seven days to collect, starting when the order is ready and they have been notified. Reminders and the collection deadline are visible. |
@@ -172,7 +172,7 @@ not evidence of support for the full model.
 | DSP-02 | Missing/non-received, incorrect, damaged/defective, and materially misrepresented goods are covered. The formal dispute immediately holds the affected funds. Ordinary chat is not itself the authoritative financial state. |
 | DSP-03 | Buyer and seller can resolve the issue within MartsPlaza. Explicit resolution actions record any agreement; casual wording cannot silently close the case or move funds. |
 | DSP-04 | Either party may request platform support immediately. Unresolved disputes escalate automatically after 48 hours, without automatically deciding release/refund. |
-| DSP-05 | Human MartsPlaza support decides escalated cases using relevant evidence and context. PricePal may summarize but cannot decide who receives disputed funds. |
+| DSP-05 | Human MartsPlaza support decides escalated cases using relevant evidence and context. Marts may summarize but cannot decide who receives disputed funds. |
 | DSP-06 | Support decisions have a 48-hour review window before disputed funds move. Either party can submit new evidence; an accepted review keeps affected funds held until resolved. |
 | DSP-07 | Merchant policy controls change-of-mind returns, including eligibility, window, condition requirements, and return costs, disclosed before purchase. This is separate from remedies for problematic goods. |
 | DSP-08 | For a return-required refund, funds remain held until seller receipt confirmation. Verified return delivery starts a three-day seller confirmation/report-a-problem window; silence triggers the agreed refund automatically. A reported issue keeps funds held for resolution. |
@@ -250,7 +250,7 @@ application data store. Provider choice, SLOs, and availability topology remain 
 | --- | --- |
 | OBS-01 | Instrument end-to-end application traces, structured logs, metrics, safe user events, and distinct durable audit records from the start. |
 | OBS-02 | Trace HTTP, database/search, outbox/RabbitMQ/Celery, and provider operations with correlation across retries and long-lived workflows. |
-| OBS-03 | Monitor response latency/errors/saturation, queue age/retries/dead letters, worker health, indexing lag, PricePal latency/cost, and frontend experience. |
+| OBS-03 | Monitor response latency/errors/saturation, queue age/retries/dead letters, worker health, indexing lag, Marts latency/cost, and frontend experience. |
 | OBS-04 | Monitor item allocations, deadline lag, holds, refunds/payouts, and reconciliation without treating telemetry as the financial source of truth. |
 | OBS-05 | Capture user/product events with approved, store-private boundaries; exclude raw secrets, chats, banking details, and private minimums by default. |
 | OBS-06 | Define dashboards, actionable alerts, routing owners, runbooks, and recovery checks alongside each workflow; numerical SLOs remain proposals pending validation. |
@@ -273,7 +273,7 @@ Instrumentation is an implementation requirement, not a claim of existing covera
 | TST-03 | Use isolated synthetic test data/environments and controlled clocks; ordinary tests cannot target production or trigger real transfers/customer messages. |
 | TST-04 | Measure representative performance, sustained load, backpressure and dependency-outage/recovery behaviour; successful builds alone are insufficient. |
 | SEC-01 | Threat-model the platform and map applicable controls to a selected OWASP ASVS release/scope; record testable authorization/privacy boundaries. |
-| SEC-02 | Secure identity/recovery, privileged access, inputs/uploads, sessions, APIs/webhooks, secrets and PricePal; maintain safe public/private response and telemetry contracts. |
+| SEC-02 | Secure identity/recovery, privileged access, inputs/uploads, sessions, APIs/webhooks, secrets and Marts; maintain safe public/private response and telemetry contracts. |
 | SEC-03 | Include dependency/container/secret/static and appropriate dynamic checks; independently assess the application before broad real-fund launch and retest consequential fixes. |
 | SEC-04 | No unresolved critical findings at launch; high findings require remediation or accountable time-bound risk acceptance with mitigation. |
 | OPS-01 | Demonstrate backup restoration, reconciliation, migration compatibility and safe rollout/rollback; assign formal recovery objectives. |
@@ -317,7 +317,7 @@ is still open. A dispute over one unit of several must identify that quantity.
 | --- | --- | --- | --- |
 | Offer validity | 24 hours per offer | Offer issuance | Reservation or payment |
 | Optional stock reservation | 30 minutes, configurable | Explicit accepted agreement under reservation policy | Permanent stock ownership |
-| Seller inactivity handback | 10 minutes, configurable | Seller inactivity; precise event semantics proposed in PricePal spec | Approval of an exception |
+| Seller inactivity handback | 10 minutes, configurable | Seller inactivity; precise event semantics proposed in Marts spec | Approval of an exception |
 | Pre-dispatch retention discussion | 24 hours | Buyer's explicit choice to let seller respond | Seller permission to block cancellation |
 | Dispatch / ready for pickup | Promised timeframe, maximum seven days | Paid order | Verified buyer receipt |
 | Pickup collection | Seven days | Ready status plus buyer notification | Fund release |
@@ -335,7 +335,7 @@ the original delivery have distinct confirmation windows.
 | --- | --- |
 | Social channel → storefront | Shared link opens the merchant's exclusive public shop. |
 | Marketplace → storefront | Store click changes search/filter scope explicitly; exit returns to marketplace. |
-| Product → PricePal | Selected variant, unit, quantity, verified facts, available stock, private effective minimum, and merchant authority. |
+| Product → Marts | Selected variant, unit, quantity, verified facts, available stock, private effective minimum, and merchant authority. |
 | Guest → registered buyer | Cart, conversation, active offers, and store relationship persist safely. |
 | Conversation → negotiation | Ongoing relationship contains distinct negotiations; messages do not themselves override recorded authority. |
 | Negotiation → summary → agreement | Authorized offer version, quantity, conditions, expiry, buyer acceptance, and applicable stock policy. |
@@ -350,7 +350,7 @@ the original delivery have distinct confirmation windows.
 Normal purchase path:
 
 1. Discover an item in the feed or enter a shared storefront.
-2. Select variant/quantity; buy at listed terms or negotiate through PricePal.
+2. Select variant/quantity; buy at listed terms or negotiate through Marts.
 3. Confirm an authorized summary when negotiating; apply the stock policy.
 4. Register lightly or use social login if needed, preserving guest context.
 5. Check out one store, select fulfilment, validate stock/terms, and pay the partner.
@@ -367,7 +367,7 @@ review, and payout failures. They must preserve the same authoritative records.
 ## 5. Merchant and platform workspaces
 
 Merchant workspace priorities are: decisions needed, paid orders to fulfil,
-PricePal activity/deals while away, stock health, sales, and proceeds/payout status.
+Marts activity/deals while away, stock health, sales, and proceeds/payout status.
 Owner-only access applies for launch.
 
 Platform operations need human support case handling, evidence access, scoped
@@ -382,7 +382,7 @@ is unfinished.
 The product owner identified display advertising, sponsored products/stores, and
 paid promotions as revenue opportunities. Display placements should be quiet and
 non-interruptive, not pop-ups. Sponsorship must be labelled; it must not influence
-PricePal's decisions, use cross-store private chats, or appear as competitor
+Marts's decisions, use cross-store private chats, or appear as competitor
 placements inside a merchant's storefront.
 
 Free setup plus commission on completed sales is a **working proposal**, not an
@@ -475,7 +475,7 @@ the existing test suite.
 | --- | --- | --- |
 | MP-01 | Guest enters a shared store link, searches, negotiates, then registers | Store-exclusive results; preserved negotiation and cart after registration. |
 | MP-02 | Store search has no matching item | State that no store items match; marketplace search requires an explicit action. |
-| MP-03 | Merchant is away and physical store is closed | Display the distinctions; authorized PricePal sales continue, pickup follows opening hours. |
+| MP-03 | Merchant is away and physical store is closed | Display the distinctions; authorized Marts sales continue, pickup follows opening hours. |
 | MP-04 | Buyer orders 3.5 kg from shared bulk inventory | Validate allowed increment, derive correct stock consumption, and quote the agreed quantity without guessing measure conversions. |
 | MP-05 | Selected shoe variant is sold out but others exist | Do not sell the unavailable variant; alternatives require buyer selection/consent. |
 | MP-06 | Cart contains three stores | Checkout/payment processes one store; the other groups remain. |
@@ -490,7 +490,7 @@ the existing test suite.
 | MP-15 | Seller requests an available partial payout without KYC | Reject payout until KYC and bank verification complete; do not conflate pending with available funds. |
 | MP-16 | Buyer reports poor experience before reviewing | Offer resolution/dispute path without blocking an honest review; later updates are comments, not replacement ratings. |
 | MP-17 | Buyer requests a personalized feed | Use allowed interest/engagement signals, not other stores' private chats or negotiation patterns. |
-| MP-18 | Sponsored item is shown during marketplace browsing | Label it, preserve store boundaries, and do not let paid placement influence PricePal's deal decisions. |
+| MP-18 | Sponsored item is shown during marketplace browsing | Label it, preserve store boundaries, and do not let paid placement influence Marts's deal decisions. |
 
 ## 10. Review checkpoint
 
@@ -504,7 +504,7 @@ Version history:
 
 | Version | Date | Change |
 | --- | --- | --- |
-| 0.1.0 | 2026-10-19 | Initial consolidation of the wider product discussion and its relationships to PricePal. |
+| 0.1.0 | 2026-10-19 | Initial consolidation of the wider product discussion and its relationships to Marts. |
 | 0.2.0 | 2026-10-19 | Added approved frontend image/CDN/performance/SEO requirements and supporting-infrastructure direction. Earlier version preserved. |
 | 0.3.0 | 2026-10-19 | Added observability and configurable integration requirements; proposed numerical/operational settings remain open. |
 | 0.4.0 | 2026-10-19 | Added testing/security/readiness requirements and an actionable implementation baseline with explicit release gates. |

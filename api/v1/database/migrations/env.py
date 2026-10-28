@@ -88,3 +88,11 @@ if context.is_offline_mode():
     run_migrations_offline()
 else:
     run_migrations_online()
+
+from api.modules.commerce.receipt_models import ReceiptConfirmation, ReceiptItem, ReleaseReview  # noqa: F401
+
+from api.modules.commerce.payout_models import EligibilityAttestation, PayoutRequest, PayoutAllocation, PayoutReceipt, PayoutConflict  # noqa: F401
+
+from api.modules.commerce.execution_models import PayoutDispatch, ItemRelease, ItemReleaseReceipt  # noqa: F401
+
+from api.modules.commerce.orchestration_models import ReleaseIntent, ReleaseResponse, FinanceCase, FinanceCaseEvent, PayoutStatementAudit  # noqa: F401

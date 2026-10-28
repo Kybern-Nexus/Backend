@@ -599,6 +599,8 @@ def merchant_summary(db, user):
     from .fulfilment import merchant_store
     from .payment_models import PaymentRecovery
 
+    from .payouts import unresolved_store
+
     store = merchant_store(db, user)
     rows = db.execute(
         select(LedgerEntry.account, func.sum(LedgerEntry.amount_minor))
@@ -642,7 +644,10 @@ def merchant_summary(db, user):
         "available_minor": str(balances["seller_available"]) if not missing else None,
         "processing_minor": str(balances["seller_processing"]) if not missing else None,
         "reconciliation_required": bool(
-            recoveries or missing or any(v < 0 for v in balances.values())
+            recoveries
+            or missing
+            or unresolved_store(db, store.id)
+            or any(v < 0 for v in balances.values())
         ),
         "withdrawals_enabled": False,
         "custody_provider_verified": False,

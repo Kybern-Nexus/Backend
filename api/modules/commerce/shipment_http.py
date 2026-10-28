@@ -16,12 +16,15 @@ def listing(
     response: Response,
     page: int = Query(default=1, ge=1, le=500),
     state: Literal["all", "preparing", "packed", "dispatched"] = "all",
+    method: Literal["all", "pickup", "delivery"] = "all",
     q: str = Query(default="", max_length=100),
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
     response.headers.update(PRIVATE)
-    return shipments.merchant_listing(db, user, page=page, state=state, query=q)
+    return shipments.merchant_listing(
+        db, user, page=page, state=state, query=q, method=method
+    )
 
 
 @router.get("/merchant/{order_id}")

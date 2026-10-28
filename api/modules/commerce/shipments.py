@@ -305,6 +305,11 @@ def advance(db, user, order_id, command: Packing | Dispatch, *, now=None):
 def merchant_record(db, order):
     from api.v1.app.user.models.user_model import User
 
+    from .execution_models import ItemRelease
+
+    released = db.scalar(
+        select(func.count(ItemRelease.id)).where(ItemRelease.order_id == order.id)
+    )
     buyer = db.get(User, order.buyer_id)
     name = (
         " ".join(v for v in [buyer.first_name, buyer.last_name] if v).strip()
@@ -333,7 +338,7 @@ def merchant_record(db, order):
         "known_total_minor": order.snapshot["known_total_minor"],
         "fulfilment": order.snapshot["fulfilment"],
         "tracking": view(db, order),
-        "funds_released": False,
+        "funds_released": bool(released),
     }
 
 
@@ -349,9 +354,15 @@ def merchant_read(db, user, order_id):
     return merchant_record(db, order)
 
 
-def merchant_listing(db, user, *, page=1, state="all", query=""):
+def merchant_listing(db, user, *, page=1, state="all", query="", method="all"):
     store = merchant_store(db, user)
     condition = [CheckoutOrder.store_id == store.id]
+    if method not in {"all", "pickup", "delivery"}:
+        reject("Choose a valid fulfilment method", 422)
+    if method != "all":
+        condition.append(
+            CheckoutOrder.snapshot["fulfilment"]["method"].astext == method
+        )
     if state != "all":
         condition.append(OrderFulfilment.state == state)
     if query.strip():

@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-27. Plan: 0.3.0. Current focus: **T-02 — Delivery, pickup and verified handover**.
+Snapshot updated: 2026-10-28. Plan: 0.3.0. Current focus: **T-03 — Item proceeds release and seller payouts**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs C-01; Resolve DEC-03, DEC-06.
+Needs T-01, T-02; Resolve DEC-01, DEC-06.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 14 |
+| planned | 13 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 4 |
+| implemented | 5 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -86,7 +86,7 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 | --- | --- | --- | --- |
 | [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | implemented | Codex | Needs C-01, C-02; Resolve DEC-01, DEC-08, DEC-12 |
 | [T-02 — Delivery, pickup and verified handover](#t-02) | implemented | Codex | Needs C-01; Resolve DEC-03, DEC-06 |
-| [T-03 — Item proceeds release and seller payouts](#t-03) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
+| [T-03 — Item proceeds release and seller payouts](#t-03) | implemented | Codex | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
 | [T-04 — Cancellation, item disputes and human decisions](#t-04) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
 | [T-05 — Returns and bank refunds](#t-05) | planned | Unassigned (engineering) | Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12 |
 
@@ -535,24 +535,24 @@ Evidence: E-T02-001
 
 **Item proceeds release and seller payouts**
 
-Repositories: backend. Requirements: PAY-*, MER-03.
+Repositories: backend, frontend. Requirements: PAY-*, MER-03.
 
 Scenarios: MP-10, MP-11, MP-15.
 
-Next action: Implement receipt confirmation and guarded three-day automatic release.
+Next action: Proceed to T-04 authoritative dispute/refund coverage. Connect E-04 staff authority and E-05 delivery when ready; obtain provider acceptance before activating live release/withdrawal/commission settlement. Retain provider/launch acceptance as pending.
 
 Acceptance:
 
 - [ ] Implement receipt confirmation and guarded three-day automatic release. (pending)
-- [ ] Enforce KYC/bank eligibility and atomic earmarking of requested available payout amounts. (pending)
+- [x] Enforce KYC/bank eligibility and atomic earmarking of requested available payout amounts. (passed)
 - [ ] Demonstrate provider timeout lookup, idempotency, reversal/failure and reconciliation. (pending)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/commerce/receipt_models.py, api/modules/commerce/receipts.py, api/modules/commerce/orders_http.py, api/v1/database/migrations/versions/t03a20261027a_receipt_reviews.py, api/infrastructure/worker.py, verification/test_receipt_confirmation.py, docs/commerce/receipt-confirmation.md, docs/implementation/evidence/t-03-receipt-foundation.md, ../Frontend/components/commerce/receipt-confirmation.tsx, api/modules/commerce/payout_models.py, api/modules/commerce/payouts.py, api/modules/commerce/payout_adapters.py, api/modules/commerce/ledger_http.py, api/v1/database/migrations/versions/t03b20261027b_payout_reservations.py, api/v1/database/migrations/versions/t03c20261027c_payout_returns.py, verification/test_payouts.py, verification/test_payout_execution.py, docs/commerce/payout-orchestration.md, api/modules/commerce/execution_models.py, api/modules/commerce/payout_dispatch.py, api/modules/commerce/item_release.py, api/v1/database/migrations/versions/t03d20261027d_dispatch_item_release.py, verification/test_durable_payout_dispatch.py, verification/test_guarded_item_release.py, docs/commerce/dispatch-and-item-release.md, api/modules/commerce/release_orchestration.py, api/modules/commerce/finance_cases.py, api/modules/commerce/payout_statement.py, verification/test_finance_reconciliation.py, verification/test_release_orchestration.py, docs/commerce/release-orchestration-and-reconciliation.md, api/modules/commerce/orchestration_models.py, api/v1/database/migrations/versions/t03e20261027e_release_work_and_cases.py, api/v1/database/migrations/versions/t03f20261027f_payout_counter_evidence.py, docs/implementation/evidence/t-03-release-orchestration.md, api/modules/commerce/receipt_reminders.py, api/infrastructure/finance_monitoring.py, api/v1/database/migrations/versions/t03g20261028g_receipt_reminders.py, verification/test_receipt_reminders.py, verification/test_finance_monitoring.py, verification/test_finance_telemetry.py, ../Frontend/components/commerce/merchant-proceeds.tsx, ../Frontend/components/commerce/merchant-proceeds.module.css, ../Frontend/app/(seller)/seller/proceeds/page.tsx, ../Frontend/components/seller/MerchantDashboard.tsx, ops/observability/dashboards/finance.json, docs/implementation/financial-observability.md, docs/commerce/t03-provider-independent-completion.md, docs/implementation/evidence/t-03-local-completion.md
+Evidence: E-T03-001, E-T03-002, E-T03-003, E-T03-004, E-T03-005, E-T03-006
 
 ### T-04
 

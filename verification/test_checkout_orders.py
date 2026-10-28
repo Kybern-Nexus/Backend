@@ -52,6 +52,8 @@ def prepared(request):
         review = checkout.prepare(db, ctx[2], command(ctx, saved))
     yield ctx, saved, review
     with ctx[0].begin() as db:
+        from verification.receipt_cleanup import clear_receipt_work
+        clear_receipt_work(db, [ctx[2]])
         db.execute(delete(CheckoutOrder).where(CheckoutOrder.buyer_id == ctx[2]))
 
 

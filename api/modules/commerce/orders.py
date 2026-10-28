@@ -33,7 +33,7 @@ def effective_status(row, now=None):
 
 
 def output(row, *, db=None):
-    from . import reservations, shipments
+    from . import reservations, shipments, receipts
     from .payment_models import PaymentAttempt, PaymentRecovery
 
     tracking = shipments.view(db, row) if db is not None else None
@@ -100,6 +100,7 @@ def output(row, *, db=None):
         ),
         "reservations": holds,
         "fulfilment_tracking": tracking,
+        "receipt_confirmation": receipts.summary(db, row, tracking=tracking) if db is not None else None,
         "fulfilment_authorized": bool(
             tracking and tracking["merchant_actions_available"]
         ),

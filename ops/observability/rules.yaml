@@ -1,4 +1,78 @@
 groups:
+  - name: financial-workflow-health
+    rules:
+      - alert: FinancialDiagnosticsUnavailable
+        expr: max(martsplaza_finance_collection_up) == 0
+        for: 5m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Financial workflow diagnostics cannot read their bounded snapshot
+          runbook: docs/implementation/financial-observability.md#diagnostics-unavailable
+      - alert: FinancialDiagnosticsStale
+        expr: (min(martsplaza_finance_collection_age_seconds) > clamp_min(3 * max(martsplaza_finance_collection_interval_seconds), 60)) and (max(martsplaza_finance_collection_up) == 1)
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Financial workflow snapshots have stopped advancing
+          runbook: docs/implementation/financial-observability.md#diagnostics-unavailable
+      - alert: FinancialDiagnosticsMissing
+        expr: absent_over_time(martsplaza_finance_collection_up[5m])
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Financial workflow diagnostic observations are missing
+          runbook: docs/implementation/financial-observability.md#diagnostics-unavailable
+      - alert: FinancialExecutionLeaseOverdue
+        expr: max by (operation, outcome) (martsplaza_finance_oldest_seconds{outcome="expired_lease"}) > 60
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Financial execution lease recovery is overdue
+          runbook: docs/implementation/financial-observability.md#execution-recovery
+      - alert: FinancialOutcomeUncertain
+        expr: max by (operation, outcome) (martsplaza_finance_oldest_seconds{outcome="uncertain"}) > 900
+        for: 5m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: A submitted financial operation still needs an authoritative outcome
+          runbook: docs/implementation/financial-observability.md#execution-recovery
+      - alert: FinancialHoldRequiresReview
+        expr: max by (operation, outcome) (martsplaza_finance_work_records{operation="review",outcome="financial_hold"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Financial contradictions remain held for authorized review
+          runbook: docs/implementation/financial-observability.md#held-financial-cases
+      - alert: ReceiptReleaseReviewOverdue
+        expr: max by (operation, outcome) (martsplaza_finance_oldest_seconds{operation="receipt",outcome="due_review"}) > 60
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: A due verified-handover release review has not completed
+          runbook: docs/implementation/financial-observability.md#receipt-review-deadlines
+      - alert: FinancialReturnRestorationPending
+        expr: max by (operation, outcome) (martsplaza_finance_oldest_seconds{operation="payout",outcome="restoration_pending"}) > 900
+        for: 5m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: A failed payout still needs a safe confirmed-return reconciliation
+          runbook: docs/implementation/financial-observability.md#held-financial-cases
   - name: foundation-health
     rules:
       - alert: CollectorMetricsUnavailable
