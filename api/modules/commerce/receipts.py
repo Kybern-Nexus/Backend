@@ -19,7 +19,11 @@ from .shipment_models import LifecycleEvent
 from .receipt_models import ReceiptConfirmation, ReceiptItem, ReleaseReview
 from .service import reject
 
-BLOCKERS = ["dispute_workflow_unavailable", "custody_provider_unavailable"]
+from api.v1.utils.config import settings
+
+BLOCKERS = (
+    ["dispute_workflow_unavailable"] if not settings.DISPUTE_COVERAGE_ENABLED else []
+) + ["custody_provider_unavailable"]
 
 
 class Selection(BaseModel):
@@ -63,6 +67,29 @@ def confirmed(db, item_id):
             ReceiptItem.item_id == item_id
         )
     ) or Decimal(0)
+
+
+def remaining(db, item):
+    from . import disputes, cancellations
+
+    proof = handover(db, item.order_id)
+    handed = (
+        Decimal(
+            proof.data.get("item_quantities", {}).get(str(item.id), str(item.quantity))
+        )
+        if proof and str(item.id) in proof.data.get("item_ids", [])
+        else Decimal(0)
+    )
+    return max(
+        Decimal(0),
+        min(
+            handed,
+            item.quantity
+            - disputes.held_quantity(db, item.id)
+            - cancellations.held_quantity(db, item.id),
+        )
+        - confirmed(db, item.id),
+    )
 
 
 def summary(db, order, *, tracking=None):
@@ -118,7 +145,7 @@ def summary(db, order, *, tracking=None):
         and attempt.provider in ADAPTERS,
         "release_blockers": blockers,
         "confirmation_available": available
-        and any(totals.get(i.id, Decimal(0)) < i.quantity for i in items),
+        and any(remaining(db, i) > 0 for i in items),
         "items": [
             {
                 "id": str(i.id),
@@ -127,7 +154,7 @@ def summary(db, order, *, tracking=None):
                 "unit_name": i.terms["selection"]["unit_name"],
                 "quantity": text(i.quantity),
                 "confirmed_quantity": text(totals.get(i.id, Decimal(0))),
-                "remaining_quantity": text(i.quantity - totals.get(i.id, Decimal(0))),
+                "remaining_quantity": text(remaining(db, i)),
                 "released_quantity": text(released.get(i.id, Decimal(0))),
             }
             for i in items
@@ -168,7 +195,9 @@ def review(db, order, source_id, cause, *, now=None):
     if old:
         return old
     tracked = shipments.view(db, order, now=now)
-    blockers = list(BLOCKERS)
+    blockers = list(
+        (summary(db, order, tracking=tracked) or {}).get("release_blockers", BLOCKERS)
+    )
     if not tracked or not tracked["handover_verified"]:
         blockers.append("handover_unverified")
     if not tracked or tracked["payment_blocked"]:
@@ -259,7 +288,7 @@ def confirm(db, buyer_id, order_id, command, *, now=None):
             line.quantity
         ) != item.quantity - confirmed(db, item.id):
             reject("Partial receipt requires known product measurement terms")
-        if decimal_quantity(line.quantity) > item.quantity - confirmed(db, item.id):
+        if decimal_quantity(line.quantity) > remaining(db, item):
             reject("That quantity has already been confirmed or exceeds the order")
     row = ReceiptConfirmation(
         order_id=order.id,

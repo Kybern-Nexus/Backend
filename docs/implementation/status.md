@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-28. Plan: 0.3.0. Current focus: **T-03 — Item proceeds release and seller payouts**.
+Snapshot updated: 2026-10-29. Plan: 0.3.0. Current focus: **T-04 — Cancellation, item disputes and human decisions**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs T-01, T-02; Resolve DEC-01, DEC-06.
+Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 13 |
+| planned | 12 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 5 |
+| implemented | 6 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -87,7 +87,7 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 | [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | implemented | Codex | Needs C-01, C-02; Resolve DEC-01, DEC-08, DEC-12 |
 | [T-02 — Delivery, pickup and verified handover](#t-02) | implemented | Codex | Needs C-01; Resolve DEC-03, DEC-06 |
 | [T-03 — Item proceeds release and seller payouts](#t-03) | implemented | Codex | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
-| [T-04 — Cancellation, item disputes and human decisions](#t-04) | planned | Unassigned (engineering) | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
+| [T-04 — Cancellation, item disputes and human decisions](#t-04) | implemented | Codex | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
 | [T-05 — Returns and bank refunds](#t-05) | planned | Unassigned (engineering) | Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12 |
 
 ## 6. Complete marketplace experience
@@ -539,7 +539,7 @@ Repositories: backend, frontend. Requirements: PAY-*, MER-03.
 
 Scenarios: MP-10, MP-11, MP-15.
 
-Next action: Proceed to T-04 authoritative dispute/refund coverage. Connect E-04 staff authority and E-05 delivery when ready; obtain provider acceptance before activating live release/withdrawal/commission settlement. Retain provider/launch acceptance as pending.
+Next action: Build T-05 verified return/refund/settlement facts on T-04 local coverage. Connect E-04 staff authority and E-05 delivery when ready; obtain provider acceptance before activating live release/withdrawal/commission settlement. Retain launch acceptance as pending.
 
 Acceptance:
 
@@ -562,20 +562,20 @@ Repositories: backend, frontend. Requirements: CAN-*, DSP-*.
 
 Scenarios: MP-09, MP-11, MP-12, MP-13.
 
-Next action: Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance. Keep PricePal purchase-history eligibility consistent with cancellations, open disputes and full refunds; never count unresolved completion.
+Next action: Continue T-05 provider-independent returns/refunds against the immutable T-04 case, decision and coverage contracts. Retain real staff/provider and open policy acceptance as pending; do not activate money movement.
 
 Acceptance:
 
-- [ ] Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance. (pending)
+- [x] Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance. (passed)
 - [ ] Hold disputed quantities, record human decisions and enforce escalation/review clocks. (pending)
-- [ ] Test release/cancel/dispatch races and new evidence before money moves. (pending)
+- [x] Test release/cancel/dispatch races and new evidence before money moves. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/commerce/cancellations.py, api/modules/commerce/cancellation_models.py, api/modules/commerce/orders_http.py, api/modules/commerce/shipments.py, api/modules/commerce/item_release.py, api/v1/database/migrations/versions/t04a20261028a_item_cancellation.py, verification/test_paid_cancellations.py, docs/commerce/item-cancellation.md, ../Frontend/components/commerce/paid-cancellation.tsx, ../Frontend/components/commerce/orders.tsx, ../Frontend/components/commerce/merchant-orders.tsx, api/modules/commerce/revised_deals.py, api/modules/commerce/retention_models.py, api/modules/commerce/disputes.py, api/modules/commerce/dispute_models.py, api/v1/database/migrations/versions/t04b20261028b_item_disputes.py, api/v1/database/migrations/versions/t04c20261028c_revised_deals.py, verification/test_retention_deals.py, verification/test_item_disputes.py, docs/commerce/revised-deals.md, docs/commerce/item-disputes.md, ../Frontend/components/commerce/retention-deal.tsx, ../Frontend/components/commerce/item-disputes.tsx, ../Frontend/components/commerce/dispute-links.tsx, api/modules/commerce/evidence.py, api/modules/commerce/evidence_models.py, api/v1/database/migrations/versions/t04d20261029d_private_evidence.py, verification/test_dispute_evidence.py, scripts/verify_dispute_evidence_migration.py, ../Frontend/components/commerce/dispute-evidence.tsx, api/modules/commerce/resolutions.py, api/modules/commerce/resolution_models.py, api/v1/database/migrations/versions/t04e20261029e_mutual_resolutions.py, verification/test_mutual_resolutions.py, scripts/verify_mutual_resolution_migration.py, ../Frontend/components/commerce/dispute-resolution.tsx, api/modules/commerce/human_decisions.py, api/modules/commerce/human_models.py, api/modules/commerce/coverage.py, api/modules/commerce/fulfilment_scope.py, api/modules/commerce/packing_models.py, api/v1/database/migrations/versions/t04f20261029f_human_reviews.py, api/v1/database/migrations/versions/t04g20261029g_packing_scopes.py, verification/test_human_dispute_reviews.py, verification/test_local_coverage_scope.py, verification/test_eligible_proceeds_rounding.py, scripts/verify_t04_completion_migrations.py, ../Frontend/components/commerce/decision-review.tsx, docs/commerce/t04-provider-independent-completion.md
+Evidence: E-T04-001, E-T04-002, E-T04-003, E-T04-004, E-T04-005, E-T04-006
 
 ### T-05
 
@@ -585,7 +585,7 @@ Repositories: backend, frontend. Requirements: DSP-*, PAY-*.
 
 Scenarios: MP-14.
 
-Next action: Implement return/waiver evidence, seller confirmation and three-day return deadline.
+Next action: Implement provider-independent return/waiver evidence, merchant policy snapshots, seller receipt confirmation and original three-day return deadline using immutable case/decision outcomes. Keep financial adapters gated pending onboarding.
 
 Acceptance:
 

@@ -123,6 +123,11 @@ class Settings(BaseSettings):
     MEDIA_S3_ENDPOINT: str = ""
     MEDIA_S3_ACCESS_KEY: SecretStr = SecretStr("")
     MEDIA_S3_SECRET_KEY: SecretStr = SecretStr("")
+    DISPUTE_COVERAGE_ENABLED: bool = True
+    DISPUTE_PHOTO_MAX_BYTES: int = Field(default=3145728, ge=1024, le=3145728)
+    DISPUTE_PHOTO_MAX_PIXELS: int = Field(default=12000000, ge=10000, le=16000000)
+    DISPUTE_PHOTOS_PER_CASE: int = Field(default=8, ge=1, le=8)
+    DISPUTE_PHOTOS_PER_ORDER: int = Field(default=16, ge=1, le=16)
     MEDIA_MAX_BYTES: int = Field(default=8388608, ge=1024, le=16777216)
     MEDIA_MAX_PIXELS: int = Field(default=16000000, ge=10000, le=40000000)
     MEDIA_CACHE_SECONDS: int = Field(default=300, ge=0, le=3600)

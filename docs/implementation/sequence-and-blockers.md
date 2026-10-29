@@ -144,3 +144,88 @@ locking, durable reminder intents and workflow/backlog observability.
 See [the completion matrix](../commerce/t03-provider-independent-completion.md).
 Only provider/module acceptance boundaries may remain; no historical local gap
 should be relabeled as an external provider dependency.
+
+
+## T-04 first cancellation slice (2026-10-28)
+
+T-03 and development integration are pushed as Backend `d12d7b6` / Frontend
+`a842c8f`. T-04 is now in progress. Exact paid-item cancellation, cancel-now/wait
+24 hours, durable expiry and buyer early cancellation are implemented locally.
+The whole-order shipment is conservatively paused; money and stock do not move.
+See [the scope and remaining work](../commerce/item-cancellation.md). Revised
+deals, formal disputes/evidence, escalation, human decisions and release coverage
+remain local work, not provider deferrals. All T-04 acceptance criteria remain
+pending until those complete.
+
+## T-04 revised prices and formal disputes follow-up (2026-10-28)
+
+Price-only revised-deal proposal/explicit acceptance and formal item cases are
+implemented locally. Cases have encrypted participant discussion, conversation
+links, exact financial holds or truthful shortfall review, immediate support
+requests and original 48-hour escalation. Accepted price targets do not execute
+refunds. The existing never-funded checkout cleanup module is preserved separately.
+See [revised deals](../commerce/revised-deals.md) and
+[item disputes](../commerce/item-disputes.md). Private attachments, mutual
+resolutions, human decision/review clocks, complete release coverage and
+affected-line fulfilment remain local gaps. T-04 stays in progress.
+
+## T-04 private photo evidence follow-up (2026-10-29)
+
+Buyer and merchant can attach bounded, metadata-free JPEG/PNG/WebP evidence to
+a formal case. Sanitized WebP content and its immutable audit reference are
+encrypted and committed transactionally in the configured PostgreSQL database.
+Participant-only downloads never use the public catalog bucket or CDN.
+The UI supports exact-byte command retry and private authenticated download.
+See [the evidence contract](../commerce/item-disputes.md#private-photo-evidence).
+Documents/video remain unsupported. Mutual resolutions, staff decisions/review
+windows, complete release coverage and affected-line fulfilment remain local
+T-04 work, separate from user-deferred provider activation.
+
+## T-04 explicit mutual resolution (2026-10-29)
+
+Versioned, immutable case outcome proposals and counterpart acceptance are
+implemented with stale-activity checks, same-command replay and no financial
+execution. Agreed cases retain their holds and do not auto-escalate as unresolved.
+Backend integration passes (955 passed, 5 broker-only skipped), focused checks
+pass (61) and the disposable migration round-trip passes. TypeScript/ESLint pass.
+The production worker build execution was canceled; sandbox fallback cannot read
+the child TypeScript configuration. Browser validation of this new UI is pending,
+not skipped or claimed complete. Finish that validation before acceptance.
+Human decisions/review windows, release coverage and item-scoped fulfilment remain
+local T-04 work; provider activation remains separately deferred.
+
+## T-04 resolution UI validation completed (2026-10-29)
+
+The E-T04-004 execution blocker is cleared. Production webpack build passes with
+TypeScript and 36 routes; five real-API Chromium journeys pass in 2.1 minutes.
+The resolution flow verifies merchant proposal, new-activity stale protection,
+replacement proposal, explicit counterparty acceptance, identical lost-response
+retry, pending labels on both sides and unchanged balances/scope/deadline.
+Source hashes match the previously validated backend revision (955 passed,
+5 broker-only skipped). See E-T04-005. T-04 remains in progress: human decisions
+and the 48-hour review/new-evidence hold, complete release coverage and affected-line
+fulfilment remain local work. Provider activation remains separately deferred.
+
+## T-04 provider-independent completion (2026-10-29)
+
+The earlier outstanding local T-04 slices are now implemented: guarded human
+per-item decisions, original review clocks and explicit new-context assessments;
+authoritative local release coverage; conserved partial proceeds; and immutable
+remaining-quantity packing/handover scopes. Financial holds never silently alter
+parcel contents. A packing change invalidates its previous handover code, and an
+uncertain review request retains its original command across a newer decision.
+
+See [the completion matrix](../commerce/t04-provider-independent-completion.md)
+for every requirement and its acceptance boundary. T-04 is implemented rather than
+launch-verified: E-04 supplies real staff authorization/workspace; T-05 supplies
+verified returns, refunds, settlement and eligible stock restoration; E-05 supplies
+external notification delivery. Custody/carrier activation remains user-deferred.
+Post-dispatch ordinary cancellation and multiple shipment/handover policy remain
+explicitly open; documents/videos are unsupported. No local support role, provider
+success, refund or release is fabricated. T-05's independent lifecycle is next.
+
+E-T04-006 records the final evidence: 983 backend/broker checks passed in the full
+run; the two disk-watermark search failures passed on exact rerun after deleting
+regenerable build output. Five real-API browser journeys pass (2.8m), production
+build passes (36 routes), migration round-trip and static/tracker checks pass.
+No single clean 985-test run or live provider/staff acceptance is claimed.

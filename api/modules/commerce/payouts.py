@@ -416,6 +416,11 @@ def submission_context(db, payout_id):
 
 
 def unresolved_store(db, store_id):
+    from .dispute_models import DisputeCase
+
+    if db.scalar(select(DisputeCase.id).where(DisputeCase.store_id == store_id,
+        DisputeCase.financial_review_required.is_(True)).limit(1)):
+        return True
     from .orchestration_models import FinanceCase
 
     payout = db.scalar(

@@ -1,0 +1,52 @@
+{
+  "recorded_at": "2026-10-28",
+  "scope": "Cumulative T-04 changed application, migrations and verification source; excludes private env, generated output and documentation",
+  "repositories": {
+    "Backend": {
+      "base_revision": "d12d7b6e12901b394b077038b1add3abd969083c",
+      "sha256": {
+        "api/infrastructure/telemetry.py": "459d413adcc1447d047b9f0f693325ca14ac6c613eaa35662ffed67257d2b2ae",
+        "api/infrastructure/worker.py": "9a0b12e44129474c3d9b4f688be143287bcdc23833488f76c88e61e2fe374217",
+        "api/modules/commerce/cancellation_models.py": "551a957c1f0edf23d456216643c4939475780147d6796aac519ba2ec33aab2d5",
+        "api/modules/commerce/cancellations.py": "4d4d234d2dd25e2327096d7752668d9df1aa96530a0c1bd08bd8df89c27674fa",
+        "api/modules/commerce/dispute_models.py": "769fcf1e768e6d364ac69b0520aed0ab80641cb4aa011d45c140a8fc82a9b9bc",
+        "api/modules/commerce/disputes.py": "cd581a608db442dddd8819adb24490cb5f7b84e23db04f4673858ae129c01398",
+        "api/modules/commerce/item_release.py": "6e7ef81fd22527ef6213413ab0f925995d86a199cdca1bc6cfb6ae371ca84ddb",
+        "api/modules/commerce/orders.py": "22688bd168a8dff0d71435df96af1e2dc1b5b19be2ba287d71e9216aca4fcb30",
+        "api/modules/commerce/orders_http.py": "324cd1e7c178aeae4b5166c08f6b3d94350bfe57f6b66098eb974a1261e7c29b",
+        "api/modules/commerce/payments.py": "01cc5f0cb8f05e5956cd07d2db1542b37627e2182481786fc22c42e891c70be9",
+        "api/modules/commerce/payouts.py": "3477755d4142ec2ee1696f4721a2df4754e4446cb009b2d5ca3d7a91310f67cc",
+        "api/modules/commerce/receipt_reminders.py": "29d82e079ba9e3adba788e5ad5412a87d3b2bcdfddb296f0fbdeceb645fd1c74",
+        "api/modules/commerce/receipts.py": "053141ec0b2c32602adfec809017cfdca91521b1c4f45401c46ed9afb5332ecb",
+        "api/modules/commerce/retention_models.py": "6e967cc8bc0e50d33460a40369e8cc0654b6a95b0d760b82c5c7054cd9c8eb03",
+        "api/modules/commerce/revised_deals.py": "9d2171b1b38292d17c0b95e3d352d62435b8af3f035c1d9de1d737f69e905773",
+        "api/modules/commerce/shipments.py": "4d00788744998bc8a6c83dde2669415b5b2006ca7b63e630c96bcd9e296ec53b",
+        "api/modules/conversations/http.py": "390757569e10c8e1f76a79b2632ad699b24a86cc905b17fa582aa332bd47d4a3",
+        "api/v1/database/migrations/env.py": "0600c4ae5c2170f2c1fecfccf8009669f00a2b58d184da1e382ac9fac9158a76",
+        "api/v1/database/migrations/versions/t04a20261028a_item_cancellation.py": "c843288564dd99aeb22e2de2a288d5dd168e6bca9d3c0d2bb25decb73efdab91",
+        "api/v1/database/migrations/versions/t04b20261028b_item_disputes.py": "da17ca38537353e0937ec08f212b82d71ad08b486234e1d992af0c8b183eb361",
+        "api/v1/database/migrations/versions/t04c20261028c_revised_deals.py": "85d5596b2e0c0de7ac4c6b7f2789ad0a7f490844eb38591a4ed6e94ca4ce5af5",
+        "api/v1/database/registry.py": "7d4cbd53f1c220f226ed9b99cdad26226f6cb70a7e4fb31c46f6a345cc550f7b",
+        "verification/receipt_cleanup.py": "5551b891ad04a7b59c03f92a89b9d066bf320f9cfff43b1be239cc169772d342",
+        "verification/test_item_disputes.py": "d12df803a6907137bc9367b7dd10d6d0e9bbf5a3e8ea6d482b596edb042ad0eb",
+        "verification/test_paid_cancellations.py": "582cb4c4299b1494ac842f307bb82cc474d4af8095c9be0f4c50b38b36c430f0",
+        "verification/test_retention_deals.py": "04b9eeeb159f2acc2dba4133e87322cfac7865ee850e968ea4e076701f651994"
+      }
+    },
+    "Frontend": {
+      "base_revision": "a842c8f789b67516dbcbc0e7ee4ef9c672a3280d",
+      "sha256": {
+        "components/commerce/dispute-links.tsx": "b0f5fa3fcb8bf947b9170e0145b3e877ff57c6a85f8517940ab6513e0d99c387",
+        "components/commerce/fulfilment-lifecycle.tsx": "36bab4c7380f67fa1a7b6730cab6910e0d14919872b8b5a6dc13ec2c39c21565",
+        "components/commerce/item-disputes.tsx": "face3b4ac7c1e1730e998e93b33a2a07d7e1a6c9e21ec4e72df18db339bfe212",
+        "components/commerce/merchant-orders.tsx": "c3689adcd157dcaaff6b8c2922404c512225e84af8f882e57c0f3611c380f581",
+        "components/commerce/orders.tsx": "e807e9fc431c116d5405fa6578c0d78c113a71e5c9c5dce01cf6d584a5e4b357",
+        "components/commerce/paid-cancellation.tsx": "8fb8a5096e1ac6260de53a01c648ac987f5338e32597ac89d6d18ab804eb8de7",
+        "components/commerce/retention-deal.tsx": "bdbe09770a452bb43d898e58bf844bf9fecfb7988f96270b44f146eb6b2145b6",
+        "components/conversations/workspace.tsx": "1fc42a0c743257a250334b9688540b6b87a0b300a8a7cdad7a65aa5547b494f8",
+        "components/seller/MerchantConversations.tsx": "aa057aa589c57c0468d72b45d17608229add96658f108cf4e78e7c6ebe632e96",
+        "e2e/identity.spec.ts": "296fea67801b1ecd11881164d55a011eb96b793a3a4b683dce9b142dadcf19c8"
+      }
+    }
+  }
+}

@@ -21,6 +21,9 @@ def clear_receipt_work(db, buyer_ids):
         OutboxEvent.event_type.in_(
             [
                 "commerce.release.review",
+                "commerce.cancellation.expire",
+                "commerce.dispute.escalate",
+                "commerce.dispute.review_due",
                 "commerce.receipt.remind_first",
                 "commerce.receipt.remind_final",
             ]
@@ -35,6 +38,9 @@ def clear_receipt_work(db, buyer_ids):
             PersistedDeadline.event_type.in_(
                 [
                     "commerce.release.review",
+                "commerce.cancellation.expire",
+                "commerce.dispute.escalate",
+                "commerce.dispute.review_due",
                     "commerce.receipt.remind_first",
                     "commerce.receipt.remind_final",
                 ]

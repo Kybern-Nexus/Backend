@@ -1,0 +1,32 @@
+{
+  "recorded_at": "2026-10-28",
+  "scope": "Changed application, tests, migrations and operational source only; excludes private env and generated output",
+  "repositories": {
+    "Backend": {
+      "base_revision": "d12d7b6e12901b394b077038b1add3abd969083c",
+      "sha256": {
+        "api/infrastructure/worker.py": "8ec151ecc82438800dd520a9832338438c647d12d95cf9e08d8839286dfd4914",
+        "api/modules/commerce/cancellation_models.py": "551a957c1f0edf23d456216643c4939475780147d6796aac519ba2ec33aab2d5",
+        "api/modules/commerce/cancellations.py": "1468cf1dafbade0850017cc448a416f08aeeaed0c21e18422bce2685ffbb8620",
+        "api/modules/commerce/item_release.py": "3df08e61f88a3fed514dd8a2baa4ce7fe260ed37565c103ff0e745b6bf92a467",
+        "api/modules/commerce/orders_http.py": "65c8de0386d5d570e2d9ebfc6c221ad300b2756770516390eaa3874a1c65c49f",
+        "api/modules/commerce/shipments.py": "4e811c0bccd937b8baecfd630f058c79e6f12ffac14e608e8eb488063d12d5ae",
+        "api/v1/database/migrations/env.py": "491dd7cd47bf24185b028ee3c372001af2f1d3be2efd3dc473aef4f1a4ee34ed",
+        "api/v1/database/migrations/versions/t04a20261028a_item_cancellation.py": "c843288564dd99aeb22e2de2a288d5dd168e6bca9d3c0d2bb25decb73efdab91",
+        "api/v1/database/registry.py": "068e95685d4352dbb6e881ec41f4ea36ef250ae172e4b6ea651f38a9478695f3",
+        "verification/receipt_cleanup.py": "85bc3e131a095ebf919a626f39fce30a0dfda34123275ef2bd1607289db94961",
+        "verification/test_paid_cancellations.py": "582cb4c4299b1494ac842f307bb82cc474d4af8095c9be0f4c50b38b36c430f0"
+      }
+    },
+    "Frontend": {
+      "base_revision": "a842c8f789b67516dbcbc0e7ee4ef9c672a3280d",
+      "sha256": {
+        "components/commerce/fulfilment-lifecycle.tsx": "36bab4c7380f67fa1a7b6730cab6910e0d14919872b8b5a6dc13ec2c39c21565",
+        "components/commerce/merchant-orders.tsx": "6b1087d1aa5e0c59c85815680dcd1b27f3d09c17a973914cb58d907adc47bdb3",
+        "components/commerce/orders.tsx": "e30a524df2a703405ce934599342a47d89d7a0faa6900b744378548032af1f39",
+        "components/commerce/paid-cancellation.tsx": "2dc0b01c54a2587d61dec25924262fe0fbc73752c32362d9d7df6946601aaf56",
+        "e2e/identity.spec.ts": "4c99d076738cb1998e418422b8684e5ef4f7c6050b8c7083843286a828a4aa97"
+      }
+    }
+  }
+}

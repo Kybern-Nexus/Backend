@@ -62,12 +62,12 @@ def record(db, event, *, now=None):
     remaining = [
         {
             "item_id": str(item.id),
-            "quantity": text(item.quantity - receipts.confirmed(db, item.id)),
+            "quantity": text(receipts.remaining(db, item)),
         }
         for item in db.scalars(
             select(LedgerItem).where(LedgerItem.order_id == order.id)
         )
-        if item.quantity > receipts.confirmed(db, item.id)
+        if receipts.remaining(db, item) > 0
     ]
     reason = None
     if now >= proof.occurred_at + timedelta(hours=72):

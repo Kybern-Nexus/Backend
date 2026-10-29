@@ -122,6 +122,7 @@ def allocations(db, order, quote, at):
             {
                 "line_key": key,
                 "commission_basis_minor": basis,
+                "commission_basis_points": 0 if benefit["waiver_active"] else 300,
                 "commission_minor": commission,
                 "provider_fee_minor": quote.provider_fees[key],
                 "buyer_tax_minor": quote.buyer_taxes[key],

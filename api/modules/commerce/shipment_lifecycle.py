@@ -30,6 +30,7 @@ class Command(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     client_id: UUID
     expected_revision: Annotated[int, Field(strict=True, ge=0)]
+    expected_scope_version: UUID | None = None
 
 
 class Extension(Command):
@@ -222,7 +223,7 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         db.add(control)
         db.flush()
     # Secret input is not included in persisted fingerprints, logs or audit payloads.
-    payload = command.model_dump(mode="json")
+    payload = command.model_dump(mode="json", exclude_none=True)
     if kind == "handover":
         payload["code"] = code_hash(order_id, command.code)
     fingerprint = digest({"kind": kind, **payload})
@@ -261,6 +262,28 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         or any(e.occurred_at > now for e in history)
     ):
         reject("Fulfilment activity cannot precede its recorded history")
+    from . import fulfilment_scope
+
+    planned = fulfilment_scope.plan(db, order, now=now)
+    if kind in ("ready", "notice", "code", "handover"):
+        fulfilment_scope.validate(planned, command, physical=True)
+        if not fulfilment_scope.matches(db, order, planned):
+            reject("The merchant must review the changed packed quantities")
+    packed = fulfilment_scope.latest(db, order_id)
+    if packed and now < packed.occurred_at:
+        reject("Fulfilment cannot precede its packing review")
+    packing_id = str(packed.id) if packed else None
+    issued = next(
+        (entry for entry in reversed(history) if entry.kind == "code_issued"), None
+    )
+    code_scope_matches = bool(
+        issued
+        and issued.data.get("packing_id") == packing_id
+        and (
+            issued.data.get("scope_version") == planned["scope_version"]
+            or (issued.data.get("scope_version") is None and not planned["partial"])
+        )
+    )
     data = {}
     event_kind = kind
     result = None
@@ -283,8 +306,10 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         }
         control.code_digest = None
     elif kind == "code":
-        if control.code_issued_at and now < control.code_issued_at + timedelta(
-            seconds=60
+        if (
+            code_scope_matches
+            and control.code_issued_at
+            and now < control.code_issued_at + timedelta(seconds=60)
         ):
             reject("Wait one minute before replacing the handover code", 429)
         code = f"{secrets.randbelow(100000000):08d}"
@@ -293,6 +318,7 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         control.code_issued_at = now
         # Rotation never resets a merchant's verification budget.
         event_kind = "code_issued"
+        data = {"scope_version": planned["scope_version"], "packing_id": packing_id}
         result = {"code": code, "expires_at": control.code_expires_at}
     elif kind == "handover":
         if control.verify_locked_until and control.verify_locked_until > now:
@@ -301,7 +327,8 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
                 "status": 429,
             }
         if (
-            not control.code_digest
+            not code_scope_matches
+            or not control.code_digest
             or not control.code_expires_at
             or control.code_expires_at <= now
             or not hmac.compare_digest(
@@ -317,14 +344,9 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         control.code_digest = None
         # Exact paid item linkage: all and only this fulfilment's immutable item scope.
         data = {
-            "item_ids": [
-                str(i)
-                for i in db.scalars(
-                    select(shipments.FulfilmentItem.item_id).where(
-                        shipments.FulfilmentItem.order_id == order_id
-                    )
-                )
-            ],
+            "item_ids": list(planned["item_quantities"]),
+            "item_quantities": planned["item_quantities"],
+            "scope_version": planned["scope_version"],
             "quality_accepted": False,
             "funds_released": False,
         }
@@ -344,5 +366,6 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
     db.flush()
     if event_kind == "handover_verified":
         from . import receipts
+
         receipts.schedule_handover(db, receipts.handover(db, order_id))
     return result or {"tracking": shipments.view(db, order, now=now)}

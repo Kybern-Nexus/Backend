@@ -43,6 +43,9 @@ from api.modules.conversations.models import (
 )
 from api.modules.pricepal.models import DecisionRecord
 from api.modules.offers.models import Offer, Agreement
+from api.modules.commerce.cancellation_models import RequestCancellation, CancellationItem, CancellationDecision
+from api.modules.commerce.dispute_models import DisputeCase, DisputeItem, DisputeEntry
+from api.modules.commerce.retention_models import RetentionProposal, RetentionAcceptance
 from api.modules.dialogue.models import Invocation, Turn
 
 from api.modules.commerce.models import Cart as MarketplaceCart
@@ -74,3 +77,11 @@ from api.modules.commerce.payout_models import EligibilityAttestation, PayoutReq
 from api.modules.commerce.execution_models import PayoutDispatch, ItemRelease, ItemReleaseReceipt  # noqa: F401
 
 from api.modules.commerce.orchestration_models import ReleaseIntent, ReleaseResponse, FinanceCase, FinanceCaseEvent, PayoutStatementAudit  # noqa: F401
+
+from api.modules.commerce.evidence_models import DisputeEvidence  # noqa: F401
+
+from api.modules.commerce.resolution_models import ResolutionProposal, ResolutionAcceptance  # noqa: F401
+
+from api.modules.commerce.human_models import DisputeHumanEvent  # noqa: F401
+
+from api.modules.commerce.packing_models import PackingScope  # noqa: F401

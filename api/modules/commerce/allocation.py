@@ -163,3 +163,37 @@ def cumulative_refund(
         "commission_reversal_minor": share(original_commission_minor, refunded),
         "original_delivery_refund_minor": share(allocated_delivery_minor, fault),
     }
+
+
+def cumulative_eligible_proceeds(
+    *,
+    seller_net_minor,
+    purchased_quantity,
+    blocked_quantity,
+    blocked_minor,
+    released_quantity,
+):
+    """Allocate the exact unheld remainder; complementary rounding must conserve kobo."""
+    from fractions import Fraction
+    from api.modules.catalog.precision import decimal_quantity
+
+    money(seller_net_minor)
+    money(blocked_minor)
+    purchased = decimal_quantity(purchased_quantity)
+    blocked = decimal_quantity(blocked_quantity)
+    released = decimal_quantity(released_quantity)
+    if (
+        not 0 <= blocked <= purchased
+        or not 0 <= released <= purchased - blocked
+        or not 0 <= blocked_minor <= seller_net_minor
+    ):
+        raise ValueError("Eligible proceeds must fit the original paid allocation")
+    eligible = purchased - blocked
+    if not eligible:
+        return 0
+    value = (
+        Fraction(seller_net_minor - blocked_minor)
+        * Fraction(released)
+        / Fraction(eligible)
+    )
+    return (2 * value.numerator + value.denominator) // (2 * value.denominator)

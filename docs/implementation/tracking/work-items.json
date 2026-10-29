@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-10-28",
-  "current_focus": "T-03",
+  "last_updated": "2026-10-29",
+  "current_focus": "T-04",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -1585,7 +1585,7 @@
         "verification/test_fulfilment_lifecycle_http.py",
         "scripts/migrate_fulfilment_verification.py"
       ],
-      "blocker": "Provider-independent T-02 lifecycle is implemented. Deferred acceptance: DEC-03 GIGL real Akure quotes/serviceability/booking and authenticated carrier evidence; E-05 evidenced external push/email delivery, background reminders and unacknowledged-readiness escalation; T-05 actual refund execution/eligible stock restoration; T-03/T-04 confirmation, disputes and financial release. No fake carrier/refund/release success is enabled. DEC-06 partial handover policy is still open: current proof explicitly covers all paid items in one store order; separate partial shipment/code windows are not enabled.",
+      "blocker": "Provider-independent T-02 lifecycle is implemented. Deferred acceptance: DEC-03 GIGL real Akure quotes/serviceability/booking and authenticated carrier evidence; E-05 evidenced external push/email delivery, background reminders and unacknowledged-readiness escalation; T-05 actual refund execution/eligible stock restoration; T-03/T-04 confirmation, disputes and financial release. No fake carrier/refund/release success is enabled. DEC-06 partial handover policy is still open: T-04 proof now covers the exact final uncanceled quantities in one store order; separate partial shipment/code windows are not enabled.",
       "next_action": "Obtain GIGL activation for signed sandbox/live acceptance. E-05 will deliver readiness/reminders externally with delivery evidence; until then explicit buyer in-app acknowledgment starts collection. T-05 consumes durable cancellation/refund requests; T-03 consumes exact verified handover/item proof for guarded confirmation/release. Continue next independent module T-03 without declaring T-02 launch-verified.",
       "acceptance_results": [
         {
@@ -1703,8 +1703,8 @@
         "docs/commerce/t03-provider-independent-completion.md",
         "docs/implementation/evidence/t-03-local-completion.md"
       ],
-      "blocker": "Provider-independent T-03 code is implemented: partial receipt UI, original-clock reminders, conditional release/dispatch, eligibility/reservations/outcomes, merchant proceeds/history, controlled non-financial reconciliation and financial observability. Live acceptance still requires T-04 coverage, E-04 staff authority, E-05 notification delivery and user-deferred provider SDK/signature/KYC/bank/quote/settlement contracts. Public withdrawal/release gates remain closed. Full backend/broker rerun: 844 passed; one disk-watermark Elasticsearch failure subsequently passed after regenerable build-cache cleanup, alongside the pickup-filter and notification authorization checks. Live provider acceptance remains pending.",
-      "next_action": "Proceed to T-04 authoritative dispute/refund coverage. Connect E-04 staff authority and E-05 delivery when ready; obtain provider acceptance before activating live release/withdrawal/commission settlement. Retain provider/launch acceptance as pending.",
+      "blocker": "Provider-independent T-03 code is implemented: partial receipt UI, original-clock reminders, conditional release/dispatch, eligibility/reservations/outcomes, merchant proceeds/history, controlled non-financial reconciliation and financial observability. T-04 local authoritative coverage is now implemented (E-T04-006); verified financial settlement still belongs to T-05. Live acceptance still requires E-04 staff authority, E-05 notification delivery and user-deferred provider SDK/signature/KYC/bank/quote/settlement contracts. Public withdrawal/release gates remain closed. Full backend/broker rerun: 844 passed; one disk-watermark Elasticsearch failure subsequently passed after regenerable build-cache cleanup, alongside the pickup-filter and notification authorization checks. Live provider acceptance remains pending.",
+      "next_action": "Build T-05 verified return/refund/settlement facts on T-04 local coverage. Connect E-04 staff authority and E-05 delivery when ready; obtain provider acceptance before activating live release/withdrawal/commission settlement. Retain launch acceptance as pending.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1743,9 +1743,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "implemented",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "T-01",
         "T-02"
@@ -1767,25 +1767,88 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks T-01, T-02. Unresolved decisions: DEC-01, DEC-06, DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Implement cancel-now/wait paths and paused dispatch with explicit revised-deal acceptance. Keep PricePal purchase-history eligibility consistent with cancellations, open disputes and full refunds; never count unresolved completion.",
+      "evidence_refs": [
+        "E-T04-001",
+        "E-T04-002",
+        "E-T04-003",
+        "E-T04-004",
+        "E-T04-005",
+        "E-T04-006"
+      ],
+      "implementation_refs": [
+        "api/modules/commerce/cancellations.py",
+        "api/modules/commerce/cancellation_models.py",
+        "api/modules/commerce/orders_http.py",
+        "api/modules/commerce/shipments.py",
+        "api/modules/commerce/item_release.py",
+        "api/v1/database/migrations/versions/t04a20261028a_item_cancellation.py",
+        "verification/test_paid_cancellations.py",
+        "docs/commerce/item-cancellation.md",
+        "../Frontend/components/commerce/paid-cancellation.tsx",
+        "../Frontend/components/commerce/orders.tsx",
+        "../Frontend/components/commerce/merchant-orders.tsx",
+        "api/modules/commerce/revised_deals.py",
+        "api/modules/commerce/retention_models.py",
+        "api/modules/commerce/disputes.py",
+        "api/modules/commerce/dispute_models.py",
+        "api/v1/database/migrations/versions/t04b20261028b_item_disputes.py",
+        "api/v1/database/migrations/versions/t04c20261028c_revised_deals.py",
+        "verification/test_retention_deals.py",
+        "verification/test_item_disputes.py",
+        "docs/commerce/revised-deals.md",
+        "docs/commerce/item-disputes.md",
+        "../Frontend/components/commerce/retention-deal.tsx",
+        "../Frontend/components/commerce/item-disputes.tsx",
+        "../Frontend/components/commerce/dispute-links.tsx",
+        "api/modules/commerce/evidence.py",
+        "api/modules/commerce/evidence_models.py",
+        "api/v1/database/migrations/versions/t04d20261029d_private_evidence.py",
+        "verification/test_dispute_evidence.py",
+        "scripts/verify_dispute_evidence_migration.py",
+        "../Frontend/components/commerce/dispute-evidence.tsx",
+        "api/modules/commerce/resolutions.py",
+        "api/modules/commerce/resolution_models.py",
+        "api/v1/database/migrations/versions/t04e20261029e_mutual_resolutions.py",
+        "verification/test_mutual_resolutions.py",
+        "scripts/verify_mutual_resolution_migration.py",
+        "../Frontend/components/commerce/dispute-resolution.tsx",
+        "api/modules/commerce/human_decisions.py",
+        "api/modules/commerce/human_models.py",
+        "api/modules/commerce/coverage.py",
+        "api/modules/commerce/fulfilment_scope.py",
+        "api/modules/commerce/packing_models.py",
+        "api/v1/database/migrations/versions/t04f20261029f_human_reviews.py",
+        "api/v1/database/migrations/versions/t04g20261029g_packing_scopes.py",
+        "verification/test_human_dispute_reviews.py",
+        "verification/test_local_coverage_scope.py",
+        "verification/test_eligible_proceeds_rounding.py",
+        "scripts/verify_t04_completion_migrations.py",
+        "../Frontend/components/commerce/decision-review.tsx",
+        "docs/commerce/t04-provider-independent-completion.md"
+      ],
+      "blocker": "Provider-independent T-04 is implemented and locally validated (E-T04-006). Live acceptance requires E-04 real server-side staff authority/workspace, T-05 verified return/refund/settlement and eligible stock restoration, E-05 external notification delivery, and user-deferred custody/carrier activation. Staff routes default-deny and disputed/canceled/repriced proceeds stay held until verified settlement. CAN-05 post-dispatch ordinary cancellation and DEC-06 multiple shipment/handover policy remain open; documents/videos are unsupported. See the requirement completion matrix; these boundaries are not silently skipped.",
+      "next_action": "Continue T-05 provider-independent returns/refunds against the immutable T-04 case, decision and coverage contracts. Retain real staff/provider and open policy acceptance as pending; do not activate money movement.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-T04-006"
+          ]
         },
         {
           "criterion": 2,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-T04-006"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-T04-006"
+          ]
         }
       ],
       "scenarios": [
@@ -1831,8 +1894,8 @@
       ],
       "evidence_refs": [],
       "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks T-04, T-03. Unresolved decisions: DEC-01, DEC-06, DEC-08, DEC-12. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Implement return/waiver evidence, seller confirmation and three-day return deadline.",
+      "blocker": "Provider-independent lifecycle can proceed using implemented T-04/T-03 contracts. Full acceptance retains custody/carrier onboarding, verified settlement, bank verification and applicable open policies/decisions. See the T-04 completion matrix and sequence-and-blockers.md; no live provider activation is implied.",
+      "next_action": "Implement provider-independent return/waiver evidence, merchant policy snapshots, seller receipt confirmation and original three-day return deadline using immutable case/decision outcomes. Keep financial adapters gated pending onboarding.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3659,6 +3722,127 @@
       "report_paths": [
         "docs/implementation/evidence/development-integration-2026-10-28.md",
         "docs/implementation/evidence/development-integration-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "E-T04-001",
+      "task_id": "T-04",
+      "recorded_at": "2026-10-28",
+      "revision": "Backend d12d7b6 / Frontend a842c8f plus local T-04 first slice; exact hashes attached",
+      "environment": "Isolated backend_verify PostgreSQL, Redis and Elasticsearch; production Next.js browser with synthetic accounts/paid observations",
+      "commands": [
+        "Isolated migration upgrade t04a20261028a, empty downgrade t03g20261028g, final upgrade: passed",
+        "Focused cancellation/fulfilment/lifecycle/guarded-release: 74 passed",
+        "Production Next.js webpack and TypeScript: passed, 36 routes",
+        "Real-API browser cancellation/security/retry and setup: 4 passed in 56.7s",
+        "Changed frontend ESLint/TypeScript, backend Ruff, whitespace and tracker checks: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-04-item-cancellation.md",
+        "docs/implementation/evidence/t-04-cancellation-source-snapshot.json",
+        "docs/commerce/item-cancellation.md"
+      ]
+    },
+    {
+      "id": "E-T04-002",
+      "task_id": "T-04",
+      "recorded_at": "2026-10-28",
+      "revision": "Backend d12d7b6 / Frontend a842c8f plus local cumulative T-04 source; exact hashes attached",
+      "environment": "Isolated backend_verify PostgreSQL, local Redis, RabbitMQ and Elasticsearch; production Next.js with synthetic accounts and payment facts",
+      "commands": [
+        "Complete isolated backend and broker suite: 925 passed in 185.55s",
+        "Focused cancellation/dispute/revised-price/receipt/release suite: 112 passed",
+        "Empty migration rollback c to a and upgrade to c: passed",
+        "Production Next.js webpack build and TypeScript: passed, 36 routes",
+        "Real-API Chromium journeys: 5 passed in 1.7m",
+        "Backend Ruff F, frontend ESLint, whitespace, tracker and source hashes: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-04-revised-deals-and-disputes.md",
+        "docs/implementation/evidence/t-04-revised-disputes-source-snapshot.json",
+        "docs/commerce/revised-deals.md",
+        "docs/commerce/item-disputes.md"
+      ]
+    },
+    {
+      "id": "E-T04-003",
+      "task_id": "T-04",
+      "recorded_at": "2026-10-29",
+      "revision": "Backend d12d7b6 / Frontend a842c8f plus local cumulative T-04; exact hashes attached",
+      "environment": "Isolated local PostgreSQL, Redis, RabbitMQ, Elasticsearch and production Next.js/Chromium; synthetic cases/photos",
+      "commands": [
+        "Full backend/broker: 940 passed; one disk-blocked discovery check recovered in the 21-passing search/discovery subset",
+        "Disposable private-evidence migration upgrade/empty rollback/upgrade: passed",
+        "Production Next.js webpack and TypeScript: passed, 36 routes",
+        "Real-API Chromium journeys with private upload/retry/download/security: 5 passed in 2.0m",
+        "Changed ESLint/TypeScript, backend Ruff F, whitespace, tracker and source hashes: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-04-private-photo-evidence.md",
+        "docs/implementation/evidence/t-04-private-photo-source-snapshot.json",
+        "docs/commerce/item-disputes.md"
+      ]
+    },
+    {
+      "id": "E-T04-004",
+      "task_id": "T-04",
+      "recorded_at": "2026-10-29",
+      "revision": "Backend d12d7b6 / Frontend a842c8f plus local mutual-resolution source; exact hashes attached; UI runtime validation pending",
+      "environment": "Isolated local PostgreSQL/Redis/backend and sandboxed frontend static validation",
+      "commands": [
+        "Focused resolution/dispute/photo integration: 61 passed",
+        "Full backend integration: 955 passed, 5 broker-only skipped",
+        "Disposable mutual-resolution migration upgrade/empty rollback/upgrade: passed",
+        "ESLint/TypeScript, Ruff F, whitespace, tracker/source hashes: passed",
+        "Production build execution canceled; sandbox fallback fails in child TypeScript worker; browser resolution journey pending"
+      ],
+      "result": "failed",
+      "report_paths": [
+        "docs/implementation/evidence/t-04-mutual-resolution-validation.md",
+        "docs/implementation/evidence/t-04-mutual-resolution-source-snapshot.json",
+        "docs/commerce/item-disputes.md"
+      ]
+    },
+    {
+      "id": "E-T04-005",
+      "task_id": "T-04",
+      "recorded_at": "2026-10-29",
+      "revision": "Backend d12d7b6 / Frontend a842c8f plus local T-04; source hashes match E-T04-004 exactly",
+      "environment": "Production Next.js webpack build and Chromium against isolated local API/PostgreSQL/Redis/Elasticsearch; synthetic accounts and financial facts",
+      "commands": [
+        "Production webpack build with TypeScript: passed, 36 routes",
+        "Five real-API Chromium journeys with mutual-resolution stale/acceptance/retry/security and unchanged-funds assertions: 5 passed in 2.1m",
+        "Source hashes match backend results: 955 passed, 5 broker-only skipped; 61 focused checks and migration round-trip previously passed",
+        "Source hash, whitespace and tracker validation: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-04-mutual-resolution-runtime-validation.md",
+        "docs/implementation/evidence/t-04-mutual-resolution-source-snapshot.json",
+        "docs/commerce/item-disputes.md"
+      ]
+    },
+    {
+      "id": "E-T04-006",
+      "task_id": "T-04",
+      "recorded_at": "2026-10-29",
+      "revision": "Backend d12d7b6 / Frontend a842c8f plus local cumulative T-04; SHA-256 source snapshot attached",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ; production Next.js build and Chromium; synthetic buyer/merchant/staff-authority facts only",
+      "commands": [
+        "Full backend/RabbitMQ: 983 passed, 2 Elasticsearch disk-watermark failures; exact failed checks rerun after regenerable build cleanup: 2 passed (all 985 covered)",
+        "Production webpack build with TypeScript: passed, 36 routes",
+        "Five real-API Chromium journeys: 5 passed in 2.8m",
+        "Disposable T-04 f/g migration upgrade, trigger assertions, empty rollback and re-upgrade: passed",
+        "Changed-source TypeScript/ESLint/Ruff F checks and whitespace: passed; historical Alembic metadata registration imports excluded from F401"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-04-local-completion.md",
+        "docs/implementation/evidence/t-04-local-completion-source-snapshot.json",
+        "docs/commerce/t04-provider-independent-completion.md"
       ]
     }
   ],

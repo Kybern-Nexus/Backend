@@ -27,6 +27,7 @@ class Packing(BaseModel):
     model_config = ConfigDict(extra="forbid")
     client_id: UUID
     expected_revision: Annotated[int, Field(strict=True, ge=0)]
+    expected_scope_version: UUID | None = None
     selection_checked: Annotated[bool, Field(strict=True)]
     packed: Annotated[bool, Field(strict=True)]
 
@@ -41,6 +42,7 @@ class Dispatch(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     client_id: UUID
     expected_revision: Annotated[int, Field(strict=True, ge=0)]
+    expected_scope_version: UUID | None = None
     handed_to_carrier: Annotated[bool, Field(strict=True)]
     carrier: str = Field(default="", max_length=100)
     tracking_reference: str = Field(default="", max_length=100)
@@ -221,7 +223,54 @@ def view(db, order, *, now=None):
 
     from .shipment_lifecycle import decorate
 
-    return decorate(db, order, row, result, now=now)
+    result = decorate(db, order, row, result, now=now)
+    from . import cancellations
+
+    result["cancellation_summary"] = cancellations.summary(db, order, now=now)
+    result["refund_execution_pending"] = bool(
+        result["refund_execution_pending"]
+        or result["cancellation_summary"]["refund_execution_pending"]
+    )
+    from . import fulfilment_scope
+
+    planned = fulfilment_scope.plan(db, order, now=now)
+    result["eligible_items"] = planned["items"]
+    result["scope_version"] = planned["scope_version"]
+    packed_scope = fulfilment_scope.latest(db, order.id)
+    result["packing_revision"] = packed_scope.sequence if packed_scope else 0
+    result["packing_scope_changed"] = (
+        row.state == "packed" and not fulfilment_scope.matches(db, order, planned)
+    )
+    result["dispatch_waiting_for_decision"] = planned["waiting_for_decision"]
+    if planned["waiting_for_decision"]:
+        result["actions"] = [
+            a for a in result["actions"] if a not in ("dispatch", "ready")
+        ]
+        result["buyer_actions"] = [
+            a
+            for a in result["buyer_actions"]
+            if a not in ("notice", "code", "handover")
+        ]
+        result["merchant_actions_available"] = bool(result["actions"])
+    if not planned["item_quantities"]:
+        result["actions"] = []
+        result["buyer_actions"] = []
+        result["merchant_actions_available"] = False
+    elif (
+        result["packing_scope_changed"]
+        and not result["handover_verified"]
+        and not result["cancellation_requested"]
+    ):
+        result["actions"] = (
+            ["pack"]
+            if not result["deadline_missed"] and not result["payment_blocked"]
+            else []
+        )
+        result["buyer_actions"] = [
+            a for a in result["buyer_actions"] if a in ("cancel", "extension_decision")
+        ]
+        result["merchant_actions_available"] = bool(result["actions"])
+    return result
 
 
 @observed("fulfilment.advance")
@@ -240,7 +289,9 @@ def advance(db, user, order_id, command: Packing | Dispatch, *, now=None):
     if not row:
         reject("Verified paid stock and financial allocations required")
     kind = "packed" if isinstance(command, Packing) else "dispatched"
-    fingerprint = digest({"kind": kind, **command.model_dump(mode="json")})
+    fingerprint = digest(
+        {"kind": kind, **command.model_dump(mode="json", exclude_none=True)}
+    )
     previous = db.scalar(
         select(FulfilmentEvent).where(
             FulfilmentEvent.order_id == order.id,
@@ -265,7 +316,24 @@ def advance(db, user, order_id, command: Packing | Dispatch, *, now=None):
         e.occurred_at > now for e in lifecycle_events(db, order.id)
     ):
         reject("Fulfilment activity cannot precede its recorded history")
+    from . import fulfilment_scope
+    from .packing_models import PackingScope
+
+    prior_scope = db.scalar(
+        select(PackingScope).where(
+            PackingScope.order_id == order.id,
+            PackingScope.client_id == command.client_id,
+        )
+    )
+    if prior_scope:
+        if prior_scope.fingerprint != digest(
+            command.model_dump(mode="json", exclude_none=True)
+        ):
+            reject("Packing command changed")
+        return view(db, order, now=now)
     tracked = view(db, order, now=now)
+    if kind == "dispatched" and tracked["cancellation_summary"]["dispatch_paused"]:
+        reject("Fulfilment is paused while item cancellation is pending")
     if tracked["cancellation_requested"] or tracked["handover_verified"]:
         reject("Fulfilment is closed to further preparation")
     if tracked["effective_due_at"] <= now:
@@ -274,10 +342,20 @@ def advance(db, user, order_id, command: Packing | Dispatch, *, now=None):
         )
     if row.revision != command.expected_revision:
         reject("Fulfilment changed. Refresh the order.")
-    if (kind == "packed" and row.state != "preparing") or (
+    if (kind == "packed" and row.state not in ("preparing", "packed")) or (
         kind == "dispatched" and (row.state != "packed" or row.method != "delivery")
     ):
         reject("This fulfilment action is not available at the current stage")
+    planned = fulfilment_scope.plan(db, order, now=now)
+    fulfilment_scope.validate(planned, command, physical=kind == "dispatched")
+    if kind == "dispatched" and not fulfilment_scope.matches(db, order, planned):
+        reject("Review and repack the changed item quantities")
+    if kind == "packed":
+        if row.state == "packed" and fulfilment_scope.matches(db, order, planned):
+            reject("Packing quantities are already current")
+        fulfilment_scope.record(db, order, command, planned, now)
+        if row.state == "packed":
+            return view(db, order, now=now)
     row.state = kind
     row.revision += 1
     data = (
@@ -303,6 +381,7 @@ def advance(db, user, order_id, command: Packing | Dispatch, *, now=None):
 
 
 def merchant_record(db, order):
+    from . import disputes
     from api.v1.app.user.models.user_model import User
 
     from .execution_models import ItemRelease
@@ -339,6 +418,7 @@ def merchant_record(db, order):
         "fulfilment": order.snapshot["fulfilment"],
         "tracking": view(db, order),
         "funds_released": bool(released),
+        "disputes": disputes.summary(db, order),
     }
 
 

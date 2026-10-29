@@ -70,7 +70,9 @@ def consume(scope, event_id, *, at=None):
 
 
 @pytest.fixture
-def release_work(request):
+def release_work(request, monkeypatch):
+    # Bind this fixture exclusively to its synthetic coverage version.
+    monkeypatch.setattr(orch, "COVERAGE_SOURCE", None)
     scope = request.getfixturevalue("received")
     confirm(scope, selection(scope.item_id, "1"))
     source = Source(scope, "1")
@@ -649,3 +651,8 @@ def test_retained_provider_observations_cannot_be_changed_or_deleted(release_wor
             )
             == 1
         )
+
+
+@pytest.fixture(autouse=True)
+def isolated_coverage_for_synthetic_source_tests(monkeypatch):
+    monkeypatch.setattr(orch, "COVERAGE_SOURCE", None)

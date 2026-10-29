@@ -1,4 +1,4 @@
-"""Guarded release booking; no default dispute source, provider adapter or public API."""
+"""Guarded booking requires authoritative quantity coverage and trusted custody approval."""
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -74,6 +74,28 @@ def cumulative_money(item, quantity):
     return (2 * amount.numerator + amount.denominator) // (2 * amount.denominator)
 
 
+def eligible_money(db, item, quantity):
+    from . import cancellations, disputes
+    from .dispute_models import DisputeItem
+    from .allocation import cumulative_eligible_proceeds
+
+    cancelled = cancellations.held_quantity(db, item.id)
+    disputed = disputes.held_quantity(db, item.id)
+    held = db.scalar(
+        select(func.coalesce(func.sum(DisputeItem.required_hold_minor), 0)).where(
+            DisputeItem.item_id == item.id
+        )
+    )
+    blocked_minor = min(item.seller_net_minor, held + cumulative_money(item, cancelled))
+    return cumulative_eligible_proceeds(
+        seller_net_minor=item.seller_net_minor,
+        purchased_quantity=str(item.quantity),
+        blocked_quantity=str(cancelled + disputed),
+        blocked_minor=int(blocked_minor),
+        released_quantity=str(quantity),
+    )
+
+
 @observed("release.assess")
 def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
     now = now or utcnow()
@@ -90,6 +112,19 @@ def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
         blockers.append("payment_recovery_required")
     if tracking and tracking["cancellation_requested"]:
         blockers.append("cancellation_pending")
+    from .cancellations import held_quantity
+
+    cancelled = held_quantity(db, item.id)
+    if cancelled >= item.quantity:
+        blockers.append("item_cancellation_pending")
+    from .retention_models import RetentionAcceptance
+
+    if db.scalar(
+        select(RetentionAcceptance.id)
+        .where(RetentionAcceptance.terms["item_ids"].contains([str(item.id)]))
+        .limit(1)
+    ):
+        blockers.append("revised_price_settlement_pending")
     coverage = source.read(db, item, now=now) if source is not None else None
     if coverage is None or coverage.complete is not True:
         blockers.append("dispute_workflow_unavailable")
@@ -120,7 +155,17 @@ def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
         elif proof and now >= proof.occurred_at:
             cap = due if now >= proof.occurred_at + timedelta(days=3) else conf
     old = latest(db, item.id)
+    from .disputes import held_quantity as disputed_quantity
+
+    disputed = disputed_quantity(db, item.id)
+    if disputed:
+        cap = min(cap, max(Decimal(0), item.quantity - disputed - cancelled))
+        if disputed >= item.quantity:
+            blockers.append("item_dispute_pending")
+    cap = min(cap, max(Decimal(0), item.quantity - cancelled))
     oldqty = old.cumulative_quantity if old else Decimal(0)
+    if eligible_money(db, item, cap) < (old.cumulative_minor if old else 0):
+        blockers.append("existing_release_amount_requires_resolution")
     if cap < oldqty:
         blockers.append("existing_release_requires_resolution")
     if cap <= oldqty:
@@ -131,7 +176,7 @@ def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
         "coverage_observed_at": coverage.observed_at if valid else None,
         "confirmed_releasable_quantity": text(conf if valid else Decimal(0)),
         "cumulative_quantity": text(cap),
-        "cumulative_minor": cumulative_money(item, cap),
+        "cumulative_minor": eligible_money(db, item, cap),
         "released_quantity": text(oldqty),
         "released_minor": old.cumulative_minor if old else 0,
     }
@@ -235,7 +280,7 @@ def apply(db, fact: TrustedRelease, source: CoverageSource | None = None, *, now
         plan["confirmed_releasable_quantity"]
     ) and fact.observed_at < proof.occurred_at + timedelta(days=3):
         reject("Automatic release window has not elapsed")
-    total = cumulative_money(item, qty)
+    total = eligible_money(db, item, qty)
     delta = total - oldmoney
     if fact.amount_minor != delta or (
         previous and fact.observed_at < previous.observed_at

@@ -1,4 +1,4 @@
-"""Durable conditional release requests; no active provider or coverage by default."""
+"""Durable releases with local quantity coverage and separately gated custody adapters."""
 
 import asyncio
 from dataclasses import dataclass
@@ -26,7 +26,9 @@ from .service import reject
 
 EVENTS = {"commerce.release.execute", "commerce.release.recover"}
 ADAPTERS = {}
-COVERAGE_SOURCE = None
+from .coverage import LocalCoverage
+
+COVERAGE_SOURCE = LocalCoverage() if settings.DISPUTE_COVERAGE_ENABLED else None
 ACTIVE = {
     "prepared",
     "submitting",
@@ -376,6 +378,8 @@ async def process_event(factory, event_id, *, adapters=None, source=None, now=No
                 row.reason = "coverage_changed"
                 stop(db, row)
                 db.flush()
+                if isinstance(source, LocalCoverage) and not plan["blockers"]:
+                    prepare(db, item.id, source, now=now)
                 return row.state
             row.submitted_at = now
             row.state = "submitting"

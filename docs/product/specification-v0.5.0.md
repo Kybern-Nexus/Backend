@@ -183,7 +183,7 @@ not evidence of support for the full model.
 
 One dispute can cover several items, but must preserve separate affected amounts
 and quantities. Discounts, delivery charges, commissions, payment fees, and rounding
-need explicit allocation/refund rules before this can be implemented correctly.
+follow the approved allocation/refund rules and immutable paid terms; a case outcome alone does not execute settlement.
 
 ### 2.10 Cancellations
 
@@ -191,7 +191,7 @@ need explicit allocation/refund rules before this can be implemented correctly.
 | --- | --- |
 | CAN-01 | Unpaid orders can be cancelled; applicable reservations are released. |
 | CAN-02 | Before dispatch, buyers can select affected items and a reason, then choose “Cancel now” or “Let the seller respond.” Seller awareness is not seller veto power. |
-| CAN-03 | Notify the seller and pause dispatch of affected items. Seller may seek context or propose a revised deal; only explicit buyer acceptance changes the deal. |
+| CAN-03 | Notify the seller and pause dispatch of affected items. Seller may seek context or propose a revised deal; only explicit buyer acceptance changes the deal. First-release revisions reduce prices for the original paid item lines and quantities; replacements, quantity changes and delivery changes come later. An accepted price reduction records the refund difference due, not confirmation that a refund was sent. |
 | CAN-04 | A buyer choosing to wait can cancel sooner. If no revised deal is accepted within 24 hours, cancellation proceeds. A seller's response alone does not restart the clock. |
 | CAN-05 | Already-dispatched items require delivery-stop/return handling as applicable; exact post-dispatch cancellation and charge rules remain open. |
 

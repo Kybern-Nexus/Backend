@@ -43,6 +43,9 @@ from api.modules.conversations.service import handback
 from api.modules.dialogue.queue import accept_event
 from api.modules.commerce.receipts import review_deadline
 from api.modules.commerce.receipt_reminders import record as record_receipt_reminder
+from api.modules.commerce.cancellations import expire as expire_cancellation
+from api.modules.commerce.disputes import expire as escalate_dispute
+from api.modules.commerce.human_decisions import mature as mature_dispute_decision
 from api.modules.commerce.release_orchestration import (
     accept_event as accept_release_event,
 )
@@ -53,6 +56,9 @@ handlers = {
     "commerce.release.review": review_deadline,
     "commerce.receipt.remind_first": record_receipt_reminder,
     "commerce.receipt.remind_final": record_receipt_reminder,
+    "commerce.cancellation.expire": expire_cancellation,
+    "commerce.dispute.escalate": escalate_dispute,
+    "commerce.dispute.review_due": mature_dispute_decision,
     "commerce.release.execute": accept_release_event,
     "commerce.release.recover": accept_release_event,
     "commerce.payout.execute": accept_payout_event,

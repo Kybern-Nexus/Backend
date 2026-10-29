@@ -90,9 +90,20 @@ else:
     run_migrations_online()
 
 from api.modules.commerce.receipt_models import ReceiptConfirmation, ReceiptItem, ReleaseReview  # noqa: F401
+from api.modules.commerce.cancellation_models import RequestCancellation, CancellationItem, CancellationDecision  # noqa: F401
+from api.modules.commerce.dispute_models import DisputeCase, DisputeItem, DisputeEntry  # noqa: F401
+from api.modules.commerce.retention_models import RetentionProposal, RetentionAcceptance  # noqa: F401
 
 from api.modules.commerce.payout_models import EligibilityAttestation, PayoutRequest, PayoutAllocation, PayoutReceipt, PayoutConflict  # noqa: F401
 
 from api.modules.commerce.execution_models import PayoutDispatch, ItemRelease, ItemReleaseReceipt  # noqa: F401
 
 from api.modules.commerce.orchestration_models import ReleaseIntent, ReleaseResponse, FinanceCase, FinanceCaseEvent, PayoutStatementAudit  # noqa: F401
+
+from api.modules.commerce.evidence_models import DisputeEvidence  # noqa: F401
+
+from api.modules.commerce.resolution_models import ResolutionProposal, ResolutionAcceptance  # noqa: F401
+
+from api.modules.commerce.human_models import DisputeHumanEvent  # noqa: F401
+
+from api.modules.commerce.packing_models import PackingScope  # noqa: F401

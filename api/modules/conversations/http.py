@@ -141,6 +141,7 @@ def detail(
     from api.modules.dialogue.queue import enabled, public_turns
 
     assistant = public_turns(db, [m.id for m in messages])
+    from api.modules.commerce.disputes import conversation_cases
     return {
         **relationship(conv, db),
         "viewer": "seller" if user.id == store.owner_id else "buyer",
@@ -159,6 +160,7 @@ def detail(
         "negotiations": [service.negotiation_dict(db, n, store) for n in negotiations],
         "messages_page": messages_page,
         "negotiations_page": negotiations_page,
+        "item_disputes": conversation_cases(db, conv),
     }
 
 
