@@ -120,6 +120,7 @@ class Settings(BaseSettings):
     MEDIA_ROOT: str = "/app/var/public-media"
     MEDIA_PUBLIC_ORIGIN: str = ""  # empty selects configured frontend origin
     MEDIA_PUBLIC_BUCKET: str = ""
+    MEDIA_REVIEW_PRIVATE_BUCKET: str = ""
     MEDIA_S3_ENDPOINT: str = ""
     MEDIA_S3_ACCESS_KEY: SecretStr = SecretStr("")
     MEDIA_S3_SECRET_KEY: SecretStr = SecretStr("")

@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-30. Plan: 0.3.0. Current focus: **T-05 — Returns and bank refunds**.
+Snapshot updated: 2026-10-30. Plan: 0.3.0. Current focus: **E-02 — Likes, private saves and verified review threads**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,9 +10,9 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12.
+Needs T-02, T-04, E-04; Resolve DEC-06, DEC-07.
 
-F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
+F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
 The line above is one valid topological order, not a mandatory serial schedule. Ready work can proceed when its own dependencies/decisions are satisfied. Phase groups are for readability; notification foundations can begin before all transactional features finish.
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 11 |
+| planned | 10 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 7 |
+| implemented | 8 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -97,7 +97,7 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
 | [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | verified | Codex | Verified |
-| [E-02 — Likes, private saves and verified review threads](#e-02) | planned | Unassigned (engineering) | Needs T-02, T-04; Resolve DEC-06 |
+| [E-02 — Likes, private saves and verified review threads](#e-02) | implemented | Codex | Needs T-02, T-04, E-04; Resolve DEC-06, DEC-07 |
 | [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | planned | Unassigned (engineering) | Needs T-04, T-05; Resolve DEC-07 |
 | [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Resolve DEC-10 |
@@ -128,7 +128,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-04 — Conversation model adapter and evaluation | resolved / Codex (engineering selection delegated by user) | Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md. | P-02 |
 | DEC-05 — Negotiation policy details and seller-offer confirmation | resolved / Codex (engineering implementer within approved product authority) | D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md. | D-04, P-01 |
 | DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | T-02 implements elapsed 24-hour days and explicit buyer acknowledgment of a durable in-app readiness notice as the safe current collection trigger; external delivery evidence belongs to E-05. Current handover verifies all paid store-order items and records exact item links. Confirm separate partial shipment/collection codes and confirmation windows before enabling them; return/food/review semantics remain for affected modules. | T-02, T-03, T-04, T-05, E-02 |
-| DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities. | T-04, E-04, E-07, R-02, R-03, R-04, R-05 |
+| DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities. | T-04, E-02, E-04, E-07, R-02, R-03, R-04, R-05 |
 | DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Commercial questions answered: 3% agreed pre-promotion negotiated/listed price, proportional commission reversals, confirmed seller-provider-fee/fault-based shipping rules, waitlist verified-email/first-live-store 30 days and payment-time lock. Pending verified provider charges/tax and actual custody/reversal contracts, not further discount-basis clarification. See docs/product/launch-commercial-policy.md. | T-01, T-05, R-05 |
 | DEC-09 — Browser session topology and lifecycle | resolved / Codex (engineering implementer) | Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback. | D-01 |
 | DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | Select and configure testable email/push channels, consent and safe ingestion/provider contracts. | E-05 |
@@ -631,20 +631,20 @@ Repositories: backend, frontend. Requirements: DIS-04, REV-*.
 
 Scenarios: MP-16.
 
-Next action: Implement counted likes, private saves and verified product/store reviews.
+Next action: Activate scoped privileged moderation and staff runbook acceptance through E-04; verify private bucket policy when deploying S3. No remaining provider-independent E-02 implementation work; external report notifications integrate through E-05/E-07.
 
 Acceptance:
 
-- [ ] Implement counted likes, private saves and verified product/store reviews. (pending)
-- [ ] Preserve original reviews with merchant replies and buyer follow-ups. (pending)
+- [x] Implement counted likes, private saves and verified product/store reviews. (passed)
+- [x] Preserve original reviews with merchant replies and buyer follow-ups. (passed)
 - [ ] Add resolution-first prompts, moderation and abuse checks without blocking honest feedback. (pending)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/engagement/models.py, api/modules/engagement/http.py, api/v1/database/migrations/versions/e02a20261030a_product_engagement.py, verification/test_engagement.py, ../Frontend/hooks/useProductEngagement.ts, ../Frontend/components/feed/LiveFeedPost.tsx, docs/implementation/evidence/e-02-engagement-progress.md, api/modules/engagement/reviews.py, api/modules/engagement/reviews_http.py, api/modules/engagement/review_models.py, api/modules/engagement/moderation.py, verification/test_purchase_reviews.py, api/v1/database/migrations/versions/e02b20261030b_purchase_reviews.py, api/v1/database/migrations/versions/e02c20261030c_review_moderation.py, ../Frontend/components/reviews/reviews.tsx, ../Frontend/app/orders/[orderId]/review/page.tsx, api/modules/engagement/photos.py, api/v1/database/migrations/versions/e02d20261030d_review_photos.py, api/modules/media/service.py, api/infrastructure/identity/boundary.py, api/infrastructure/settings.py, docs/engagement/reviews.md, docs/implementation/evidence/e-02-completion.md
+Evidence: E-E02-001, E-E02-002
 
 ### E-03
 

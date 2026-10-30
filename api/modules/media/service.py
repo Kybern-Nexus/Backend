@@ -53,16 +53,16 @@ def transform(raw):
         ) from None
 
 
-def key(ident, width):
+def key(ident, width, *, namespace="catalog"):
     # Both arguments originate from typed UUID / finite server widths.
-    if width not in WIDTHS:
+    if width not in WIDTHS or namespace not in {"catalog", "reviews"}:
         raise HTTPException(404, "Image not found")
-    return f"public/catalog/{ident}/{width}.webp"
+    return f"{'private' if namespace == 'reviews' else 'public'}/{namespace}/{ident}/{width}.webp"
 
 
-def local_path(ident, width):
+def local_path(ident, width, *, namespace="catalog"):
     root = Path(settings.MEDIA_ROOT).resolve()
-    path = (root / key(ident, width)).resolve()
+    path = (root / key(ident, width, namespace=namespace)).resolve()
     if not path.is_relative_to(root):
         raise HTTPException(404, "Image not found")
     return path
@@ -82,35 +82,50 @@ def s3():
     )
 
 
-def put(ident, variants):
+def bucket(namespace):
+    if namespace == "catalog":
+        return settings.MEDIA_PUBLIC_BUCKET
+    if (
+        namespace == "reviews"
+        and settings.MEDIA_REVIEW_PRIVATE_BUCKET
+        and settings.MEDIA_REVIEW_PRIVATE_BUCKET != settings.MEDIA_PUBLIC_BUCKET
+    ):
+        return settings.MEDIA_REVIEW_PRIVATE_BUCKET
+    raise HTTPException(
+        503, "A separate private review-media bucket must be configured"
+    )
+
+
+def put(ident, variants, *, namespace="catalog"):
     if settings.MEDIA_DRIVER == "s3":
         client = s3()
         for width, raw in variants.items():
             client.put_object(
-                Bucket=settings.MEDIA_PUBLIC_BUCKET,
-                Key=key(ident, width),
+                Bucket=bucket(namespace),
+                Key=key(ident, width, namespace=namespace),
                 Body=raw,
                 ContentType="image/webp",
             )
     else:
         for width, raw in variants.items():
-            path = local_path(ident, width)
+            path = local_path(ident, width, namespace=namespace)
             path.parent.mkdir(parents=True, exist_ok=True)
             temporary = path.with_suffix(".tmp")
             temporary.write_bytes(raw)
             os.replace(temporary, path)
 
 
-def read(ident, width):
+def read(ident, width, *, namespace="catalog"):
     if settings.MEDIA_DRIVER == "s3":
         return (
             s3()
-            .get_object(Bucket=settings.MEDIA_PUBLIC_BUCKET, Key=key(ident, width))[
-                "Body"
-            ]
+            .get_object(
+                Bucket=bucket(namespace),
+                Key=key(ident, width, namespace=namespace),
+            )["Body"]
             .read(settings.MEDIA_MAX_BYTES + 1)
         )
-    return local_path(ident, width).read_bytes()
+    return local_path(ident, width, namespace=namespace).read_bytes()
 
 
 def url(ident):
@@ -186,13 +201,17 @@ def seed_gallery(db, product):
             db.flush()
 
 
-def discard(ident):
+def discard(ident, *, namespace="catalog"):
     """Best-effort rollback cleanup; unreferenced objects are never public."""
     if settings.MEDIA_DRIVER == "s3":
         s3().delete_objects(
-            Bucket=settings.MEDIA_PUBLIC_BUCKET,
-            Delete={"Objects": [{"Key": key(ident, width)} for width in WIDTHS]},
+            Bucket=bucket(namespace),
+            Delete={
+                "Objects": [
+                    {"Key": key(ident, width, namespace=namespace)} for width in WIDTHS
+                ]
+            },
         )
     else:
         for width in WIDTHS:
-            local_path(ident, width).unlink(missing_ok=True)
+            local_path(ident, width, namespace=namespace).unlink(missing_ok=True)

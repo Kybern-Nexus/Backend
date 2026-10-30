@@ -1,0 +1,48 @@
+{
+  "recorded_at": "2026-10-30",
+  "scope": "Cumulative provider-independent E-02; documentation/build files excluded to avoid self-reference",
+  "repositories": {
+    "Backend": {
+      "base_revision": "cf46822bab16857c60257c2545e978ffb768f966",
+      "sha256": {
+        ".env.compose.example": "e479d44ad4c1777dab3730efb9f72a74de65e5d79d36fe03ad58c15537158029",
+        ".env.development.example": "60e2b200047f67a90e2b13a29ca72d8538bc735ff24f0a078166eda68b533644",
+        "api/infrastructure/identity/boundary.py": "034bd522b16e981f437e08e9b8d3e5a06bbcfedbbd17576a2ac078b5fea833c3",
+        "api/infrastructure/settings.py": "43c207af9edcca4cb792f8538284e08a3f1eec012fc05f4e432198a2c146bc1c",
+        "api/modules/engagement/__init__.py": "ff599959667e487ca2f5db8c383fb840515212359fb9e3297764434a11f00bdb",
+        "api/modules/engagement/http.py": "8be706febf96d78fbef7e7c840081a7f789c9d50af0d8767751ad972e11483d4",
+        "api/modules/engagement/models.py": "9a0780fffde8ceca739cb9e5345487cf881738d5ab8b6b4c212cc8c946d3edd9",
+        "api/modules/engagement/moderation.py": "920f4335c7c694aba3440eb9480e23b4d41130a9505fe604071fc54f44446b00",
+        "api/modules/engagement/photos.py": "df7e9bc80d24c6fc7559879a66e4c523f2b5f8b944da689e64e88e613182e122",
+        "api/modules/engagement/review_models.py": "207167c9f4bb81f6876358f5035cee42b9601d641d27f5b44a8701b2b177b398",
+        "api/modules/engagement/reviews.py": "74cdb7f7f5be8dd577cfa90b6012d739e3d689820051cfc5f9738bb16190ca7d",
+        "api/modules/engagement/reviews_http.py": "71e53f7f422f32d0fec516df196ca61df20b979cab492dae02bccc58b32dfde7",
+        "api/modules/media/service.py": "d9d37657c69a726196f6267e610898bb14fb6be86112e183f168d44834180642",
+        "api/v1/app/router/routers.py": "33b00011c8b814ccb56ddee045495ba59b3bf79d35730d386bf426ac9c498e0a",
+        "api/v1/database/migrations/versions/e02a20261030a_product_engagement.py": "31f37badec57dba0e25b6ea72c09500dee112c38dc633e9a8d6b43bbf4da6f58",
+        "api/v1/database/migrations/versions/e02b20261030b_purchase_reviews.py": "a84ac653e254990553e2329c1323ee2225bef0899bb19b00d3ec25c8c4065935",
+        "api/v1/database/migrations/versions/e02c20261030c_review_moderation.py": "727ae152ed90597ea270d89dd3ee95b8be658961943097219dec2fae28cfaa2b",
+        "api/v1/database/migrations/versions/e02d20261030d_review_photos.py": "15891e99eaf25d4c02daa09d8cb284d5f8a253a7735157b269ee21f3b8d144f5",
+        "api/v1/database/registry.py": "886a9fffdc0f9e06fa0a310236a8bbee3573a00a3b6d0b1307d0439564824b61",
+        "compose.dev.yaml": "c14d80188c6a8e89e879ea63561069d2b7b0db99d95371a68919d467ffd90cb4",
+        "verification/test_engagement.py": "b3628eafe2d3e22bba900a71e554c27ee88099253f19767e5f2b973f1ec7c2ae",
+        "verification/test_purchase_reviews.py": "b9bf34271a4cd69ff393879b1bb19b36182a028d72e8a4529106da0aeffa428e"
+      }
+    },
+    "Frontend": {
+      "base_revision": "19cb9ef2ed79a993bcab6e9ec5f5e73046eec95d",
+      "sha256": {
+        "app/orders/[orderId]/review/page.tsx": "c21c43149aae12aa0c014325d964f150b97714a6f237b7b502b9c8d5467d9eb2",
+        "components/commerce/orders.tsx": "06f33709321a6865d25e8e34b0839aa0098ad193e137e760073a827c4b6f4b93",
+        "components/feed/FeedPostCard.tsx": "7dfac9289a45fbed826c2de0da6f25f2a3d9ccf2fd8a34f69f8ba6cd8f1b9ff2",
+        "components/feed/LiveFeedPost.tsx": "89d38e3a8b44b4f269f52e46ecc5881718b516ee6bfd7836eaa39fca140511f4",
+        "components/feed/SocialFeed.tsx": "049edb703cddd8b54f3365042b83bff25bd1540680e1e8bbdd8da9361416debe",
+        "components/products/ProductDetail.tsx": "0f3a298d5edbc93cad2cc886e8b9ce9d7fedef31fe3dfe8b260ba5ea92e17c30",
+        "components/reviews/reviews.tsx": "408e693c8698a5c9156aac473834a86464a81946963c18ba0d432434c3f9d5ae",
+        "components/store/Storefront.tsx": "854edc732b514c0b67c8b3e0ec04677a347b98d53a08819b55d9ebf589fa95b5",
+        "e2e/identity.spec.ts": "874fb72043dde72cdb0b4774b4f3a61fa32b467797a1d34aba39eee42a4cec83",
+        "hooks/useProductEngagement.ts": "9d07d07c8e5be1ce67825188cadef586abc3cf3c88dd2094963c78f0d834ab14"
+      }
+    }
+  }
+}

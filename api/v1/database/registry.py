@@ -93,3 +93,8 @@ from api.modules.commerce.after_sales_models import ReturnPolicyVersion, RefundB
 from api.modules.commerce.after_sales_models import ReturnCompletion  # noqa: F401
 
 from api.modules.commerce.after_sales_models import RefundReview  # noqa: F401
+
+from api.modules.engagement.models import ProductEngagement  # noqa: F401
+from api.modules.engagement.review_models import Review, ReviewComment, ReviewReport  # noqa: F401
+from api.modules.engagement.review_models import ReviewModeration  # noqa: F401
+from api.modules.engagement.review_models import ReviewPhoto  # noqa: F401

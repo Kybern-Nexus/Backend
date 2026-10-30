@@ -212,9 +212,14 @@ which screen a participant happens to be using.
 | REV-02 | Encourage contacting the merchant or reporting a problem before posting a negative review, without blocking honest feedback or requiring positive feedback as a resolution condition. |
 | REV-03 | Merchant replies and buyer follow-up comments form a visible thread. Buyers do not replace the original rating/text through the normal review flow. Moderation for abuse or exposed personal information is separate. |
 
-The exact review-eligibility event should be confirmed: discussion proposed review
-after verified handover while a dispute is open, and established that attempted
-resolution should be encouraged rather than made a prerequisite.
+Confirmed 2026-10-30: verified delivery or pickup unlocks review eligibility,
+including while a dispute is open. Encourage attempted resolution without making
+it a prerequisite or conditioning refunds on positive feedback.
+
+Confirmed 2026-10-30: authorized support may hide/restore reviews or comments for
+exposed personal information, spam, threats or abuse, with an immutable audit
+trail. Honest negative feedback and open disputes are never moderation grounds.
+Reports do not automatically hide content; original feedback remains preserved.
 
 ### 2.12 Notifications
 

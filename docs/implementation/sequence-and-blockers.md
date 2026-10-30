@@ -38,7 +38,7 @@ silently skipped and no local synthetic funding proof authorizes launch.
 | T-03 | T-01/T-02; custody and release/deadline rules | State/event contracts; real payout activation needs provider capability and reconciliation evidence. |
 | T-04 | T-01/T-02; dispute authority/deadline rules | Case/evidence contracts and item-level hold design; money changes require authoritative allocations. |
 | T-05 | T-04/T-03; refund/return/fee rules | Return evidence and refund-state contracts; actual bank refunds require confirmed provider behavior. |
-| E-02 | T-02/T-04 for verified-review eligibility | Counted likes/private saves can be scoped separately; verified reviews must wait for verified purchase/resolution facts. |
+| E-02 | T-02/T-04 purchase facts; E-04 privileged moderation activation | Provider-independent engagement/review/photo implementation passed E-E02-002. Real staff authorization/runbooks remain an explicit E-04 dependency. |
 | E-03 | T-03/T-04/T-05 for complete merchant operations | Existing catalog, stock and availability screens are partial coverage; payouts/proceeds cannot be fabricated. |
 | E-04 | T-04/T-05 and human-support authority | Accessible workspace shell/contracts; case decisions need real rules, permissions and audit. |
 | E-05 | DEC-10 notification delivery/consent choices; technical prerequisites complete | In-app delivery, subscriptions/preferences, event contracts and local email/push adapters. This is an engineering decision to resolve, not a financial-provider dependency. |
@@ -266,3 +266,7 @@ return window means a satisfied return condition, not completed refund payment.
 ## T-05 provider-independent completion (2026-10-30)
 
 T-05 is implemented. E-T05-004 supersedes the earlier local gap lists: refund/handover fencing, reviewed reconciliation, completed-order classification, deadline cancellation repair and active bank/stock browser acceptance passed. The full suite passed 1,045 tests and all five final browser journeys passed. Only real partner contracts/onboarding, authenticated staff authority and external notification acceptance remain pending; live financial integrations remain disabled. See [completion contract](../commerce/t05-provider-independent-completion.md).
+
+## E-02 provider-independent completion (2026-10-30)
+
+E-02 is implemented with E-E02-002 evidence: public counts, private saves, verified product/store reviews, immutable follow-ups, photo publication/retries, reporting and audited hide/restore all work locally. The owner confirmed that verified handover unlocks reviews even during disputes, and approved the moderation grounds. Actual privileged staff activation is explicitly linked to E-04; it is not an unexplained skipped item. No independent E-02 code remains unfinished. The next implementation task in the sequence is E-03.

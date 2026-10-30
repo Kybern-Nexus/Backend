@@ -65,3 +65,8 @@ api_router.include_router(shipment_router)
 
 from api.modules.commerce.after_sales_http import router as after_sales_router
 api_router.include_router(after_sales_router)
+
+from api.modules.engagement.http import router as engagement_router
+api_router.include_router(engagement_router)
+from api.modules.engagement.reviews_http import router as reviews_router
+api_router.include_router(reviews_router)

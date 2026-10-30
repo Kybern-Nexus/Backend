@@ -61,15 +61,32 @@ class BrowserBoundary:
                 )
             await send(message)
 
-        media_upload = request.url.path.startswith("/api/v1/media/merchant/")
-        evidence_upload = request.method == "POST" and bool(re.fullmatch(
-            r"/api/v1/commerce/orders/[0-9a-fA-F-]{36}/disputes/[0-9a-fA-F-]{36}/evidence/[0-9a-fA-F-]{36}", request.url.path))
+        media_upload = request.url.path.startswith("/api/v1/media/merchant/") or (
+            request.method == "POST"
+            and bool(
+                re.fullmatch(
+                    r"/api/v1/reviews/threads/[0-9a-fA-F-]{36}/photos", request.url.path
+                )
+            )
+        )
+        evidence_upload = request.method == "POST" and bool(
+            re.fullmatch(
+                r"/api/v1/commerce/orders/[0-9a-fA-F-]{36}/disputes/[0-9a-fA-F-]{36}/evidence/[0-9a-fA-F-]{36}",
+                request.url.path,
+            )
+        )
         conversation_body = request.url.path.startswith(
-            ("/api/v1/conversations", "/api/v1/commerce/")
+            (
+                "/api/v1/conversations",
+                "/api/v1/commerce/",
+                "/api/v1/reviews/",
+                "/api/v1/engagement/",
+            )
         )
         limit = (
             settings.DISPUTE_PHOTO_MAX_BYTES
-            if evidence_upload else settings.MEDIA_MAX_BYTES + 65536
+            if evidence_upload
+            else settings.MEDIA_MAX_BYTES + 65536
             if media_upload
             else (65536 if conversation_body else settings.AUTH_MAX_BODY_BYTES)
         )
