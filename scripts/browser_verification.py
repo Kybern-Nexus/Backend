@@ -2,8 +2,8 @@
 
 import argparse
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 from uuid import UUID
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +30,8 @@ def main():
             "human-case",
             "human-review",
             "human-redecide",
+            "return-delivery",
+            "refund-process",
         ],
     )
     parser.add_argument("run_id", nargs="?")
@@ -55,12 +57,18 @@ def main():
         SEARCH_INDEX="verify-browser-" + search_run,
         MEDIA_ROOT="/tmp/martsplaza-browser-media/" + search_run,
     )
-    from main import app
     from api.v1.database import db as database
+    from main import app
 
     assert database.engine.url.database == "backend_verify"
     if args.mode == "serve":
-        import requests, aiosmtplib, uvicorn, httpx
+        from verification.browser_refunds import install
+
+        install()
+        import aiosmtplib
+        import httpx
+        import requests
+        import uvicorn
 
         def no_http(*args, **kwargs):
             raise RuntimeError("Live provider access disabled in verification")
@@ -71,9 +79,10 @@ def main():
         requests.sessions.Session.request = no_http
         aiosmtplib.send = no_mail
         httpx.AsyncHTTPTransport.handle_async_request = no_mail
-        from api.infrastructure.identity import recovery
         import json
         import re
+
+        from api.infrastructure.identity import recovery
 
         async def capture_mail(email, token, purpose):
             match = re.fullmatch(
@@ -92,26 +101,134 @@ def main():
         uvicorn.run(app, host="127.0.0.1", port=8011, access_log=False, log_config=None)
         return
     import json
-    from sqlalchemy import select, delete
+
+    from sqlalchemy import delete, select
+
     from api.infrastructure.identity.models import (
         BrowserSession,
-        RefreshCredential,
         IdentityCart,
         OAuthIdentity,
+        RefreshCredential,
         SecurityAction,
     )
+    from api.v1.app.enums.enums import RoleType
+    from api.v1.app.store.models.store_model import Store
     from api.v1.app.user.models.anonymous_user import AnonymousSession
     from api.v1.app.user.models.user_model import User
-    from api.v1.app.store.models.store_model import Store
-    from api.v1.app.enums.enums import RoleType
     from api.v1.utils.passwords import pwd_context
 
     run = str(UUID(args.run_id))
-    if args.mode in ("human-case", "human-review", "human-redecide"):
-        from api.modules.commerce import disputes, human_decisions as human
-        from api.modules.commerce.human_models import DisputeHumanEvent
-        from api.infrastructure.jobs.models import utcnow
+    if args.mode == "refund-process":
+        import asyncio
+
+        from api.modules.commerce import refund_runner
+        from api.modules.commerce.after_sales_models import RefundOperation
+        from api.modules.commerce.order_models import CheckoutOrder
+        from verification.browser_refunds import install
+
+        install()
+        with database.SessionLocal() as db:
+            order = db.get(CheckoutOrder, UUID(run))
+            buyer = db.get(User, order.buyer_id) if order else None
+            assert (
+                buyer
+                and buyer.email.startswith("browser-discovery-")
+                and buyer.email.endswith("@example.com")
+            )
+
+        async def process():
+            for _ in range(20):
+                await refund_runner.prepare_order(database.SessionLocal, UUID(run))
+                with database.SessionLocal() as db:
+                    ids = list(
+                        db.scalars(
+                            select(RefundOperation.id).where(
+                                RefundOperation.order_id == UUID(run),
+                                RefundOperation.state.in_(
+                                    ["prepared", "submitting", "pending", "unknown"]
+                                ),
+                            )
+                        )
+                    )
+                if not ids:
+                    break
+                for ident in ids:
+                    await refund_runner.execute(database.SessionLocal, ident)
+            with database.SessionLocal() as db:
+                rows = list(
+                    db.scalars(
+                        select(RefundOperation).where(
+                            RefundOperation.order_id == UUID(run)
+                        )
+                    )
+                )
+                assert rows and all(r.state in {"succeeded", "cancelled"} for r in rows)
+                print(
+                    json.dumps(
+                        {
+                            "confirmed": sum(r.bank_paid_at is not None for r in rows),
+                            "live_provider_calls": 0,
+                        }
+                    )
+                )
+
+        asyncio.run(process())
+        return
+    if args.mode == "return-delivery":
         from uuid import uuid4
+
+        from api.infrastructure.jobs.models import utcnow
+        from api.modules.commerce import disputes, returns
+        from api.modules.commerce.return_models import ReturnEvent
+
+        with database.SessionLocal.begin() as db:
+            case = db.get(disputes.DisputeCase, UUID(run))
+            buyer = db.get(User, case.buyer_id) if case else None
+            assert (
+                buyer
+                and buyer.email.startswith("browser-discovery-")
+                and buyer.email.endswith("@example.com")
+            )
+            accepted = db.scalar(
+                select(ReturnEvent).where(
+                    ReturnEvent.case_id == case.id, ReturnEvent.kind == "accepted"
+                )
+            )
+            assert accepted
+
+            class SyntheticReturnAuthority:
+                def verify(self, db, row, arrangement, proof):
+                    return row.id == case.id and arrangement.id == accepted.id
+
+            returns.verify_delivery(
+                db,
+                case.id,
+                accepted.id,
+                returns.DeliveryProof(
+                    client_id=uuid4(),
+                    provider="synthetic",
+                    evidence_reference="synthetic-return-delivery",
+                    delivered_at=utcnow(),
+                ),
+                authority=SyntheticReturnAuthority(),
+            )
+            result = disputes.view(db, case)["return_flow"]
+            print(
+                json.dumps(
+                    result,
+                    default=lambda v: (
+                        v.isoformat() if hasattr(v, "isoformat") else str(v)
+                    ),
+                )
+            )
+        return
+    if args.mode in ("human-case", "human-review", "human-redecide"):
+        from uuid import uuid4
+
+        from api.infrastructure.jobs.models import utcnow
+        from api.modules.commerce import disputes
+        from api.modules.commerce import human_decisions as human
+        from api.modules.commerce.human_models import DisputeHumanEvent
 
         with database.SessionLocal.begin() as db:
             case = db.get(disputes.DisputeCase, UUID(run))
@@ -213,14 +330,15 @@ def main():
     }
     if args.mode == "dialogue":
         import asyncio
-        from api.v1.utils.config import settings
+
+        from api.infrastructure.jobs.models import OutboxEvent
+        from api.infrastructure.jobs.service import consume
         from api.modules.conversations.models import Conversation, ConversationMessage
         from api.modules.conversations.service import message_dict
         from api.modules.dialogue import queue, runner
-        from api.modules.dialogue.contracts import Interpretation
         from api.modules.dialogue.adapter import ModelUnavailable
-        from api.infrastructure.jobs.models import OutboxEvent
-        from api.infrastructure.jobs.service import consume
+        from api.modules.dialogue.contracts import Interpretation
+        from api.v1.utils.config import settings
 
         # This executable is excluded from runtime images. Fixed synthetic scope,
         # fixed messages, and a fake model; never a production backdoor/provider.
@@ -290,6 +408,7 @@ def main():
         # Fixed synthetic scope in backend_verify only. Never a runtime HTTP
         # payment bypass: this executable is excluded from application images.
         from uuid import uuid4
+
         from api.infrastructure.jobs.models import utcnow
         from api.modules.commerce import payments
         from api.modules.commerce.order_models import CheckoutOrder
@@ -359,7 +478,8 @@ def main():
         return
     if args.mode == "release":
         # Private synthetic approval fixture only; never a public funding/release API.
-        from uuid import uuid5, uuid4
+        from uuid import uuid4, uuid5
+
         from api.infrastructure.jobs.models import utcnow
         from api.modules.commerce import item_release, receipts
         from api.modules.commerce.ledger_models import LedgerItem
@@ -433,8 +553,9 @@ def main():
         return
     if args.mode == "payout":
         # Isolated internal accounting fixture: no real provider or bank call.
-        from uuid import uuid4
         from datetime import timedelta
+        from uuid import uuid4
+
         from api.infrastructure.jobs.models import utcnow
         from api.modules.commerce import payouts
 
@@ -484,9 +605,9 @@ def main():
             print(json.dumps({"recorded": True, "provider_calls": 0}))
         return
     if args.mode == "project":
-        from api.modules.search.adapter import Elasticsearch
-        from api.modules.search import pipeline
         from api.modules.catalog.models import CatalogProduct
+        from api.modules.search import pipeline
+        from api.modules.search.adapter import Elasticsearch
         from api.v1.utils.config import settings
 
         adapter = Elasticsearch(settings)
@@ -529,6 +650,7 @@ def main():
             print(json.dumps(users))
         elif args.mode == "benefit":
             from datetime import timedelta
+
             from api.infrastructure.jobs.models import utcnow
             from api.modules.commerce.benefits import record_waitlist_entry
 
@@ -596,7 +718,6 @@ def main():
                 delete(IdentityCart).where(IdentityCart.owner_id.in_(ids | guests))
             )
             from api.modules.commerce.models import Cart, CheckoutReview
-
             from api.modules.commerce.order_models import CheckoutOrder
             from verification.receipt_cleanup import clear_receipt_work
 
@@ -608,18 +729,19 @@ def main():
             from api.modules.catalog.models import CatalogProduct
 
             stores = select(Store.id).where(Store.owner_id.in_(ids))
-            from api.modules.conversations.models import (
-                Conversation,
-                PolicyVersion,
-                NegotiationSession,
-            )
+            from sqlalchemy import String, cast
+
             from api.infrastructure.jobs.models import (
-                PersistedDeadline,
-                OutboxEvent,
                 InboxReceipt,
+                OutboxEvent,
+                PersistedDeadline,
                 WorkReplayAudit,
             )
-            from sqlalchemy import cast, String
+            from api.modules.conversations.models import (
+                Conversation,
+                NegotiationSession,
+                PolicyVersion,
+            )
 
             conversations = select(Conversation.id).where(
                 Conversation.store_id.in_(stores)
@@ -627,7 +749,7 @@ def main():
             negotiations = select(cast(NegotiationSession.id, String)).where(
                 NegotiationSession.conversation_id.in_(conversations)
             )
-            from api.modules.dialogue.models import Turn, Invocation
+            from api.modules.dialogue.models import Invocation, Turn
 
             turn_refs = select(cast(Turn.message_id, String)).where(
                 Turn.buyer_id.in_(ids)
@@ -689,13 +811,14 @@ def main():
             db.execute(
                 delete(CatalogProduct).where(CatalogProduct.store_id.in_(stores))
             )
-            from api.modules.search.models import SearchState
+            from sqlalchemy import String, cast
+
             from api.infrastructure.jobs.models import (
-                OutboxEvent,
                 InboxReceipt,
+                OutboxEvent,
                 WorkReplayAudit,
             )
-            from sqlalchemy import cast, String
+            from api.modules.search.models import SearchState
 
             owned_products = select(cast(SearchState.product_id, String)).where(
                 SearchState.store_id.in_(stores)
@@ -723,10 +846,11 @@ def main():
             db.execute(delete(User).where(User.id.in_(ids)))
 
     if args.mode == "cleanup":
+        import shutil
+
         from api.modules.search.adapter import Elasticsearch
         from api.modules.search.models import SearchGeneration
         from api.v1.utils.config import settings
-        import shutil
 
         adapter = Elasticsearch(settings)
         try:

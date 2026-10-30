@@ -8,26 +8,39 @@ from typing import Literal
 from uuid import UUID, uuid4, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select, func
+from sqlalchemy import func, select
+
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import utcnow
 from api.modules.catalog.models import CatalogProduct
 from api.modules.catalog.observability import observed
 from api.modules.catalog.precision import decimal_quantity, text
-from api.modules.conversations.crypto import seal, open_text, binding
+from api.modules.conversations.crypto import binding, open_text, seal
 from api.v1.app.store.models.store_model import Store
-from . import ledger, cancellations
-from .dispute_models import DisputeCase, DisputeItem, DisputeEntry
+
+from . import cancellations, ledger
+from .dispute_models import DisputeCase, DisputeEntry, DisputeItem
 from .ledger_models import LedgerItem
 from .order_models import CheckoutOrder
 from .receipts import Confirm
 from .service import reject
 
 
+class ReturnDeclaration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    food: bool = Field(strict=True)
+    perishable_food: bool = Field(strict=True)
+    opened: bool = Field(strict=True)
+    used: bool = Field(strict=True)
+
+
 class OpenCase(Confirm):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    reason: Literal["missing", "incorrect", "damaged", "misrepresented"]
+    reason: Literal[
+        "missing", "incorrect", "damaged", "misrepresented", "change_of_mind"
+    ]
     detail: str = Field(min_length=5, max_length=8000)
+    return_declaration: ReturnDeclaration | None = None
 
 
 class Command(BaseModel):
@@ -41,9 +54,18 @@ class Statement(Command):
 
 
 def held_quantity(db, item_id):
+    from .after_sales_models import AfterSaleSettlement
+
     return db.scalar(
         select(func.coalesce(func.sum(DisputeItem.quantity), 0)).where(
-            DisputeItem.item_id == item_id
+            DisputeItem.item_id == item_id,
+            ~select(AfterSaleSettlement.id)
+            .where(
+                AfterSaleSettlement.source_kind == "dispute",
+                AfterSaleSettlement.source_id == DisputeItem.case_id,
+                AfterSaleSettlement.item_id == item_id,
+            )
+            .exists(),
         )
     ) or Decimal(0)
 
@@ -117,7 +139,7 @@ def state(db, case, now):
 
 
 def view(db, case, *, now=None, messages=True, page=1):
-    from . import evidence, resolutions, human_decisions
+    from . import evidence, human_decisions, resolutions
     from .evidence_models import DisputeEvidence
 
     now = now or utcnow()
@@ -138,6 +160,11 @@ def view(db, case, *, now=None, messages=True, page=1):
                 "unit_name": selection["unit_name"],
             }
         )
+    from .refund_supplements import covers_case_shortfall
+
+    financial_review_required = (
+        case.financial_review_required and not covers_case_shortfall(db, case)
+    )
     result = {
         "id": str(case.id),
         "reference": case.reference,
@@ -146,9 +173,9 @@ def view(db, case, *, now=None, messages=True, page=1):
         "opened_at": case.opened_at,
         "escalation_due_at": case.escalation_due_at,
         "state": state(db, case, now),
-        "financial_review_required": case.financial_review_required,
+        "financial_review_required": financial_review_required,
         "funds_status": "financial_review_required"
-        if case.financial_review_required
+        if financial_review_required
         else "affected_proceeds_held",
         "items": items,
         "attachments_available": True,
@@ -160,7 +187,35 @@ def view(db, case, *, now=None, messages=True, page=1):
         "refund_completed": False,
         "funds_released": False,
     }
+    from .after_sales_settlement import case_status
+
+    result.update(case_status(db, case.id, items))
     if messages:
+        from .return_readiness import project
+
+        result["return_readiness"] = project(result)
+        from . import returns
+
+        result["return_flow"] = returns.summary(db, case, result, now=now)
+        flow = result["return_flow"]
+        result["return_readiness"]["version"] = str(
+            uuid5(UUID(result["return_readiness"]["version"]), flow["version"])
+        )
+        proposal = flow["proposal"]
+        result["return_readiness"]["return_instructions_available"] = bool(
+            proposal
+            and not proposal["stale"]
+            and flow["state"] != "outcome_review_pending"
+        )
+        arranged = {i["item_id"] for i in proposal["items"]} if proposal else set()
+        for item in result["return_readiness"]["items"]:
+            if item["item_id"] in arranged:
+                item["return_delivery_verified_at"] = flow[
+                    "return_delivery_verified_at"
+                ]
+                item["seller_confirmation_due_at"] = flow["seller_confirmation_due_at"]
+                if item["return_required"]:
+                    item["stage"] = flow["state"]
         rows = list(
             db.scalars(
                 select(DisputeEntry)
@@ -206,6 +261,8 @@ def view(db, case, *, now=None, messages=True, page=1):
 
 
 def summary(db, order, *, now=None):
+    from .after_sales_settlement import retired
+
     now = now or utcnow()
     cases = list(
         db.scalars(
@@ -226,6 +283,7 @@ def summary(db, order, *, now=None):
             item.quantity
             - held_quantity(db, item.id)
             - cancellations.held_quantity(db, item.id)
+            - retired(db, item.id, excluding_cancellations=True)
         )
         available.append(
             {
@@ -237,7 +295,10 @@ def summary(db, order, *, now=None):
                 "unit_name": selection["unit_name"],
             }
         )
+    from .return_policy import eligibility
+
     return {
+        "change_of_mind": eligibility(db, order, now=now),
         "cases": [view(db, row, now=now, messages=False) for row in cases[:20]],
         "has_more": len(cases) > 20,
         "available_items": available,
@@ -308,6 +369,11 @@ def append(db, case, actor_id, kind, command, *, text=None, now):
 
     agreement = agreed_resolution(db, case.id)
     epoch = db.get(DisputeEntry, agreement.entry_id).sequence if agreement else 0
+    from .human_decisions import latest as latest_human
+
+    human = latest_human(db, case.id)
+    if human:
+        epoch = max(epoch, human.data.get("baseline_sequence", 0) or 0)
     if kind == "support_requested" and db.scalar(
         select(DisputeEntry.id)
         .where(
@@ -355,9 +421,9 @@ def append(db, case, actor_id, kind, command, *, text=None, now):
 
 @observed("dispute.open")
 def open_case(db, buyer_id, order_id, command, *, now=None):
-    from .payouts import gate
-    from .item_release import cumulative_money
     from . import shipments
+    from .item_release import cumulative_money
+    from .payouts import gate
 
     now = now or utcnow()
     stub = db.scalar(
@@ -369,7 +435,7 @@ def open_case(db, buyer_id, order_id, command, *, now=None):
         reject("Order unavailable", 404)
     gate(db, stub.store_id)
     order = cancellations.owned(db, buyer_id, order_id)
-    payload = command.model_dump(mode="json")
+    payload = command.model_dump(mode="json", exclude_none=True)
     payload["items"].sort(key=lambda i: i["item_id"])
     fingerprint = ledger.digest(payload)
     old = db.scalar(
@@ -381,6 +447,10 @@ def open_case(db, buyer_id, order_id, command, *, now=None):
         if old.fingerprint != fingerprint:
             reject("This item dispute changed")
         return view(db, old, now=now)
+    if command.reason == "change_of_mind":
+        from .return_policy import check_claim
+
+        check_claim(db, order, command.return_declaration, now)
     if order.status != "paid":
         reject("A paid item allocation is required to report an item problem")
     if (
@@ -414,7 +484,15 @@ def open_case(db, buyer_id, order_id, command, *, now=None):
             reject("A dispute cannot precede its paid item allocation")
         qty = decimal_quantity(selection.quantity)
         before = held_quantity(db, item.id)
-        if qty > item.quantity - before - cancellations.held_quantity(db, item.id):
+        from .after_sales_settlement import retired
+
+        available = (
+            item.quantity
+            - before
+            - cancellations.held_quantity(db, item.id)
+            - retired(db, item.id, excluding_cancellations=True)
+        )
+        if qty > available:
             reject(
                 "That quantity already has a case or cancellation, or exceeds the paid order"
             )
@@ -433,8 +511,22 @@ def open_case(db, buyer_id, order_id, command, *, now=None):
         required = cumulative_money(item, before + qty) - cumulative_money(item, before)
         balances = ledger.item_balances(db, item.id)
         review = review or any(value < 0 for value in balances.values())
-        held = min(required, max(0, balances["seller_held"]))
-        available = min(required - held, max(0, balances["seller_available"]))
+        from .refund_execution import reserved as refund_reserved
+
+        held = min(
+            required,
+            max(
+                0, balances["seller_held"] - refund_reserved(db, item.id, "seller_held")
+            ),
+        )
+        available = min(
+            required - held,
+            max(
+                0,
+                balances["seller_available"]
+                - refund_reserved(db, item.id, "seller_available"),
+            ),
+        )
         shortfall = required - held - available
         review = review or shortfall > 0
         plans.append((item, qty, required, held, available, shortfall))
@@ -558,6 +650,11 @@ def support_requested(db, case):
 
     agreement = agreed(db, case.id)
     epoch = db.get(DisputeEntry, agreement.entry_id).sequence if agreement else 0
+    from .human_decisions import latest as latest_human
+
+    human = latest_human(db, case.id)
+    if human:
+        epoch = max(epoch, human.data.get("baseline_sequence", 0) or 0)
     return bool(
         db.scalar(
             select(DisputeEntry.id)

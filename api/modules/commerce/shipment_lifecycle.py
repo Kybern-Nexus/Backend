@@ -368,4 +368,10 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         from . import receipts
 
         receipts.schedule_handover(db, receipts.handover(db, order_id))
+    elif event_kind == "cancel_requested":
+        from .deadline_refunds import ensure
+        from .refund_execution import enqueue
+
+        ensure(db, order, now=now)
+        enqueue(db, order.id, command.client_id)
     return result or {"tracking": shipments.view(db, order, now=now)}

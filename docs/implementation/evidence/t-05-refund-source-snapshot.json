@@ -1,0 +1,68 @@
+{
+  "recorded_at": "2026-10-29",
+  "scope": "Cumulative local T-05 refund/policy implementation; full task acceptance remains in progress. No secrets or generated artifacts.",
+  "repositories": {
+    "Backend": {
+      "base_revision": "19939c3025a4f0ef5cf0fb2cd815dcbc5fd29f17",
+      "sha256": {
+        "api/infrastructure/telemetry.py": "1b9265c3e39cbd629652ec39c6b9dd90049df301538063173b7432266db37044",
+        "api/infrastructure/worker.py": "3fbe3c09ce868ddff60c4567c5926cd59e38c096fee6852a0d6a88054aa86416",
+        "api/modules/commerce/after_sales_http.py": "7b6ab0e0fc0b830ba2e5073f88384d1db7404ac87312998a9854f2593dc9074c",
+        "api/modules/commerce/after_sales_models.py": "de4a8dc6ee5be0a23443af7f29f367c32d13fd2a9b5b70cf60fdfedd8711c49e",
+        "api/modules/commerce/after_sales_settlement.py": "d6b5eb255fdd044f240b9ce9a2f9fee57d29586a691080f09ec91dfd76867bf9",
+        "api/modules/commerce/cancellations.py": "8e687df941d3661662f6ae1b936127ec62554e50cb7b1a5e4a82f00b5fdcc1fa",
+        "api/modules/commerce/checkout.py": "5f14a0b83417d20ab30fd01fb826578825e55993be3e156f083d7413bb2df5c9",
+        "api/modules/commerce/coverage.py": "c48bfd2c978de811a4fe39f89772b848e44f36fb487d464d844318da0e47c79e",
+        "api/modules/commerce/dispute_models.py": "d94e0b703ddfdaa93a7520a5519cb41ecd2ff7f49c4608c4bc9cbff0fce44e11",
+        "api/modules/commerce/disputes.py": "b1f7b95ce974a405b32cd886587211634e099390a18117c678402de0bd69b371",
+        "api/modules/commerce/execution_models.py": "d444860fb8d90b90844ba7f29d0b7169435f18a28395ce94aba820f49ee19828",
+        "api/modules/commerce/human_decisions.py": "7836609d6522d93255559b8fb62ea68daa86e9524c983a573414ba9ba1af77e2",
+        "api/modules/commerce/item_release.py": "22947518714a457ee8900ec2049163ebdac950889e93d5fd4f297425bc4f15d2",
+        "api/modules/commerce/ledger.py": "e139279b200d7c79a56474de605a1e58c7ab8c3ccab94c27ad64e5fd18b4c9b6",
+        "api/modules/commerce/orders_http.py": "67d58b062dfc44b41fe2e8e6c3dc31e9f3b2bc71308dd118ea24b541a4c2b187",
+        "api/modules/commerce/payouts.py": "69ead7f2d45866fa12377e260333efb2af29c1578c1b3a309b278b565c259679",
+        "api/modules/commerce/receipts.py": "5c3ebf1168d08bf68ee9857b4c8d9cae497fa98b1e1153c2428c39a6485c7be0",
+        "api/modules/commerce/refund_bank.py": "f9d48d2c8f0a9b00e42730ce47a2994764616141ae2ce63317488af0f1d8b8f2",
+        "api/modules/commerce/refund_execution.py": "55f56c0b4743133a7826c04a5c186b427df5db18f67315d86c68bb2852a50d08",
+        "api/modules/commerce/refund_plans.py": "85d78f4b3afc25322ac7d8a5371ebb55824697f25174575d9e948a9684c29a12",
+        "api/modules/commerce/refund_runner.py": "c4679828852b2d930833b1ea55b56f65ca6b6e9ffd2607e988c044297e94ee16",
+        "api/modules/commerce/refund_supplements.py": "67bcb3a8473f2cdfbbaf06126abccad3757a91e340ef455cfb6e7afd3228fc57",
+        "api/modules/commerce/return_models.py": "595ec9ad73fcbb59c69930324263696213ee5f007a826219bed0635fdee59e40",
+        "api/modules/commerce/return_policy.py": "de9e3a8d9f5cdfee63d259d824acbafb63fbe65b2e189a25984523398a911877",
+        "api/modules/commerce/return_readiness.py": "c43b50bfcf7c86a600c7a3094f6f80dac7d085f4e0ce8f8549eabe487414e5aa",
+        "api/modules/commerce/returns.py": "c0307550151ea7888cad0ff93287b8dd318edff4b8d0e3a2e97ccaff4f2eb20c",
+        "api/modules/commerce/revised_deals.py": "bea2aca6beab5e3c57484cbefd48c6d9964bd38437a69f10fcebd228b87771ab",
+        "api/v1/app/router/routers.py": "1ae703d43e4876d123ece01a906c5f15edcd2dfaa8c9fd19ce68cb3301b4a8f1",
+        "api/v1/database/migrations/env.py": "9382d81a797321e23a4a721e677600c3ff7a9f3df034f55ac051bb02d0cf1249",
+        "api/v1/database/migrations/versions/t05a20261029a_return_arrangements.py": "ac338dde0b36dff1eeaedfeeef4398be0424ab2a1eb03ece30553ff50792910e",
+        "api/v1/database/migrations/versions/t05b20261029b_refund_contracts.py": "8a4e5e5c3d36b6929502a86f1b5fd4db7804fbb37ccb2457114316913f0d4145",
+        "api/v1/database/migrations/versions/t05c20261029c_return_review_phases.py": "09f9c2de3b1afe5f293f7868d60410f3783db6dc83594832fc585c9571ba645d",
+        "api/v1/database/registry.py": "e62b86702e32d54e826e563992c99443a396a1a91533b53a8be163008b76c577",
+        "scripts/browser_verification.py": "b50adbc03ea05f615aa443294e1a334cc578ab940c1f9dd703358aadf58fc3e0",
+        "scripts/verify_return_migration.py": "02994acd4cefc724adfc0fc9da79b945bf5f72c303a2d0df8dfac428ead57cfc",
+        "verification/receipt_cleanup.py": "8f07760cbbe7b1e3f66af187bf3ecffdfe7408e7d5eef7573cad996bb7c5757f",
+        "verification/test_refund_contracts.py": "36d9fc812d0c61c1a2709c93017584ed7600eae1732e384bfc6916ac3e44fdcb",
+        "verification/test_return_readiness.py": "446539129ebe277f0add063f6e2b74d1c2f7c58f22aed3994a9f4b5071389b0a",
+        "verification/test_returns.py": "daa1fde59d91e783ceb2b7e2b0caf6cb2b002b3cb3038ca9f20f7e5cae5fca6f"
+      }
+    },
+    "Frontend": {
+      "base_revision": "42a314cdd8b5aede246441dd8b3e8c0e23a434a8",
+      "sha256": {
+        "components/commerce/checkout-review.tsx": "b1faec8b956c8f8fd49b8db92233fa6a449919e74f8a884ccf40ba0a907e8222",
+        "components/commerce/fulfilment-settings.tsx": "ecda0300df27a4309645a9bc99f845dd94674c6a00012a8aa7abc4af3afcf479",
+        "components/commerce/item-disputes.tsx": "75dd0bab99cd62cfb241a4b1048b638f9dacb2dd5a76743181c39141822ca5c2",
+        "components/commerce/merchant-orders.tsx": "169ceb0b1042bb0605cdce6fdda0a650612e2c51bc2f812828c348b334c0c76f",
+        "components/commerce/orders.tsx": "ca76e8514df617bb7addca2ef83a2d9ca0c82f992284ad43264eb10542960ec7",
+        "components/commerce/paid-cancellation.tsx": "9efe17fc53e476113ee6f399ce0ee41b0f0ae498260da594439c87a77f38e112",
+        "components/commerce/refund-center.tsx": "89695d402d19907b297f6423cb106f7fb32a27046af8fcd7651f2b987ac1a09f",
+        "components/commerce/retention-deal.tsx": "3ea6d7243a53c7d8c15d6549bd7a3508b0fbe085b77dee5ab4ae7d0a7302de0c",
+        "components/commerce/return-policy-settings.tsx": "7be604a639cba2dd1ad59a35f0106f0ace6a73d02a94333193a73101577ffa98",
+        "components/commerce/return-policy-summary.tsx": "7a4ff62488d712db62874f66e2a8e5d2ba69d3c360e0c4aee05b1522e94dfc51",
+        "components/commerce/return-readiness.tsx": "68bd469af2fb1f442fabfb3db12687298bf6fdf140ec75ec4f2b6e0fcfe7e51f",
+        "components/commerce/return-workflow.tsx": "ae68df8e9499bdacb5fce5c74947dc1bdadb2cbe051a40867abc0e9c148fa58e",
+        "e2e/identity.spec.ts": "31e714f34a2e922bed9924ce44575409da8398b02ea50602d334537af70a8bf3"
+      }
+    }
+  }
+}

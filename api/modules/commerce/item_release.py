@@ -74,23 +74,91 @@ def cumulative_money(item, quantity):
     return (2 * amount.numerator + amount.denominator) // (2 * amount.denominator)
 
 
+def position(db, item_id):
+    from .after_sales_models import NetReleaseBasis
+
+    basis = db.scalar(
+        select(NetReleaseBasis)
+        .where(NetReleaseBasis.item_id == item_id)
+        .order_by(NetReleaseBasis.sequence.desc())
+        .limit(1)
+    )
+    if not basis:
+        return latest(db, item_id), None
+    last = db.scalar(
+        select(ItemRelease)
+        .where(ItemRelease.item_id == item_id, ItemRelease.epoch_id == basis.id)
+        .order_by(ItemRelease.recorded_at.desc(), ItemRelease.id.desc())
+        .limit(1)
+    )
+    return last or basis, basis.id
+
+
 def eligible_money(db, item, quantity):
     from . import cancellations, disputes
     from .dispute_models import DisputeItem
+    from .cancellation_models import CancellationItem
+    from .after_sales_models import AfterSaleSettlement
+    from .after_sales_settlement import retired, seller_deductions
     from .allocation import cumulative_eligible_proceeds
 
     cancelled = cancellations.held_quantity(db, item.id)
     disputed = disputes.held_quantity(db, item.id)
-    held = db.scalar(
-        select(func.coalesce(func.sum(DisputeItem.required_hold_minor), 0)).where(
-            DisputeItem.item_id == item.id
+    refunded = retired(db, item.id, excluding_cancellations=True)
+    total_refunded = retired(db, item.id)
+    from .refund_supplements import consumed as supplemental_funding
+
+    effective = max(
+        0,
+        item.seller_net_minor
+        - seller_deductions(db, item.id)
+        + supplemental_funding(db, item.id),
+    )
+    claims = list(db.scalars(select(DisputeItem).where(DisputeItem.item_id == item.id)))
+    held = sum(
+        c.required_hold_minor
+        for c in claims
+        if not db.scalar(
+            select(AfterSaleSettlement.id).where(
+                AfterSaleSettlement.source_kind == "dispute",
+                AfterSaleSettlement.source_id == c.case_id,
+                AfterSaleSettlement.item_id == item.id,
+            )
         )
     )
-    blocked_minor = min(item.seller_net_minor, held + cumulative_money(item, cancelled))
+    pending_cancel = sum(
+        (
+            c.quantity
+            for c in db.scalars(
+                select(CancellationItem).where(CancellationItem.item_id == item.id)
+            )
+            if db.scalar(select(func.commerce_cancellation_active(c.request_id)))
+            and not db.scalar(
+                select(AfterSaleSettlement.id).where(
+                    AfterSaleSettlement.source_kind == "cancellation",
+                    AfterSaleSettlement.source_id == c.request_id,
+                    AfterSaleSettlement.item_id == item.id,
+                )
+            )
+        ),
+        Decimal(0),
+    )
+    denominator = item.quantity - total_refunded
+    cancel_minor = (
+        (Fraction(effective) * Fraction(pending_cancel) / Fraction(denominator))
+        if denominator > 0
+        else Fraction(0)
+    )
+    blocked_minor = min(
+        effective,
+        held
+        + (2 * cancel_minor.numerator + cancel_minor.denominator)
+        // (2 * cancel_minor.denominator),
+    )
     return cumulative_eligible_proceeds(
-        seller_net_minor=item.seller_net_minor,
+        seller_net_minor=effective,
         purchased_quantity=str(item.quantity),
-        blocked_quantity=str(cancelled + disputed),
+        blocked_quantity=str(cancelled + disputed + refunded),
         blocked_minor=int(blocked_minor),
         released_quantity=str(quantity),
     )
@@ -124,7 +192,26 @@ def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
         .where(RetentionAcceptance.terms["item_ids"].contains([str(item.id)]))
         .limit(1)
     ):
-        blockers.append("revised_price_settlement_pending")
+        from .after_sales_models import AfterSaleSettlement
+
+        accepted_ids = list(
+            db.scalars(
+                select(RetentionAcceptance.id).where(
+                    RetentionAcceptance.terms["item_ids"].contains([str(item.id)])
+                )
+            )
+        )
+        if any(
+            not db.scalar(
+                select(AfterSaleSettlement.id).where(
+                    AfterSaleSettlement.source_kind == "revised_price",
+                    AfterSaleSettlement.source_id == ident,
+                    AfterSaleSettlement.item_id == item.id,
+                )
+            )
+            for ident in accepted_ids
+        ):
+            blockers.append("revised_price_settlement_pending")
     coverage = source.read(db, item, now=now) if source is not None else None
     if coverage is None or coverage.complete is not True:
         blockers.append("dispute_workflow_unavailable")
@@ -154,7 +241,7 @@ def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
             blockers.append("invalid_dispute_coverage")
         elif proof and now >= proof.occurred_at:
             cap = due if now >= proof.occurred_at + timedelta(days=3) else conf
-    old = latest(db, item.id)
+    old, epoch = position(db, item.id)
     from .disputes import held_quantity as disputed_quantity
 
     disputed = disputed_quantity(db, item.id)
@@ -168,7 +255,9 @@ def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
         blockers.append("existing_release_amount_requires_resolution")
     if cap < oldqty:
         blockers.append("existing_release_requires_resolution")
-    if cap <= oldqty:
+    if cap <= oldqty and eligible_money(db, item, cap) <= (
+        old.cumulative_minor if old else 0
+    ):
         blockers.append("no_additional_release_quantity")
     return {
         "blockers": blockers,
@@ -270,10 +359,13 @@ def apply(db, fact: TrustedRelease, source: CoverageSource | None = None, *, now
             reject("Release a whole number of physical items")
     elif not product and qty != item.quantity:
         reject("Partial release requires known product measurement terms")
-    previous = latest(db, item.id)
+    previous, epoch = position(db, item.id)
     oldqty = previous.cumulative_quantity if previous else Decimal(0)
     oldmoney = previous.cumulative_minor if previous else 0
-    if not oldqty < qty <= decimal_quantity(plan["cumulative_quantity"]):
+    if not (
+        oldqty <= qty <= decimal_quantity(plan["cumulative_quantity"])
+        and (qty > oldqty or eligible_money(db, item, qty) > oldmoney)
+    ):
         reject("Release quantity exceeds current eligibility")
     # An automatic approval cannot precede the actual three-day window.
     if qty > decimal_quantity(
@@ -288,6 +380,7 @@ def apply(db, fact: TrustedRelease, source: CoverageSource | None = None, *, now
         reject("Release amount or chronology does not match cumulative quantity")
     row = ItemRelease(
         id=uuid4(),
+        epoch_id=epoch,
         order_id=order.id,
         item_id=item.id,
         provider=fact.provider,

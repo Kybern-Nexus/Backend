@@ -1,0 +1,35 @@
+{
+  "recorded_at": "2026-10-29",
+  "scope": "Cumulative local T-05 readiness and return arrangement/receipt source; excludes private settings, generated output and docs.",
+  "repositories": {
+    "Backend": {
+      "base_revision": "19939c3025a4f0ef5cf0fb2cd815dcbc5fd29f17",
+      "sha256": {
+        "api/infrastructure/telemetry.py": "1b9265c3e39cbd629652ec39c6b9dd90049df301538063173b7432266db37044",
+        "api/infrastructure/worker.py": "219fdb1ffdaa77bd9b2e895c1eafa4ce69b82257c5df152e8f5e897b4567a1e6",
+        "api/modules/commerce/disputes.py": "2cca57f8b69972a4f695f062fde39aaa8087630ba662290a405d47803666ad59",
+        "api/modules/commerce/orders_http.py": "58ca459645ffcbe2291b62c3fa5b4b950d6b972fc8e930e5b959cda5573dcf58",
+        "api/modules/commerce/return_models.py": "60d9189130578e56acf320f878113fba836277800080955c82f76604ee2a01d6",
+        "api/modules/commerce/return_readiness.py": "e507d5d9fe1fb86e98234fb812053acd6277a104ae9a3c581d3fe1c58dfae984",
+        "api/modules/commerce/returns.py": "c527fbda9ad5ff102b6245bde9f57e3db4e513524634087c88b70dce7709869a",
+        "api/v1/database/migrations/env.py": "080055ebff22b5fe8f1e708b1c1e1a56477570b11889a22c8eb7c7c60e4ccc95",
+        "api/v1/database/migrations/versions/t05a20261029a_return_arrangements.py": "ac338dde0b36dff1eeaedfeeef4398be0424ab2a1eb03ece30553ff50792910e",
+        "api/v1/database/registry.py": "4de5862811c25700f316ec18e355e5360d84960e32a490475280481e77694684",
+        "scripts/browser_verification.py": "b50adbc03ea05f615aa443294e1a334cc578ab940c1f9dd703358aadf58fc3e0",
+        "scripts/verify_return_migration.py": "02994acd4cefc724adfc0fc9da79b945bf5f72c303a2d0df8dfac428ead57cfc",
+        "verification/receipt_cleanup.py": "21888c84d13bffe4c8f5a5f130926b4cd8a4e2c8fc2982890d675a1dde8b684d",
+        "verification/test_return_readiness.py": "446539129ebe277f0add063f6e2b74d1c2f7c58f22aed3994a9f4b5071389b0a",
+        "verification/test_returns.py": "daa1fde59d91e783ceb2b7e2b0caf6cb2b002b3cb3038ca9f20f7e5cae5fca6f"
+      }
+    },
+    "Frontend": {
+      "base_revision": "42a314cdd8b5aede246441dd8b3e8c0e23a434a8",
+      "sha256": {
+        "components/commerce/item-disputes.tsx": "3e55a82355e32c5cc40d37ce54f716d1b89dd730f397561153d08e38baceb0a1",
+        "components/commerce/return-readiness.tsx": "68bd469af2fb1f442fabfb3db12687298bf6fdf140ec75ec4f2b6e0fcfe7e51f",
+        "components/commerce/return-workflow.tsx": "9d10de09f30a74e7b2ac5b21bbddd796a661939dcf156be24972fbff23ebb357",
+        "e2e/identity.spec.ts": "7697d1fccbf99f780f2286bf872c491efc68d32608830a279aa4fe8718ebf783"
+      }
+    }
+  }
+}

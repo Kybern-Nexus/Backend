@@ -34,6 +34,38 @@ from verification.test_order_fulfilment import (
 pytestmark = pytest.mark.integration
 
 
+def test_accepted_deal_cancellation_never_reenters_quantity_refund_math(
+    retention_scope, monkeypatch
+):
+    from api.modules.commerce import refund_plans
+
+    ctx, order_id, request_id, _, started = retention_scope
+    proposal, _ = proposed(retention_scope)
+    accept(retention_scope, proposal["id"])
+
+    def forbidden(*args, **kwargs):
+        pytest.fail(
+            "An accepted deal's replaced cancellation is not another quantity refund"
+        )
+
+    monkeypatch.setattr(refund_plans, "previous_quantities", forbidden)
+    with ctx[0]() as db:
+        from api.modules.commerce.order_models import CheckoutOrder
+
+        result = refund_plans.scope(
+            db,
+            db.get(CheckoutOrder, order_id),
+            "cancellation",
+            request_id,
+            now=started + timedelta(seconds=3),
+        )
+        assert (
+            not result["eligible"]
+            and result["items"] == []
+            and result["amount_minor"] == 0
+        )
+
+
 def funded_order(request, *, taxes=0, fee=17):
     ctx, order = request.getfixturevalue("scenario")
     data = quote(order).model_dump()

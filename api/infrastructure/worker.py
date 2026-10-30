@@ -46,6 +46,9 @@ from api.modules.commerce.receipt_reminders import record as record_receipt_remi
 from api.modules.commerce.cancellations import expire as expire_cancellation
 from api.modules.commerce.disputes import expire as escalate_dispute
 from api.modules.commerce.human_decisions import mature as mature_dispute_decision
+from api.modules.commerce.returns import mature as mature_return
+from api.modules.commerce.refund_runner import accept_event as refund_work, handoff as refund_handoff
+from api.modules.commerce.after_sales_settlement import auto_stock as refund_stock
 from api.modules.commerce.release_orchestration import (
     accept_event as accept_release_event,
 )
@@ -56,9 +59,14 @@ handlers = {
     "commerce.release.review": review_deadline,
     "commerce.receipt.remind_first": record_receipt_reminder,
     "commerce.receipt.remind_final": record_receipt_reminder,
-    "commerce.cancellation.expire": expire_cancellation,
+    "commerce.cancellation.expire": refund_handoff(expire_cancellation),
     "commerce.dispute.escalate": escalate_dispute,
-    "commerce.dispute.review_due": mature_dispute_decision,
+    "commerce.dispute.review_due": refund_handoff(mature_dispute_decision),
+    "commerce.return.confirmation_due": refund_handoff(mature_return),
+    "commerce.refund.prepare": refund_work,
+    "commerce.refund.execute": refund_work,
+    "commerce.refund.recover": refund_work,
+    "commerce.refund.stock": refund_stock,
     "commerce.release.execute": accept_release_event,
     "commerce.release.recover": accept_release_event,
     "commerce.payout.execute": accept_payout_event,
@@ -97,6 +105,8 @@ def execute(self, event_id):
             )
 
             asyncio.run(process_release(SessionLocal, event_id))
+            from api.modules.commerce.refund_runner import process_event as process_refund
+            asyncio.run(process_refund(SessionLocal,event_id))
         return result
     except Exception:
         # Broker rejection/DLQ plus visibility-timeout recovery remains possible;

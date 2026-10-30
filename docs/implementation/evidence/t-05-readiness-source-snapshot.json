@@ -1,0 +1,22 @@
+{
+  "recorded_at": "2026-10-29",
+  "scope": "Initial T-05 readiness source; excludes private settings, docs and generated output.",
+  "repositories": {
+    "Backend": {
+      "base_revision": "19939c3025a4f0ef5cf0fb2cd815dcbc5fd29f17",
+      "sha256": {
+        "api/modules/commerce/disputes.py": "63009128391a014d94a4beea7ff95b6f998edbf150cd5fb9e1f51dcc7643f72b",
+        "api/modules/commerce/return_readiness.py": "e507d5d9fe1fb86e98234fb812053acd6277a104ae9a3c581d3fe1c58dfae984",
+        "verification/test_return_readiness.py": "446539129ebe277f0add063f6e2b74d1c2f7c58f22aed3994a9f4b5071389b0a"
+      }
+    },
+    "Frontend": {
+      "base_revision": "42a314cdd8b5aede246441dd8b3e8c0e23a434a8",
+      "sha256": {
+        "components/commerce/item-disputes.tsx": "cf5390a94c04ceb1e8325afe327c973ba8015ee04c7a80fb8bbd3821dc388e18",
+        "components/commerce/return-readiness.tsx": "192c4b79ba3fc06029ab9a2839762e03f18d088a8a42ddebaf91f6ce0bcb338f",
+        "e2e/identity.spec.ts": "17de8352a43077d5713e576329180f2a4832421d4211ec02942d6bb31069e983"
+      }
+    }
+  }
+}

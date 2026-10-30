@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-29. Plan: 0.3.0. Current focus: **T-04 — Cancellation, item disputes and human decisions**.
+Snapshot updated: 2026-10-30. Plan: 0.3.0. Current focus: **T-05 — Returns and bank refunds**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07.
+Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-02 → E-03 → E-04 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 12 |
+| planned | 11 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 6 |
+| implemented | 7 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -88,7 +88,7 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 | [T-02 — Delivery, pickup and verified handover](#t-02) | implemented | Codex | Needs C-01; Resolve DEC-03, DEC-06 |
 | [T-03 — Item proceeds release and seller payouts](#t-03) | implemented | Codex | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
 | [T-04 — Cancellation, item disputes and human decisions](#t-04) | implemented | Codex | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
-| [T-05 — Returns and bank refunds](#t-05) | planned | Unassigned (engineering) | Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12 |
+| [T-05 — Returns and bank refunds](#t-05) | implemented | Codex | Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12 |
 
 ## 6. Complete marketplace experience
 
@@ -585,20 +585,20 @@ Repositories: backend, frontend. Requirements: DSP-*, PAY-*.
 
 Scenarios: MP-14.
 
-Next action: Implement provider-independent return/waiver evidence, merchant policy snapshots, seller receipt confirmation and original three-day return deadline using immutable case/decision outcomes. Keep financial adapters gated pending onboarding.
+Next action: Complete external partner onboarding and authenticated sandbox acceptance, then real staff and notification delivery acceptance; no remaining provider-independent implementation work.
 
 Acceptance:
 
-- [ ] Implement return/waiver evidence, seller confirmation and three-day return deadline. (pending)
+- [x] Implement return/waiver evidence, seller confirmation and three-day return deadline. (passed)
 - [ ] Collect verified bank details securely and instruct eligible partner refunds. (pending)
-- [ ] Verify food policy, delivery/fee allocation, partial quantities and uncertain operation recovery. (pending)
+- [x] Verify food policy, delivery/fee allocation, partial quantities and uncertain operation recovery. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/commerce/return_readiness.py, api/modules/commerce/disputes.py, verification/test_return_readiness.py, ../Frontend/components/commerce/return-readiness.tsx, docs/commerce/return-refund-readiness.md, api/modules/commerce/return_models.py, api/modules/commerce/returns.py, api/v1/database/migrations/versions/t05a20261029a_return_arrangements.py, verification/test_returns.py, scripts/verify_return_migration.py, ../Frontend/components/commerce/return-workflow.tsx, docs/commerce/return-arrangements.md, api/modules/commerce/after_sales_http.py, api/modules/commerce/after_sales_models.py, api/modules/commerce/after_sales_settlement.py, api/modules/commerce/refund_bank.py, api/modules/commerce/refund_execution.py, api/modules/commerce/refund_plans.py, api/modules/commerce/refund_runner.py, api/modules/commerce/refund_supplements.py, api/modules/commerce/return_policy.py, verification/test_refund_contracts.py, ../Frontend/components/commerce/refund-center.tsx, ../Frontend/components/commerce/return-policy-settings.tsx, docs/commerce/refund-coordination.md, ../Frontend/components/commerce/return-policy-summary.tsx, api/v1/database/migrations/versions/t05b20261029b_refund_contracts.py, api/v1/database/migrations/versions/t05c20261029c_return_review_phases.py, api/modules/commerce/deadline_refunds.py, api/modules/commerce/order_completion.py, api/modules/commerce/refund_reconciliation.py, verification/browser_refunds.py, verification/test_deadline_refund_sources.py, verification/test_return_policy_purchase.py, docs/commerce/t05-provider-independent-completion.md, api/v1/database/migrations/versions/t05f20261029f_final_bank_evidence.py, api/v1/database/migrations/versions/t05d20261029d_refund_shipment_fences.py, api/v1/database/migrations/versions/t05e20261029e_refund_reconciliation.py, api/v1/database/migrations/versions/t05g20261029g_deadline_refund_sources.py
+Evidence: E-T05-001, E-T05-002, E-T05-003, E-T05-004
 
 ### E-01
 

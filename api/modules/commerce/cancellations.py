@@ -87,6 +87,18 @@ def view(db, row, *, now=None):
                 "original_paid_total_minor": item.paid_merchandise_minor,
             }
         )
+    from .after_sales_models import AfterSaleSettlement
+
+    refunded = bool(items) and all(
+        db.scalar(
+            select(AfterSaleSettlement.id).where(
+                AfterSaleSettlement.source_kind == "cancellation",
+                AfterSaleSettlement.source_id == row.id,
+                AfterSaleSettlement.item_id == UUID(i["item_id"]),
+            )
+        )
+        for i in items
+    )
     return {
         "id": str(row.id),
         "mode": row.mode,
@@ -95,18 +107,21 @@ def view(db, row, *, now=None):
         "wait_until": row.wait_until,
         "state": "deal_accepted"
         if agreement
+        else "refunded"
+        if refunded
         else "refund_pending"
         if cancelled
         else "waiting_for_seller",
         "proposal": retention.public(db, proposal) if proposal else None,
         "acceptance": retention.public(db, agreement) if agreement else None,
         "items": items,
-        "refund_completed": False,
+        "refund_completed": refunded,
         "stock_restored": False,
     }
 
 
 def summary(db, order, *, now=None):
+    from .after_sales_settlement import retired
     from .disputes import held_quantity as disputed_quantity
     from . import shipments
     from .shipment_models import OrderFulfilment, LifecycleEvent
@@ -137,6 +152,8 @@ def summary(db, order, *, now=None):
     ):
         selection = item.terms["selection"]
         cancelled_quantity = held_quantity(db, item.id)
+        refunded_quantity = retired(db, item.id, excluding_cancellations=True)
+        cancelled_quantity += refunded_quantity
         physical_available = physical_available or item.quantity > cancelled_quantity
         available.append(
             {
@@ -165,7 +182,12 @@ def summary(db, order, *, now=None):
         ),
         "limitation": "affected_quantities_only",
         "refund_execution_pending": any(
-            r["state"] in {"refund_pending", "deal_accepted"} for r in requests
+            r["state"] == "refund_pending"
+            or (
+                r["state"] == "deal_accepted"
+                and not r["acceptance"]["refund_completed"]
+            )
+            for r in requests
         ),
     }
 
@@ -244,9 +266,11 @@ def request(db, buyer_id, order_id, command, *, now=None):
         qty = decimal_quantity(line.quantity)
         from .disputes import held_quantity as disputed_quantity
 
-        if qty > item.quantity - held_quantity(db, item.id) - disputed_quantity(
-            db, item.id
-        ):
+        from .after_sales_settlement import retired
+
+        if qty > item.quantity - held_quantity(db, item.id) - retired(
+            db, item.id, excluding_cancellations=True
+        ) - disputed_quantity(db, item.id):
             reject(
                 "That quantity already has a cancellation request or exceeds the order"
             )

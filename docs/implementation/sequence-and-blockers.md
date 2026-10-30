@@ -229,3 +229,40 @@ run; the two disk-watermark search failures passed on exact rerun after deleting
 regenerable build output. Five real-API browser journeys pass (2.8m), production
 build passes (36 routes), migration round-trip and static/tracker checks pass.
 No single clean 985-test run or live provider/staff acceptance is claimed.
+
+## T-05 started: outcome and return/refund readiness (2026-10-29)
+
+T-04 was committed/pushed as Backend `19939c3` and Frontend `42a314c` before this
+slice. The first T-05 view consumes authorized case details and displays exact
+item quantities, accepted outcomes and remaining review prerequisites. Proposals,
+open review clocks, pending/accepted reviews, fresh support requests and financial
+shortfalls cannot become return/refund authority. No return clock or bank form is
+fabricated. See [the contract and remaining local work](../commerce/return-refund-readiness.md).
+T-05 remains in progress; return instructions, verified receipt/three-day handling,
+policy snapshots, bank verification, refund intents/reconciliation and stock
+settlement are still implementation work. Provider activation stays deferred.
+
+## T-05 agreed returns and receipt conditions (2026-10-29)
+
+The subsequent local refund/policy coordination work is now described in
+`docs/commerce/refund-coordination.md`. It adds frozen merchant policy versions,
+private buyer bank-name confirmation, funded exact refund plans, durable
+single-submit/recovery fences, verified settlement and stock assessment. Local
+shipment-scope fencing, reconciliation controls and new UI journey acceptance
+remain explicit implementation work, separate from provider onboarding. The
+task stays in progress; no live transfer adapter is enabled.
+
+Participant-reviewed seller-paid return arrangements, immutable encrypted scope,
+recipient receipt/problem checks, a default-denied internal carrier-proof seam and
+original three-day due handling are implemented. Physical receipt can be retained
+while outcome review still blocks refunds. A later human decision with the same
+return scope reuses the accepted arrangement and receipt, never a second parcel.
+See [the return contract](../commerce/return-arrangements.md).
+T-05 financial instruction/settlement, bank verification, policy snapshots and
+changed-scope/problem resolution remain implementation work; carrier onboarding
+and E-04/E-05 activation retain their separate acceptance boundaries. An elapsed
+return window means a satisfied return condition, not completed refund payment.
+
+## T-05 provider-independent completion (2026-10-30)
+
+T-05 is implemented. E-T05-004 supersedes the earlier local gap lists: refund/handover fencing, reviewed reconciliation, completed-order classification, deadline cancellation repair and active bank/stock browser acceptance passed. The full suite passed 1,045 tests and all five final browser journeys passed. Only real partner contracts/onboarding, authenticated staff authority and external notification acceptance remain pending; live financial integrations remain disabled. See [completion contract](../commerce/t05-provider-independent-completion.md).

@@ -276,7 +276,9 @@ def validate_selection(db, ident, body, cart, now):
     known_total = subtotal + fee if fee is not None else None
     if known_total is not None and known_total > MAX_MONEY:
         reject("Items and fulfilment exceed the supported amount.")
+    from .return_policy import snapshot as return_policy_snapshot
     snapshot = {
+        "return_policy": return_policy_snapshot(db, store.id),
         "store_name": store.store_name,
         "currency": "NGN",
         "cart_revision": cart.revision,

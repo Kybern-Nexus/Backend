@@ -418,8 +418,31 @@ def submission_context(db, payout_id):
 def unresolved_store(db, store_id):
     from .dispute_models import DisputeCase
 
-    if db.scalar(select(DisputeCase.id).where(DisputeCase.store_id == store_id,
-        DisputeCase.financial_review_required.is_(True)).limit(1)):
+    from .after_sales_models import AfterSaleSettlement, RefundOperation
+
+    for case in db.scalars(
+        select(DisputeCase).where(
+            DisputeCase.store_id == store_id,
+            DisputeCase.financial_review_required.is_(True),
+        )
+    ):
+        from .refund_supplements import covers_case_shortfall
+
+        if not covers_case_shortfall(db, case) and not db.scalar(
+            select(AfterSaleSettlement.id).where(
+                AfterSaleSettlement.source_kind == "dispute",
+                AfterSaleSettlement.source_id == case.id,
+            )
+        ):
+            return True
+    if db.scalar(
+        select(RefundOperation.id)
+        .join(CheckoutOrder, CheckoutOrder.id == RefundOperation.order_id)
+        .where(
+            CheckoutOrder.store_id == store_id, RefundOperation.state == "needs_review"
+        )
+        .limit(1)
+    ):
         return True
     from .orchestration_models import FinanceCase
 

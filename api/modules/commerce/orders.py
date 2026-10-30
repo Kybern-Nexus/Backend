@@ -72,6 +72,9 @@ def output(row, *, db=None):
         else (attempts[0] if attempts else None)
     )
     status = effective_status(row)
+    case_summary = disputes.summary(db, row) if db is not None else None
+    from .order_completion import project as completion
+
     return {
         "id": str(row.id),
         "reference": row.reference,
@@ -92,6 +95,9 @@ def output(row, *, db=None):
         if canonical
         else None,
         "recovery_required": recovery_open,
+        "completion": completion(db, row, tracking, case_summary)
+        if db is not None and not recovery_open
+        else None,
         "stock_secured": row.status == "paid"
         or (
             len(holds) == len(row.snapshot["items"])
@@ -100,8 +106,10 @@ def output(row, *, db=None):
         ),
         "reservations": holds,
         "fulfilment_tracking": tracking,
-        "disputes": disputes.summary(db, row) if db is not None else None,
-        "receipt_confirmation": receipts.summary(db, row, tracking=tracking) if db is not None else None,
+        "disputes": case_summary,
+        "receipt_confirmation": receipts.summary(db, row, tracking=tracking)
+        if db is not None
+        else None,
         "fulfilment_authorized": bool(
             tracking and tracking["merchant_actions_available"]
         ),

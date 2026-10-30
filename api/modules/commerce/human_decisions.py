@@ -36,6 +36,9 @@ class Decision(Command):
         Literal["refund_without_return", "return_for_refund", "keep_without_refund"],
     ] = Field(min_length=1, max_length=100)
     reason: str = Field(min_length=10, max_length=8000)
+    return_resolution: (
+        Literal["accept_received_return", "waive_return", "replace_arrangements"] | None
+    ) = None
 
 
 class Review(Command):
@@ -119,6 +122,7 @@ def summary(db, case, *, now=None):
         "review_until": decision.review_until,
         "reason": open_text(decision.reason_ciphertext, binding(case, decision)),
         "outcomes": decision.data["outcomes"],
+        "return_resolution": decision.data.get("return_resolution"),
         "can_request_review": now < decision.review_until,
         "reviews": [
             {
@@ -177,7 +181,7 @@ def replay(db, case, actor, command, kind, target=None):
             "kind": kind,
             "actor": str(actor.id),
             "target": str(target) if target else None,
-            **command.model_dump(mode="json"),
+            **command.model_dump(mode="json", exclude_none=True),
         }
     )
     old = db.scalar(
@@ -258,11 +262,50 @@ def decide(db, actor, case_id, command, authority=None, *, now=None):
         reject(
             "An agreed resolution requires a new explicit support request before human intervention"
         )
+    from .return_models import ReturnEvent
+
+    return_rows = list(
+        db.scalars(
+            select(ReturnEvent)
+            .where(ReturnEvent.case_id == case.id)
+            .order_by(ReturnEvent.sequence)
+        )
+    )
+    returned = [
+        e
+        for e in return_rows
+        if e.kind in {"delivery_verified", "seller_confirmed", "seller_problem"}
+    ]
+    if command.return_resolution == "accept_received_return" and not returned:
+        reject("Received-return resolution requires actual return evidence")
+    if command.return_resolution == "waive_return" and (
+        "refund_without_return" not in command.outcomes.values()
+        or "return_for_refund" in command.outcomes.values()
+    ):
+        reject("A return waiver must explicitly decide refund without return")
     previous = latest(db, case.id)
     if previous:
         current = summary(db, case, now=now)
-        if current["state"] != "under_review" or any(
-            x["state"] == "pending" for x in current["reviews"]
+        fresh_return_issue = (
+            command.return_resolution is not None
+            and current["state"] == "decision_ready"
+            and any(
+                e.sequence > previous.data.get("baseline_return_sequence", 0)
+                and e.occurred_at > previous.occurred_at
+                for e in return_rows
+            )
+            and db.scalar(
+                select(DisputeEntry.id).where(
+                    DisputeEntry.case_id == case.id,
+                    DisputeEntry.kind == "support_requested",
+                    DisputeEntry.occurred_at
+                    > max([previous.occurred_at] + [e.occurred_at for e in returned]),
+                )
+            )
+        )
+        if not fresh_return_issue and (
+            current["state"] != "under_review"
+            or any(x["state"] == "pending" for x in current["reviews"])
         ):
             reject(
                 "A superseding decision requires accepted reviews and no unreviewed requests"
@@ -291,6 +334,9 @@ def decide(db, actor, case_id, command, authority=None, *, now=None):
         target=previous.id if previous else None,
         data={
             "outcomes": {str(k): v for k, v in command.outcomes.items()},
+            "return_resolution": command.return_resolution,
+            "baseline_return_sequence": max([0] + [e.sequence for e in return_rows]),
+            "return_arrangement_ids": list({str(e.target_id) for e in returned}),
             "baseline_sequence": db.scalar(
                 select(func.max(DisputeEntry.sequence)).where(
                     DisputeEntry.case_id == case.id

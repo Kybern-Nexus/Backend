@@ -74,6 +74,7 @@ def decision(
     *,
     client=None,
     outcome="keep_without_refund",
+    return_resolution=None,
     now=None,
     expected=None,
     authority=True,
@@ -86,6 +87,7 @@ def decision(
             db.get(User, staff),
             row.id,
             human.Decision(
+                return_resolution=return_resolution,
                 client_id=client or uuid4(),
                 expected_version=expected or human.version(db, row),
                 outcomes={funded[4]: outcome},

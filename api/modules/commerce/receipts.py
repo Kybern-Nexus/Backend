@@ -71,6 +71,7 @@ def confirmed(db, item_id):
 
 def remaining(db, item):
     from . import disputes, cancellations
+    from .after_sales_settlement import retired
 
     proof = handover(db, item.order_id)
     handed = (
@@ -86,7 +87,8 @@ def remaining(db, item):
             handed,
             item.quantity
             - disputes.held_quantity(db, item.id)
-            - cancellations.held_quantity(db, item.id),
+            - cancellations.held_quantity(db, item.id)
+            - retired(db, item.id, excluding_cancellations=True),
         )
         - confirmed(db, item.id),
     )

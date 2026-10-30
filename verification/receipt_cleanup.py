@@ -12,6 +12,7 @@ from api.infrastructure.jobs.models import (
 
 def clear_receipt_work(db, buyer_ids):
     assert db.bind.url.database == "backend_verify"
+    clear_refund_work(db, buyer_ids)
     clear_payout_work(db, buyer_ids)
     clear_release_work(db, buyer_ids)
     orders = select(cast(CheckoutOrder.id, String)).where(
@@ -24,6 +25,9 @@ def clear_receipt_work(db, buyer_ids):
                 "commerce.cancellation.expire",
                 "commerce.dispute.escalate",
                 "commerce.dispute.review_due",
+                "commerce.refund.prepare",
+                "commerce.refund.stock",
+                "commerce.return.confirmation_due",
                 "commerce.receipt.remind_first",
                 "commerce.receipt.remind_final",
             ]
@@ -38,9 +42,12 @@ def clear_receipt_work(db, buyer_ids):
             PersistedDeadline.event_type.in_(
                 [
                     "commerce.release.review",
-                "commerce.cancellation.expire",
-                "commerce.dispute.escalate",
-                "commerce.dispute.review_due",
+                    "commerce.cancellation.expire",
+                    "commerce.dispute.escalate",
+                    "commerce.dispute.review_due",
+                    "commerce.refund.prepare",
+                    "commerce.refund.stock",
+                    "commerce.return.confirmation_due",
                     "commerce.receipt.remind_first",
                     "commerce.receipt.remind_final",
                 ]
@@ -98,5 +105,31 @@ def clear_release_work(db, buyer_ids):
         delete(PersistedDeadline).where(
             PersistedDeadline.event_type == "commerce.release.recover",
             PersistedDeadline.refs["intent_id"].astext.in_(intents),
+        )
+    )
+
+
+def clear_refund_work(db, buyer_ids):
+    from api.modules.commerce.after_sales_models import RefundOperation
+
+    orders = select(CheckoutOrder.id).where(CheckoutOrder.buyer_id.in_(buyer_ids))
+    refunds = select(cast(RefundOperation.id, String)).where(
+        RefundOperation.order_id.in_(orders)
+    )
+    predicate = (
+        OutboxEvent.event_type.in_(
+            ["commerce.refund.execute", "commerce.refund.recover"]
+        )
+    ) & OutboxEvent.refs["refund_id"].astext.in_(refunds)
+    events = select(OutboxEvent.id).where(predicate)
+    db.execute(delete(InboxReceipt).where(InboxReceipt.event_id.in_(events)))
+    db.execute(delete(WorkReplayAudit).where(WorkReplayAudit.event_id.in_(events)))
+    db.execute(delete(OutboxEvent).where(predicate))
+    db.execute(
+        delete(PersistedDeadline).where(
+            PersistedDeadline.event_type.in_(
+                ["commerce.refund.execute", "commerce.refund.recover"]
+            ),
+            PersistedDeadline.refs["refund_id"].astext.in_(refunds),
         )
     )

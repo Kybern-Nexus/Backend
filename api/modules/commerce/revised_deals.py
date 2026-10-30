@@ -70,6 +70,19 @@ def latest(db, request_id):
 
 def public(db, row):
     is_acceptance = isinstance(row, RetentionAcceptance)
+    from .after_sales_models import AfterSaleSettlement
+
+    settled = bool(isinstance(row, RetentionAcceptance)) and all(
+        db.scalar(
+            select(AfterSaleSettlement.id).where(
+                AfterSaleSettlement.source_kind == "revised_price",
+                AfterSaleSettlement.source_id == row.id,
+                AfterSaleSettlement.item_id == UUID(i["item_id"]),
+            )
+        )
+        for i in row.terms["items"]
+        if i["refund_due_minor"] > 0
+    )
     return {
         "id": str(row.id),
         "request_id": str(row.request_id),
@@ -95,9 +108,9 @@ def public(db, row):
         ],
         "delivery_unchanged": True,
         "full_original_quantities": True,
-        "refund_execution_pending": is_acceptance,
+        "refund_execution_pending": is_acceptance and not settled,
         "additional_refund_fees_minor": None,
-        "refund_completed": False,
+        "refund_completed": settled,
     }
 
 

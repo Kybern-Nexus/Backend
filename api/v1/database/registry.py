@@ -85,3 +85,11 @@ from api.modules.commerce.resolution_models import ResolutionProposal, Resolutio
 from api.modules.commerce.human_models import DisputeHumanEvent  # noqa: F401
 
 from api.modules.commerce.packing_models import PackingScope  # noqa: F401
+
+from api.modules.commerce.return_models import ReturnEvent  # noqa: F401
+
+from api.modules.commerce.after_sales_models import ReturnPolicyVersion, RefundBank, RefundOperation, RefundReceipt, AfterSaleSettlement, NetReleaseBasis, RefundStockOutcome, RefundPreparation, RefundSupplement  # noqa: F401
+
+from api.modules.commerce.after_sales_models import ReturnCompletion  # noqa: F401
+
+from api.modules.commerce.after_sales_models import RefundReview  # noqa: F401

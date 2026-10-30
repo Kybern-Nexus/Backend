@@ -403,9 +403,10 @@ def transfer(db, store_id, item_id, command: ProceedsTransfer, *, now=None):
         .limit(1)
     ):
         reject("This authoritative proceeds event was already applied")
+    from .refund_execution import reserved as refund_reserved
     if (
         not previous
-        and item_balances(db, item.id)[command.source] < command.amount_minor
+        and item_balances(db, item.id)[command.source] - refund_reserved(db,item.id,command.source) < command.amount_minor
     ):
         reject("Insufficient proceeds in the selected state")
     return post(

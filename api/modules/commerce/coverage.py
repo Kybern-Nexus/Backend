@@ -3,7 +3,9 @@
 from datetime import timedelta
 from decimal import Decimal
 from uuid import UUID, uuid5
+
 from sqlalchemy import select
+
 from .ledger import digest
 
 NAMESPACE = UUID("fd31a379-5ac9-4153-bd13-c700348d6497")
@@ -11,18 +13,26 @@ NAMESPACE = UUID("fd31a379-5ac9-4153-bd13-c700348d6497")
 
 class LocalCoverage:
     def read(self, db, item, *, now):
-        from .item_release import Coverage
-        from . import receipts, cancellations, disputes, human_decisions
-        from .cancellation_models import (
-            RequestCancellation,
-            CancellationItem,
-            CancellationDecision,
+        from . import cancellations, disputes, human_decisions, receipts
+        from .after_sales_models import RefundOperation
+        from .after_sales_settlement import (
+            retired,
+            settled_source,
         )
-        from .dispute_models import DisputeCase, DisputeItem, DisputeEntry
-        from .retention_models import RetentionAcceptance
+        from .after_sales_settlement import (
+            rows as settlement_rows,
+        )
+        from .cancellation_models import (
+            CancellationDecision,
+            CancellationItem,
+            RequestCancellation,
+        )
+        from .dispute_models import DisputeCase, DisputeEntry, DisputeItem
+        from .item_release import Coverage
         from .ledger_models import LedgerJournal
         from .order_models import CheckoutOrder
         from .receipt_models import ReceiptConfirmation, ReceiptItem
+        from .retention_models import RetentionAcceptance
 
         order = db.get(CheckoutOrder, item.order_id)
         proof = receipts.handover(db, order.id)
@@ -32,6 +42,10 @@ class LocalCoverage:
         blocked = cancellations.held_quantity(db, item.id) + disputes.held_quantity(
             db, item.id
         )
+        blocked += retired(db, item.id, excluding_cancellations=True)
+        for fact in settlement_rows(db, item.id):
+            ids.append(str(fact.id))
+            times.append(fact.settled_at)
         requests = list(
             db.scalars(
                 select(RequestCancellation)
@@ -48,7 +62,9 @@ class LocalCoverage:
             times.append(request.requested_at)
             if state["state"] != "deal_accepted":
                 selected = db.get(CancellationItem, (request.id, item.id))
-                timeline.append((request.requested_at, 1, selected.quantity))
+                timeline.append(
+                    (request.requested_at, 1, selected.quantity, str(request.id))
+                )
             if request.wait_until is not None and now >= request.wait_until:
                 times.append(request.wait_until)
             for d in db.scalars(
@@ -65,7 +81,10 @@ class LocalCoverage:
         ):
             ids.append([str(case.id), disputes.state(db, case, now)])
             selected = db.get(DisputeItem, (case.id, item.id))
-            timeline.append((case.opened_at, 1, selected.quantity))
+            timeline.append((case.opened_at, 1, selected.quantity, str(case.id)))
+            fact = settled_source(db, "dispute", case.id, item.id)
+            if fact and fact.outcome == "kept":
+                timeline.append((fact.settled_at, 2, selected.quantity, str(case.id)))
             for e in db.scalars(
                 select(DisputeEntry)
                 .where(DisputeEntry.case_id == case.id)
@@ -87,7 +106,8 @@ class LocalCoverage:
         ):
             ids.append(str(agreed.id))
             times.append(agreed.accepted_at)
-            blocked = item.quantity
+            if not settled_source(db, "revised_price", agreed.id, item.id):
+                blocked = item.quantity
         for confirmation, line in db.execute(
             select(ReceiptConfirmation, ReceiptItem)
             .join(ReceiptItem, ReceiptItem.receipt_id == ReceiptConfirmation.id)
@@ -95,7 +115,9 @@ class LocalCoverage:
         ):
             ids.append(str(confirmation.id))
             times.append(confirmation.confirmed_at)
-            timeline.append((confirmation.confirmed_at, 0, line.quantity))
+            timeline.append(
+                (confirmation.confirmed_at, 0, line.quantity, str(confirmation.id))
+            )
         handed = item.quantity
         if proof:
             ids.append([str(proof.id), proof.data])
@@ -116,23 +138,37 @@ class LocalCoverage:
                 times.append(proof.occurred_at + timedelta(days=3))
         eligible = max(Decimal(0), min(handed, item.quantity - blocked))
         confirmed = Decimal(0)
-        for _, kind, quantity in sorted(timeline, key=lambda e: (e[0], e[1])):
-            confirmed = (
-                confirmed + quantity
-                if kind == 0
-                else max(Decimal(0), confirmed - quantity)
-            )
+        reductions = {}
+        for _, kind, quantity, ident in sorted(timeline, key=lambda e: (e[0], e[1])):
+            if kind == 0:
+                confirmed += quantity
+            elif kind == 1:
+                reductions[ident] = min(confirmed, quantity)
+                confirmed = max(Decimal(0), confirmed - quantity)
+            else:
+                confirmed += reductions.get(ident, Decimal(0))
         confirmed = min(eligible, confirmed)
         refunds = list(
             db.scalars(
-                select(LedgerJournal.id).where(
+                select(LedgerJournal).where(
                     LedgerJournal.order_id == order.id, LedgerJournal.kind == "refund"
                 )
             )
         )
-        ids.extend(str(x) for x in refunds)
+        ids.extend(str(x.id) for x in refunds)
+        unknown_refunds = [
+            j
+            for j in refunds
+            if not j.provenance.get("refund_id")
+            or not db.scalar(
+                select(RefundOperation.id).where(
+                    RefundOperation.id == UUID(j.provenance["refund_id"]),
+                    RefundOperation.bank_paid_at.is_not(None),
+                )
+            )
+        ]
         complete = (
-            not refunds
+            not unknown_refunds
             and 0 <= blocked <= item.quantity
             and 0 <= handed <= item.quantity
             and max(times) <= now

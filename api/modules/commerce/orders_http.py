@@ -8,6 +8,7 @@ from api.infrastructure.identity.http import current_user, check_csrf, PRIVATE
 from api.v1.database.db import get_db
 from api.modules.catalog.observability import observed
 from . import orders
+from .refund_execution import enqueue as prepare_refunds
 
 router = APIRouter(prefix="/api/v1/commerce", tags=["Checkout orders"])
 
@@ -159,6 +160,7 @@ def accept_revised_deal(
 ):
     check_csrf(request, db)
     result = retention.accept(db, user.id, order_id, request_id, proposal_id, body)
+    prepare_refunds(db,order_id,body.client_id)
     db.commit()
     response.headers.update(PRIVATE)
     return result
@@ -239,6 +241,7 @@ def request_cancellation(
 ):
     check_csrf(request, db)
     cancellations.request(db, user.id, order_id, body)
+    prepare_refunds(db,order_id,body.client_id)
     result = orders.read(db, user.id, order_id)
     db.commit()
     response.headers.update(PRIVATE)
@@ -257,6 +260,7 @@ def cancel_after_wait(
 ):
     check_csrf(request, db)
     cancellations.end_wait(db, user.id, order_id, request_id, body)
+    prepare_refunds(db,order_id,body.client_id)
     result = orders.read(db, user.id, order_id)
     db.commit()
     response.headers.update(PRIVATE)
@@ -326,6 +330,7 @@ def accept_dispute_resolution(order_id:UUID,case_id:UUID,proposal_id:UUID,body:r
     request:Request,response:Response,user=Depends(current_user),db:Session=Depends(get_db)):
     check_csrf(request,db)
     result=resolutions.accept(db,user,order_id,case_id,proposal_id,body)
+    prepare_refunds(db,order_id,body.client_id)
     db.commit();response.headers.update(PRIVATE)
     return result
 
@@ -371,3 +376,39 @@ def human_case_photo(case_id:UUID,evidence_id:UUID,user=Depends(current_user),db
     human_decisions.require(db,user,case,'read')
     raw=evidence.read_payload(db,case,evidence_id)
     return Response(content=raw,media_type='image/webp',headers={**PRIVATE,'Content-Disposition':'attachment; filename="case-evidence.webp"','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"})
+
+
+from . import returns
+
+@router.post('/orders/{order_id}/disputes/{case_id}/returns', status_code=201)
+def propose_return(order_id: UUID, case_id: UUID, body: returns.Propose,
+    request: Request, response: Response, user=Depends(current_user), db: Session=Depends(get_db)):
+    check_csrf(request, db)
+    result=returns.execute(db,user,order_id,case_id,'proposed',body)
+    db.commit();response.headers.update(PRIVATE)
+    return result
+
+@router.post('/orders/{order_id}/disputes/{case_id}/returns/{proposal_id}/accept', status_code=201)
+def accept_return(order_id: UUID, case_id: UUID, proposal_id: UUID, body: returns.Acknowledge,
+    request: Request, response: Response, user=Depends(current_user), db: Session=Depends(get_db)):
+    check_csrf(request, db)
+    result=returns.execute(db,user,order_id,case_id,'accepted',body,proposal_id=proposal_id)
+    db.commit();response.headers.update(PRIVATE)
+    return result
+
+@router.post('/orders/{order_id}/disputes/{case_id}/returns/confirm-receipt', status_code=201)
+def confirm_return(order_id: UUID, case_id: UUID, body: returns.Acknowledge,
+    request: Request, response: Response, user=Depends(current_user), db: Session=Depends(get_db)):
+    check_csrf(request, db)
+    result=returns.execute(db,user,order_id,case_id,'seller_confirmed',body)
+    prepare_refunds(db,order_id,body.client_id)
+    db.commit();response.headers.update(PRIVATE)
+    return result
+
+@router.post('/orders/{order_id}/disputes/{case_id}/returns/report-problem', status_code=201)
+def problem_return(order_id: UUID, case_id: UUID, body: returns.Problem,
+    request: Request, response: Response, user=Depends(current_user), db: Session=Depends(get_db)):
+    check_csrf(request, db)
+    result=returns.execute(db,user,order_id,case_id,'seller_problem',body)
+    db.commit();response.headers.update(PRIVATE)
+    return result

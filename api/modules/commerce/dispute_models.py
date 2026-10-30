@@ -42,7 +42,7 @@ class DisputeCase(Base):
     __table_args__ = (
         UniqueConstraint("order_id", "client_id", name="uq_dispute_open_command"),
         CheckConstraint(
-            "reason IN ('missing','incorrect','damaged','misrepresented')",
+            "reason IN ('missing','incorrect','damaged','misrepresented','change_of_mind')",
             name="ck_dispute_reason",
         ),
         CheckConstraint(

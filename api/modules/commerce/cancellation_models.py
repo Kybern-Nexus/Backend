@@ -30,6 +30,9 @@ class RequestCancellation(Base):
     reason = Column(String(500), nullable=False)
     requested_at = Column(DateTime(timezone=True), nullable=False)
     wait_until = Column(DateTime(timezone=True))
+    deadline_event_id = Column(
+        UUID(as_uuid=True), ForeignKey("commerce_fulfilment_lifecycle.id"), index=True
+    )
     __table_args__ = (
         UniqueConstraint(
             "order_id", "client_id", name="uq_cancellation_request_command"

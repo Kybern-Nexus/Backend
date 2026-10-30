@@ -53,6 +53,7 @@ class ItemRelease(Base):
         nullable=False,
         index=True,
     )
+    epoch_id = Column(UUID(as_uuid=True), ForeignKey("commerce_net_release_bases.id"))
     provider = Column(String(60), nullable=False)
     event_id = Column(String(200), nullable=False)
     operation_id = Column(String(200), nullable=False)

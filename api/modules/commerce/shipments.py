@@ -231,6 +231,17 @@ def view(db, order, *, now=None):
         result["refund_execution_pending"]
         or result["cancellation_summary"]["refund_execution_pending"]
     )
+    if result["cancellation_requested"]:
+        from .after_sales_settlement import retired
+
+        result["refund_execution_pending"] = result["cancellation_summary"][
+            "refund_execution_pending"
+        ] or any(
+            retired(db, i.id) < i.quantity
+            for i in db.scalars(
+                select(LedgerItem).where(LedgerItem.order_id == order.id)
+            )
+        )
     from . import fulfilment_scope
 
     planned = fulfilment_scope.plan(db, order, now=now)
@@ -242,7 +253,8 @@ def view(db, order, *, now=None):
         row.state == "packed" and not fulfilment_scope.matches(db, order, planned)
     )
     result["dispatch_waiting_for_decision"] = planned["waiting_for_decision"]
-    if planned["waiting_for_decision"]:
+    result["dispatch_waiting_for_refund"] = planned["refund_pending"]
+    if planned["waiting_for_decision"] or planned["refund_pending"]:
         result["actions"] = [
             a for a in result["actions"] if a not in ("dispatch", "ready")
         ]
@@ -395,6 +407,10 @@ def merchant_record(db, order):
         if buyer
         else ""
     )
+    tracking = view(db, order)
+    case_summary = disputes.summary(db, order)
+    from .order_completion import project as completion
+
     return {
         "id": str(order.id),
         "reference": order.reference,
@@ -416,9 +432,10 @@ def merchant_record(db, order):
         ],
         "known_total_minor": order.snapshot["known_total_minor"],
         "fulfilment": order.snapshot["fulfilment"],
-        "tracking": view(db, order),
+        "tracking": tracking,
+        "completion": completion(db, order, tracking, case_summary),
         "funds_released": bool(released),
-        "disputes": disputes.summary(db, order),
+        "disputes": case_summary,
     }
 
 

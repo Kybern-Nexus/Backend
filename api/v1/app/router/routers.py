@@ -62,3 +62,6 @@ api_router.include_router(ledger_router)
 
 from api.modules.commerce.shipment_http import router as shipment_router
 api_router.include_router(shipment_router)
+
+from api.modules.commerce.after_sales_http import router as after_sales_router
+api_router.include_router(after_sales_router)

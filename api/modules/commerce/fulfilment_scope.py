@@ -2,19 +2,23 @@
 
 from decimal import Decimal
 from uuid import UUID, uuid4, uuid5
-from sqlalchemy import select, func
+
+from sqlalchemy import func, select
+
 from api.modules.catalog.precision import text
+
 from .ledger import digest
 from .ledger_models import LedgerItem
-from .service import reject
 from .packing_models import PackingScope
+from .service import reject
 
 NAMESPACE = UUID("34ecb451-10c0-4673-8ee3-d951c7d97559")
 
 
 def plan(db, order, *, now=None):
     from . import cancellations
-
+    from .after_sales_models import RefundOperation
+    from .after_sales_settlement import retired
     from .receipts import handover
     from .shipment_models import OrderFulfilment
 
@@ -26,13 +30,13 @@ def plan(db, order, *, now=None):
     frozen = (proof.data.get("item_quantities") if proof else None) or (
         packed.quantities if packed else None
     )
-    if proof and frozen is None:
+    if (proof or (physical and physical.state == "dispatched")) and frozen is None:
         frozen = {
             str(i.id): text(i.quantity)
             for i in db.scalars(
                 select(LedgerItem).where(LedgerItem.order_id == order.id)
             )
-            if str(i.id) in proof.data.get("item_ids", [])
+            if not proof or str(i.id) in proof.data.get("item_ids", [])
         }
     items = []
     quantities = {}
@@ -44,7 +48,9 @@ def plan(db, order, *, now=None):
     ):
         qty = max(
             Decimal(0),
-            item.quantity - cancellations.held_quantity(db, item.id),
+            item.quantity
+            - cancellations.held_quantity(db, item.id)
+            - retired(db, item.id, excluding_cancellations=True),
         )
         if frozen is not None:
             qty = Decimal(frozen.get(str(item.id), "0"))
@@ -71,7 +77,27 @@ def plan(db, order, *, now=None):
             )
         )
     )
+    refund_pending = frozen is None and any(
+        any(Decimal(line["refund_quantity"]) > 0 for line in op.plan["items"])
+        for op in db.scalars(
+            select(RefundOperation).where(
+                RefundOperation.order_id == order.id,
+                RefundOperation.bank_paid_at.is_(None),
+                RefundOperation.state.in_(
+                    [
+                        "prepared",
+                        "submitting",
+                        "unknown",
+                        "pending",
+                        "failed",
+                        "needs_review",
+                    ]
+                ),
+            )
+        )
+    )
     return {
+        "refund_pending": refund_pending,
         "waiting_for_decision": waiting,
         "items": items,
         "item_quantities": quantities,
@@ -99,6 +125,8 @@ def matches(db, order, current):
 
 
 def validate(current, command, *, physical=False):
+    if physical and current.get("refund_pending"):
+        reject("Refund processing must be resolved before the final shipment handover")
     if physical and current["waiting_for_decision"]:
         reject(
             "The seller-response wait must finish before the final shipment handover"

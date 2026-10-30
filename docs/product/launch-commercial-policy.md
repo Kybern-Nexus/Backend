@@ -2,6 +2,18 @@
 
 ## Confirmed by the product owner
 
+Additional return defaults confirmed on 2026-10-29:
+
+- Change-of-mind returns are disabled unless the merchant enables them. Enabled
+  policies default to seven days after verified receipt, unused/unopened goods,
+  and buyer-paid return shipping. Merchants can configure their disclosed terms
+  for future purchases; existing purchases retain their frozen policy.
+- Opened food and perishable food are excluded from change-of-mind returns.
+  Faulty, incorrect, damaged and misdescribed goods remain protected.
+- Paid pre-dispatch cancellations refund the cancelled quantities' proportional
+  prepaid delivery share. The seller bears any non-refundable booking or provider
+  charges; those charges must not be silently deducted from the buyer's refund.
+
 - MartsPlaza intends to earn commission per product sale. Zero commission for all
   merchants indefinitely is not the launch business model.
 - Eligible merchants who joined the advertised waitlist receive zero MartsPlaza
