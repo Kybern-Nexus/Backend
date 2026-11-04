@@ -270,3 +270,7 @@ T-05 is implemented. E-T05-004 supersedes the earlier local gap lists: refund/ha
 ## E-02 provider-independent completion (2026-10-30)
 
 E-02 is implemented with E-E02-002 evidence: public counts, private saves, verified product/store reviews, immutable follow-ups, photo publication/retries, reporting and audited hide/restore all work locally. The owner confirmed that verified handover unlocks reviews even during disputes, and approved the moderation grounds. Actual privileged staff activation is explicitly linked to E-04; it is not an unexplained skipped item. No independent E-02 code remains unfinished. The next implementation task in the sequence is E-03.
+
+## E-03 provider-independent completion (2026-11-04)
+
+E-03 is implemented with E-E03-001: whole-store catalog/reporting/queues, canonical deadline attention, named seller reviews, Marts activity, presence and accounting-backed proceeds/payout navigation passed focused API, telemetry, production-build and five real-API browser journeys. No independent E-03 code remains outstanding. The task remains implemented rather than verified because financial/provider prerequisites retain their existing activation gates. Next in sequence is E-04 human support, including explicit staff authority and DEC-07; these cannot be inferred from merchant identity.

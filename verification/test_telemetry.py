@@ -358,3 +358,21 @@ def test_checkout_and_promotion_operations_work_with_real_sdk_and_do_not_export_
     metrics = str(reader.get_metrics_data())
     assert marker not in exported + metrics
     assert all(operation in metrics for operation in operations)
+
+
+@pytest.mark.parametrize(
+    "operation", ["merchant.workspace.catalog", "merchant.workspace.operations"]
+)
+def test_merchant_workspace_signals_are_allowed_and_private(signals, operation):
+    runtime, spans, _, reader = signals
+    from api.modules.catalog.observability import observed
+
+    @observed(operation)
+    def read():
+        return {"name": "PRIVATE_WORKSPACE_CANARY", "amount": "991234"}
+
+    assert read()["amount"] == "991234"
+    runtime.traces.force_flush()
+    assert spans.get_finished_spans()[-1].name == operation
+    assert "PRIVATE_WORKSPACE_CANARY" not in str(reader.get_metrics_data())
+    assert "991234" not in str([s.to_json() for s in spans.get_finished_spans()])

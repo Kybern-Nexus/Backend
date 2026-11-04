@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-10-30",
-  "current_focus": "E-02",
+  "last_updated": "2026-11-04",
+  "current_focus": "E-03",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -2165,9 +2165,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "implemented",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "D-02",
         "P-02",
@@ -2183,32 +2183,51 @@
         "OBS-*"
       ],
       "acceptance_criteria": [
-        "Integrate decisions needed, fulfilment, PricePal activity, stock, proceeds and payouts.",
+        "Integrate decisions needed, fulfilment, Marts activity, stock, proceeds and payouts.",
         "Show presence, deadlines and held/available/processing amounts accurately.",
         "Verify owner-only access and trusted read-model financial totals."
       ],
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks T-03, T-04, T-05. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Integrate decisions needed, fulfilment, PricePal activity, stock, proceeds and payouts.",
+      "evidence_refs": [
+        "E-E03-001"
+      ],
+      "implementation_refs": [
+        "api/modules/merchant_workspace/catalog.py",
+        "api/modules/merchant_workspace/operations.py",
+        "api/modules/merchant_workspace/attention.py",
+        "api/modules/merchant_workspace/http.py",
+        "api/infrastructure/telemetry.py",
+        "verification/test_merchant_workspace.py",
+        "verification/test_telemetry.py",
+        "../Frontend/components/seller/MerchantDashboard.tsx",
+        "../Frontend/e2e/identity.spec.ts",
+        "docs/merchant/workspace.md"
+      ],
+      "blocker": "Provider-independent E-03 is complete (E-E03-001). Verified status still depends on T-03/T-04/T-05 live financial/carrier acceptance and E-04/E-05 staff/notification activation. Existing unavailable/disabled provider states remain; no local workspace implementation is left pending.",
+      "next_action": "Proceed to E-04 human support workspace and resolve staff authority/DEC-07. Retain T-03/T-05 live provider and E-05 notification gates; refresh E-03 acceptance when those prerequisites are verified.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E03-001"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E03-001"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E03-001"
+          ]
         }
       ],
       "scenarios": []
@@ -4056,6 +4075,26 @@
         "docs/implementation/evidence/e-02-completion.md",
         "docs/implementation/evidence/e-02-completion-source-snapshot.json",
         "docs/engagement/reviews.md"
+      ]
+    },
+    {
+      "id": "E-E03-001",
+      "task_id": "E-03",
+      "recorded_at": "2026-11-04",
+      "revision": "Backend 6ac2712 / Frontend bc831ed plus cumulative E-03; SHA-256 source snapshot attached",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch with production Next.js and Chromium; synthetic purchases/provider facts; managed cloud spec 672",
+      "commands": [
+        "Isolated pytest merchant workspace, commerce ledger, item disputes, fulfilment lifecycle and refund contracts: 109 passed in 99.01s",
+        "pytest verification/test_telemetry.py: 13 passed in 2.27s",
+        "npm run build -- --webpack: passed",
+        "Production real-API browser selection: 5 passed in 4.3m",
+        "Changed-source ESLint, TypeScript, Prettier, Ruff F, whitespace and implementation tracker: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/e-03-completion.md",
+        "docs/implementation/evidence/e-03-completion-source-snapshot.json",
+        "docs/merchant/workspace.md"
       ]
     }
   ],

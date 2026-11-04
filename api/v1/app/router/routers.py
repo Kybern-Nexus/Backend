@@ -70,3 +70,6 @@ from api.modules.engagement.http import router as engagement_router
 api_router.include_router(engagement_router)
 from api.modules.engagement.reviews_http import router as reviews_router
 api_router.include_router(reviews_router)
+
+from api.modules.merchant_workspace.http import router as merchant_workspace_router
+api_router.include_router(merchant_workspace_router)

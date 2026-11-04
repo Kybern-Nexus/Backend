@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-10-30. Plan: 0.3.0. Current focus: **E-02 — Likes, private saves and verified review threads**.
+Snapshot updated: 2026-11-04. Plan: 0.3.0. Current focus: **E-03 — Merchant operational workspace**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs T-02, T-04, E-04; Resolve DEC-06, DEC-07.
+Needs T-03, T-04, T-05.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 10 |
+| planned | 9 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 8 |
+| implemented | 9 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -98,7 +98,7 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 | --- | --- | --- | --- |
 | [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | verified | Codex | Verified |
 | [E-02 — Likes, private saves and verified review threads](#e-02) | implemented | Codex | Needs T-02, T-04, E-04; Resolve DEC-06, DEC-07 |
-| [E-03 — Merchant operational workspace](#e-03) | planned | Unassigned (engineering) | Needs T-03, T-04, T-05 |
+| [E-03 — Merchant operational workspace](#e-03) | implemented | Codex | Needs T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | planned | Unassigned (engineering) | Needs T-04, T-05; Resolve DEC-07 |
 | [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Resolve DEC-10 |
 | [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-02, C-02; Resolve DEC-11 |
@@ -654,20 +654,20 @@ Repositories: backend, frontend. Requirements: MER-*, PAY-*, FUL-*, OBS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Integrate decisions needed, fulfilment, PricePal activity, stock, proceeds and payouts.
+Next action: Proceed to E-04 human support workspace and resolve staff authority/DEC-07. Retain T-03/T-05 live provider and E-05 notification gates; refresh E-03 acceptance when those prerequisites are verified.
 
 Acceptance:
 
-- [ ] Integrate decisions needed, fulfilment, PricePal activity, stock, proceeds and payouts. (pending)
-- [ ] Show presence, deadlines and held/available/processing amounts accurately. (pending)
-- [ ] Verify owner-only access and trusted read-model financial totals. (pending)
+- [x] Integrate decisions needed, fulfilment, Marts activity, stock, proceeds and payouts. (passed)
+- [x] Show presence, deadlines and held/available/processing amounts accurately. (passed)
+- [x] Verify owner-only access and trusted read-model financial totals. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/merchant_workspace/catalog.py, api/modules/merchant_workspace/operations.py, api/modules/merchant_workspace/attention.py, api/modules/merchant_workspace/http.py, api/infrastructure/telemetry.py, verification/test_merchant_workspace.py, verification/test_telemetry.py, ../Frontend/components/seller/MerchantDashboard.tsx, ../Frontend/e2e/identity.spec.ts, docs/merchant/workspace.md
+Evidence: E-E03-001
 
 ### E-04
 

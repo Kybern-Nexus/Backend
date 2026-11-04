@@ -222,3 +222,12 @@ one pre-existing warning remains. Backend's unchanged application retains its
 475-test baseline. C-01 remains in_progress; financial/final checkout, provider,
 stock-coordination and retention gates are unchanged. The approved source is now
 recorded in Frontend/docs/design/approved-ui.md and Frontend/AGENTS.md.
+
+2026-11-04 — E-03 in_progress → implemented (E-E03-001). Whole-store catalog,
+paid-goods reports and queues, canonical deadline attention, named seller reviews,
+Marts activity, persisted presence and accounting-backed proceeds/payout navigation
+are complete locally. Validation: 109 API/accounting/deadline/refund checks, 13
+telemetry checks, production build and five real-API browser journeys passed.
+No independent E-03 implementation remains. Status is not verified because the
+existing live financial/carrier, staff-authority and notification prerequisites
+remain pending under T-03/T-04/T-05 and E-04/E-05. Next: E-04 and DEC-07.

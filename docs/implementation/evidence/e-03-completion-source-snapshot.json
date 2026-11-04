@@ -1,0 +1,27 @@
+{
+  "recorded_at": "2026-11-04",
+  "scope": "Cumulative E-03 source; documentation/build artifacts excluded to avoid self-reference",
+  "repositories": {
+    "Backend": {
+      "base_revision": "6ac2712417402aeb9358c4879adbc9eed4f61a11",
+      "sha256": {
+        "api/infrastructure/telemetry.py": "0bec58cd53fd05de24af93cb14e15a7bd54b7522b173899abbf4b1089af703fa",
+        "api/v1/app/router/routers.py": "ba0aeb14b4b5ebda87ab9029853016840d3eb8014d3ffe9fc8503b5a6faeb18e",
+        "verification/test_merchant_workspace.py": "bf213e9b53497453f747f9691bafe692ec7f50cf2ca643b31f40e87eff2c1e3c",
+        "verification/test_telemetry.py": "6d66e0e8a70fa98d3e0b5b623afbfc3aa7cce865db7ad8858deb9f25747dd776",
+        "api/modules/merchant_workspace/__init__.py": "4a5fa7e9de2ea9d66d07c84b6b492f5d60b3a4e5d5612f8ea8e1e287a7cf2a8f",
+        "api/modules/merchant_workspace/attention.py": "186c2496ef8ea6a446966d3b2bec56acc9e1f402e375c68d281ee9a3db6aa4a2",
+        "api/modules/merchant_workspace/catalog.py": "f3ee0bac0631ad3544533cbf36f7785a8bcc63e1de8ac9282fb83cd005f84f9e",
+        "api/modules/merchant_workspace/http.py": "f3a58ebc5831f341a935c62e88d11ec4885a8bd1de6768b18f5f9cdccbb8fef4",
+        "api/modules/merchant_workspace/operations.py": "6d4f02ada40519591cd8e96957809274cf8dcab62dc11fe74bfb2e0d15dbb7c4"
+      }
+    },
+    "Frontend": {
+      "base_revision": "bc831ed4eb4bcd024691a6499742503955cd99e5",
+      "sha256": {
+        "components/seller/MerchantDashboard.tsx": "a61684bdecad1bd3dfb71aa02f68256808a242d7c31c212ce531464a8e04852c",
+        "e2e/identity.spec.ts": "f0c68faf59df7b126e701a531a70859abbd2bea48ad926a4680de556e4c89501"
+      }
+    }
+  }
+}
