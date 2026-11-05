@@ -32,6 +32,10 @@ def main():
             "human-redecide",
             "return-delivery",
             "refund-process",
+            "support-moderation",
+            "support-case",
+            "support-invite",
+            "support-revoke",
         ],
     )
     parser.add_argument("run_id", nargs="?")
@@ -44,6 +48,7 @@ def main():
         GOOGLE_CLIENT_ID="",
         GOOGLE_CLIENT_SECRET="",
         GEMINI_API_KEY="",
+        SUPPORT_MFA_ENCRYPTION_KEYS='{"v1":"c3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3M="}',
     )
     search_run = str(
         UUID(
@@ -222,7 +227,74 @@ def main():
                 )
             )
         return
-    if args.mode in ("human-case", "human-review", "human-redecide"):
+    if args.mode == "support-moderation":
+        from api.modules.engagement import reviews
+        from api.modules.engagement.review_models import Review
+        from api.modules.support import work
+
+        with database.SessionLocal.begin() as db:
+            review = db.get(Review, UUID(run))
+            buyer = db.get(User, review.buyer_id)
+            assert buyer.email.startswith(
+                "browser-discovery-"
+            ) and buyer.email.endswith("@example.com")
+            actor = db.scalar(
+                select(User).where(
+                    User.email
+                    == buyer.email.replace(
+                        "browser-discovery-", "browser-returning-", 1
+                    )
+                )
+            )
+            store = db.get(Store, review.store_id)
+            reviews.report(db, db.get(User, store.owner_id), review.id, "spam")
+            from uuid import uuid4
+
+            comment = reviews.comment(
+                db,
+                buyer,
+                review.id,
+                reviews.Comment(
+                    client_id=uuid4(),
+                    body="Synthetic spam promotion: repeated unwanted advertising.",
+                ),
+            )
+            work.sync(db)
+            from api.modules.support.models import StaffWork
+
+            row = db.scalar(select(StaffWork).where(StaffWork.review_id == review.id))
+            work.assign(db, row.reference, actor.id, "synthetic-browser-operator")
+            from api.modules.commerce.payout_models import PayoutRequest
+            from api.modules.commerce import finance_cases
+
+            target = db.scalar(
+                select(PayoutRequest)
+                .where(PayoutRequest.store_id == review.store_id)
+                .order_by(PayoutRequest.created_at.desc())
+                .limit(1)
+            )
+            assert target and target.provider == "synthetic_browser"
+            finance = finance_cases.open_case(
+                db, "payout", target.id, "synthetic_support_review", financial_hold=True
+            )
+            work.sync(db)
+            finance_work = db.scalar(
+                select(StaffWork).where(StaffWork.finance_id == finance.id)
+            )
+            work.assign(
+                db, finance_work.reference, actor.id, "synthetic-browser-operator"
+            )
+            print(
+                json.dumps(
+                    {
+                        "reference": row.reference,
+                        "comment_id": str(comment.id),
+                        "finance_reference": finance_work.reference,
+                    }
+                )
+            )
+        return
+    if args.mode in ("human-case", "human-review", "human-redecide", "support-case"):
         from uuid import uuid4
 
         from api.infrastructure.jobs.models import utcnow
@@ -247,6 +319,26 @@ def main():
                 )
             )
             assert actor and actor.id != case.buyer_id
+
+            if args.mode == "support-case":
+                from api.modules.support import access
+
+                access.invite(
+                    db,
+                    actor.id,
+                    sorted(access.PERMISSIONS),
+                    "synthetic-browser-operator",
+                )
+                access.assign(db, actor.id, case.id, "synthetic-browser-operator")
+                disputes.escalate(
+                    db,
+                    buyer,
+                    case.order_id,
+                    case.id,
+                    disputes.Command(client_id=uuid4()),
+                )
+                print(json.dumps({"case_reference": case.reference}))
+                return
 
             class SyntheticAuthority:
                 def authorize(self, db, person, target, action):
@@ -648,6 +740,15 @@ def main():
                 db.flush()
                 users[name] = {"id": str(user.id), "email": email}
             print(json.dumps(users))
+        elif args.mode in {"support-invite", "support-revoke"}:
+            from api.modules.support import access
+
+            user = db.scalar(select(User).where(User.email == emails["discovery"]))
+            if args.mode == "support-invite":
+                access.invite(db, user.id, ["cases.read"], "synthetic-browser-operator")
+            else:
+                access.revoke(db, user.id, "synthetic-browser-operator")
+            print("Synthetic staff access change committed")
         elif args.mode == "benefit":
             from datetime import timedelta
 

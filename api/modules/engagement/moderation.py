@@ -42,14 +42,17 @@ def visible_expression(review_id, comment_id=None):
     )
 
 
-def apply(db, decision):
-    if AUTHORITY is None or AUTHORITY.verify(db, decision) is not True:
+def apply(db, decision, *, authority=None):
+    authority = authority if authority is not None else AUTHORITY
+    if authority is None or authority.verify(db, decision) is not True:
         raise HTTPException(403, "Verified privileged moderation authority is required")
     review = db.scalar(
         select(Review).where(Review.id == decision.review_id).with_for_update()
     )
     if not review:
         raise HTTPException(404, "Review unavailable")
+    if authority.verify(db, decision) is not True:
+        raise HTTPException(403, "Moderation authorization changed")
     if decision.comment_id:
         comment = db.get(ReviewComment, decision.comment_id)
         if not comment or comment.review_id != review.id:

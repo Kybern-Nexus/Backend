@@ -274,3 +274,7 @@ E-02 is implemented with E-E02-002 evidence: public counts, private saves, verif
 ## E-03 provider-independent completion (2026-11-04)
 
 E-03 is implemented with E-E03-001: whole-store catalog/reporting/queues, canonical deadline attention, named seller reviews, Marts activity, presence and accounting-backed proceeds/payout navigation passed focused API, telemetry, production-build and five real-API browser journeys. No independent E-03 code remains outstanding. The task remains implemented rather than verified because financial/provider prerequisites retain their existing activation gates. Next in sequence is E-04 human support, including explicit staff authority and DEC-07; these cannot be inferred from merchant identity.
+
+## E-04 provider-independent completion (2026-11-05)
+
+E-04 is implemented with E-E04-003. Invited session-MFA staff, assigned case decisions/reviews/return revisions, immutable retry receipts, review moderation, nonfinancial reconciliation, operator administration and synthetic runbooks are complete. The full backend/broker suite, production build, migration round-trip and complete ordered browser suite passed. Earlier local unfinished lists are superseded by the [completion evidence](evidence/e-04-completion.md). Actual DEC-07 operations/security signoffs and live provider/notification acceptance remain explicit production gates. Next in sequence is E-05.

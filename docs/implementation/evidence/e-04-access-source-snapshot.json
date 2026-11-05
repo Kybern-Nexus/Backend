@@ -1,0 +1,35 @@
+{
+  "recorded_at": "2026-11-04",
+  "scope": "E-04 initial access and read-only case workspace; documentation/build artifacts excluded",
+  "repositories": {
+    "Backend": {
+      "base_revision": "ef9cd0bb2c6731a66a935b84e2d3481ddb2d044e",
+      "sha256": {
+        ".env.compose.example": "295219717018fb6e411018c0b369b64d24d246dde62c07df678f12fb3d8ce2ca",
+        ".env.development.example": "80fbb45bb97adc5bbe704c95e057d692683dfebeb0653a51c8ec6b2b73896456",
+        "api/infrastructure/settings.py": "a63c886e9a21c7b5ef135e0b266194723f7dbdfe08d8365e49507789f7343ff2",
+        "api/v1/app/router/routers.py": "f5ed0b6445a24120e1261abfb260261a7f942f2594b992ec3709c6efac478e50",
+        "api/v1/database/registry.py": "4ff9430a61002906c7929087b2e06b71c4a266b7ee9711f315e19256577ac4b2",
+        "api/v1/database/migrations/versions/e04a20261104a_support_access.py": "fbd1ab4963b5037a3e5749dd32aabff06c679fe15616930947119751bdb711a8",
+        "compose.dev.yaml": "031fc78e5085a24797606fd85ae7d5d4157f815582e341937b109299b8e71da7",
+        "scripts/support_staff.py": "eff8aed52fa01856b1e759abd17fcc76fd68ac4cf6e60f982c0d74057bbc0b0d",
+        "scripts/browser_verification.py": "d1dd18fdca24d6da3d0be1167ac4f9b48599ec2f20d7509d7f64521760a9dc6e",
+        "verification/isolation.py": "b10116d4bc72077116f05511573fc01fbc94e497acbce02417920fdaff0d83fc",
+        "verification/test_support_access.py": "8bcecb87865fcba7521da639b7b15ac68779c2358e8c4fbbe8bea21a842d874c",
+        "api/modules/support/__init__.py": "6752b0c494d911016279d6616cc0c94e5668f1e1e61da1a59eb2046fb023f239",
+        "api/modules/support/access.py": "919afd223db21e0fa33358093b68a2a783b9f97f39219db6d0253f042eb3a0c8",
+        "api/modules/support/cases.py": "b6266a47d1c5e38bf615a48bd7db68727a89dd8f5d3b626df51910aeba528e53",
+        "api/modules/support/http.py": "29973d5363e3e0b4a6a2ce8aebeee59d546defe436344d36289fd5bcfad96c84",
+        "api/modules/support/models.py": "0c9baf66d5e86ab0393ca38d3457431de0d762c61130c41f5ed85f206b975b29"
+      }
+    },
+    "Frontend": {
+      "base_revision": "b92bbdd91c11c01b315aa56c35b8f880a4dc097c",
+      "sha256": {
+        "app/support/page.tsx": "a64aad36f1aa7a6351b36b04eeba2d2e29c8d3576a3e1d50f23a5355bdfa9790",
+        "components/support/SupportWorkspace.tsx": "359e9593c6406fcebb30482341133519c30f03c970604526e0783db70b791a8f",
+        "e2e/identity.spec.ts": "e357407e91fa98a379566bc436eb11aec533c22000f488026354b31782192fdb"
+      }
+    }
+  }
+}

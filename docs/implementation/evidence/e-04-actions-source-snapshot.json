@@ -1,0 +1,37 @@
+{
+  "recorded_at": "2026-11-05",
+  "scope": "Cumulative E-04 through staff case actions; documentation/build artifacts excluded",
+  "repositories": {
+    "Backend": {
+      "base_revision": "ef9cd0bb2c6731a66a935b84e2d3481ddb2d044e",
+      "sha256": {
+        ".env.compose.example": "295219717018fb6e411018c0b369b64d24d246dde62c07df678f12fb3d8ce2ca",
+        ".env.development.example": "80fbb45bb97adc5bbe704c95e057d692683dfebeb0653a51c8ec6b2b73896456",
+        "api/infrastructure/settings.py": "a63c886e9a21c7b5ef135e0b266194723f7dbdfe08d8365e49507789f7343ff2",
+        "api/v1/app/router/routers.py": "f5ed0b6445a24120e1261abfb260261a7f942f2594b992ec3709c6efac478e50",
+        "api/v1/database/registry.py": "4ff9430a61002906c7929087b2e06b71c4a266b7ee9711f315e19256577ac4b2",
+        "api/v1/database/migrations/versions/e04a20261104a_support_access.py": "fbd1ab4963b5037a3e5749dd32aabff06c679fe15616930947119751bdb711a8",
+        "compose.dev.yaml": "031fc78e5085a24797606fd85ae7d5d4157f815582e341937b109299b8e71da7",
+        "scripts/support_staff.py": "eff8aed52fa01856b1e759abd17fcc76fd68ac4cf6e60f982c0d74057bbc0b0d",
+        "scripts/browser_verification.py": "796ceaf2d85473a1329fd39245f701ff3866cbee7cdb916297dcc4203c25437b",
+        "verification/isolation.py": "b10116d4bc72077116f05511573fc01fbc94e497acbce02417920fdaff0d83fc",
+        "verification/test_support_access.py": "2ada44fd8e732e6fe62a2edbd7eb07d10df01ad22facc0814540ff488836cf42",
+        "api/modules/support/__init__.py": "6752b0c494d911016279d6616cc0c94e5668f1e1e61da1a59eb2046fb023f239",
+        "api/modules/support/access.py": "919afd223db21e0fa33358093b68a2a783b9f97f39219db6d0253f042eb3a0c8",
+        "api/modules/support/cases.py": "76561b65f8615e6f29abfe8f1d43bac00916cf8955fcf6c2f461f36d4858ea02",
+        "api/modules/support/http.py": "29973d5363e3e0b4a6a2ce8aebeee59d546defe436344d36289fd5bcfad96c84",
+        "api/modules/support/models.py": "0c9baf66d5e86ab0393ca38d3457431de0d762c61130c41f5ed85f206b975b29"
+      }
+    },
+    "Frontend": {
+      "base_revision": "b92bbdd91c11c01b315aa56c35b8f880a4dc097c",
+      "sha256": {
+        "app/support/page.tsx": "a64aad36f1aa7a6351b36b04eeba2d2e29c8d3576a3e1d50f23a5355bdfa9790",
+        "components/support/SupportWorkspace.tsx": "375448400d162256f7e6651543b3affc0f8bf84ef2b76284910f7c27f09fb54c",
+        "components/support/CaseActions.tsx": "9f3ad4d5e91d518b1f3b7e54a7062b2caa37966f902e8b5e82bfb556a2afbe82",
+        "components/support/CaseActions.module.css": "d1e510a16072757c2d2c87e05b5bb3f8367c0794340e4e0835fca28cc6ff22ed",
+        "e2e/identity.spec.ts": "6c5d8e10837ef8c990fb59930388a6d369fd98f9a2044d4a13647c9a8cf87c41"
+      }
+    }
+  }
+}

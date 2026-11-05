@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-04. Plan: 0.3.0. Current focus: **E-03 — Merchant operational workspace**.
+Snapshot updated: 2026-11-05. Plan: 0.3.0. Current focus: **E-04 — Human support workspace**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs T-03, T-04, T-05.
+Needs T-04, T-05; Resolve DEC-07.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 9 |
+| planned | 8 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 9 |
+| implemented | 10 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -99,7 +99,7 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 | [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | verified | Codex | Verified |
 | [E-02 — Likes, private saves and verified review threads](#e-02) | implemented | Codex | Needs T-02, T-04, E-04; Resolve DEC-06, DEC-07 |
 | [E-03 — Merchant operational workspace](#e-03) | implemented | Codex | Needs T-03, T-04, T-05 |
-| [E-04 — Human support workspace](#e-04) | planned | Unassigned (engineering) | Needs T-04, T-05; Resolve DEC-07 |
+| [E-04 — Human support workspace](#e-04) | implemented | Codex | Needs T-04, T-05; Resolve DEC-07 |
 | [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Resolve DEC-10 |
 | [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-02, C-02; Resolve DEC-11 |
 | [E-07 — Workflow notifications, observability and runbook integration](#e-07) | planned | Unassigned (engineering) | Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07 |
@@ -128,7 +128,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-04 — Conversation model adapter and evaluation | resolved / Codex (engineering selection delegated by user) | Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md. | P-02 |
 | DEC-05 — Negotiation policy details and seller-offer confirmation | resolved / Codex (engineering implementer within approved product authority) | D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md. | D-04, P-01 |
 | DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | T-02 implements elapsed 24-hour days and explicit buyer acknowledgment of a durable in-app readiness notice as the safe current collection trigger; external delivery evidence belongs to E-05. Current handover verifies all paid store-order items and records exact item links. Confirm separate partial shipment/collection codes and confirmation windows before enabling them; return/food/review semantics remain for affected modules. | T-02, T-03, T-04, T-05, E-02 |
-| DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities. | T-04, E-02, E-04, E-07, R-02, R-03, R-04, R-05 |
+| DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Staff-access policy confirmed by product owner on 2026-11-04: invited accounts, mandatory MFA, case assignments, separate decision/moderation/reconciliation permissions, no own-case adjudication and no support action itself moving money. Still assign actual operational/security owners, SLO/recovery targets, independent assessment and release evidence responsibilities. | T-04, E-02, E-04, E-07, R-02, R-03, R-04, R-05 |
 | DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Commercial questions answered: 3% agreed pre-promotion negotiated/listed price, proportional commission reversals, confirmed seller-provider-fee/fault-based shipping rules, waitlist verified-email/first-live-store 30 days and payment-time lock. Pending verified provider charges/tax and actual custody/reversal contracts, not further discount-basis clarification. See docs/product/launch-commercial-policy.md. | T-01, T-05, R-05 |
 | DEC-09 — Browser session topology and lifecycle | resolved / Codex (engineering implementer) | Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback. | D-01 |
 | DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | Select and configure testable email/push channels, consent and safe ingestion/provider contracts. | E-05 |
@@ -677,20 +677,20 @@ Repositories: backend, frontend. Requirements: DSP-*, SEC-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Implement scoped case/evidence access and accountable support resolution/review controls.
+Next action: Proceed to E-05 notification delivery. Obtain remaining DEC-07 operational/security signoffs and provider prerequisites before real staff/financial activation; keep unaccepted finality seams default-denied.
 
 Acceptance:
 
-- [ ] Implement scoped case/evidence access and accountable support resolution/review controls. (pending)
-- [ ] Apply strong privileged authentication and required audit separation. (pending)
-- [ ] Exercise real support runbooks with synthetic cases. (pending)
+- [x] Implement scoped case/evidence access and accountable support resolution/review controls. (passed)
+- [x] Apply strong privileged authentication and required audit separation. (passed)
+- [x] Exercise real support runbooks with synthetic cases. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/support/access.py, api/modules/support/cases.py, api/modules/support/http.py, api/modules/support/models.py, api/v1/database/migrations/versions/e04a20261104a_support_access.py, scripts/support_staff.py, verification/test_support_access.py, ../Frontend/app/support/page.tsx, ../Frontend/components/support/SupportWorkspace.tsx, docs/support/staff-access.md, ../Frontend/components/support/CaseActions.tsx, ../Frontend/components/support/CaseActions.module.css, api/modules/support/work.py, api/v1/database/migrations/versions/e04b20261105b_support_work.py, api/v1/database/migrations/versions/e04c20261105c_support_audit_indexes.py, api/v1/database/migrations/versions/e04d20261105d_staff_command_scope.py, verification/test_support_work.py, docs/support/runbooks.md, ../Frontend/components/support/WorkPanel.tsx
+Evidence: E-E04-001, E-E04-002, E-E04-003
 
 ### E-05
 

@@ -155,6 +155,10 @@ class Settings(BaseSettings):
     R2_PUBLIC_URL_LOGO: str = ""
     R2_PUBLIC_URL_PROFILE: str = ""
 
+    SUPPORT_MFA_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
+    SUPPORT_MFA_ACTIVE_KEY_ID: str = "v1"
+    SUPPORT_MFA_TTL_SECONDS: int = Field(default=900, ge=60, le=3600)
+
     TELEMETRY_ENABLED: bool = False
     OTEL_SERVICE_NAME: Literal[
         "martsplaza-api",

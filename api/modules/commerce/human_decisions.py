@@ -81,6 +81,41 @@ def version(db, case):
     return uuid5(NAMESPACE, ledger.digest([str(case.id), ids]))
 
 
+def return_revision_available(db, case, *, now=None):
+    from .return_models import ReturnEvent
+
+    previous = latest(db, case.id)
+    if not previous or summary(db, case, now=now)["state"] != "decision_ready":
+        return False
+    rows = list(
+        db.scalars(
+            select(ReturnEvent)
+            .where(ReturnEvent.case_id == case.id)
+            .order_by(ReturnEvent.sequence)
+        )
+    )
+    returned = [
+        e
+        for e in rows
+        if e.kind in {"delivery_verified", "seller_confirmed", "seller_problem"}
+    ]
+    return bool(
+        any(
+            e.sequence > previous.data.get("baseline_return_sequence", 0)
+            and e.occurred_at > previous.occurred_at
+            for e in rows
+        )
+        and db.scalar(
+            select(DisputeEntry.id).where(
+                DisputeEntry.case_id == case.id,
+                DisputeEntry.kind == "support_requested",
+                DisputeEntry.occurred_at
+                > max([previous.occurred_at] + [e.occurred_at for e in returned]),
+            )
+        )
+    )
+
+
 def binding(case, event):
     return f"v1:human-case:{case.store_id}:{case.buyer_id}:{case.order_id}:{case.id}:{event.id}:{event.kind}:{event.actor_id}"
 
@@ -288,20 +323,7 @@ def decide(db, actor, case_id, command, authority=None, *, now=None):
         current = summary(db, case, now=now)
         fresh_return_issue = (
             command.return_resolution is not None
-            and current["state"] == "decision_ready"
-            and any(
-                e.sequence > previous.data.get("baseline_return_sequence", 0)
-                and e.occurred_at > previous.occurred_at
-                for e in return_rows
-            )
-            and db.scalar(
-                select(DisputeEntry.id).where(
-                    DisputeEntry.case_id == case.id,
-                    DisputeEntry.kind == "support_requested",
-                    DisputeEntry.occurred_at
-                    > max([previous.occurred_at] + [e.occurred_at for e in returned]),
-                )
-            )
+            and return_revision_available(db, case, now=now)
         )
         if not fresh_return_issue and (
             current["state"] != "under_review"

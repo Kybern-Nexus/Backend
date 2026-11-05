@@ -73,3 +73,6 @@ api_router.include_router(reviews_router)
 
 from api.modules.merchant_workspace.http import router as merchant_workspace_router
 api_router.include_router(merchant_workspace_router)
+
+from api.modules.support.http import router as support_router
+api_router.include_router(support_router)

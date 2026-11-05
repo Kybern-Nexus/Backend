@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-04",
-  "current_focus": "E-03",
+  "last_updated": "2026-11-05",
+  "current_focus": "E-04",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -150,7 +150,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Assign actual owners, targets, privileged approval/review rules, independent assessment and release evidence responsibilities."
+      "next_action": "Staff-access policy confirmed by product owner on 2026-11-04: invited accounts, mandatory MFA, case assignments, separate decision/moderation/reconciliation permissions, no own-case adjudication and no support action itself moving money. Still assign actual operational/security owners, SLO/recovery targets, independent assessment and release evidence responsibilities."
     },
     {
       "id": "DEC-08",
@@ -2240,9 +2240,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "implemented",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "T-04",
         "T-05"
@@ -2263,25 +2263,55 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks T-04, T-05. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Implement scoped case/evidence access and accountable support resolution/review controls.",
+      "evidence_refs": [
+        "E-E04-001",
+        "E-E04-002",
+        "E-E04-003"
+      ],
+      "implementation_refs": [
+        "api/modules/support/access.py",
+        "api/modules/support/cases.py",
+        "api/modules/support/http.py",
+        "api/modules/support/models.py",
+        "api/v1/database/migrations/versions/e04a20261104a_support_access.py",
+        "scripts/support_staff.py",
+        "verification/test_support_access.py",
+        "../Frontend/app/support/page.tsx",
+        "../Frontend/components/support/SupportWorkspace.tsx",
+        "docs/support/staff-access.md",
+        "../Frontend/components/support/CaseActions.tsx",
+        "../Frontend/components/support/CaseActions.module.css",
+        "api/modules/support/work.py",
+        "api/v1/database/migrations/versions/e04b20261105b_support_work.py",
+        "api/v1/database/migrations/versions/e04c20261105c_support_audit_indexes.py",
+        "api/v1/database/migrations/versions/e04d20261105d_staff_command_scope.py",
+        "verification/test_support_work.py",
+        "docs/support/runbooks.md",
+        "../Frontend/components/support/WorkPanel.tsx"
+      ],
+      "blocker": "Provider-independent E-04 is complete (E-E04-003). Production verified status remains gated by DEC-07 actual operational owners/SLOs/recovery/training/independent assessment and existing live provider/carrier/notification acceptance. No local support implementation is left pending; staff actions never move money or replace authenticated provider finality.",
+      "next_action": "Proceed to E-05 notification delivery. Obtain remaining DEC-07 operational/security signoffs and provider prerequisites before real staff/financial activation; keep unaccepted finality seams default-denied.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E04-003"
+          ]
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E04-003"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E04-003"
+          ]
         }
       ],
       "scenarios": []
@@ -4095,6 +4125,66 @@
         "docs/implementation/evidence/e-03-completion.md",
         "docs/implementation/evidence/e-03-completion-source-snapshot.json",
         "docs/merchant/workspace.md"
+      ]
+    },
+    {
+      "id": "E-E04-001",
+      "task_id": "E-04",
+      "recorded_at": "2026-11-04",
+      "revision": "Backend ef9cd0b / Frontend b92bbdd plus initial E-04; SHA-256 source snapshot attached",
+      "environment": "Isolated PostgreSQL/Redis and production Next.js/Chromium; synthetic staff, grants, MFA keys and disputes; no real provider operations",
+      "commands": [
+        "Final support-access, human-review, browser-session and settings pytest: 55 passed in 14.23s",
+        "Disposable migration upgrade/empty rollback/re-upgrade through e04a20261104a: passed",
+        "Production webpack/TypeScript build: passed",
+        "Final staff MFA/session-isolation/revocation/mobile real-API browser: 1 passed in 51.0s",
+        "Changed-source ESLint, Ruff F, Prettier, Compose configuration, whitespace and tracker checks: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/e-04-access-progress.md",
+        "docs/implementation/evidence/e-04-access-source-snapshot.json",
+        "docs/support/staff-access.md"
+      ]
+    },
+    {
+      "id": "E-E04-002",
+      "task_id": "E-04",
+      "recorded_at": "2026-11-05",
+      "revision": "Backend ef9cd0b / Frontend b92bbdd plus cumulative E-04; SHA-256 source snapshot attached",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch, production Next.js and Chromium; synthetic invited/assigned MFA staff and real local domain transactions",
+      "commands": [
+        "Staff access and human-review pytest: 18 passed in 18.10s",
+        "Final production webpack/TypeScript build: passed",
+        "Final real-API browser journeys including staff decision response-loss, case-read outage, unchanged retry and review assessment: 5 passed in 4.3m",
+        "Ruff F, ESLint, Prettier, whitespace and implementation tracker: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/e-04-actions-progress.md",
+        "docs/implementation/evidence/e-04-actions-source-snapshot.json",
+        "docs/support/staff-access.md"
+      ]
+    },
+    {
+      "id": "E-E04-003",
+      "task_id": "E-04",
+      "recorded_at": "2026-11-05",
+      "revision": "Backend ef9cd0b / Frontend b92bbdd plus cumulative E-04; completion SHA-256 source snapshot attached",
+      "environment": "Isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ, production Next.js and Chromium; synthetic grants, MFA keys, cases and financial facts; no real provider operations",
+      "commands": [
+        "Full backend/local broker suite: 1090 passed in 399.44s",
+        "Focused staff/work/human-review/returns suite: 54 passed in 33.01s",
+        "Disposable migration upgrade/empty rollback/re-upgrade through e04d20261105d: passed",
+        "Production webpack/TypeScript build: passed",
+        "Complete ordered real-API browser suite: 33 passed (7.6m)",
+        "Ruff F/format, ESLint, Prettier, whitespace and tracker validation: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/e-04-completion.md",
+        "docs/implementation/evidence/e-04-completion-source-snapshot.json",
+        "docs/support/runbooks.md"
       ]
     }
   ],

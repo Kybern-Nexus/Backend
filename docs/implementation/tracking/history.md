@@ -231,3 +231,31 @@ telemetry checks, production build and five real-API browser journeys passed.
 No independent E-03 implementation remains. Status is not verified because the
 existing live financial/carrier, staff-authority and notification prerequisites
 remain pending under T-03/T-04/T-05 and E-04/E-05. Next: E-04 and DEC-07.
+
+2026-11-04 — E-04 planned → in_progress. Product owner confirmed invited-only
+staff, mandatory MFA, case assignments, separate permissions and no own-case
+adjudication or direct support money movement. Implemented initial local staff
+grants, encrypted session-bound TOTP, assignment/revocation/recovery audit,
+guarded case APIs and the read-only /support entry/MFA/case screen. DEC-07 is
+only partially clarified; operational owners/SLOs/independent assessment remain
+open. Decision/review forms, moderation/reconciliation integration and full
+runbook acceptance remain unfinished; no acceptance item is marked passed.
+
+2026-11-05 — E-04 remains in_progress (E-E04-002). Added staff per-item decision
+and review-assessment forms, opaque initial case versions, version-bound evidence
+confirmation and unchanged command retries through response loss/read outage.
+Validated 18 staff/human-review API checks, production build and five real-API
+browser journeys with actual invited/assigned MFA staff. Explicit form labels
+were corrected after browser diagnostics; no functional assertions were removed.
+Moderation/reconciliation, fresh return-driven revision acceptance, broader admin
+workflows/runbooks and remaining DEC-07 decisions remain unfinished. All complete
+E-04 acceptance items stay pending.
+
+2026-11-05 — E-04 in_progress → implemented (E-E04-003). Completed assigned
+moderation/reconciliation workspace, return-context revisions and stable command
+receipts, operator search/reassignment/permission/recovery workflows and actual
+synthetic CLI runbook exercises. Full backend/broker: 1,090 passed; focused: 54
+passed; production build and migration round-trip passed; full ordered browser
+suite: 33 passed (7.6m). Historical local gap lists are superseded. DEC-07 actual
+operational/security owners and independent acceptance, signed provider finality
+and E-05 notifications remain release gates, not silently skipped local work.

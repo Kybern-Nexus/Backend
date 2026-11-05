@@ -1,0 +1,45 @@
+{
+  "recorded_at": "2026-11-05",
+  "scope": "Cumulative E-04 implementation and browser verification; docs/build artifacts excluded",
+  "repositories": {
+    "Backend": {
+      "base_revision": "ef9cd0bb2c6731a66a935b84e2d3481ddb2d044e",
+      "sha256": {
+        ".env.compose.example": "295219717018fb6e411018c0b369b64d24d246dde62c07df678f12fb3d8ce2ca",
+        ".env.development.example": "80fbb45bb97adc5bbe704c95e057d692683dfebeb0653a51c8ec6b2b73896456",
+        "api/infrastructure/settings.py": "a63c886e9a21c7b5ef135e0b266194723f7dbdfe08d8365e49507789f7343ff2",
+        "api/modules/commerce/human_decisions.py": "e0e41f6b27537275b58e9d1dd3f7ab9d2a5f9ce84e88e379eed1b774c95d3280",
+        "api/modules/engagement/moderation.py": "807e47eea93f1c0c118f3bc5f54b2b71bee4d687e6a285525fab8c6cdf49ddf7",
+        "api/modules/support/__init__.py": "6752b0c494d911016279d6616cc0c94e5668f1e1e61da1a59eb2046fb023f239",
+        "api/modules/support/access.py": "7f4da333193bd8ca8729ce04ea0248232a861c0f7254545c6a4910043001baa3",
+        "api/modules/support/cases.py": "d4d4153f864761514df8e60b9c299054c87d005440490ca7dcd2fc4097b51999",
+        "api/modules/support/http.py": "0cad27a13d9dbb277b1cbe368f99a4430c330e204223012586735b891d1f5800",
+        "api/modules/support/models.py": "bf3b5d3fc9f7e6c49533af374622f470fb565b88a01ea622b98ac2a263d4d17e",
+        "api/modules/support/work.py": "d1c6dbe9fa06fc36c66c6dbc295c06839d3b09030564a8a312b4b12d9e9c772f",
+        "api/v1/app/router/routers.py": "f5ed0b6445a24120e1261abfb260261a7f942f2594b992ec3709c6efac478e50",
+        "api/v1/database/migrations/versions/e04a20261104a_support_access.py": "fbd1ab4963b5037a3e5749dd32aabff06c679fe15616930947119751bdb711a8",
+        "api/v1/database/migrations/versions/e04b20261105b_support_work.py": "bfe4008c028d185dd6e9adc88f4bd399d5f1de8e0d7dfa89506aa5043b00b50f",
+        "api/v1/database/migrations/versions/e04c20261105c_support_audit_indexes.py": "246853141ae715af5b4e0334486ed32fe898f5fa2a011d1540f7dc3323c921df",
+        "api/v1/database/migrations/versions/e04d20261105d_staff_command_scope.py": "ee31993d116d2ea44b0590b3aaf98ee1bc8892a21ca53ac14e77f5e8cf4e4dc5",
+        "api/v1/database/registry.py": "96d467228009883565bd92d16157514c33ee9b18161c3e3d3e46dca1fcb2266c",
+        "compose.dev.yaml": "031fc78e5085a24797606fd85ae7d5d4157f815582e341937b109299b8e71da7",
+        "scripts/browser_verification.py": "29c2f395cef9c6f992fec3380409be666731127f686dd92335eb6e96710f9471",
+        "scripts/support_staff.py": "42e0205d6cdd73c303ee7afd32b4395245f0205d6684e84146fb86aaf4cdc686",
+        "verification/isolation.py": "b10116d4bc72077116f05511573fc01fbc94e497acbce02417920fdaff0d83fc",
+        "verification/test_support_access.py": "b32451ed62ef97d96cb9980979a16f633a5492b0df408198df71db456f374583",
+        "verification/test_support_work.py": "3a8170573030f467ef63c3d880b48b3ed08ce5ded7e6f3bf95ae08828073a512"
+      }
+    },
+    "Frontend": {
+      "base_revision": "b92bbdd91c11c01b315aa56c35b8f880a4dc097c",
+      "sha256": {
+        "app/support/page.tsx": "a64aad36f1aa7a6351b36b04eeba2d2e29c8d3576a3e1d50f23a5355bdfa9790",
+        "components/support/CaseActions.module.css": "d1e510a16072757c2d2c87e05b5bb3f8367c0794340e4e0835fca28cc6ff22ed",
+        "components/support/CaseActions.tsx": "d893b1616ad30d668f1d13f686ceda0e4235b2510957da13be3f90e3bfa3130c",
+        "components/support/SupportWorkspace.tsx": "406b0062557f2ebabbf40fa60639028627c8e2b76189141882b5982fea8c0086",
+        "components/support/WorkPanel.tsx": "96e269ecffe2dea96139ee88a46dad7ee8d3d99f5dbe0479c7a229fc94b92f47",
+        "e2e/identity.spec.ts": "d42b5088bfd8c423be4e650651a0aeaed1f848cf68cb1d3ea9b880a2c63e90db"
+      }
+    }
+  }
+}
