@@ -435,3 +435,121 @@ def test_authenticated_cart_uses_local_user(local):
         result = client.get("/api/v1/cart")
         assert result.status_code == 200
         assert result.json() == {"items": []}
+
+
+
+def test_notification_pages_counts_and_bulk_read_are_recipient_scoped(local):
+    """Stable ordering, unread filtering and bulk actions never cross inboxes."""
+    with local.factory.begin() as db:
+        timestamp = datetime.now(timezone.utc)
+        db.add_all([
+            Notification(user_id=local.buyer, title=f"Update {i}", body="Safe update",
+                         read=i == 0, created_at=timestamp)
+            for i in range(6)
+        ])
+        db.add(Notification(user_id=local.stranger, title="Private", body="Other inbox", read=False))
+    first = run(NotificationManager.get_user_notifications(local.buyer, limit=2))
+    second = run(NotificationManager.get_user_notifications(local.buyer, limit=2, offset=2))
+    assert first["total"] == 6 and first["unread_count"] == 5 and first["has_more"]
+    assert len(first["notifications"]) == 2
+    assert not {n["id"] for n in first["notifications"]} & {n["id"] for n in second["notifications"]}
+    assert first == run(NotificationManager.get_user_notifications(local.buyer, limit=2))
+    unread = run(NotificationManager.get_user_notifications(local.buyer, True, limit=100))
+    assert len(unread["notifications"]) == 5 and unread["filtered_total"] == 5
+    assert not unread["has_more"] and all(not n["read"] for n in unread["notifications"])
+    run(NotificationManager.mark_all_notifications_as_read(local.buyer))
+    assert run(NotificationManager.get_user_notifications(local.buyer))["unread_count"] == 0
+    assert run(NotificationManager.get_user_notifications(local.stranger))["unread_count"] == 1
+
+
+@pytest.mark.parametrize("accepted", [True, False])
+def test_notification_email_outcome_is_truthful(local, monkeypatch, accepted):
+    from api.v1.app.notifications import notification_manager
+    send = AsyncMock(return_value=accepted)
+    monkeypatch.setattr(notification_manager, "send_email", send)
+    if accepted:
+        result = run(NotificationManager.send_email_notification(local.buyer, "Update", "Safe update"))
+        assert result["status"] == "accepted"
+        assert "delivered" not in result["message"].lower()
+    else:
+        with pytest.raises(HTTPException) as error:
+            run(NotificationManager.send_email_notification(local.buyer, "Update", "Safe update"))
+        assert error.value.status_code == 503
+    send.assert_awaited_once()
+
+
+@pytest.mark.parametrize("limit,offset", [(0, 0), (101, 0), (25, -1)])
+def test_notification_pagination_rejects_unbounded_input(local, limit, offset):
+    with pytest.raises(HTTPException) as error:
+        run(NotificationManager.get_user_notifications(local.buyer, limit=limit, offset=offset))
+    assert error.value.status_code == 422
+
+
+def test_notification_preferences_suppress_only_owned_activity(local, monkeypatch):
+    from api.v1.app.notifications import preferences as choices, notification_manager
+    with local.factory.begin() as db:
+        defaults = choices.preferences(db, local.buyer)
+        assert defaults == {"in_app": True, "email": True, "revision": 0, "push_available": False}
+        updated = choices.update_preferences(db, local.buyer, choices.PreferenceUpdate(
+            in_app=False, email=False, expected_revision=0))
+        assert updated["revision"] == 1
+    with local.factory.begin() as db:
+        assert not choices.preferences(db, local.buyer)["email"]
+        assert choices.preferences(db, local.stranger)["email"]
+        with pytest.raises(HTTPException) as error:
+            choices.update_preferences(db, local.buyer, choices.PreferenceUpdate(
+                in_app=True, email=True, expected_revision=0))
+        assert error.value.status_code == 409
+    send = AsyncMock(return_value=True)
+    monkeypatch.setattr(notification_manager, "send_email", send)
+    assert run(NotificationManager.send_email_notification(local.buyer, "Update", "Body"))["status"] == "suppressed"
+    assert run(NotificationManager.create_notification({"user_id": local.buyer, "title": "Update", "body": "Body"}))["status"] == "suppressed"
+    send.assert_not_awaited()
+    assert not run(NotificationManager.get_user_notifications(local.buyer))["notifications"]
+    run(NotificationManager.create_notification({"user_id": local.stranger, "title": "Other", "body": "Body"}))
+    assert run(NotificationManager.get_user_notifications(local.stranger))["total"] == 1
+    with local.factory.begin() as db:
+        choices.update_preferences(db, local.buyer, choices.PreferenceUpdate(
+            in_app=True, email=True, expected_revision=1))
+    assert run(NotificationManager.send_email_notification(local.buyer, "Update", "Body"))["status"] == "accepted"
+    send.assert_awaited_once()
+
+
+def test_push_registration_is_session_owned_idempotent_and_revocation_safe(local, monkeypatch):
+    from verification.test_push_subscriptions import body, encoded
+    from api.v1.app.notifications import push
+    from api.infrastructure.identity.models import BrowserSession
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives import serialization
+    from pydantic import SecretStr
+    import base64
+    import json
+    public=ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+        serialization.Encoding.X962,serialization.PublicFormat.UncompressedPoint)
+    monkeypatch.setattr(push.settings,'WEB_PUSH_REGISTRATION_ENABLED',True)
+    monkeypatch.setattr(push.settings,'WEB_PUSH_VAPID_PUBLIC_KEY',encoded(public))
+    monkeypatch.setattr(push.settings,'WEB_PUSH_ENCRYPTION_KEYS',SecretStr(json.dumps({'v1':base64.b64encode(b'x'*32).decode()})))
+    first,other=uuid4(),uuid4()
+    now=datetime.now(timezone.utc)
+    with local.factory.begin() as db:
+        for ident,user in [(first,local.buyer),(other,local.stranger)]:
+            db.add(BrowserSession(id=ident,user_id=user,authenticated_at=now,created_at=now,
+                expires_at=now+timedelta(days=1),idle_expires_at=now+timedelta(hours=1),strength='password'))
+    data=push.SubscriptionInput.model_validate(body())
+    with local.factory.begin() as db:
+        assert push.subscribe(db,local.buyer,first,data)['registered']
+        push.subscribe(db,local.buyer,first,data)
+        assert db.query(push.PushSubscription).count()==1
+        row=db.query(push.PushSubscription).one()
+        assert row.encrypted_subscription.find(data.endpoint)==-1
+        assert push.open_subscription(row)==data
+    with local.factory.begin() as db:
+        with pytest.raises(HTTPException) as error:push.subscribe(db,local.stranger,other,data)
+        assert error.value.status_code==409
+    with local.factory.begin() as db:
+        assert not push.unsubscribe(db,local.stranger,other)['registered']
+        assert push.subscription_status(db,local.buyer,first)['registered']
+        db.get(BrowserSession,first).revoked_at=now
+    with local.factory.begin() as db:
+        with pytest.raises(HTTPException) as error:push.subscription_status(db,local.buyer,first)
+        assert error.value.status_code==401

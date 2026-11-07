@@ -252,6 +252,9 @@ def issue(db, user, ident, body, *, now=None):
     )
     db.add(row)
     db.flush()
+    from api.modules.notifications.events import publish
+
+    publish(db, "notifications.offer_issued", row.id, neg.id)
     return offer_dict(row, "active")
 
 
@@ -396,4 +399,7 @@ def accept(db, user, ident, body, *, now=None):
         from api.modules.commerce.reservations import reserve_agreement
 
         reserve_agreement(db, agreement.id, now=now)
+    from api.modules.notifications.events import publish
+
+    publish(db, "notifications.agreement_accepted", agreement.id, neg.id)
     return agreement_dict(agreement, now, db)

@@ -376,3 +376,14 @@ def test_merchant_workspace_signals_are_allowed_and_private(signals, operation):
     assert spans.get_finished_spans()[-1].name == operation
     assert "PRIVATE_WORKSPACE_CANARY" not in str(reader.get_metrics_data())
     assert "991234" not in str([s.to_json() for s in spans.get_finished_spans()])
+
+
+def test_notification_metrics_keep_truthful_outcomes_and_drop_recipient_data(signals):
+    _, _, _, reader = signals
+    for outcome in ('accepted','uncertain','suppressed','queued'):
+        telemetry.observe('notifications.email',outcome,0.01,recipient='private@example.test',endpoint='https://private.test/token')
+    points = [point for scope in reader.get_metrics_data().resource_metrics[0].scope_metrics
+              for metric in scope.metrics if metric.name=='martsplaza.operations'
+              for point in metric.data.data_points]
+    assert {point.attributes['outcome'] for point in points} == {'accepted','uncertain','suppressed','queued'}
+    assert all(set(point.attributes)=={'operation','outcome'} for point in points)

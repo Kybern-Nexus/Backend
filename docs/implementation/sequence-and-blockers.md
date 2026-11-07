@@ -278,3 +278,24 @@ E-03 is implemented with E-E03-001: whole-store catalog/reporting/queues, canoni
 ## E-04 provider-independent completion (2026-11-05)
 
 E-04 is implemented with E-E04-003. Invited session-MFA staff, assigned case decisions/reviews/return revisions, immutable retry receipts, review moderation, nonfinancial reconciliation, operator administration and synthetic runbooks are complete. The full backend/broker suite, production build, migration round-trip and complete ordered browser suite passed. Earlier local unfinished lists are superseded by the [completion evidence](evidence/e-04-completion.md). Actual DEC-07 operations/security signoffs and live provider/notification acceptance remain explicit production gates. Next in sequence is E-05.
+
+## E-05 notification foundation (2026-11-07)
+
+E-05 is implemented: owned inbox/preferences, Web Push subscription lifecycle,
+configurable SMTP and Web Push delivery, trusted transactional sources, receipt
+reminders, durable recovery fences and audited operator recovery are complete
+locally. DEC-10 still requires production sender/domain and real-device push
+acceptance. Remaining workflow event families and deployed dashboards/alerts are
+E-07 work. See [E-05 evidence](evidence/e-05-foundation-2026-11-07.md).
+
+## E-06 application completion (2026-11-07)
+
+E-06's application scope is implemented: public product/store metadata and safe
+structured data, bounded sitemaps, responsive managed media, cache boundaries,
+bounded feed retention, font/loading improvements and repeatable real-API
+performance/accessibility acceptance. See [the contract and production
+handoff](web-performance-seo.md). Local evidence does not establish CDN cache
+HIT/purge behaviour, real-user mobile percentiles or partner-backed checkout.
+DEC-11 and release acceptance retain those explicit checks. E-06 is implemented,
+not production verified. The next application task is E-07's remaining workflow
+notifications, observability and runbooks.

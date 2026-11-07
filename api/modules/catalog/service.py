@@ -20,7 +20,7 @@ from api.v1.app.enums.enums import RoleType, StoreStatus
 
 
 def reject(message, status=422):
-    raise HTTPException(status, message)
+    raise HTTPException(status, message, headers={"Cache-Control": "no-store, private"})
 
 
 def owned_store(db, user, store_id=None):

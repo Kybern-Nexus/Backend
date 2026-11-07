@@ -92,6 +92,22 @@ class Settings(BaseSettings):
     SEARCH_BATCH_SIZE: int = Field(default=25, ge=1, le=200)
     SEARCH_POLL_SECONDS: float = Field(default=2, gt=0, le=60)
     SEARCH_LEASE_SECONDS: int = Field(default=60, ge=10, le=600)
+    NOTIFICATION_EMAIL_MAX_ATTEMPTS: int = Field(default=4, ge=1, le=10)
+    NOTIFICATION_EMAIL_LEASE_SECONDS: int = Field(default=300, ge=60, le=3600)
+    NOTIFICATION_EMAIL_RETRY_SECONDS: int = Field(default=30, ge=1, le=300)
+    NOTIFICATION_PUSH_MAX_ATTEMPTS: int = Field(default=4, ge=1, le=10)
+    NOTIFICATION_PUSH_LEASE_SECONDS: int = Field(default=300, ge=60, le=3600)
+    NOTIFICATION_PUSH_RETRY_SECONDS: int = Field(default=30, ge=1, le=300)
+    WEB_PUSH_DELIVERY_ENABLED: bool = False
+    WEB_PUSH_VAPID_PRIVATE_KEY: SecretStr = SecretStr("")
+    WEB_PUSH_VAPID_SUBJECT: str = ""
+    WEB_PUSH_TTL_SECONDS: int = Field(default=3600, ge=0, le=86400)
+    WEB_PUSH_SUBSCRIPTION_MAX_AGE_DAYS: int = Field(default=90, ge=1, le=365)
+    WEB_PUSH_REGISTRATION_ENABLED: bool = False
+    WEB_PUSH_VAPID_PUBLIC_KEY: str = ""
+    WEB_PUSH_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
+    WEB_PUSH_ACTIVE_KEY_ID: str = "v1"
+    WEB_PUSH_ALLOWED_HOSTS: list[str] = ["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"]
     CONVERSATION_ENCRYPTION_KEYS: SecretStr = SecretStr("")
     PRICEPAL_MODEL_PROVIDER: Literal["disabled", "gemini"] = "gemini"
     PRICEPAL_MODEL_CHAT_ENABLED: bool = False
@@ -319,6 +335,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def payout_timeouts(self):
+        if self.IO_TIMEOUT_SECONDS >= self.NOTIFICATION_PUSH_LEASE_SECONDS:
+            raise ValueError("Notification push lease must exceed the I/O timeout")
+        if self.IO_TIMEOUT_SECONDS >= self.NOTIFICATION_EMAIL_LEASE_SECONDS:
+            raise ValueError("Notification email lease must exceed the I/O timeout")
         if self.PAYOUT_IO_TIMEOUT_SECONDS >= self.PAYOUT_EXECUTION_LEASE_SECONDS:
             raise ValueError(
                 "Payout I/O timeout must be shorter than its execution lease"

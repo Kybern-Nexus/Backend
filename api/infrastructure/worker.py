@@ -54,7 +54,15 @@ from api.modules.commerce.release_orchestration import (
 )
 from api.modules.commerce.payout_dispatch import accept_event as accept_payout_event
 
+from api.modules.notifications.events import accept_event as notification_source
+from api.modules.notifications.runner import accept_event as notification_email
+
 handlers = {
+    "notifications.offer_issued": notification_source,
+    "notifications.agreement_accepted": notification_source,
+    "notifications.receipt_reminder": notification_source,
+    "notifications.email": notification_email,
+    "notifications.push": notification_email,
     "system.health": lambda db, event: None,
     "commerce.release.review": review_deadline,
     "commerce.receipt.remind_first": record_receipt_reminder,
@@ -107,6 +115,8 @@ def execute(self, event_id):
             asyncio.run(process_release(SessionLocal, event_id))
             from api.modules.commerce.refund_runner import process_event as process_refund
             asyncio.run(process_refund(SessionLocal,event_id))
+            from api.modules.notifications.runner import process_event as process_notification
+            asyncio.run(process_notification(SessionLocal, event_id))
         return result
     except Exception:
         # Broker rejection/DLQ plus visibility-timeout recovery remains possible;

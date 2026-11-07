@@ -15,6 +15,20 @@ def clear_receipt_work(db, buyer_ids):
     clear_refund_work(db, buyer_ids)
     clear_payout_work(db, buyer_ids)
     clear_release_work(db, buyer_ids)
+    from verification.notification_cleanup import cleanup_sources
+
+    notification_orders = select(cast(CheckoutOrder.id, String)).where(
+        CheckoutOrder.buyer_id.in_(buyer_ids)
+    )
+    source_ids = list(
+        db.scalars(
+            select(OutboxEvent.id).where(
+                OutboxEvent.event_type == "notifications.receipt_reminder",
+                OutboxEvent.refs["order_id"].astext.in_(notification_orders),
+            )
+        )
+    )
+    cleanup_sources(db, source_ids)
     orders = select(cast(CheckoutOrder.id, String)).where(
         CheckoutOrder.buyer_id.in_(buyer_ids)
     )

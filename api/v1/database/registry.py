@@ -102,3 +102,7 @@ from api.modules.engagement.review_models import ReviewPhoto  # noqa: F401
 from api.modules.support.models import StaffGrant, StaffElevation, StaffAssignment, StaffAudit  # noqa: F401
 from api.modules.support.models import StaffWork  # noqa: F401
 from api.modules.support.models import StaffCommand  # noqa: F401
+
+from api.v1.app.notifications.preferences import NotificationPreferences  # noqa: F401
+from api.v1.app.notifications.push import PushSubscription  # noqa: F401
+from api.modules.notifications.models import EmailDelivery, PushDelivery, RecoveryAudit  # noqa: F401

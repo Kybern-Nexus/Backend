@@ -36,6 +36,8 @@ def main():
             "support-case",
             "support-invite",
             "support-revoke",
+            "notifications",
+            "web",
         ],
     )
     parser.add_argument("run_id", nargs="?")
@@ -67,6 +69,18 @@ def main():
 
     assert database.engine.url.database == "backend_verify"
     if args.mode == "serve":
+        if os.environ.get("MARTSPLAZA_BROWSER_PUSH_TESTS") == "1":
+            import base64
+            from cryptography.hazmat.primitives.asymmetric import ec
+            from cryptography.hazmat.primitives import serialization
+            from pydantic import SecretStr
+            from api.v1.utils.config import settings
+            key = ec.derive_private_key(17, ec.SECP256R1())
+            public = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+            settings.WEB_PUSH_REGISTRATION_ENABLED = True
+            settings.WEB_PUSH_VAPID_PUBLIC_KEY = base64.urlsafe_b64encode(public).decode().rstrip("=")
+            settings.WEB_PUSH_ENCRYPTION_KEYS = SecretStr('{"v1":"eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg="}')
+            settings.WEB_PUSH_DELIVERY_ENABLED = False
         from verification.browser_refunds import install
 
         install()
@@ -740,6 +754,56 @@ def main():
                 db.flush()
                 users[name] = {"id": str(user.id), "email": email}
             print(json.dumps(users))
+        elif args.mode in {"notifications", "web"}:
+            from api.infrastructure.jobs.models import utcnow
+            from datetime import timedelta
+            from api.v1.app.notifications.notification_model import Notification
+            from api.modules.conversations.models import Conversation
+            buyer = db.scalar(select(User).where(User.email == emails["buyer"]))
+            merchant = db.scalar(select(User).where(User.email == emails["merchant"]))
+            other = db.scalar(select(User).where(User.email == emails["returning"]))
+            store = Store(owner_id=merchant.id, store_name="Notification journey shop " + run[:8], address="Synthetic address", location="Akure")
+            db.add(store)
+            db.flush()
+            conversation = Conversation(store_id=store.id, buyer_id=buyer.id)
+            db.add(conversation)
+            db.flush()
+            now = utcnow()
+            for index in range(28 if args.mode == "notifications" else 0):
+                db.add(Notification(user_id=buyer.id, title="Conversation update" if index == 0 else f"Order update {index}",
+                    body="A synthetic notification for your account.", type="conversation", read=False,
+                    href=f"/messages?conversation_id={conversation.id}" if index == 0 else None,
+                    created_at=now-timedelta(seconds=index)))
+            db.add(Notification(user_id=other.id, title="Private other inbox", body="Not visible to this buyer", type="system", read=False))
+            result = {"conversation_id": str(conversation.id), "store_name": store.store_name, "store_id": str(store.id)}
+            if args.mode == "web":
+                from api.modules.catalog import service as catalog, schemas
+                from api.modules.catalog.models import CatalogUnit
+                from api.modules.media.models import MediaAsset
+                from api.modules.media import service as media
+                from PIL import Image
+                from io import BytesIO
+                from uuid import uuid4
+                for index in range(105):
+                    product = catalog.create_product(db, merchant, schemas.ProductCreate(
+                        name=f"Journey cotton shirt {index + 1}", description="A comfortable everyday cotton shirt from this independent store.",
+                        category="Fashion", asking_price_minor=1000000, negotiable=True, private_minimum_minor=800000))
+                    variant = catalog.add_variant(db, merchant, product.id, schemas.VariantCreate(
+                        sku=f"shirt-{index}", attributes={"size": "M"}, units=[schemas.UnitCreate(name="item", base_units_per_unit="1")]))
+                    unit = db.scalar(select(CatalogUnit).where(CatalogUnit.variant_id == variant.id))
+                    catalog.move_stock(db, merchant, variant.id, schemas.MovementCreate(command_id=uuid4(), unit_id=unit.id, kind="restock", quantity="10", reason="Synthetic opening stock"))
+                    product.state = "published"
+                    product.created_at = now + timedelta(microseconds=index)
+                    catalog.validate_publication(db, product)
+                    if index == 104:
+                        stream = BytesIO()
+                        Image.new("RGB", (1600, 1200), "#af552c").save(stream, format="PNG")
+                        asset = MediaAsset(id=uuid4(), store_id=store.id, product_id=product.id)
+                        media.put(asset.id, media.transform(stream.getvalue()))
+                        db.add(asset)
+                        product.image_url = media.url(asset.id)
+                        result.update(product_id=str(product.id), image_url=product.image_url)
+            print(json.dumps(result))
         elif args.mode in {"support-invite", "support-revoke"}:
             from api.modules.support import access
 
@@ -847,6 +911,11 @@ def main():
             conversations = select(Conversation.id).where(
                 Conversation.store_id.in_(stores)
             )
+            from verification.notification_cleanup import cleanup as cleanup_notifications
+            own_negotiations = list(db.scalars(select(NegotiationSession.id).where(NegotiationSession.conversation_id.in_(conversations))))
+            cleanup_notifications(db, own_negotiations)
+            from api.v1.app.notifications.notification_model import Notification
+            db.execute(delete(Notification).where(Notification.user_id.in_(ids)))
             negotiations = select(cast(NegotiationSession.id, String)).where(
                 NegotiationSession.conversation_id.in_(conversations)
             )

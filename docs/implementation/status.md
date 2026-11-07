@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-05. Plan: 0.3.0. Current focus: **E-04 — Human support workspace**.
+Snapshot updated: 2026-11-07. Plan: 0.3.0. Current focus: **E-06 — Frontend performance, media caching and SEO acceptance**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs T-04, T-05; Resolve DEC-07.
+Needs E-02, C-02; Resolve DEC-11.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 8 |
+| planned | 6 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 10 |
+| implemented | 12 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -100,8 +100,8 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 | [E-02 — Likes, private saves and verified review threads](#e-02) | implemented | Codex | Needs T-02, T-04, E-04; Resolve DEC-06, DEC-07 |
 | [E-03 — Merchant operational workspace](#e-03) | implemented | Codex | Needs T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | implemented | Codex | Needs T-04, T-05; Resolve DEC-07 |
-| [E-05 — In-app, push and email notification foundation](#e-05) | planned | Unassigned (engineering) | Resolve DEC-10 |
-| [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | planned | Unassigned (engineering) | Needs E-02, C-02; Resolve DEC-11 |
+| [E-05 — In-app, push and email notification foundation](#e-05) | implemented | engineering | Resolve DEC-10 |
+| [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | implemented | engineering | Needs E-02, C-02; Resolve DEC-11 |
 | [E-07 — Workflow notifications, observability and runbook integration](#e-07) | planned | Unassigned (engineering) | Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07 |
 
 ## 7. Release evidence and operational readiness
@@ -131,8 +131,8 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Staff-access policy confirmed by product owner on 2026-11-04: invited accounts, mandatory MFA, case assignments, separate decision/moderation/reconciliation permissions, no own-case adjudication and no support action itself moving money. Still assign actual operational/security owners, SLO/recovery targets, independent assessment and release evidence responsibilities. | T-04, E-02, E-04, E-07, R-02, R-03, R-04, R-05 |
 | DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Commercial questions answered: 3% agreed pre-promotion negotiated/listed price, proportional commission reversals, confirmed seller-provider-fee/fault-based shipping rules, waitlist verified-email/first-live-store 30 days and payment-time lock. Pending verified provider charges/tax and actual custody/reversal contracts, not further discount-basis clarification. See docs/product/launch-commercial-policy.md. | T-01, T-05, R-05 |
 | DEC-09 — Browser session topology and lifecycle | resolved / Codex (engineering implementer) | Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback. | D-01 |
-| DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | Select and configure testable email/push channels, consent and safe ingestion/provider contracts. | E-05 |
-| DEC-11 — CDN/hosting integration and performance budgets | open / Unassigned (engineering/operations) | Select production cache/image/hosting integration and measured invalidation/browser targets. | E-06 |
+| DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | 2026-11-06: User approved standard browser Web Push and configurable SMTP, with Mailpit locally. Production SMTP sender/domain and VAPID credentials plus operational delivery acceptance remain outstanding. | E-05 |
+| DEC-11 — CDN/hosting integration and performance budgets | open / Unassigned (engineering/operations) | Apply docs/implementation/web-performance-seo.md production checklist: select/configure domain/CDN/hosting, verify real cache HIT/expiry/purge and deployed p75 LCP/INP/CLS plus capacity. Local application evidence is E-E06-003; it does not resolve production acceptance. | E-06 |
 | DEC-12 — Financial item/quantity allocation and rounding rules | open / Unassigned (engineering/product/financial) | Commercial allocation questions answered: proportional eligible merchant discounts, actual-paid proportional quantity refunds, pre-promotion commission with proportional reversal, fault-only delivery refunds and rejection of commission/provider-fee shortfalls. Exact arithmetic implemented; final financial snapshots/ledger/refund execution and verified provider/tax allocations still required before payable checkout. Do not infer unknown provider fees. | C-01, C-02, T-01, T-05 |
 | DEC-13 — Numerical concession curves, small-gap limits and credible-intent scoring | resolved / Codex (engineering implementer within merchant price/consent boundaries) | pricepal-v1 defines integer headroom targets by style/ranked priorities, high-water 1%-asking movement screening, 5% platform cap intersected with merchant zero-default range, and selection/readiness/explicit wait screening that permits first-time buyers. No learned permission or unverified history inputs. Numerical defaults and remaining contextual adapters are documented in docs/pricepal/decision-engine-v0.1.0.md. | P-01 |
 
@@ -700,20 +700,20 @@ Repositories: backend, frontend. Requirements: NTF-*, OBS-*, CFG-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Implement channel adapters, preferences, consent/subscriptions and recipient-safe events. Add transactional offer-issued/agreement-accepted notification events when activating the P-03 notification integration; do not leak private pricing or summary tokens.
+Next action: Complete production SMTP sender/domain and real-device Web Push acceptance with configured credentials. Local foundation now includes bounded private inbox, consent/preferences, encrypted subscriptions, recipient-safe events, durable SMTP/Web Push delivery, receipt-reminder contracts and audited operator recovery. Continue remaining workflow integrations and dashboards/runbooks under E-07; do not mark production notification readiness verified yet.
 
 Acceptance:
 
 - [ ] Implement channel adapters, preferences, consent/subscriptions and recipient-safe events. (pending)
-- [ ] Verify retry/deduplication, deep links and truthful channel outcomes. (pending)
-- [ ] Provide reusable deadline/reminder notification contracts for domain integrations. (pending)
+- [x] Verify retry/deduplication, deep links and truthful channel outcomes. (passed)
+- [x] Provide reusable deadline/reminder notification contracts for domain integrations. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/v1/app/notifications/notification_manager.py, api/v1/app/notifications/notification_resource.py, frontend:components/notifications/NotificationsView.tsx, docs/implementation/notifications.md, api/v1/app/notifications/preferences.py, api/v1/database/migrations/versions/e05a20261106a_notification_preferences.py, frontend:components/notifications/NotificationPreferences.tsx, api/v1/app/notifications/push.py, api/v1/database/migrations/versions/e05b20261106b_push_subscriptions.py, frontend:components/notifications/BrowserPushPreferences.tsx, frontend:public/notification-sw.js, api/modules/notifications/events.py, api/modules/notifications/models.py, api/modules/notifications/runner.py, api/modules/notifications/smtp.py, api/infrastructure/worker.py, api/v1/database/migrations/versions/e05c20261106c_notification_delivery.py, api/modules/notifications/web_push.py, api/v1/database/migrations/versions/e05d20261106d_push_delivery.py, scripts/generate_web_push_config.py, api/modules/notifications/reminders.py, api/modules/commerce/receipt_reminders.py, api/modules/notifications/operations.py, api/v1/database/migrations/versions/e05e20261107e_notification_recovery.py, docs/implementation/notification-operations.md, frontend:e2e/notifications.spec.ts
+Evidence: E-E05-001, E-E05-002, E-E05-003
 
 ### E-06
 
@@ -723,20 +723,20 @@ Repositories: backend, frontend. Requirements: WEB-*, STO-*, SEC-*, OBS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Verify optimized media, public rendering/metadata/sitemaps and bounded feed loading.
+Next action: Proceed with independent E-07 workflow notification/observability/runbook implementation. Complete the documented E-06 production checklist under DEC-11 and release gates once hosting/CDN and partner environments are available; do not treat local timing or origin revocation as production/edge verification.
 
 Acceptance:
 
-- [ ] Verify optimized media, public rendering/metadata/sitemaps and bounded feed loading. (pending)
+- [x] Verify optimized media, public rendering/metadata/sitemaps and bounded feed loading. (passed)
 - [ ] Enforce private/personalized cache boundaries and timely public invalidation. (pending)
-- [ ] Measure representative browser journeys and accessibility; do not imply full-journey speed from one page. (pending)
+- [x] Measure representative browser journeys and accessibility; do not imply full-journey speed from one page. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: frontend:lib/site-config.ts, frontend:lib/server/site.ts, frontend:lib/server/sitemap.ts, frontend:lib/store-seo.ts, frontend:app/robots.ts, frontend:app/sitemap.xml/route.ts, frontend:app/sitemaps/stores/[page]/route.ts, frontend:app/sitemaps/products/[page]/route.ts, frontend:app/store/[storeId]/page.tsx, frontend:app/product/[productId]/page.tsx, frontend:components/feed/SocialFeed.tsx, frontend:e2e/seo.spec.ts, frontend:e2e/web-quality.spec.ts, api/modules/catalog/http.py, docs/implementation/web-performance-seo.md, docs/implementation/evidence/e-06-web-quality-2026-11-07.md
+Evidence: E-E06-001, E-E06-002, E-E06-003
 
 ### E-07
 
@@ -746,7 +746,7 @@ Repositories: backend, frontend. Requirements: NTF-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Complete all workflow event/trace/metric/audit and notification contracts.
+Next action: Build remaining workflow notification integrations on the E-05 adapters, transactional source contracts and delivery runners; extend beyond implemented offer/agreement and receipt-review events to outstanding offer/reservation, seller-review, fulfilment/collection, return/support and financial workflows. Complete event/trace/metric/audit coverage, dashboard/alert outage tests and owning runbooks without treating provider acceptance as verified receipt or financial authority.
 
 Acceptance:
 
@@ -769,7 +769,7 @@ Repositories: backend, frontend. Requirements: TST-*, AUTH-*, SEC-*, OPS-*.
 
 Scenarios: MP-*, PP-*.
 
-Next action: Execute product/PP scenarios, negative access and all financial/stock invariants against exact release candidate.
+Next action: Execute product/PP scenarios, negative access and all financial/stock invariants against exact release candidate. Include manual E-06 keyboard/screen-reader/theme/device review and the recorded axe incomplete findings; recheck real partner-backed journeys.
 
 Acceptance:
 
@@ -792,7 +792,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Measure agreed load/SLOs, connection/concurrency limits and queue isolation.
+Next action: Measure agreed load/SLOs, connection/concurrency limits and queue isolation. Include E-06/DEC-11 deployed browser p75 LCP/INP/CLS, SSR/API capacity and genuine CDN cache HIT/expiry/purge acceptance.
 
 Acceptance:
 

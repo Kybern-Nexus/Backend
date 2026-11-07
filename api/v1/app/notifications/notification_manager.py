@@ -6,6 +6,7 @@ from api.v1.app.user.models.user_model import User
 from api.v1.database.transactions import transactional, identifier, record
 from api.v1.utils.decorators import service_handler
 from api.v1.utils.email_sender import send_email
+from api.v1.app.notifications.preferences import preferences
 
 
 def owned_notification(db, notification_id, user_id):
@@ -23,6 +24,8 @@ class NotificationManager:
     @service_handler("Create notification")
     @transactional
     async def create_notification(data, *, db=None):
+        if not preferences(db, identifier(data["user_id"]))["in_app"]:
+            return {"message": "In-app notification disabled by recipient.", "status": "suppressed"}
         notification = Notification(
             user_id=identifier(data["user_id"]), title=data["title"], body=data["body"],
             type=data.get("type", "negotiation"), read=False,
@@ -34,12 +37,23 @@ class NotificationManager:
     @staticmethod
     @service_handler("Get notifications")
     @transactional
-    async def get_user_notifications(user_id, unread_only=False, *, db=None):
+    async def get_user_notifications(user_id, unread_only=False, *, limit=25, offset=0, db=None):
         query = db.query(Notification).filter(Notification.user_id == identifier(user_id))
+        if not 1 <= limit <= 100 or offset < 0:
+            raise HTTPException(422, "Invalid notification pagination.")
+        total = query.count()
+        unread_count = query.filter(Notification.read.is_(False)).count()
         if unread_only:
             query = query.filter(Notification.read.is_(False))
-        items = query.order_by(Notification.created_at.desc()).all()
-        return {"message": "Notifications retrieved successfully.", "notifications": [record(n) for n in items]}
+        filtered_total = unread_count if unread_only else total
+        items = query.order_by(Notification.created_at.desc(), Notification.id.desc()).offset(offset).limit(limit).all()
+        return {
+            "message": "Notifications retrieved successfully.",
+            "notifications": [record(n) for n in items],
+            "total": total, "unread_count": unread_count,
+            "filtered_total": filtered_total, "limit": limit, "offset": offset,
+            "has_more": offset + len(items) < filtered_total,
+        }
 
     @staticmethod
     @service_handler("Send email notification")
@@ -48,8 +62,12 @@ class NotificationManager:
         user = db.get(User, identifier(user_id))
         if user is None:
             raise HTTPException(status_code=404, detail="User not found.")
-        await send_email(to_email=user.email, subject=subject, body=body)
-        return {"message": "Email notification sent successfully."}
+        if not preferences(db, user.id)["email"]:
+            return {"message": "Email notification disabled by recipient.", "status": "suppressed"}
+        accepted = await send_email(to_email=user.email, subject=subject, body=body)
+        if not accepted:
+            raise HTTPException(503, "Email notification could not be accepted. Please try again later.")
+        return {"message": "Email notification accepted by SMTP.", "status": "accepted"}
 
     @staticmethod
     @service_handler("Mark notification as read")
@@ -64,11 +82,10 @@ class NotificationManager:
     @service_handler("Mark all notifications as read")
     @transactional
     async def mark_all_notifications_as_read(user_id, *, db=None):
-        items = db.query(Notification).filter(Notification.user_id == identifier(user_id)).all()
-        for item in items:
-            item.read = True
-        db.flush()
-        return {"message": "All notifications marked as read successfully.", "data": [record(n) for n in items]}
+        db.query(Notification).filter(
+            Notification.user_id == identifier(user_id), Notification.read.is_(False)
+        ).update({Notification.read: True}, synchronize_session=False)
+        return {"message": "All notifications marked as read successfully."}
 
     @staticmethod
     @service_handler("Delete notification")

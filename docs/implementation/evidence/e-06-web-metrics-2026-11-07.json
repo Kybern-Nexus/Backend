@@ -1,0 +1,230 @@
+{
+  "date": "2026-11-07",
+  "environment": "Local unthrottled production Next.js / real isolated API; Chromium cache disabled; observed at readiness, not field percentiles",
+  "metrics": [
+    {
+      "label": "home",
+      "width": 390,
+      "readyMs": 1158,
+      "lcp": 1092,
+      "cls": 0,
+      "ttfbMs": 64.09999999962747,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 762246,
+      "jsBytes": 238524,
+      "cardCount": 20,
+      "overflow": false
+    },
+    {
+      "label": "store",
+      "width": 390,
+      "readyMs": 820,
+      "lcp": 200,
+      "cls": 0,
+      "ttfbMs": 20.40000000037253,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 779288,
+      "jsBytes": 244742,
+      "cardCount": 20,
+      "overflow": false
+    },
+    {
+      "label": "product",
+      "width": 390,
+      "readyMs": 722,
+      "lcp": 380,
+      "cls": 0,
+      "ttfbMs": 83.40000000037253,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 742678,
+      "jsBytes": 234795,
+      "cardCount": 0,
+      "overflow": false
+    },
+    {
+      "label": "checkout-review",
+      "width": 390,
+      "readyMs": 621,
+      "lcp": 392,
+      "cls": 0,
+      "ttfbMs": 68.19999999925494,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 698601,
+      "jsBytes": 218211,
+      "cardCount": 0,
+      "overflow": false
+    },
+    {
+      "label": "bargaining",
+      "width": 390,
+      "readyMs": 1237,
+      "lcp": 360,
+      "cls": 0.09405505401234568,
+      "ttfbMs": 64.09999999962747,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 822967,
+      "jsBytes": 254842,
+      "cardCount": 0,
+      "overflow": false
+    },
+    {
+      "label": "home",
+      "width": 1440,
+      "readyMs": 1294,
+      "lcp": 596,
+      "cls": 0.003584446852360897,
+      "ttfbMs": 22.199999999254942,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 762246,
+      "jsBytes": 238524,
+      "cardCount": 20,
+      "overflow": false
+    },
+    {
+      "label": "store",
+      "width": 1440,
+      "readyMs": 930,
+      "lcp": 264,
+      "cls": 0.0011522703905982082,
+      "ttfbMs": 50.59999999962747,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 779288,
+      "jsBytes": 244742,
+      "cardCount": 20,
+      "overflow": false
+    },
+    {
+      "label": "product",
+      "width": 1440,
+      "readyMs": 1021,
+      "lcp": 308,
+      "cls": 0.0029949220089591907,
+      "ttfbMs": 64.80000000074506,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 806962,
+      "jsBytes": 255328,
+      "cardCount": 0,
+      "overflow": false
+    },
+    {
+      "label": "checkout-review",
+      "width": 1440,
+      "readyMs": 612,
+      "lcp": 392,
+      "cls": 0.0011522703905982082,
+      "ttfbMs": 75.79999999888241,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 698601,
+      "jsBytes": 218211,
+      "cardCount": 0,
+      "overflow": false
+    },
+    {
+      "label": "bargaining",
+      "width": 1440,
+      "readyMs": 1111,
+      "lcp": 168,
+      "cls": 0.054011935152700086,
+      "ttfbMs": 15.399999998509884,
+      "fontPreloads": 1,
+      "jsDecodedBytes": 822967,
+      "jsBytes": 254842,
+      "cardCount": 0,
+      "overflow": false
+    }
+  ],
+  "accessibility": [
+    {
+      "label": "home",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "label": "store",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "label": "product",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "label": "checkout-review",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "label": "bargaining",
+      "width": 390,
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "label": "home",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "label": "store",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "label": "product",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "label": "checkout-review",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "label": "bargaining",
+      "width": 1440,
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast",
+        "label-content-name-mismatch"
+      ]
+    }
+  ]
+}

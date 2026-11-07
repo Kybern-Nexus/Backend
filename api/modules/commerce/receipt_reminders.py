@@ -76,18 +76,21 @@ def record(db, event, *, now=None):
         reason = "order_blocked"
     elif not remaining:
         reason = "no_pending_items"
-    db.add(
-        ReceiptReminder(
-            order_id=order.id,
-            buyer_id=order.buyer_id,
-            handover_id=proof.id,
-            stage=hours,
-            due_at=due,
-            confirmation_due_at=proof.occurred_at + timedelta(hours=72),
-            state="suppressed" if reason else "awaiting_notifications",
-            reason=reason,
-            items=remaining,
-            recorded_at=now,
-        )
+    row = ReceiptReminder(
+        order_id=order.id,
+        buyer_id=order.buyer_id,
+        handover_id=proof.id,
+        stage=hours,
+        due_at=due,
+        confirmation_due_at=proof.occurred_at + timedelta(hours=72),
+        state="suppressed" if reason else "awaiting_notifications",
+        reason=reason,
+        items=remaining,
+        recorded_at=now,
     )
+    db.add(row)
     db.flush()
+    if not reason:
+        from api.modules.notifications.reminders import publish
+
+        publish(db, row, now=now)

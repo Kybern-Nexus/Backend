@@ -1,7 +1,7 @@
 """store resources."""
 
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, status, Request
+from fastapi import APIRouter, Depends, Query, status, Request, Response
 from api.v1.app.store.managers.store_manager import StoreManager
 from api.v1.app.store.schemas.requests.store import (
     StoreCreateRequest,
@@ -101,7 +101,8 @@ def delete_store(
 
 
 @router.get("/public/{store_id}")
-def public_identity(store_id: str, db: Session = Depends(get_db)):
+def public_identity(store_id: str, response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
     from uuid import UUID
     from sqlalchemy import select
     from fastapi import HTTPException
@@ -112,7 +113,7 @@ def public_identity(store_id: str, db: Session = Depends(get_db)):
     try:
         ident = UUID(store_id)
     except ValueError:
-        raise HTTPException(404, "Store not found") from None
+        raise HTTPException(404, "Store not found", headers={"Cache-Control": "no-store"}) from None
     store = db.execute(
         select(Store).where(
             Store.id == ident,
@@ -121,5 +122,5 @@ def public_identity(store_id: str, db: Session = Depends(get_db)):
         )
     ).scalar_one_or_none()
     if not store:
-        raise HTTPException(404, "Store not found")
+        raise HTTPException(404, "Store not found", headers={"Cache-Control": "no-store"})
     return public_store(store)

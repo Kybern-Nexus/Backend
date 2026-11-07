@@ -69,6 +69,8 @@ def chat(catalog):
         with factory.begin() as db:
             nids = select(Negotiation.id).where(Negotiation.conversation_id == cid)
             own = list(db.scalars(nids))
+            from verification.notification_cleanup import cleanup as cleanup_notifications
+            cleanup_notifications(db, own)
             refs = [str(x) for x in own]
             from api.modules.commerce.reservation_models import StockReservation
             from api.modules.commerce.reservations import release

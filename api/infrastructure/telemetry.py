@@ -16,7 +16,7 @@ _runtime = None
 _lock = threading.Lock()
 _TRACEPARENT = re.compile(r"^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
 _OUTCOMES = frozenset(
-    {"completed", "published", "pending", "dead", "missing", "not_due", "failed"}
+    {"completed", "published", "pending", "dead", "missing", "not_due", "failed", "accepted", "queued", "uncertain", "suppressed", "busy", "scheduled", "superseded", "irrelevant", "error"}
 )
 
 
@@ -361,6 +361,8 @@ def span(operation, *, parent=None, kind=SpanKind.INTERNAL):
         "retention.accept",
         "receipt.review",
         "receipt.remind",
+        "notifications.email",
+        "notifications.push",
         "payout.eligibility",
         "payout.reserve",
         "payout.claim",
@@ -458,6 +460,8 @@ def observe(operation, outcome, seconds, **labels):
         "retention.accept",
         "receipt.review",
         "receipt.remind",
+        "notifications.email",
+        "notifications.push",
         "payout.eligibility",
         "payout.reserve",
         "payout.claim",

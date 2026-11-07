@@ -25,6 +25,7 @@ class Notification(Base):
         comment="ID of the user receiving the notification",
     )
     title = Column(String(150), nullable=False, comment="Title of the notification")
+    href = Column(String(256), nullable=True)
     body = Column(String(500), nullable=False, comment="Content of the notification")
     type = Column(
         String(50),

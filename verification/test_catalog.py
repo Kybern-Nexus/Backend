@@ -683,3 +683,91 @@ def test_public_selection_availability_respects_exact_measures_and_reservations(
             ).status_code
             == 409
         )
+
+
+def test_store_sitemap_inventory_is_public_bounded_and_tracks_visibility(catalog):
+    from api.modules.catalog.http import router
+    from api.v1.database.db import get_db
+
+    factory, _, store_id = catalog
+    app = FastAPI()
+    app.include_router(router)
+
+    def session():
+        with factory() as db:
+            yield db
+
+    app.dependency_overrides[get_db] = session
+    with TestClient(app) as client:
+        response = client.get("/api/v1/catalog/seo/stores")
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-store"
+        assert response.headers["x-robots-tag"] == "noindex"
+        body = response.json()
+        assert {"id": str(store_id)} in body["items"]
+        assert all(set(item) == {"id"} for item in body["items"])
+        assert body["total"] >= 1
+        assert client.get("/api/v1/catalog/seo/stores?size=1001").status_code == 422
+        assert client.get("/api/v1/catalog/seo/stores?page=0").status_code == 422
+        first = client.get("/api/v1/catalog/seo/stores?size=1").json()
+        assert len(first["items"]) == 1
+        assert first["total"] == body["total"]
+        with factory.begin() as db:
+            db.get(Store, store_id).store_status = StoreStatus.SUSPENDED
+        assert {"id": str(store_id)} not in client.get(
+            "/api/v1/catalog/seo/stores"
+        ).json()["items"]
+        with factory.begin() as db:
+            store = db.get(Store, store_id)
+            store.store_status = StoreStatus.ACTIVE
+            store.deleted_at = sessions.utcnow()
+        assert {"id": str(store_id)} not in client.get(
+            "/api/v1/catalog/seo/stores"
+        ).json()["items"]
+
+
+def test_product_sitemap_and_public_reads_follow_current_catalog_facts(catalog):
+    from api.modules.catalog.http import router
+    from api.v1.database.db import get_db
+
+    factory, _, store_id = catalog
+    ident, variant_id, _ = seeded(catalog)
+    app = FastAPI()
+    app.include_router(router)
+
+    def session():
+        with factory() as db:
+            yield db
+
+    app.dependency_overrides[get_db] = session
+    with TestClient(app) as client:
+        path = f"/api/v1/catalog/products/{ident}"
+        inventory = "/api/v1/catalog/seo/products"
+        response = client.get(path)
+        assert response.headers["cache-control"] == "no-store"
+        assert (
+            client.get("/api/v1/catalog/products").headers["cache-control"]
+            == "no-store"
+        )
+        assert {"id": str(ident)} in client.get(inventory).json()["items"]
+        assert client.get(inventory + "?size=1001").status_code == 422
+        first = client.get(inventory + "?size=1").json()
+        assert len(first["items"]) == 1
+        assert all(set(item) == {"id"} for item in first["items"])
+        with factory.begin() as db:
+            db.get(CatalogProduct, ident).asking_price_minor = 120000
+            db.get(CatalogVariant, variant_id).on_hand_base = 0
+        changed = client.get(path).json()
+        assert changed["asking_price_minor"] == 120000
+        assert not changed["variants"][0]["available"]
+        # Sold-out product pages remain discoverable; purchasing is separately blocked.
+        assert {"id": str(ident)} in client.get(inventory).json()["items"]
+        with factory.begin() as db:
+            db.get(CatalogProduct, ident).state = "draft"
+        assert client.get(path).status_code == 404
+        assert {"id": str(ident)} not in client.get(inventory).json()["items"]
+        with factory.begin() as db:
+            db.get(CatalogProduct, ident).state = "published"
+            db.get(Store, store_id).store_status = StoreStatus.SUSPENDED
+        assert client.get(path).status_code == 404
+        assert {"id": str(ident)} not in client.get(inventory).json()["items"]

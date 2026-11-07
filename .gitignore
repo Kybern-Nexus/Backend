@@ -84,3 +84,6 @@ compose.vfs.yaml
 
 # Local public product derivatives (never source control)
 var/public-media/
+
+# Locally generated Web Push credentials
+.env.push

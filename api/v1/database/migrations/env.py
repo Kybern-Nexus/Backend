@@ -13,6 +13,9 @@ from api.v1.app.store.models.product_image_model import ProductImage
 from api.v1.app.cart.models.negotiation_model import Negotiation, NegotiationBid
 from api.v1.app.cart.models.order_model import Order
 from api.v1.app.notifications.notification_model import Notification
+from api.v1.app.notifications.preferences import NotificationPreferences  # noqa: F401
+from api.v1.app.notifications.push import PushSubscription  # noqa: F401
+from api.modules.notifications.models import EmailDelivery, PushDelivery, RecoveryAudit  # noqa: F401
 from api.v1.app.payment.models.transaction_model import Transaction
 from api.v1.app.payment.models.wallet_model import Wallet, WalletTransaction
 

@@ -2,7 +2,7 @@
 
 from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from api.v1.database.db import get_db
 from api.infrastructure.identity.http import current_user
@@ -21,6 +21,70 @@ from .schemas import (
 )
 
 router = APIRouter(prefix="/api/v1/catalog", tags=["Catalog and inventory"])
+
+
+@router.get("/seo/stores")
+def public_store_inventory(
+    response: Response,
+    page: int = Query(1, ge=1, le=50_000),
+    size: int = Query(1000, ge=1, le=1000),
+    db: Session = Depends(get_db),
+):
+    """Bounded public identities, matching storefront visibility, with no owner data."""
+    from api.v1.app.store.models.store_model import Store
+    from api.v1.app.enums.enums import StoreStatus
+
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Robots-Tag"] = "noindex"
+    visible = (Store.deleted_at.is_(None), Store.store_status != StoreStatus.SUSPENDED)
+    total = db.scalar(select(func.count()).select_from(Store).where(*visible))
+    rows = db.scalars(
+        select(Store.id)
+        .where(*visible)
+        .order_by(Store.id)
+        .offset((page - 1) * size)
+        .limit(size)
+    ).all()
+    return {
+        "items": [{"id": str(ident)} for ident in rows],
+        "total": total,
+        "page": page,
+        "size": size,
+    }
+
+
+@router.get("/seo/products")
+def public_product_inventory(
+    response: Response,
+    page: int = Query(1, ge=1, le=50_000),
+    size: int = Query(1000, ge=1, le=1000),
+    db: Session = Depends(get_db),
+):
+    from api.v1.app.store.models.store_model import Store
+    from api.v1.app.enums.enums import StoreStatus
+
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Robots-Tag"] = "noindex"
+    visible = (
+        CatalogProduct.state == "published",
+        Store.deleted_at.is_(None),
+        Store.store_status == StoreStatus.ACTIVE,
+    )
+    query = (
+        select(CatalogProduct.id)
+        .join(Store, Store.id == CatalogProduct.store_id)
+        .where(*visible)
+    )
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    rows = db.scalars(
+        query.order_by(CatalogProduct.id).offset((page - 1) * size).limit(size)
+    ).all()
+    return {
+        "items": [{"id": str(ident)} for ident in rows],
+        "total": total,
+        "page": page,
+        "size": size,
+    }
 
 
 @router.get("/stores")
@@ -194,11 +258,13 @@ def history(
 
 @router.get("/products")
 def products(
+    response: Response,
     store_id: UUID | None = None,
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
+    response.headers["Cache-Control"] = "no-store"
     return {
         "items": service.public_list(db, store_id=store_id, page=page, size=size),
         "page": page,
@@ -207,7 +273,8 @@ def products(
 
 
 @router.get("/products/{ident}")
-def product(ident: UUID, db: Session = Depends(get_db)):
+def product(ident: UUID, response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
     return service.product_dict(db, service.public_product(db, ident))
 
 
