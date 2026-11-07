@@ -16,6 +16,14 @@ from api.v1.app.notifications.notification_model import Notification
 
 
 def cleanup(db, negotiation_ids):
+    db.execute(
+        delete(PersistedDeadline).where(
+            PersistedDeadline.event_type.in_(SOURCE_EVENTS),
+            PersistedDeadline.refs["negotiation_id"].astext.in_(
+                [str(x) for x in negotiation_ids]
+            ),
+        )
+    )
     sources = list(
         db.scalars(
             select(OutboxEvent.id).where(

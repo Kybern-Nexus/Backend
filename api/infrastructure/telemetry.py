@@ -16,7 +16,24 @@ _runtime = None
 _lock = threading.Lock()
 _TRACEPARENT = re.compile(r"^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
 _OUTCOMES = frozenset(
-    {"completed", "published", "pending", "dead", "missing", "not_due", "failed", "accepted", "queued", "uncertain", "suppressed", "busy", "scheduled", "superseded", "irrelevant", "error"}
+    {
+        "completed",
+        "published",
+        "pending",
+        "dead",
+        "missing",
+        "not_due",
+        "failed",
+        "accepted",
+        "queued",
+        "uncertain",
+        "suppressed",
+        "busy",
+        "scheduled",
+        "superseded",
+        "irrelevant",
+        "error",
+    }
 )
 
 
@@ -164,6 +181,9 @@ class Runtime:
         self.backlog = {}
         self.search_backlog = {}
         self.dialogue_usage = {}
+        self.notification_work = {}
+        self.notification_collection_ok = None
+        self.notification_updated_at = None
         self.finance_work = {}
         self.finance_collection_ok = None
         self.finance_updated_at = None
@@ -276,6 +296,49 @@ class Runtime:
                 ]
             ],
         )
+        from api.infrastructure.notification_monitoring import (
+            BUCKETS as NOTIFICATION_BUCKETS,
+        )
+
+        for name, unit, index in [
+            ("martsplaza.notifications.work.records", "{record}", 0),
+            ("martsplaza.notifications.oldest", "s", 1),
+        ]:
+            meter.create_observable_gauge(
+                name,
+                unit=unit,
+                callbacks=[
+                    lambda options, index=index: [
+                        Observation(
+                            self.notification_work[key][index],
+                            {"operation": key[0], "outcome": key[1]},
+                        )
+                        for key in NOTIFICATION_BUCKETS
+                        if key in self.notification_work
+                    ]
+                ],
+            )
+        meter.create_observable_gauge(
+            "martsplaza.notifications.collection_up",
+            callbacks=[
+                lambda options: (
+                    [Observation(int(self.notification_collection_ok))]
+                    if self.notification_collection_ok is not None
+                    else []
+                )
+            ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.notifications.collection_age",
+            unit="s",
+            callbacks=[
+                lambda options: (
+                    [Observation(max(0, perf_counter() - self.notification_updated_at))]
+                    if self.notification_updated_at is not None
+                    else []
+                )
+            ],
+        )
         self.tracer = self.traces.get_tracer("martsplaza.foundation", "1.0")
         self.logger = self.logs.get_logger("martsplaza.diagnostics", "1.0")
 
@@ -361,6 +424,7 @@ def span(operation, *, parent=None, kind=SpanKind.INTERNAL):
         "retention.accept",
         "receipt.review",
         "receipt.remind",
+        "notifications.collect",
         "notifications.email",
         "notifications.push",
         "payout.eligibility",
@@ -460,6 +524,7 @@ def observe(operation, outcome, seconds, **labels):
         "retention.accept",
         "receipt.review",
         "receipt.remind",
+        "notifications.collect",
         "notifications.email",
         "notifications.push",
         "payout.eligibility",

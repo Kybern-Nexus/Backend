@@ -63,4 +63,86 @@ Preview first; add `--apply` for the recorded decision. This suppresses further 
 
 Migration `e05e20261107e` creates immutable recovery receipts. Update/delete attempts are rejected by a database trigger. Receipts retain command identity, channel/delivery reference, operator, reason, prior state/attempt count/update timestamp and action result. No message/recipient/endpoint data is copied into the audit. The downgrade refuses to discard populated audit data; plan retention/export rather than disabling its guard.
 
-Manual recovery changes only notification work. It never confirms receipt, extends an offer/reservation/return window, settles a dispute or moves funds. Browser dashboards and actual alert/runbook rollout for every workflow remain E-07/release work; these commands provide the E-05 operational foundation.
+Manual recovery changes only notification work. It never confirms receipt, extends an offer/reservation/return window, settles a dispute or moves funds. E-07 adds the local dashboard/alerts below; actual production paging and operational signoff remain release gates.
+
+## Monitoring and alerts
+
+The dispatcher collects a fixed, read-only notification snapshot on its configured
+telemetry tick. The existing `FINANCE_METRICS_QUERY_TIMEOUT_MS` bounds each
+collection transaction; it is shared by dispatcher workflow diagnostics. There
+are no addresses, endpoint tokens, message text, prices, user/store/order labels
+or arbitrary provider statuses in these metrics. `operation` is the finite
+`source`/`email`/`push` vocabulary, and `outcome` is a fixed state bucket.
+
+- `martsplaza_notifications_work_records` counts source pending/published/dead
+  rows and channel queued/running/failed/uncertain/expired-lease rows.
+- `martsplaza_notifications_oldest_seconds` measures the oldest relevant due,
+  failure or lease timestamp. Future retry times do not become overdue work.
+- `martsplaza_notifications_collection_up` records whether the last bounded
+  collection succeeded; failure is not a zero backlog.
+- `martsplaza_notifications_collection_age_seconds` exposes stopped snapshots.
+  Last observations remain visible during a collection failure, with unhealthy
+  collection state and increasing age rather than invented healthy zeroes.
+
+The provisioned **MartsPlaza notification operations** Grafana dashboard shows
+these signals. Alert rules carry `owner: engineering` and this runbook link:
+`NotificationDiagnosticsUnavailable`, `NotificationDiagnosticsMissing`,
+`NotificationDiagnosticsStale`, `NotificationDeliveryDelayed`,
+`NotificationOutcomeUncertain` and `NotificationRecoveryOverdue`.
+
+For a delayed queue, check dispatcher/worker/broker health, source receipts and
+current domain eligibility before replaying anything. For an expired lease or
+uncertain send, use the audited recovery CLI above: uncertain external effects
+must not be blindly resent or relabeled as accepted. Definitive failures can be
+retried only after fixing their cause and confirming current recipient/domain
+eligibility. A suppressed obsolete event is normally correct, not a reason to
+revive an expired offer, canceled order or revoked permission.
+
+For missing/stale diagnostics, check exporter/Collector reachability, Prometheus
+scraping and the bounded read transaction separately from business work. Never
+stop payment, refund, order or notification transactions solely because telemetry
+export is unavailable. Alert receipt itself is not proof of a business failure;
+open the canonical operational records with authorized server access.
+
+The development Alertmanager receiver is a bounded internal-only capture service
+in `observability-health`. It stores at most 100 alert names/status values,
+without payloads, destinations or message contents; no host port is exposed.
+This verifies actual delivery, but is not a production paging destination.
+Configure real engineering/operations receivers, credentials and escalation
+ownership through deployment configuration before launch (DEC-07). Do not send
+synthetic drills to customer or production notification channels.
+
+Public monitoring configuration must be readable by the containers' service
+users even when a workspace was created with a restrictive umask:
+
+```sh
+chmod a+r ops/observability/*.yaml ops/observability/dashboards/*.json ops/observability/alert_capture.py
+```
+
+These files contain no secrets. Do not broaden permissions on `.env`, VAPID,
+SMTP, endpoint-encryption or other credential files. Reload Prometheus and
+Alertmanager after changing their rule/receiver files; restarting only the probe
+container does not reload an already-running Alertmanager configuration.
+
+Local acceptance commands:
+
+```sh
+python scripts/verify_notification_observability.py
+python scripts/verify_local_observability.py --collector-outage
+```
+
+The notification probe emits a synthetic diagnostic signal through the real
+OTLP/Prometheus rule/Alertmanager path, waits for the actual five-minute threshold,
+and clears its signal in `finally`. It creates no notification/business record
+and calls no financial or customer provider. The outage drill uses the isolated
+verification database/queues, temporarily stops only the development Collector
+and restores it in `finally`. Run database-based drills sequentially with other
+integration/browser tests. Both commands require the local observability Compose
+profile and this workspace's managed Docker socket.
+
+The development receiver has a 128 MB memory budget for its HTTP server plus
+concurrent readiness/verification probes. Tempo local-blocks processing requires
+`metrics_generator.traces_storage.path`; the checked-in configuration keeps it
+on the existing persistent trace volume. After updating an older environment,
+restart Tempo and verify readiness before running trace/outage acceptance. Do not
+delete its volume to make a failed readiness check disappear.

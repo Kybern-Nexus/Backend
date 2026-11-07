@@ -480,6 +480,9 @@ def request_review(db, user, ident, body):
         negotiation_id=neg.id,
     )
     db.flush()
+    from api.modules.notifications.seller_reviews import publish
+
+    publish(db, row)
     return row
 
 
@@ -520,6 +523,9 @@ def decide_review(db, user, ident, body):
         else "The seller declined the review request.",
         negotiation_id=neg.id,
     )
+    from api.modules.notifications.seller_reviews import publish
+
+    publish(db, review)
     return review
 
 
@@ -543,6 +549,9 @@ def withdraw_review(db, user, ident, epoch):
         reject("This review cannot be withdrawn by this participant", 409)
     bump(neg)
     timer(db, neg, store, utcnow())
+    from api.modules.notifications.seller_reviews import publish
+
+    publish(db, row)
     return row
 
 

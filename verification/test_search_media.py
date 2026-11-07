@@ -1,5 +1,8 @@
 """Real PostgreSQL/Elasticsearch projection and purpose-bound image acceptance."""
 
+import os
+from verification.isolation import test_search_url as isolated_search_url
+
 from io import BytesIO
 from uuid import uuid4
 import json
@@ -87,7 +90,7 @@ def search_index(monkeypatch):
     monkeypatch.setattr(settings, "SEARCH_INDEX", prefix)
     config = settings.model_copy(
         update={
-            "SEARCH_URL": SecretStr("http://127.0.0.1:9200"),
+            "SEARCH_URL": SecretStr(isolated_search_url(os.environ)),
             "SEARCH_API_KEY": SecretStr(""),
         }
     )

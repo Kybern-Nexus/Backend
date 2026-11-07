@@ -312,6 +312,9 @@ def confirm(db, buyer_id, order_id, command, *, now=None):
         )
     db.flush()
     review(db, order, row.id, "receipt", now=now)
+    from api.modules.notifications.order_updates import publish
+
+    publish(db, row)
     return row
 
 

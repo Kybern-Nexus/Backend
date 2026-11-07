@@ -352,18 +352,20 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         }
         event_kind = "handover_verified"
     control.revision += 1
-    db.add(
-        LifecycleEvent(
-            order_id=order_id,
-            client_id=command.client_id,
-            sequence=control.revision,
-            kind=event_kind,
-            fingerprint=fingerprint,
-            data=data,
-            occurred_at=now,
-        )
+    event = LifecycleEvent(
+        order_id=order_id,
+        client_id=command.client_id,
+        sequence=control.revision,
+        kind=event_kind,
+        fingerprint=fingerprint,
+        data=data,
+        occurred_at=now,
     )
+    db.add(event)
     db.flush()
+    from api.modules.notifications.order_updates import publish
+
+    publish(db, event)
     if event_kind == "handover_verified":
         from . import receipts
 

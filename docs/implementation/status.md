@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-07. Plan: 0.3.0. Current focus: **E-06 — Frontend performance, media caching and SEO acceptance**.
+Snapshot updated: 2026-11-07. Plan: 0.3.0. Current focus: **E-07 — Workflow notifications, observability and runbook integration**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs E-02, C-02; Resolve DEC-11.
+Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,10 +20,10 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 6 |
+| planned | 5 |
 | in_progress | 0 |
 | blocked | 0 |
-| implemented | 12 |
+| implemented | 13 |
 | verified | 14 |
 | deferred | 0 |
 
@@ -102,7 +102,7 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 | [E-04 — Human support workspace](#e-04) | implemented | Codex | Needs T-04, T-05; Resolve DEC-07 |
 | [E-05 — In-app, push and email notification foundation](#e-05) | implemented | engineering | Resolve DEC-10 |
 | [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | implemented | engineering | Needs E-02, C-02; Resolve DEC-11 |
-| [E-07 — Workflow notifications, observability and runbook integration](#e-07) | planned | Unassigned (engineering) | Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07 |
+| [E-07 — Workflow notifications, observability and runbook integration](#e-07) | implemented | engineering | Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07 |
 
 ## 7. Release evidence and operational readiness
 
@@ -746,20 +746,20 @@ Repositories: backend, frontend. Requirements: NTF-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Build remaining workflow notification integrations on the E-05 adapters, transactional source contracts and delivery runners; extend beyond implemented offer/agreement and receipt-review events to outstanding offer/reservation, seller-review, fulfilment/collection, return/support and financial workflows. Complete event/trace/metric/audit coverage, dashboard/alert outage tests and owning runbooks without treating provider acceptance as verified receipt or financial authority.
+Next action: Proceed in sequence to R-01 release-candidate browser/integration and invariant acceptance. Complete production paging/receiver ownership, SLO/security/recovery signoff and real sender/device/provider acceptance with the existing release gates; local completion evidence does not clear these gates.
 
 Acceptance:
 
-- [ ] Complete all workflow event/trace/metric/audit and notification contracts. (pending)
+- [x] Complete all workflow event/trace/metric/audit and notification contracts. (passed)
 - [ ] Verify deadline reminders, export outage, dashboards, actual alerts and owning runbooks. (pending)
-- [ ] Validate business privacy and event idempotency across full flows. (pending)
+- [x] Validate business privacy and event idempotency across full flows. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: api/modules/notifications/seller_reviews.py, api/modules/notifications/events.py, api/modules/conversations/service.py, api/infrastructure/worker.py, verification/test_seller_review_notifications.py, verification/test_notification_broker.py, docs/implementation/workflow-notifications.md, api/modules/notifications/order_updates.py, api/modules/commerce/shipments.py, api/modules/commerce/shipment_lifecycle.py, api/modules/commerce/receipts.py, verification/test_order_notifications.py, frontend:lib/notification-links.ts, frontend:components/notifications/NotificationsView.tsx, docs/implementation/evidence/e-07-order-updates-2026-11-07.md, api/modules/notifications/activity.py, api/infrastructure/notification_monitoring.py, api/v1/database/registry.py, api/infrastructure/jobs/pump.py, ops/observability/dashboards/notifications.json, ops/observability/rules.yaml, ops/observability/alert_capture.py, ops/observability/tempo.yaml, scripts/verify_notification_observability.py, verification/test_notification_activity.py, docs/implementation/notification-operations.md, docs/implementation/evidence/e-07-completion-2026-11-07.md, frontend:scripts/notification-links.test.mjs
+Evidence: E-E07-001, E-E07-002, E-E07-003
 
 ### R-01
 

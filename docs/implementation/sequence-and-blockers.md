@@ -299,3 +299,17 @@ HIT/purge behaviour, real-user mobile percentiles or partner-backed checkout.
 DEC-11 and release acceptance retain those explicit checks. E-06 is implemented,
 not production verified. The next application task is E-07's remaining workflow
 notifications, observability and runbooks.
+
+## E-07 application completion (2026-11-07)
+
+E-07 is implemented with E-E07-003: remaining workflow/deadline notifications,
+canonical financial-outcome safeguards, scoped support updates, bounded
+notification diagnostics, provisioned dashboard, actual local alerts, audited
+recovery and Collector-outage acceptance passed. Full backend verification passed
+1,202 tests; separate broker, financial-negative and real-API browser checks also
+passed. See [completion evidence](evidence/e-07-completion-2026-11-07.md).
+No independent E-07 application work remains. Production receiver/escalation,
+DEC-07 owners/SLO/security signoff, production SMTP/device acceptance, web/CDN
+and partner gates remain explicit. Continue in order with R-01 release-candidate
+browser/integration and invariant acceptance, keeping unavailable external
+acceptance pending rather than silently skipping it.

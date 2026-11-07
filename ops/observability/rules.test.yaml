@@ -274,3 +274,28 @@ tests:
             exp_annotations:
               summary: Financial workflow snapshots have stopped advancing
               runbook: docs/implementation/financial-observability.md#diagnostics-unavailable
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_notifications_work_records{operation="email",outcome="uncertain"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - {eval_time: 4m, alertname: NotificationOutcomeUncertain, exp_alerts: []}
+      - eval_time: 6m
+        alertname: NotificationOutcomeUncertain
+        exp_alerts:
+          - exp_labels: {operation: email, outcome: uncertain, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: A notification external effect requires reviewed recovery
+              runbook: docs/implementation/notification-operations.md#monitoring-and-alerts
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_notifications_collection_up'
+        values: '0+0x10'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: NotificationDiagnosticsUnavailable
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Notification diagnostics cannot collect their bounded snapshot
+              runbook: docs/implementation/notification-operations.md#monitoring-and-alerts

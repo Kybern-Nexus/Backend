@@ -8,7 +8,7 @@ from uuid import UUID
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from verification.isolation import isolated_environment
+from verification.isolation import isolated_environment, test_search_url
 
 
 def main():
@@ -60,7 +60,7 @@ def main():
         )
     )
     os.environ.update(
-        SEARCH_URL="http://127.0.0.1:9200",
+        SEARCH_URL=test_search_url(os.environ),
         SEARCH_INDEX="verify-browser-" + search_run,
         MEDIA_ROOT="/tmp/martsplaza-browser-media/" + search_run,
     )

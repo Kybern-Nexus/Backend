@@ -4,7 +4,26 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 
+def test_search_url(source):
+    value = source.get("TEST_SEARCH_URL", "http://127.0.0.1:9200")
+    parsed = urlsplit(value)
+    if (
+        parsed.scheme != "http"
+        or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
+        or parsed.username
+        or parsed.password
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise RuntimeError(
+            "Verification search must use a credential-free loopback endpoint"
+        )
+    return value
+
+
 def isolated_environment(source):
+    test_search_url(source)
     host = source.get("TEST_DB_HOST", "127.0.0.1")
     redis_url = source.get("TEST_REDIS_URL", "redis://127.0.0.1:6379/15")
     try:

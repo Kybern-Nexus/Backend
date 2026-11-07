@@ -165,3 +165,59 @@ groups:
         annotations:
           summary: PricePal usage observations have stopped
           runbook: docs/pricepal/model-operations.md#delayed-turns
+  - name: notification-health
+    rules:
+      - alert: NotificationDiagnosticsUnavailable
+        expr: max(martsplaza_notifications_collection_up) == 0
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Notification diagnostics cannot collect their bounded snapshot
+          runbook: docs/implementation/notification-operations.md#monitoring-and-alerts
+      - alert: NotificationDiagnosticsMissing
+        expr: absent_over_time(martsplaza_notifications_collection_up[5m])
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Notification diagnostic observations have stopped
+          runbook: docs/implementation/notification-operations.md#monitoring-and-alerts
+      - alert: NotificationDiagnosticsStale
+        expr: max(martsplaza_notifications_collection_age_seconds) > 120
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Notification snapshots are not advancing
+          runbook: docs/implementation/notification-operations.md#monitoring-and-alerts
+      - alert: NotificationDeliveryDelayed
+        expr: max by (operation, outcome) (martsplaza_notifications_oldest_seconds{outcome=~"queued|pending|published"}) > 60
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Eligible notification work is not progressing
+          runbook: docs/implementation/notification-operations.md#monitoring-and-alerts
+      - alert: NotificationOutcomeUncertain
+        expr: max by (operation, outcome) (martsplaza_notifications_work_records{outcome="uncertain"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: A notification external effect requires reviewed recovery
+          runbook: docs/implementation/notification-operations.md#monitoring-and-alerts
+      - alert: NotificationRecoveryOverdue
+        expr: max by (operation, outcome) (martsplaza_notifications_work_records{outcome=~"expired_lease|dead|failed"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Notification failures or expired execution leases need investigation
+          runbook: docs/implementation/notification-operations.md#monitoring-and-alerts

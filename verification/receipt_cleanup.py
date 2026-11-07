@@ -16,6 +16,7 @@ def clear_receipt_work(db, buyer_ids):
     clear_payout_work(db, buyer_ids)
     clear_release_work(db, buyer_ids)
     from verification.notification_cleanup import cleanup_sources
+    from api.modules.notifications.events import SOURCE_EVENTS
 
     notification_orders = select(cast(CheckoutOrder.id, String)).where(
         CheckoutOrder.buyer_id.in_(buyer_ids)
@@ -23,7 +24,7 @@ def clear_receipt_work(db, buyer_ids):
     source_ids = list(
         db.scalars(
             select(OutboxEvent.id).where(
-                OutboxEvent.event_type == "notifications.receipt_reminder",
+                OutboxEvent.event_type.in_(SOURCE_EVENTS),
                 OutboxEvent.refs["order_id"].astext.in_(notification_orders),
             )
         )
@@ -82,6 +83,17 @@ def clear_payout_work(db, buyer_ids):
         .join(LedgerItem, LedgerItem.id == PayoutAllocation.item_id)
         .where(LedgerItem.order_id.in_(orders))
     )
+    from verification.notification_cleanup import cleanup_sources
+
+    sources = list(
+        db.scalars(
+            select(OutboxEvent.id).where(
+                OutboxEvent.event_type == "notifications.payout_outcome",
+                OutboxEvent.refs["payout_id"].astext.in_(payouts),
+            )
+        )
+    )
+    cleanup_sources(db, sources)
     events = select(OutboxEvent.id).where(
         OutboxEvent.event_type.in_(
             ["commerce.payout.execute", "commerce.payout.recover"]

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-11-07",
-  "current_focus": "E-06",
+  "current_focus": "E-07",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -47,7 +47,7 @@
     {
       "id": "release",
       "title": "7. Release evidence and operational readiness",
-      "milestone": "G-01–G-08 have accountable, current evidence before production launch."
+      "milestone": "G-01\u2013G-08 have accountable, current evidence before production launch."
     }
   ],
   "baseline_records": [
@@ -2501,9 +2501,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "implemented",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "engineering",
       "depends_on": [
         "E-03",
         "E-04",
@@ -2527,25 +2527,64 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full release verification depends on E-03/E-04/E-05/E-06/T-05 production gates and DEC-07. Their provider-independent application work is implemented; remaining E-07 workflow/event/observability/runbook work can proceed under the explicit deferrals in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Build remaining workflow notification integrations on the E-05 adapters, transactional source contracts and delivery runners; extend beyond implemented offer/agreement and receipt-review events to outstanding offer/reservation, seller-review, fulfilment/collection, return/support and financial workflows. Complete event/trace/metric/audit coverage, dashboard/alert outage tests and owning runbooks without treating provider acceptance as verified receipt or financial authority.",
+      "evidence_refs": [
+        "E-E07-001",
+        "E-E07-002",
+        "E-E07-003"
+      ],
+      "implementation_refs": [
+        "api/modules/notifications/seller_reviews.py",
+        "api/modules/notifications/events.py",
+        "api/modules/conversations/service.py",
+        "api/infrastructure/worker.py",
+        "verification/test_seller_review_notifications.py",
+        "verification/test_notification_broker.py",
+        "docs/implementation/workflow-notifications.md",
+        "api/modules/notifications/order_updates.py",
+        "api/modules/commerce/shipments.py",
+        "api/modules/commerce/shipment_lifecycle.py",
+        "api/modules/commerce/receipts.py",
+        "verification/test_order_notifications.py",
+        "frontend:lib/notification-links.ts",
+        "frontend:components/notifications/NotificationsView.tsx",
+        "docs/implementation/evidence/e-07-order-updates-2026-11-07.md",
+        "api/modules/notifications/activity.py",
+        "api/infrastructure/notification_monitoring.py",
+        "api/v1/database/registry.py",
+        "api/infrastructure/jobs/pump.py",
+        "ops/observability/dashboards/notifications.json",
+        "ops/observability/rules.yaml",
+        "ops/observability/alert_capture.py",
+        "ops/observability/tempo.yaml",
+        "scripts/verify_notification_observability.py",
+        "verification/test_notification_activity.py",
+        "docs/implementation/notification-operations.md",
+        "docs/implementation/evidence/e-07-completion-2026-11-07.md",
+        "frontend:scripts/notification-links.test.mjs"
+      ],
+      "blocker": "Application implementation and local acceptance complete. Production verification retains DEC-07 operational/security/SLO owners and signoff, DEC-10 sender/device acceptance, DEC-11 web/CDN acceptance and existing financial/delivery-provider gates. No independent E-07 implementation is left silently skipped.",
+      "next_action": "Proceed in sequence to R-01 release-candidate browser/integration and invariant acceptance. Complete production paging/receiver ownership, SLO/security/recovery signoff and real sender/device/provider acceptance with the existing release gates; local completion evidence does not clear these gates.",
       "acceptance_results": [
         {
           "criterion": 1,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E07-003"
+          ]
         },
         {
           "criterion": 2,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-E07-003"
+          ]
         },
         {
           "criterion": 3,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-E07-003"
+          ]
         }
       ],
       "scenarios": []
@@ -2794,7 +2833,7 @@
         "TST-*"
       ],
       "acceptance_criteria": [
-        "Complete G-01–G-08 with accountable owners and current evidence.",
+        "Complete G-01\u2013G-08 with accountable owners and current evidence.",
         "Validate financial/delivery arrangements, policies, support coverage and reviewed residual risks.",
         "Record separate production release approval; tracker completion alone does not authorize launch."
       ],
@@ -2804,7 +2843,7 @@
       "evidence_refs": [],
       "implementation_refs": [],
       "blocker": "Full completion requires unfinished tasks R-02, R-03, R-04. Unresolved decisions: DEC-01, DEC-03, DEC-07, DEC-08. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Complete G-01–G-08 with accountable owners and current evidence.",
+      "next_action": "Complete G-01\u2013G-08 with accountable owners and current evidence.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3582,11 +3621,11 @@
       "revision": "Backend de61230 and Frontend a50788b plus pending changes; exact reviewed source hashes in e-01-completion-source-snapshot.json",
       "environment": "Managed cloud spec594; isolated backend_verify, Redis15, RabbitMQ and Elasticsearch; real synthetic merchant/buyer browser accounts",
       "commands": [
-        ".venv/bin/python scripts/run_local_broker_verification.py — 523 passed (54.97s)",
-        ".venv/bin/python scripts/verify_discovery_migration.py — fresh/guarded upgrade and downgrade passed",
-        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack — passed",
-        "npm run lint:baseline — unchanged four existing errors/one warning; no new findings",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 25 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 523 passed (54.97s)",
+        ".venv/bin/python scripts/verify_discovery_migration.py \u2014 fresh/guarded upgrade and downgrade passed",
+        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack \u2014 passed",
+        "npm run lint:baseline \u2014 unchanged four existing errors/one warning; no new findings",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 25 passed",
         "Ruff F; reviewed-source SHA256; git diff --check; ignored environment and credential-pattern checks; independent final review"
       ],
       "result": "passed",
@@ -3602,9 +3641,9 @@
       "revision": "Frontend 3d354c9 and Backend d4d1354 plus pending follow-up; exact source hashes in e-01-feed-card-source-snapshot.json",
       "environment": "Managed cloud; isolated real PostgreSQL/Redis/Elasticsearch APIs and synthetic merchant/buyer browser accounts",
       "commands": [
-        "npm run build -- --webpack with inherited CA — passed",
-        "npm run lint:baseline — unchanged four existing errors/one warning",
-        "Full browser suite — 25 passed; final five focused real-service browser cases — passed",
+        "npm run build -- --webpack with inherited CA \u2014 passed",
+        "npm run lint:baseline \u2014 unchanged four existing errors/one warning",
+        "Full browser suite \u2014 25 passed; final five focused real-service browser cases \u2014 passed",
         "Read approved repository handover; dark card visual inspection; git diff --check and tracker validation"
       ],
       "result": "passed",
@@ -3620,8 +3659,8 @@
       "revision": "Backend d4d1354 plus pending financial calculation slice; source hashes in c-01-financial-calculation-source-snapshot.json",
       "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ verification; no live payment or carrier",
       "commands": [
-        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short — 10 passed",
-        ".venv/bin/python scripts/run_local_broker_verification.py — 534 passed in 55.17s",
+        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short \u2014 10 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 534 passed in 55.17s",
         "Ruff F and formatting on changed runtime/tests; git diff --check; tracker validation"
       ],
       "result": "passed",
@@ -3637,8 +3676,8 @@
       "revision": "Backend d4d1354 plus pending approved financial calculation changes; final hashes in c-01-discount-refund-source-snapshot.json",
       "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ; no live payment or shipping activation",
       "commands": [
-        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short — 15 passed",
-        ".venv/bin/python scripts/run_local_broker_verification.py — 539 passed in 58.13s",
+        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short \u2014 15 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 539 passed in 58.13s",
         "Ruff F/format, git diff --check and tracker validation"
       ],
       "result": "passed",
@@ -3654,13 +3693,13 @@
       "revision": "Backend d4d1354 / Frontend 3d354c9 plus pending changes; exact final reviewed source hashes in c-01-launch-benefits-source-snapshot.json",
       "environment": "Managed cloud spec628; isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ and synthetic real-service browser accounts; no payment/carrier activation",
       "commands": [
-        ".venv/bin/python scripts/run_local_broker_verification.py — 547 passed",
-        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_merchant_benefits.py -q --tb=short — final 9 passed",
-        ".venv/bin/python scripts/verify_benefit_migration.py — passed",
-        ".venv/bin/python scripts/verify_checkout_migration.py and scripts/verify_discovery_migration.py — passed at scoped predecessor schema heads",
-        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack — passed",
-        "npm run lint:baseline — unchanged four existing errors/one warning",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 25 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 547 passed",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_merchant_benefits.py -q --tb=short \u2014 final 9 passed",
+        ".venv/bin/python scripts/verify_benefit_migration.py \u2014 passed",
+        ".venv/bin/python scripts/verify_checkout_migration.py and scripts/verify_discovery_migration.py \u2014 passed at scoped predecessor schema heads",
+        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack \u2014 passed",
+        "npm run lint:baseline \u2014 unchanged four existing errors/one warning",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 25 passed",
         "Ruff F, git diff --check, tracker/source hashes/credential-pattern checks"
       ],
       "result": "passed",
@@ -3676,10 +3715,10 @@
       "revision": "Backend d33cec4 plus local financial-review snapshot slice; Frontend c352a0b unchanged; exact source hashes in c-01-financial-review-source-snapshot.json",
       "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ, synthetic real-service browser users; no Payluk/GIGL activation",
       "commands": [
-        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_checkout_financial_terms.py -q --tb=short — 5 passed",
-        ".venv/bin/python scripts/run_local_broker_verification.py — 553 passed in 65.05s",
-        ".venv/bin/python scripts/verify_financial_terms_migration.py — passed",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 25 passed",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_checkout_financial_terms.py -q --tb=short \u2014 5 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 553 passed in 65.05s",
+        ".venv/bin/python scripts/verify_financial_terms_migration.py \u2014 passed",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 25 passed",
         "Changed-runtime/test/script Ruff F; tracker, whitespace, source and credential-pattern checks"
       ],
       "result": "passed",
@@ -3695,15 +3734,15 @@
       "revision": "Backend d33cec4 and Frontend c352a0b plus local financial review and merchant promotion slices; current exact source hashes in c-01-promotion-source-snapshot.json",
       "environment": "Isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ, synthetic merchant/buyer browser accounts; provider activation deferred",
       "commands": [
-        "Focused merchant promotions integration — 7 passed",
-        "scripts/run_local_broker_verification.py — 560 passed in 58.35s",
-        "scripts/verify_promotions_migration.py — passed",
-        "scripts/verify_financial_terms_migration.py — passed at c01f head",
-        "Frontend npm run build -- --webpack — passed",
-        "Frontend npm run lint:baseline — unchanged 4 errors/1 warning; no new findings",
-        "Targeted real-service catalog/fulfilment/gallery/promotion browser flow — 4 passed",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 26 passed in 2.6m",
-        "Changed-source Ruff F, whitespace, source hashes and credential-pattern checks; 320/390/1440px overflow and screenshot inspection — passed"
+        "Focused merchant promotions integration \u2014 7 passed",
+        "scripts/run_local_broker_verification.py \u2014 560 passed in 58.35s",
+        "scripts/verify_promotions_migration.py \u2014 passed",
+        "scripts/verify_financial_terms_migration.py \u2014 passed at c01f head",
+        "Frontend npm run build -- --webpack \u2014 passed",
+        "Frontend npm run lint:baseline \u2014 unchanged 4 errors/1 warning; no new findings",
+        "Targeted real-service catalog/fulfilment/gallery/promotion browser flow \u2014 4 passed",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 26 passed in 2.6m",
+        "Changed-source Ruff F, whitespace, source hashes and credential-pattern checks; 320/390/1440px overflow and screenshot inspection \u2014 passed"
       ],
       "result": "passed",
       "report_paths": [
@@ -3718,13 +3757,13 @@
       "revision": "Backend d33cec4 / Frontend c352a0b plus local C-01 completion; exact final source hashes in c-01-local-completion-source-snapshot.json",
       "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ; synthetic cookie-authenticated merchant/buyer browsers; no provider activation",
       "commands": [
-        "scripts/run_local_broker_verification.py — 582 passed in 96.59s",
-        "Focused unpaid-order and enabled-SDK telemetry verification — 32 passed",
-        "scripts/verify_checkout_order_migration.py — fresh/empty roundtrip, immutability/lifecycle, referenced-review guard, expiry index and populated rollback refusal passed at c01h",
-        "npm run build -- --webpack — passed; npm run lint:baseline — unchanged 4 prior errors/1 warning, no new findings",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 27 passed in 2.7m",
-        "COMMERCE_RETENTION_DAYS=7 targeted real-service merchant/catalog/fulfilment/discovery/gallery/promotion/order browser flow — 8 passed in 1.2m",
-        "Compose config --quiet, preserved-port/config propagation checks, Ruff F, whitespace, source hashes, ignored env/credential-pattern and screenshot/320/390/1440px checks — passed"
+        "scripts/run_local_broker_verification.py \u2014 582 passed in 96.59s",
+        "Focused unpaid-order and enabled-SDK telemetry verification \u2014 32 passed",
+        "scripts/verify_checkout_order_migration.py \u2014 fresh/empty roundtrip, immutability/lifecycle, referenced-review guard, expiry index and populated rollback refusal passed at c01h",
+        "npm run build -- --webpack \u2014 passed; npm run lint:baseline \u2014 unchanged 4 prior errors/1 warning, no new findings",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 27 passed in 2.7m",
+        "COMMERCE_RETENTION_DAYS=7 targeted real-service merchant/catalog/fulfilment/discovery/gallery/promotion/order browser flow \u2014 8 passed in 1.2m",
+        "Compose config --quiet, preserved-port/config propagation checks, Ruff F, whitespace, source hashes, ignored env/credential-pattern and screenshot/320/390/1440px checks \u2014 passed"
       ],
       "result": "passed",
       "report_paths": [
@@ -3739,10 +3778,10 @@
       "revision": "Backend 0a91fea plus local reservation foundation (exact hashes in c-02-reservation-source-snapshot.json); Frontend 381eab7 unchanged. Both C-01 checkpoints pushed before this slice.",
       "environment": "Isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ; internal-only hold tests, no provider/AI calls, no public activation",
       "commands": [
-        "Focused reservation/real-SDK telemetry — 24 passed in 3.62s",
-        "scripts/run_local_broker_verification.py — 595 passed in 92.35s",
-        "scripts/verify_stock_reservation_migration.py — fresh/empty roundtrip, immutable audit/terms, lifecycle guard, populated rollback refusal and parent cleanup passed",
-        "Changed-runtime/test/script Ruff F; Compose preserved-port/config propagation; whitespace and credential-pattern/source hash checks — passed"
+        "Focused reservation/real-SDK telemetry \u2014 24 passed in 3.62s",
+        "scripts/run_local_broker_verification.py \u2014 595 passed in 92.35s",
+        "scripts/verify_stock_reservation_migration.py \u2014 fresh/empty roundtrip, immutable audit/terms, lifecycle guard, populated rollback refusal and parent cleanup passed",
+        "Changed-runtime/test/script Ruff F; Compose preserved-port/config propagation; whitespace and credential-pattern/source hash checks \u2014 passed"
       ],
       "result": "passed",
       "report_paths": [
@@ -4364,6 +4403,65 @@
         "docs/implementation/evidence/e-06-web-quality-2026-11-07.md",
         "docs/implementation/evidence/e-06-web-metrics-2026-11-07.json",
         "docs/implementation/web-performance-seo.md"
+      ]
+    },
+    {
+      "id": "E-E07-001",
+      "task_id": "E-07",
+      "recorded_at": "2026-11-07",
+      "revision": "Backend 3d9f075 plus E-07 seller-review notification working tree",
+      "environment": "Isolated PostgreSQL/real RabbitMQ and Celery/local Mailpit; no external provider or production queue",
+      "commands": [
+        "Seller-review/conversation/delivery/telemetry integration selection: 61 passed, 1 skipped in 10.07s",
+        "Real RabbitMQ/Celery notification selection: 3 passed in 16.07s",
+        "Focused Ruff syntax/import-use and formatting: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/workflow-notifications.md"
+      ]
+    },
+    {
+      "id": "E-E07-002",
+      "task_id": "E-07",
+      "recorded_at": "2026-11-07",
+      "revision": "Backend 3d9f075 and Frontend fd5a940 plus cumulative E-07 working-tree slices",
+      "environment": "Isolated PostgreSQL/real RabbitMQ and Celery/local Mailpit/production Next.js and real-API Chromium; no external provider acceptance",
+      "commands": [
+        "Initial order/fulfilment/receipt selection: 74 passed in 38.56s",
+        "Extended order/fulfilment/receipt/delivery/reminder/seller review selection: 112 passed in 56.65s (overlapping selections)",
+        "Real RabbitMQ/Celery notification selection: 4 passed in 19.02s",
+        "Notification-link policy file, frontend TypeScript, focused ESLint and production webpack build: passed",
+        "Real-API inbox/preferences/conflict/conversation-link browser regression: 1 passed in 33.3s",
+        "Focused Ruff syntax/import-use, formatting and whitespace checks: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/e-07-order-updates-2026-11-07.md",
+        "docs/implementation/workflow-notifications.md"
+      ]
+    },
+    {
+      "id": "E-E07-003",
+      "task_id": "E-07",
+      "recorded_at": "2026-11-07",
+      "revision": "Backend 3d9f075 and Frontend fd5a940 plus cumulative E-07 completion committed with this evidence",
+      "environment": "Isolated PostgreSQL/real RabbitMQ and Celery/local Mailpit/real Elasticsearch/production Next.js and Chromium/local OTLP Grafana Prometheus Alertmanager Tempo Loki; no external-provider or production acceptance",
+      "commands": [
+        "Full isolated backend verification: 1202 passed, 10 skipped in 506.02s",
+        "Final activity/financial negative selection: 9 passed in 7.31s",
+        "Real RabbitMQ/Celery notification selection: 5 passed in 30.36s",
+        "Real-API notification browser regression: 1 passed in 35.0s",
+        "Frontend production build, notification-link policy, ESLint and Prettier: passed",
+        "Promtool rule tests, real notification firing/Alertmanager receiver, provisioned Grafana dashboard: passed",
+        "Actual API/outbox/broker/worker trace/log/metric privacy and Collector-outage drill: passed",
+        "Focused Ruff/format/whitespace and generated tracker validation: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/e-07-completion-2026-11-07.md",
+        "docs/implementation/workflow-notifications.md",
+        "docs/implementation/notification-operations.md"
       ]
     }
   ],

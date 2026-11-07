@@ -94,6 +94,8 @@ def main():
                         SessionLocal, telemetry._runtime,
                         timeout_ms=settings.FINANCE_METRICS_QUERY_TIMEOUT_MS,
                     )
+                    from api.infrastructure.notification_monitoring import refresh as refresh_notifications
+                    refresh_notifications(SessionLocal, telemetry._runtime, timeout_ms=settings.FINANCE_METRICS_QUERY_TIMEOUT_MS)
                 next_metrics = time.monotonic() + settings.OTEL_METRIC_INTERVAL_SECONDS
             if settings.COMMERCE_RETENTION_ENABLED and time.monotonic() >= next_commerce_cleanup:
                 from api.modules.commerce.retention import cleanup

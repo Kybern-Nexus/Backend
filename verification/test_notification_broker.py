@@ -14,6 +14,7 @@ from verification.test_broker_delivery import broker, until
 from verification.test_conversations import catalog, chat, identity, work
 from verification.test_notification_delivery import notices
 from verification.test_offers import price_offer
+from verification.test_order_fulfilment import funded, scenario, prepared, buyer_cart
 
 pytestmark = [pytest.mark.integration, pytest.mark.broker]
 
@@ -150,3 +151,132 @@ def test_real_worker_sends_queued_email_to_local_mailpit(notices, broker, monkey
     )
     with urlopen(request, timeout=10) as response:
         assert response.status in (200, 204)
+
+
+def test_real_worker_routes_seller_review_event_and_redelivery_once(notices, broker):
+    from verification.test_seller_review_notifications import requested
+
+    factory, seller, _buyer, _store, conversation, _nid = notices
+    _, publisher, start, _, _, app, _ = broker
+    with factory.begin() as db:
+        update_preferences(
+            db, seller, PreferenceUpdate(in_app=True, email=False, expected_revision=0)
+        )
+    _review_id, event_id = requested(notices)
+    start()
+    with factory() as db:
+        publisher.publish(db.get(OutboxEvent, event_id))
+
+    def completed():
+        with factory() as db:
+            return db.get(OutboxEvent, event_id).status == "completed"
+
+    until(completed)
+    with factory() as db:
+        publisher.publish(db.get(OutboxEvent, event_id))
+    until(lambda: bool(app.control.ping(timeout=0.5)))
+    with factory() as db:
+        assert db.get(InboxReceipt, event_id)
+        assert db.get(OutboxEvent, event_id).handler_attempts == 1
+        rows = list(
+            db.scalars(
+                select(Notification).where(
+                    Notification.user_id == seller,
+                    Notification.href == f"/messages?conversation_id={conversation}",
+                )
+            )
+        )
+        assert len(rows) == 1 and rows[0].title == "Seller review requested"
+
+
+def test_real_worker_routes_paid_order_to_buyer_and_merchant(funded, broker):
+    ctx, order, *_ = funded
+    factory, seller, buyer, *_ = ctx
+    _, publisher, start, _, _, app, _ = broker
+    with factory.begin() as db:
+        for ident in (seller, buyer):
+            update_preferences(
+                db,
+                ident,
+                PreferenceUpdate(in_app=True, email=False, expected_revision=0),
+            )
+        event_id = db.scalar(
+            select(OutboxEvent.id).where(
+                OutboxEvent.event_type == "notifications.order_paid",
+                OutboxEvent.refs["order_id"].astext == order["id"],
+            )
+        )
+    start()
+    with factory() as db:
+        publisher.publish(db.get(OutboxEvent, event_id))
+
+    def completed():
+        with factory() as db:
+            return db.get(OutboxEvent, event_id).status == "completed"
+
+    until(completed)
+    with factory() as db:
+        publisher.publish(db.get(OutboxEvent, event_id))
+    until(lambda: bool(app.control.ping(timeout=0.5)))
+    with factory() as db:
+        assert db.get(OutboxEvent, event_id).handler_attempts == 1
+        rows = list(
+            db.scalars(
+                select(Notification).where(
+                    Notification.user_id.in_([seller, buyer]),
+                    Notification.type == "order",
+                )
+            )
+        )
+        assert {row.user_id: row.href for row in rows} == {
+            buyer: f"/orders/{order['id']}",
+            seller: f"/seller/orders/{order['id']}",
+        }
+        assert len(rows) == 2
+
+
+def test_real_worker_routes_private_case_activity_without_copying_statement(
+    funded, broker
+):
+    from verification.test_item_disputes import open_dispute
+    from api.modules.commerce.dispute_models import DisputeEntry
+
+    ctx, order, *_ = funded
+    factory, seller, *_ = ctx
+    _, publisher, start, _, _, app, _ = broker
+    case = open_dispute(funded)
+    with factory.begin() as db:
+        update_preferences(
+            db, seller, PreferenceUpdate(in_app=True, email=False, expected_revision=0)
+        )
+        entry = db.scalar(
+            select(DisputeEntry).where(DisputeEntry.case_id == UUID(case["id"]))
+        )
+        event_id = db.scalar(
+            select(OutboxEvent.id).where(
+                OutboxEvent.event_type == "notifications.case_activity",
+                OutboxEvent.refs["record_id"].astext == str(entry.id),
+            )
+        )
+    start()
+    with factory() as db:
+        publisher.publish(db.get(OutboxEvent, event_id))
+
+    def completed():
+        with factory() as db:
+            return db.get(OutboxEvent, event_id).status == "completed"
+
+    until(completed)
+    with factory() as db:
+        publisher.publish(db.get(OutboxEvent, event_id))
+    until(lambda: bool(app.control.ping(timeout=0.5)))
+    with factory() as db:
+        assert db.get(OutboxEvent, event_id).handler_attempts == 1
+        notice = db.scalar(
+            select(Notification).where(
+                Notification.user_id == seller,
+                Notification.title == "Case activity to review",
+            )
+        )
+        assert notice.href == f"/seller/orders/{order['id']}"
+        assert "PRIVATE_DISPUTE_DETAIL" not in notice.body

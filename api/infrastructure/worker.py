@@ -54,13 +54,14 @@ from api.modules.commerce.release_orchestration import (
 )
 from api.modules.commerce.payout_dispatch import accept_event as accept_payout_event
 
-from api.modules.notifications.events import accept_event as notification_source
+from api.modules.notifications.events import (
+    SOURCE_EVENTS,
+    accept_event as notification_source,
+)
 from api.modules.notifications.runner import accept_event as notification_email
 
 handlers = {
-    "notifications.offer_issued": notification_source,
-    "notifications.agreement_accepted": notification_source,
-    "notifications.receipt_reminder": notification_source,
+    **{kind: notification_source for kind in SOURCE_EVENTS},
     "notifications.email": notification_email,
     "notifications.push": notification_email,
     "system.health": lambda db, event: None,

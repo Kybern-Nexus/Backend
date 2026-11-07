@@ -1,5 +1,8 @@
 """Explicit discovery choices, consent/ownership and real scoped PostgreSQL/ES queries."""
 
+import os
+from verification.isolation import test_search_url as isolated_search_url
+
 # ruff: noqa: F401,F811
 from datetime import timedelta
 from uuid import uuid4
@@ -438,7 +441,7 @@ def test_real_elasticsearch_discovery_scope_and_current_db_rehydration(
 ):
     d = discovery
     adapter, prefix = search_index
-    monkeypatch.setattr(settings, "SEARCH_URL", SecretStr("http://127.0.0.1:9200"))
+    monkeypatch.setattr(settings, "SEARCH_URL", SecretStr(isolated_search_url(os.environ)))
     monkeypatch.setattr(settings, "SEARCH_API_KEY", SecretStr(""))
     name = pipeline.ensure(d["factory"], adapter)
     for key in ("near", "far", "unknown"):

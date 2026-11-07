@@ -106,3 +106,7 @@ from api.modules.support.models import StaffCommand  # noqa: F401
 from api.v1.app.notifications.preferences import NotificationPreferences  # noqa: F401
 from api.v1.app.notifications.push import PushSubscription  # noqa: F401
 from api.modules.notifications.models import EmailDelivery, PushDelivery, RecoveryAudit  # noqa: F401
+
+# Atomic append-only domain notification bridge, shared by API and workers.
+from api.modules.notifications.activity import register as register_notification_activity
+register_notification_activity()

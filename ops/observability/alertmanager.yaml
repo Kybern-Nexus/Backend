@@ -1,5 +1,11 @@
 route:
   receiver: development-only
   group_by: [alertname]
+  group_wait: 5s
+  group_interval: 5s
+  repeat_interval: 1h
 receivers:
   - name: development-only
+    webhook_configs:
+      - url: http://observability-health:8080/alerts
+        send_resolved: true

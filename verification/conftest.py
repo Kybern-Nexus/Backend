@@ -77,6 +77,69 @@ def block_live_provider_calls(monkeypatch):
     monkeypatch.setattr(requests.sessions.Session, "request", forbidden_http)
     monkeypatch.setattr(aiosmtplib, "send", forbidden_email)
     # MockTransport/ASGITransport still work; actual provider sockets do not.
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", forbidden_email)
+    monkeypatch.setattr(
+        httpx.AsyncHTTPTransport, "handle_async_request", forbidden_email
+    )
     yield
     assert not calls, "Unexpected provider call attempted; mock the adapter explicitly"
+
+
+@pytest.fixture(autouse=True)
+def clean_notification_activity_intents(request):
+    """Dispatcher tests require isolation from other tests' new domain intents.
+
+    Production intents are never touched: this runs only on the explicit isolated
+    integration database and removes only activity records created by this test,
+    after its domain fixtures have finished. Existing source records are retained.
+    """
+    if os.environ.get(
+        "MARTSPLAZA_INTEGRATION_TESTS"
+    ) != "1" or not request.node.get_closest_marker("integration"):
+        yield
+        return
+    from sqlalchemy import select, delete
+    from api.v1.database.db import SessionLocal
+    from api.infrastructure.jobs.models import OutboxEvent, PersistedDeadline
+    from api.modules.notifications.events import SOURCE_EVENTS
+    from verification.notification_cleanup import cleanup_sources
+
+    with SessionLocal() as db:
+        assert db.bind.url.database == "backend_verify"
+        old = set(
+            db.scalars(
+                select(OutboxEvent.id).where(OutboxEvent.event_type.in_(SOURCE_EVENTS))
+            )
+        )
+        deadlines = set(
+            db.scalars(
+                select(PersistedDeadline.id).where(
+                    PersistedDeadline.event_type.in_(SOURCE_EVENTS)
+                )
+            )
+        )
+    yield
+    with SessionLocal.begin() as db:
+        created = (
+            set(
+                db.scalars(
+                    select(OutboxEvent.id).where(
+                        OutboxEvent.event_type.in_(SOURCE_EVENTS)
+                    )
+                )
+            )
+            - old
+        )
+        cleanup_sources(db, list(created))
+        new_deadlines = (
+            set(
+                db.scalars(
+                    select(PersistedDeadline.id).where(
+                        PersistedDeadline.event_type.in_(SOURCE_EVENTS)
+                    )
+                )
+            )
+            - deadlines
+        )
+        db.execute(
+            delete(PersistedDeadline).where(PersistedDeadline.id.in_(new_deadlines))
+        )

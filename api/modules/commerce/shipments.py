@@ -152,19 +152,19 @@ def ensure(db, order, *, now=None):
         db.add(
             FulfilmentItem(order_id=order.id, item_id=item.id, quantity=item.quantity)
         )
-    db.add(
-        FulfilmentEvent(
-            order_id=order.id,
-            client_id=attempt.id,
-            kind="payment_confirmed",
-            fingerprint=digest(
-                {"attempt": str(attempt.id), "kind": "payment_confirmed"}
-            ),
-            data={},
-            occurred_at=paid_at,
-        )
+    event = FulfilmentEvent(
+        order_id=order.id,
+        client_id=attempt.id,
+        kind="payment_confirmed",
+        fingerprint=digest({"attempt": str(attempt.id), "kind": "payment_confirmed"}),
+        data={},
+        occurred_at=paid_at,
     )
+    db.add(event)
     db.flush()
+    from api.modules.notifications.order_updates import publish
+
+    publish(db, event)
     return row
 
 
@@ -378,17 +378,19 @@ def advance(db, user, order_id, command: Packing | Dispatch, *, now=None):
             "tracking_reference": command.tracking_reference,
         }
     )
-    db.add(
-        FulfilmentEvent(
-            order_id=order.id,
-            client_id=command.client_id,
-            kind=kind,
-            fingerprint=fingerprint,
-            data=data,
-            occurred_at=now,
-        )
+    event = FulfilmentEvent(
+        order_id=order.id,
+        client_id=command.client_id,
+        kind=kind,
+        fingerprint=fingerprint,
+        data=data,
+        occurred_at=now,
     )
+    db.add(event)
     db.flush()
+    from api.modules.notifications.order_updates import publish
+
+    publish(db, event)
     return view(db, order, now=now)
 
 

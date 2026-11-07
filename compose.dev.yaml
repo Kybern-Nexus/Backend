@@ -593,14 +593,14 @@ services:
     - observability
   observability-health:
     image: python:3.14.8-alpine
-    mem_limit: 32m
+    mem_limit: 128m
     restart: unless-stopped
     command:
     - python
-    - -c
-    - import time; time.sleep(10**9)
+    - /alert_capture.py
     volumes:
     - ./ops/observability/probe.py:/probe.py:ro
+    - ./ops/observability/alert_capture.py:/alert_capture.py:ro
     depends_on:
       collector:
         condition: service_started

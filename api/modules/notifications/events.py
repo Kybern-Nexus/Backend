@@ -19,11 +19,17 @@ from api.v1.app.user.models.user_model import User
 from api.v1.utils.config import settings
 
 from .models import EmailDelivery, PushDelivery
+from .activity import SOURCE_EVENTS as ACTIVITY_EVENTS
+from .seller_reviews import STATES as REVIEW_EVENTS
+from .order_updates import EVENTS as ORDER_EVENTS
 
 SOURCE_EVENTS = {
     "notifications.offer_issued",
     "notifications.agreement_accepted",
     "notifications.receipt_reminder",
+    *REVIEW_EVENTS,
+    *ORDER_EVENTS,
+    *ACTIVITY_EVENTS,
 }
 
 
@@ -37,6 +43,18 @@ def publish(db, kind, ident, negotiation_id):
 def context(db, event, now):
     if event.event_type not in SOURCE_EVENTS:
         return None
+    if event.event_type in ACTIVITY_EVENTS:
+        from .activity import context as activity_context
+
+        return activity_context(db, event, now)
+    if event.event_type in ORDER_EVENTS:
+        from .order_updates import context as order_context
+
+        return order_context(db, event, now)
+    if event.event_type in REVIEW_EVENTS:
+        from .seller_reviews import context as review_context
+
+        return review_context(db, event, now)
     if event.event_type == "notifications.receipt_reminder":
         from .reminders import context as receipt_context
 
@@ -102,11 +120,23 @@ def accept_event(db, event, *, now=None):
                     user_id=ident,
                     title=title,
                     body=body,
-                    type="order"
-                    if event.event_type == "notifications.receipt_reminder"
-                    else "conversation",
+                    type=(
+                        "system"
+                        if event.event_type == "notifications.support_assignment"
+                        else "conversation"
+                        if event.event_type
+                        in {
+                            "notifications.offer_expired",
+                            "notifications.reservation_expired",
+                        }
+                        else "order"
+                        if event.event_type == "notifications.receipt_reminder"
+                        or event.event_type in ORDER_EVENTS
+                        or event.event_type in ACTIVITY_EVENTS
+                        else "conversation"
+                    ),
                     read=False,
-                    href=href,
+                    href=href[ident] if isinstance(href, dict) else href,
                     created_at=now,
                 )
                 .on_conflict_do_nothing()
