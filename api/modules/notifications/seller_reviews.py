@@ -52,10 +52,12 @@ def context(db, event, now):
         or review.consented_at > now
     ):
         return None
-    for ident in (conv.buyer_id, store.owner_id):
-        user = db.get(User, ident)
-        if not user or not user.is_active or user.deleted_at:
-            return None
+    from api.modules.conversations.participants import active
+    if not active(db, conv.buyer_id):
+        return None
+    user = db.get(User, store.owner_id)
+    if not user or not user.is_active or user.deleted_at:
+        return None
     if (
         review.state in {"approved", "declined", "revoked"}
         and review.decided_by != store.owner_id

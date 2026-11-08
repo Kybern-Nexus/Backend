@@ -40,7 +40,7 @@ def publish(db, kind, ident, negotiation_id):
     return jobs.enqueue(db, kind, {key: ident, "negotiation_id": negotiation_id})
 
 
-def context(db, event, now):
+def _context(db, event, now):
     if event.event_type not in SOURCE_EVENTS:
         return None
     if event.event_type in ACTIVITY_EVENTS:
@@ -86,7 +86,9 @@ def context(db, event, now):
             "There is an update to your store conversation. Open it to review the current offer.",
         )
     else:
-        if row.buyer_id != conv.buyer_id:
+        from api.modules.conversations.participants import account_id
+
+        if row.buyer_id != (account_id(db, conv.buyer_id) or conv.buyer_id):
             return None
         recipients = list({conv.buyer_id, store.owner_id})
         title, body = (
@@ -94,6 +96,25 @@ def context(db, event, now):
             "A deal summary was accepted in your store conversation. Review the agreement for payment and stock-reservation details.",
         )
     return recipients, title, body, f"/messages?conversation_id={conv.id}"
+
+
+def context(db, event, now):
+    data = _context(db, event, now)
+    if not data:
+        return None
+    from api.modules.conversations.participants import account_id
+
+    original, title, body, href = data
+    recipients = {}
+    for ident in original:
+        target = account_id(db, ident) or ident
+        recipients[target] = href.get(ident) if isinstance(href, dict) else href
+    return (
+        list(recipients),
+        title,
+        body,
+        (recipients if isinstance(href, dict) else href),
+    )
 
 
 def recipient(db, ident):

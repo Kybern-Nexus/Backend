@@ -2,6 +2,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from api.infrastructure.identity.http import current_user
+from api.modules.conversations.guest_http import conversation_user
 from api.modules.catalog.observability import observed
 from api.v1.database.db import get_db
 from .schemas import Evaluate
@@ -39,7 +40,7 @@ def merchant_audit(
 def evaluate(
     ident: UUID,
     body: Evaluate,
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     result = decide(db, user, ident, body)

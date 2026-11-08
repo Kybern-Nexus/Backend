@@ -10,23 +10,10 @@ from .contracts import Context, Message, PublicOffer
 
 
 def active_buyer(db, buyer_id):
-    from api.v1.app.user.models.user_model import User
+    from api.modules.conversations.participants import active
 
-    # First in the lock order: revoking/deleting an account must fence delayed
-    # assistant work as well as new browser requests. Never hold this over I/O.
-    buyer = db.scalar(
-        select(User)
-        .where(User.id == buyer_id)
-        .with_for_update(read=True)
-        .execution_options(populate_existing=True)
-    )
-    if (
-        not buyer
-        or not buyer.is_active
-        or buyer.deleted_at is not None
-        or not buyer.email_verified
-    ):
-        conversations.reject("Account unavailable for Marts", 403)
+    if not active(db, buyer_id):
+        conversations.reject("Account or guest session unavailable for Marts", 403)
 
 
 @dataclass(frozen=True)
@@ -74,7 +61,7 @@ def current_offer(db, neg, conv, store):
 def prepare(db, user, negotiation_id, message_id):
     active_buyer(db, user.id)
     neg, conv, store = conversations.negotiation(db, user, negotiation_id)
-    if user.id != conv.buyer_id:
+    if not conversations.participants.buyer(db, conv, user):
         conversations.reject("Only this buyer can request interpretation", 403)
     _, policy = conversations.effective(db, store.id, neg.product_id)
     source = conversations.assistant_context(
@@ -102,7 +89,7 @@ def prepare(db, user, negotiation_id, message_id):
         or message.id != latest
         or message.conversation_id != conv.id
         or message.negotiation_id != neg.id
-        or message.author_id != user.id
+        or message.author_id != conv.buyer_id
     ):
         conversations.reject("Choose the latest buyer message for this selection", 409)
     # Fetch only public descriptive selection facts; never serialize ORM pricing fields.
@@ -153,7 +140,7 @@ def prepare(db, user, negotiation_id, message_id):
         neg.id,
         conv.buyer_id,
         message.id,
-        conv.message_version,
+        conversations.participants.version(db, conv),
         neg.epoch,
         policy,
         product.version,
@@ -167,7 +154,7 @@ def revalidate(db, user, prepared):
     active_buyer(db, user.id)
     neg, conv, store = conversations.negotiation(db, user, prepared.negotiation_id)
     if (
-        user.id != prepared.buyer_id
+        not conversations.participants.buyer(db, conv, user)
         or conv.id != prepared.conversation_id
         or store.id != prepared.store_id
     ):
@@ -179,7 +166,7 @@ def revalidate(db, user, prepared):
     product = db.get(CatalogProduct, neg.product_id, populate_existing=True)
     variant = db.get(CatalogVariant, neg.variant_id, populate_existing=True)
     if (
-        conv.message_version != prepared.message_version
+        conversations.participants.version(db, conv) != prepared.message_version
         or product.version != prepared.product_version
         or variant.version != prepared.variant_version
     ):

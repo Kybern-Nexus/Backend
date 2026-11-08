@@ -890,7 +890,6 @@ def main():
             db.execute(delete(CheckoutOrder).where(CheckoutOrder.buyer_id.in_(ids)))
             db.execute(delete(CheckoutReview).where(CheckoutReview.buyer_id.in_(ids)))
             db.execute(delete(Cart).where(Cart.owner_id.in_(ids | guests)))
-            db.execute(delete(AnonymousSession).where(AnonymousSession.id.in_(guests)))
             from api.modules.catalog.models import CatalogProduct
 
             stores = select(Store.id).where(Store.owner_id.in_(ids))
@@ -909,11 +908,18 @@ def main():
             )
 
             conversations = select(Conversation.id).where(
-                Conversation.store_id.in_(stores)
+                Conversation.store_id.in_(stores) | Conversation.buyer_id.in_(ids | guests)
             )
             from verification.notification_cleanup import cleanup as cleanup_notifications
             own_negotiations = list(db.scalars(select(NegotiationSession.id).where(NegotiationSession.conversation_id.in_(conversations))))
             cleanup_notifications(db, own_negotiations)
+            from verification.notification_cleanup import cleanup_sources
+            from api.modules.notifications.events import SOURCE_EVENTS
+            staff_sources = list(db.scalars(select(OutboxEvent.id).where(
+                OutboxEvent.event_type.in_(SOURCE_EVENTS),
+                OutboxEvent.refs["staff_id"].astext.in_([str(i) for i in ids]),
+            )))
+            cleanup_sources(db, staff_sources)
             from api.v1.app.notifications.notification_model import Notification
             db.execute(delete(Notification).where(Notification.user_id.in_(ids)))
             negotiations = select(cast(NegotiationSession.id, String)).where(
@@ -922,7 +928,7 @@ def main():
             from api.modules.dialogue.models import Invocation, Turn
 
             turn_refs = select(cast(Turn.message_id, String)).where(
-                Turn.buyer_id.in_(ids)
+                Turn.buyer_id.in_(ids | guests)
             )
             dialogue_events = select(OutboxEvent.id).where(
                 OutboxEvent.event_type.in_(["dialogue.respond", "dialogue.recover"]),
@@ -945,7 +951,7 @@ def main():
                     PersistedDeadline.refs["message_id"].astext.in_(turn_refs),
                 )
             )
-            db.execute(delete(Invocation).where(Invocation.buyer_id.in_(ids)))
+            db.execute(delete(Invocation).where(Invocation.buyer_id.in_(ids | guests)))
             events = select(OutboxEvent.id).where(
                 OutboxEvent.event_type == "conversations.handback",
                 OutboxEvent.refs["negotiation_id"].astext.in_(negotiations),
@@ -976,7 +982,8 @@ def main():
                 release(db, hold.id)
                 db.delete(hold)
             db.flush()
-            db.execute(delete(Conversation).where(Conversation.store_id.in_(stores)))
+            db.execute(delete(Conversation).where(Conversation.id.in_(conversations)))
+            db.execute(delete(AnonymousSession).where(AnonymousSession.id.in_(guests)))
             db.execute(delete(PolicyVersion).where(PolicyVersion.store_id.in_(stores)))
             db.execute(
                 delete(CatalogProduct).where(CatalogProduct.store_id.in_(stores))

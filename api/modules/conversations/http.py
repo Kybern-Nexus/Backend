@@ -1,15 +1,16 @@
 """Same-origin cookie/CSRF transport with explicit participant projections."""
 
 from uuid import UUID
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, or_
+from fastapi import APIRouter, Depends, Query, Request, Response
+from sqlalchemy import select, or_, func
 from sqlalchemy.orm import Session
 from api.v1.database.db import get_db
 from api.infrastructure.identity.http import current_user
 from api.modules.catalog.service import owned_store
 from api.modules.catalog.observability import observed
 from api.v1.app.store.models.store_model import Store
-from . import service
+from . import service, participants
+from .guest_http import conversation_user
 from .models import Conversation, NegotiationSession, ConversationMessage, ContextFact
 from .schemas import (
     RelationshipCreate,
@@ -32,7 +33,11 @@ def relationship(row, db):
     from api.v1.app.user.models.user_model import User
 
     store = db.get(Store, row.store_id)
-    buyer = db.get(User, row.buyer_id)
+    buyer = (
+        db.get(User, participants.account_id(db, row.buyer_id))
+        if participants.account_id(db, row.buyer_id)
+        else None
+    )
     return {
         "id": str(row.id),
         "store_id": str(row.store_id),
@@ -43,6 +48,22 @@ def relationship(row, db):
         else "Customer",
         "created_at": row.created_at,
     }
+
+
+@router.post("/guest-session")
+async def guest_session(
+    request: Request, response: Response, db: Session = Depends(get_db)
+):
+    from api.infrastructure.identity.guest_browser import ensure
+    from api.infrastructure.identity.http import PRIVATE
+
+    guest = await ensure(request, response, db)
+    from starlette.concurrency import run_in_threadpool
+
+    principal = await run_in_threadpool(participants.ensure_guest, db, guest)
+    await run_in_threadpool(db.commit)
+    response.headers.update(PRIVATE)
+    return {"participant_id": str(principal.id), "is_guest": True}
 
 
 @router.get("/policies")
@@ -85,13 +106,42 @@ def write_policy(
 def listing(
     page: int = Query(1, ge=1, le=10000),
     size: int = Query(20, ge=1, le=50),
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
+    from .models import ConversationParticipant
+
+    ranked = (
+        select(
+            Conversation.id,
+            func.row_number()
+            .over(
+                partition_by=(
+                    Conversation.store_id,
+                    func.coalesce(
+                        ConversationParticipant.user_id, ConversationParticipant.id
+                    ),
+                ),
+                order_by=(Conversation.created_at, Conversation.id),
+            )
+            .label("rank"),
+        )
+        .join(Store, Store.id == Conversation.store_id)
+        .join(
+            ConversationParticipant, ConversationParticipant.id == Conversation.buyer_id
+        )
+        .where(
+            or_(
+                Conversation.buyer_id.in_(participants.identities(db, user.id)),
+                Store.owner_id == user.id,
+            )
+        )
+        .subquery()
+    )
     rows = db.scalars(
         select(Conversation)
-        .join(Store, Store.id == Conversation.store_id)
-        .where(or_(Conversation.buyer_id == user.id, Store.owner_id == user.id))
+        .join(ranked, ranked.c.id == Conversation.id)
+        .where(ranked.c.rank == 1)
         .order_by(Conversation.created_at.desc(), Conversation.id)
         .offset((page - 1) * size)
         .limit(size)
@@ -102,7 +152,9 @@ def listing(
 @router.post("", status_code=201)
 @observed("conversation.write")
 def create(
-    body: RelationshipCreate, user=Depends(current_user), db: Session = Depends(get_db)
+    body: RelationshipCreate,
+    user=Depends(conversation_user),
+    db: Session = Depends(get_db),
 ):
     row = service.new_relationship(db, user, body.store_id)
     db.flush()
@@ -116,14 +168,15 @@ def detail(
     ident: UUID,
     messages_page: int = Query(1, ge=1, le=10000),
     negotiations_page: int = Query(1, ge=1, le=10000),
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     conv, store = service.access(db, user, ident)
+    conversation_ids = participants.group(db, conv)
     messages = list(
         db.scalars(
             select(ConversationMessage)
-            .where(ConversationMessage.conversation_id == conv.id)
+            .where(ConversationMessage.conversation_id.in_(conversation_ids))
             .order_by(
                 ConversationMessage.created_at.desc(), ConversationMessage.id.desc()
             )
@@ -133,7 +186,7 @@ def detail(
     )
     negotiations = db.scalars(
         select(NegotiationSession)
-        .where(NegotiationSession.conversation_id == conv.id)
+        .where(NegotiationSession.conversation_id.in_(conversation_ids))
         .order_by(NegotiationSession.created_at.desc(), NegotiationSession.id)
         .offset((negotiations_page - 1) * 50)
         .limit(50)
@@ -142,9 +195,19 @@ def detail(
 
     assistant = public_turns(db, [m.id for m in messages])
     from api.modules.commerce.disputes import conversation_cases
+
     return {
         **relationship(conv, db),
+        "canonical_id": str(
+            db.scalar(
+                select(Conversation.id)
+                .where(Conversation.id.in_(conversation_ids))
+                .order_by(Conversation.created_at, Conversation.id)
+                .limit(1)
+            )
+        ),
         "viewer": "seller" if user.id == store.owner_id else "buyer",
+        "is_guest": bool(getattr(user, "is_guest", False)),
         "store_name": store.store_name,
         "store_availability": {
             "merchant_presence": store.merchant_presence,
@@ -154,7 +217,10 @@ def detail(
         "encrypted_with_authorized_store_assistant_access": True,
         "assistant": {"enabled": enabled()},
         "messages": [
-            {**service.message_dict(conv, m), **assistant.get(str(m.id), {})}
+            {
+                **service.message_dict(db.get(Conversation, m.conversation_id), m),
+                **assistant.get(str(m.id), {}),
+            }
             for m in reversed(messages)
         ],
         "negotiations": [service.negotiation_dict(db, n, store) for n in negotiations],
@@ -169,11 +235,11 @@ def detail(
 def message(
     ident: UUID,
     body: MessageCreate,
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     row = service.post_message(db, user, ident, body)
-    conv, _ = service.access(db, user, ident)
+    conv, _ = service.access(db, user, row.conversation_id)
     result = service.message_dict(conv, row)
     db.commit()
     return result
@@ -182,7 +248,10 @@ def message(
 @router.post("/{ident}/negotiations", status_code=201)
 @observed("conversation.write")
 def start(
-    ident: UUID, body: Start, user=Depends(current_user), db: Session = Depends(get_db)
+    ident: UUID,
+    body: Start,
+    user=Depends(conversation_user),
+    db: Session = Depends(get_db),
 ):
     row = service.start(db, user, ident, body)
     _, store = service.access(db, user, ident)
@@ -211,7 +280,7 @@ def control(
 def review(
     ident: UUID,
     body: ReviewRequest,
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     row = service.request_review(db, user, ident, body)
@@ -239,7 +308,7 @@ def decide(
 def withdraw(
     ident: UUID,
     expected_epoch: int = Query(ge=1),
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     row = service.withdraw_review(db, user, ident, expected_epoch)
@@ -252,7 +321,7 @@ def withdraw(
 def fact(
     ident: UUID,
     body: FactCreate,
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     row = service.fact(db, user, ident, body)
@@ -266,7 +335,7 @@ def fact(
 
 @router.post("/facts/{ident}/confirm")
 def confirm_fact(
-    ident: UUID, user=Depends(current_user), db: Session = Depends(get_db)
+    ident: UUID, user=Depends(conversation_user), db: Session = Depends(get_db)
 ):
     row = service.confirm_fact(db, user, ident)
     db.commit()
@@ -281,13 +350,13 @@ def confirm_fact(
 def facts(
     ident: UUID,
     page: int = Query(1, ge=1, le=10000),
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     conv, _ = service.access(db, user, ident)
     rows = db.scalars(
         select(ContextFact)
-        .where(ContextFact.conversation_id == conv.id)
+        .where(ContextFact.conversation_id.in_(participants.group(db, conv)))
         .order_by(ContextFact.created_at.desc(), ContextFact.id)
         .offset((page - 1) * 50)
         .limit(50)
@@ -303,7 +372,7 @@ def facts(
                 "text": open_text(
                     row.ciphertext,
                     binding(
-                        conv,
+                        db.get(Conversation, row.conversation_id),
                         row.id,
                         "fact:" + str(source.id) + ":" + row.kind,
                         source.author_id,

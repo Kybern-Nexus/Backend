@@ -1,0 +1,61 @@
+{
+  "recorded_at": "2026-11-08",
+  "scope": "Functional source hashes for guest continuity candidate; local evidence does not establish provider/production acceptance.",
+  "repositories": {
+    "Backend": {
+      "base_revision": "e03552837369447bb0d714152f0cb4b51419ca60",
+      "sha256": {
+        ".env.compose.example": "d715efe4716ef3a073199aba234dc92fb58ad7f3b1024e4f3b3544d67fa63111",
+        ".env.development.example": "6e3f5ce24b96fd7f9d04ebf5a8d3985e0b886c492f53a51fa86d876a79247128",
+        "api/infrastructure/identity/guest_browser.py": "f67e41e851ba12a51cd96e784ed2c8aef36a57933a78c3053fdd0c3029d88e90",
+        "api/infrastructure/identity/guests.py": "3e6e138d1cd4053f1c6333fa1086dae0f66be7fc96e9aeb825b78166389f1141",
+        "api/infrastructure/identity/http.py": "f8b0b8d0e24d50254115272fe41364207aee2cdabef142cb8dad1cb69a757038",
+        "api/infrastructure/settings.py": "ffb0d9827540f797243e103b5a8620069ee0c1a16eebaf28f402377efd7162d4",
+        "api/modules/commerce/disputes.py": "e25c9dd094df8dbfbfc7660035affda59718c7884a1df16a15855d4bc8a67006",
+        "api/modules/commerce/reservations.py": "3ad371fca4197d3f3c3e989a34049633db29e235d7143c9a698f44d143659da2",
+        "api/modules/conversations/guest_http.py": "260bd2037e1ac386f960b997b4e3c812fad80672c63d43cb2d3ca84ca2ac6abd",
+        "api/modules/conversations/http.py": "52c652ed48a64e326e5967da419a0264d7324deec4a6af040738a3cd6f43fe66",
+        "api/modules/conversations/models.py": "aef55716d53ae9630975d71ecd4136305d157e916e0c7b9224b648f3dc43e692",
+        "api/modules/conversations/participants.py": "0940c23d6d6b47bd6a862948c3796b555cf9a89fd336fd8b2be2b73c55f2f276",
+        "api/modules/conversations/service.py": "ab3ae29fe809db81a255dcbacf30c3b381cbefe6152ebeb711dd22a4a5ad810e",
+        "api/modules/dialogue/budget.py": "bf671128ea99be7f801477b9077d98bebfb5c01b8bd2b67cd10b3d9a26b6e1f5",
+        "api/modules/dialogue/context.py": "9efed6d7dae2cbc0415dd61e636799b691c1075adc6459f27a8a0995ab840e81",
+        "api/modules/dialogue/queue.py": "4378b23748a6d90bfa5b57a3b5fb6567d572fd74f6c21a0da9754ea8e6ae5a0a",
+        "api/modules/merchant_workspace/attention.py": "7d42398916ef28e5176f46e63c1a280e9a7a045a553eb2023ba91b1720ea2381",
+        "api/modules/notifications/events.py": "1eebcdd246d9b646ad6b175776e00860f159e320063489e03c7c8319cb7c41be",
+        "api/modules/notifications/seller_reviews.py": "d0c7ca69541a0977c63065f003c4165cf84248079a1d3f1fced7e19950c86ab3",
+        "api/modules/offers/http.py": "7ba17d2e9766d308ee4fcca3d1f6a417bf5c84c27e8ff98e7bf6969321b80f76",
+        "api/modules/offers/models.py": "701081e2fbe37adabca61e307becda578b70998aef28d415c832cacce9bfc74c",
+        "api/modules/offers/service.py": "1b11585c21d465550174cc28b58da376a2ecaa43c785aa4c96a49d8d9e1c7e19",
+        "api/modules/pricepal/context.py": "b1d424288bc5a2a01956d1ee769372fedb1b1b74bc196ff2a6c91137228c58f7",
+        "api/modules/pricepal/http.py": "0a9dca8eee3f332ca01bef9339beb336f0eb6d42b3450becbdc21e7310e094eb",
+        "api/modules/pricepal/service.py": "184bf940479048cb788de6393f0dcb661dd0513ffeec597863f70432c56e0ae3",
+        "api/v1/database/migrations/versions/r01a20261108a_guest_participants.py": "983a8c9e79835d5b17554198b39aac4eec58c380a2d8bd51a2513186763cb3cd",
+        "api/v1/database/registry.py": "e47adb435ca7a463b27987c8b35f1dabaf3a6043e54afd27f9319a021f42233a",
+        "compose.dev.yaml": "37a718303b61ae3122f20bad022be3daf941aefc1cd9317fb043bddbb2e9c31a",
+        "scripts/browser_verification.py": "818ef6e2a52f86efdf7c98f900c86552cd7538503009cab59935a0ef527e0bcf",
+        "scripts/verify_guest_conversation_migration.py": "1c4102ee60459a2e6c03dc74e38d011e10b93f423c54e24020f7e14b1e6cbd99",
+        "verification/test_conversations.py": "7e7c57b3ca93832aa0644bfe318146570a81a0927b3486614b924c33bdcb42c8",
+        "verification/test_dialogue_runner.py": "6ee374f4c3ee36b42a7d3fa3a280d0ee8e4937854ba23895faa741deef460409",
+        "verification/test_guest_conversations.py": "25158478954287c77fa4e780e2710184ee589bce2f4674ffa82e0e4b5dd16383",
+        "verification/test_pricepal_service.py": "8d961414cfd6e0df3508251ce899e96ca6ddadab2be7c38a74d9adf040da21f8"
+      }
+    },
+    "Frontend": {
+      "base_revision": "a092168a3761a693fc48ad2ffde205f926318e97",
+      "sha256": {
+        "app/messages/page.tsx": "013f40e4442a430a257b764cc0ec34da7af8b37dfa6a1b4ab8140a5cb44103cc",
+        "components/conversations/entry.tsx": "b7f6b95fbdc378809d7b8166cd660b6ecd0a10461e6a60766d5ddf8a4fef6ebe",
+        "components/conversations/offers.tsx": "026556bb270d54fa18ce74871efc6462c9a45a8297e57b9d01b35d8263204daa",
+        "components/conversations/workspace.tsx": "b093acb05e27dbc43807b71b998accecf9b0e92916431f28a1b3c938583bb8dc",
+        "components/modal/makeOfferModal.tsx": "aa820d575626c171919646dc296b4a412fd50a8d814509ebc139a86d9e50a47a",
+        "context/authContext.tsx": "2c845c64290a14ad10500f2a100508576c5b74814887ca4286bb116d091463e2",
+        "e2e/guest-conversations.spec.ts": "8970586b05aa90764bbc60728888bf3754cef4e0211e92a3e73fc251208247cf",
+        "lib/cart-session.ts": "ad5a5b271fb7a3267360a1c7f55d08b46904046c706bdc488299a2d94306dd66",
+        "lib/conversation-return.ts": "3621efb7c757ead115ba59ff6e294193d29a3da97c77dc91ae9ecbdff226d871",
+        "playwright.config.ts": "1039c9641df8b3c7ec1cdfa63d6de0edab3c85fdbcc26cb837f62de0928193fc",
+        "scripts/conversation-return.test.mjs": "5cff483854ee70a854b368b003b8a28ce478879d861d0ae7beadfe4e98cf11fd"
+      }
+    }
+  }
+}

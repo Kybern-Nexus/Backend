@@ -52,3 +52,6 @@ def claim(db, token, user_id):
     from api.modules.commerce.service import merge_guest
     merge_guest(db, guest.id, user_id)
     guest.linked_user_id, guest.linked_at = user_id, utcnow()
+    db.flush()
+    from api.modules.conversations.participants import claim as claim_conversations
+    claim_conversations(db, guest, user_id)

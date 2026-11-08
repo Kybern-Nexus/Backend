@@ -25,7 +25,9 @@ class Offer(Base):
         index=True,
     )
     client_id = Column(UUID(as_uuid=True), nullable=False)
-    issuer_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    issuer_id = Column(
+        UUID(as_uuid=True), ForeignKey("conversation_participants.id"), nullable=False
+    )
     issuer_kind = Column(String(16), nullable=False)
     decision_id = Column(
         UUID(as_uuid=True), ForeignKey("pricepal_decisions.id", ondelete="CASCADE")

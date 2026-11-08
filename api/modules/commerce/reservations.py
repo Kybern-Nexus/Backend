@@ -76,7 +76,8 @@ def reserve_agreement(db, agreement_id, *, now=None):
         reject("Agreement unavailable", 404)
     neg = db.get(NegotiationSession, agreement.negotiation_id)
     conv = db.get(Conversation, neg.conversation_id) if neg else None
-    if not conv or conv.buyer_id != agreement.buyer_id:
+    from api.modules.conversations.participants import account_id
+    if not conv or account_id(db, conv.buyer_id) != agreement.buyer_id:
         reject("Agreement scope unavailable", 409)
     if agreement.terms.get("stock_policy") != "agreement_reservation":
         reject(

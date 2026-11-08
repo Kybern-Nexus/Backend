@@ -116,6 +116,8 @@ def reserve(db, prepared, limits, *, timeout_seconds, now=None):
     )
     if recent_calls >= limits.global_per_minute:
         raise ModelUnavailable("global_rate_limit")
+    from api.modules.conversations import participants
+
     for column, value, maximum in (
         (Invocation.buyer_id, prepared.buyer_id, limits.buyer_per_minute),
         (Invocation.store_id, prepared.store_id, limits.store_per_minute),
@@ -123,7 +125,19 @@ def reserve(db, prepared, limits, *, timeout_seconds, now=None):
         count = db.scalar(
             select(func.count())
             .select_from(Invocation)
-            .where(column == value, Invocation.created_at > now - timedelta(minutes=1))
+            .where(
+                (
+                    (column == value)
+                    | column.in_(
+                        participants.identities(
+                            db, participants.account_id(db, value) or value
+                        )
+                    )
+                )
+                if column is Invocation.buyer_id
+                else column == value,
+                Invocation.created_at > now - timedelta(minutes=1),
+            )
         )
         if count >= maximum:
             raise ModelUnavailable("rate_limit")

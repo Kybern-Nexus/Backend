@@ -128,7 +128,7 @@ def login(
         except sessions.InvalidSession:
             raise HTTPException(
                 status_code=401,
-                detail="Guest session expired. Open your cart to start a new guest session before signing in.",
+                detail="Guest session expired. Return to your cart or conversations to start a new guest session before signing in.",
                 headers=PRIVATE,
             ) from None
         pair = sessions.create(db, user, settings)

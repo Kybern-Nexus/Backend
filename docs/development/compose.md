@@ -358,3 +358,27 @@ if an older local override disables it, then rebuild/migrate/recreate the API,
 worker and dispatcher. Without a key, the API starts and the assistant safely
 stays unavailable. See [model operations](../pricepal/model-operations.md) for
 exact commands, limits, dashboards and local synthetic evaluation.
+
+## Guest conversations and account carry-over (R-01)
+
+After pulling both development repositories, rebuild the matching app services:
+
+```sh
+docker compose --env-file .env.compose -f compose.dev.yaml \
+  --profile app --profile search --profile observability up -d --build --wait
+```
+
+The app migration job must successfully reach `r01a20261108a` before the updated
+API/worker accept guest conversation work. Keep your existing local port values.
+This migration preserves registered participant IDs and encrypted messages while
+introducing stable guest participants and immutable account claims. Do not mix
+new guest producers with old account-only workers. A downgrade after guest
+history exists is deliberately refused; see
+[the guest continuity contract](../implementation/guest-conversations.md).
+
+To check locally, add a product to the guest cart, use **Talk price**, exchange
+messages, then sign in or create/verify a buyer account from the conversation.
+The cart, conversation and valid offers should remain available. Accepting an
+offer still requires sign-in and explicit confirmation; guest chat alone never
+creates an order or reserves inventory. Use a fresh private window to verify
+that a different visitor cannot read the conversation.

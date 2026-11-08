@@ -325,11 +325,13 @@ def listing(db, order, *, page=1):
 
 
 def conversation_cases(db, conv):
+    from api.modules.conversations.participants import account_id
+    buyer_id = account_id(db, conv.buyer_id)
     rows = db.execute(
         select(DisputeCase, CheckoutOrder.reference)
         .join(CheckoutOrder, CheckoutOrder.id == DisputeCase.order_id)
         .where(
-            CheckoutOrder.buyer_id == conv.buyer_id,
+            CheckoutOrder.buyer_id == buyer_id,
             CheckoutOrder.store_id == conv.store_id,
         )
         .order_by(DisputeCase.opened_at.desc(), DisputeCase.id)

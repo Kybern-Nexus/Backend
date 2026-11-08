@@ -259,3 +259,11 @@ passed; production build and migration round-trip passed; full ordered browser
 suite: 33 passed (7.6m). Historical local gap lists are superseded. DEC-07 actual
 operational/security owners and independent acceptance, signed provider finality
 and E-05 notifications remain release gates, not silently skipped local work.
+
+2026-11-08 — R-01 guest continuity repair (E-R01-002 / E-D-01-005).
+Implemented stable guest participants, immutable atomic verified-account claim,
+encrypted history/offer carry-over and actual guest/cart/registration journeys.
+Restored D-01 and the previously verified dependent chain after local regression;
+retained earlier module evidence. R-01 remains in_progress with partner/manual/
+actual-model/device/production acceptance explicitly open. See guest evidence
+for exact candidate hashes, final counts and schema rollout/downgrade guard.

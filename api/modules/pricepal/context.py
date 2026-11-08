@@ -9,6 +9,7 @@ from sqlalchemy import select
 from api.infrastructure.jobs.models import utcnow
 from api.modules.conversations.models import Conversation, NegotiationSession
 from api.modules.conversations.service import reject
+from api.modules.conversations import participants
 from .models import DecisionRecord
 
 
@@ -25,7 +26,7 @@ def store_history(db, negotiation, store, *, now=None):
                 NegotiationSession.id == DecisionRecord.negotiation_id,
             )
             .where(
-                NegotiationSession.conversation_id == conversation.id,
+                NegotiationSession.conversation_id.in_(participants.group(db, conversation)),
                 NegotiationSession.id != negotiation.id,
                 DecisionRecord.created_at >= now - timedelta(days=90),
                 DecisionRecord.created_at <= now,

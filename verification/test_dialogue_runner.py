@@ -298,7 +298,9 @@ def test_http_projects_only_public_assistant_state_and_preserves_participant_sco
         with factory() as db:
             yield db
 
+    from api.modules.conversations.guest_http import conversation_user
     app.dependency_overrides[current_user] = lambda: principal
+    app.dependency_overrides[conversation_user] = app.dependency_overrides[current_user]
     app.dependency_overrides[get_db] = session
     with TestClient(app) as client:
         before = client.get(f"/api/v1/conversations/{cid}").json()

@@ -20,6 +20,7 @@ from .models import (
     SellerReview,
 )
 from .schemas import Rules
+from . import participants
 from .crypto import binding, seal, open_text
 
 
@@ -39,13 +40,21 @@ def access(db, user, ident, *, write=False):
     if write:
         query = query.with_for_update(read=True)
     store = db.scalar(query.execution_options(populate_existing=True))
-    if not store or user.id not in (conversation.buyer_id, store.owner_id):
+    if (
+        not store
+        or user.id != store.owner_id
+        and not participants.buyer(db, conversation, user)
+    ):
         reject()
     if write:
         if not active(store):
             reject("Store is unavailable", 409)
+        participants.lock(db, conversation)
         conversation = db.scalar(
-            select(Conversation).where(Conversation.id == ident).with_for_update()
+            select(Conversation)
+            .where(Conversation.id == ident)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
     return conversation, store
 
@@ -58,6 +67,17 @@ def new_relationship(db, user, store_id):
         reject("Store not found")
     if store.owner_id == user.id:
         reject("Choose another store", 422)
+    existing = db.scalar(
+        select(Conversation)
+        .where(
+            Conversation.store_id == store.id,
+            Conversation.buyer_id.in_(participants.identities(db, user.id)),
+        )
+        .order_by(Conversation.created_at, Conversation.id)
+        .limit(1)
+    )
+    if existing:
+        return existing
     db.execute(
         insert(Conversation)
         .values(id=uuid4(), store_id=store.id, buyer_id=user.id)
@@ -128,6 +148,7 @@ def guard_engine(db, neg, store, *, epoch, policy_token):
         .with_for_update(read=True)
         .execution_options(populate_existing=True)
     )
+    participants.lock(db, conv)
     db.scalar(select(Conversation).where(Conversation.id == conv.id).with_for_update())
     current = db.scalar(
         select(Negotiation)
@@ -227,7 +248,7 @@ def negotiation(db, user, ident):
 
 def start(db, user, conversation_id, body):
     conv, store = access(db, user, conversation_id, write=True)
-    if user.id != conv.buyer_id:
+    if not participants.buyer(db, conv, user):
         reject("Only this buyer can start a negotiation", 403)
     product = catalog.public_product(db, body.product_id)
     if product.store_id != store.id:
@@ -298,10 +319,16 @@ def append(db, conv, author_id, kind, text, *, client_id=None, negotiation_id=No
 
 def post_message(db, user, ident, body):
     conv, store = access(db, user, ident, write=True)
+    if body.negotiation_id:
+        target = db.get(Negotiation, body.negotiation_id)
+        if not target or not participants.contains(db, conv, target.conversation_id):
+            reject("Negotiation not found")
+        conv, store = access(db, user, target.conversation_id, write=True)
+    author = user.id if user.id == store.owner_id else conv.buyer_id
     previous = db.scalar(
         select(Message).where(
             Message.conversation_id == conv.id,
-            Message.author_id == user.id,
+            Message.author_id == author,
             Message.client_id == body.client_id,
         )
     )
@@ -338,13 +365,14 @@ def post_message(db, user, ident, body):
     row = append(
         db,
         conv,
-        user.id,
+        author,
         "seller" if seller else "buyer",
         body.text,
         client_id=body.client_id,
         negotiation_id=body.negotiation_id,
     )
     from api.modules.dialogue.queue import queue_message
+
     queue_message(db, row, conv, store)
     return row
 
@@ -412,6 +440,7 @@ def handback(db, event, *, now=None):
     store = db.scalar(
         select(Store).where(Store.id == conv.store_id).with_for_update(read=True)
     )
+    participants.lock(db, conv)
     db.scalar(select(Conversation).where(Conversation.id == conv.id).with_for_update())
     neg = db.scalar(
         select(Negotiation)
@@ -453,7 +482,7 @@ def handback(db, event, *, now=None):
 def request_review(db, user, ident, body):
     neg, conv, store = negotiation(db, user, ident)
     expected(neg, body.expected_epoch)
-    if user.id != conv.buyer_id:
+    if not participants.buyer(db, conv, user):
         reject("Buyer consent is required", 403)
     if body.consent_to_wait is not True:
         reject("Agree to wait before requesting review", 422)
@@ -541,7 +570,7 @@ def withdraw_review(db, user, ident, epoch):
         .with_for_update()
         .execution_options(populate_existing=True)
     )
-    if user.id == conv.buyer_id and row.state == "pending":
+    if participants.buyer(db, conv, user) and row.state == "pending":
         row.state = "withdrawn"
     elif user.id == store.owner_id and row.state == "approved":
         row.state = "revoked"
@@ -560,10 +589,11 @@ def fact(db, user, ident, body):
     source = db.get(Message, body.source_message_id)
     if (
         not source
-        or source.conversation_id != conv.id
+        or not participants.contains(db, conv, source.conversation_id)
         or source.author_kind == "system"
     ):
         reject("Source message not found")
+    conv, store = access(db, user, source.conversation_id, write=True)
     row = ContextFact(
         id=uuid4(), conversation_id=conv.id, source_message_id=source.id, kind=body.kind
     )
@@ -584,9 +614,10 @@ def confirm_fact(db, user, ident):
         reject("Fact not found")
     conv, store = access(db, user, row.conversation_id, write=True)
     source = db.get(Message, row.source_message_id)
-    if source.author_id != user.id:
+    author = user.id if user.id == store.owner_id else conv.buyer_id
+    if source.author_id != author:
         reject("Only the source speaker can confirm this interpretation", 403)
-    row.confirmed_by = user.id
+    row.confirmed_by = author
     row.confirmed_at = utcnow()
     return row
 
@@ -662,7 +693,7 @@ def assistant_context(
     messages = list(
         db.scalars(
             select(Message)
-            .where(Message.conversation_id == conv.id)
+            .where(Message.conversation_id.in_(participants.group(db, conv)))
             .order_by(Message.created_at.desc(), Message.id.desc())
             .limit(50)
         )
@@ -670,7 +701,7 @@ def assistant_context(
     facts = []
     for fact in db.scalars(
         select(ContextFact)
-        .where(ContextFact.conversation_id == conv.id)
+        .where(ContextFact.conversation_id.in_(participants.group(db, conv)))
         .order_by(ContextFact.created_at.desc(), ContextFact.id)
         .limit(50)
     ):
@@ -683,7 +714,7 @@ def assistant_context(
                 "text": open_text(
                     fact.ciphertext,
                     binding(
-                        conv,
+                        db.get(Conversation, fact.conversation_id),
                         fact.id,
                         "fact:" + str(source.id) + ":" + fact.kind,
                         source.author_id,
@@ -695,6 +726,9 @@ def assistant_context(
         )
     return {
         "conversation_id": str(conv.id),
-        "messages": [message_dict(conv, m) for m in reversed(messages)],
+        "messages": [
+            message_dict(db.get(Conversation, m.conversation_id), m)
+            for m in reversed(messages)
+        ],
         "facts": facts,
     }

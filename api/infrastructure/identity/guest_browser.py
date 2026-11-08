@@ -34,12 +34,12 @@ def authenticated_cookies(request):
     )
 
 
-def active_guest(db, token):
+def active_guest(db, token, *, read=False):
     guest = (
         db.scalar(
             select(AnonymousSession)
             .where(AnonymousSession.token_hash == digest(token))
-            .with_for_update()
+            .with_for_update(read=read)
             .execution_options(populate_existing=True)
         )
         if token
@@ -57,7 +57,7 @@ def unavailable():
         409,
         {
             "code": "guest_session_unavailable",
-            "message": "Your guest cart session is no longer available. Start a new guest cart before continuing or signing in.",
+            "message": "Your guest session is no longer available. Explicitly start a new guest session from your cart or conversations before continuing or signing in.",
         },
         headers=PRIVATE,
     )

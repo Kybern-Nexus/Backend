@@ -35,6 +35,8 @@ from api.modules.search.models import SearchState, SearchGeneration
 from api.modules.media.models import MediaAsset
 from api.modules.conversations.models import (
     Conversation,
+    ConversationParticipant,
+    ConversationClaim,
     PolicyVersion,
     NegotiationSession,
     ConversationMessage,

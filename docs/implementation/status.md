@@ -4,7 +4,7 @@
 
 Snapshot updated: 2026-11-08. Plan: 0.3.0. Current focus: **R-01 — Critical browser/integration and invariant acceptance**.
 
-**6 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
+**14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
 No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.
 
@@ -23,8 +23,8 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 | planned | 4 |
 | in_progress | 1 |
 | blocked | 0 |
-| implemented | 21 |
-| verified | 6 |
+| implemented | 13 |
+| verified | 14 |
 | deferred | 0 |
 
 ## Historically verified development baseline
@@ -54,10 +54,10 @@ A merchant owns one store and manages accurate variant/unit stock; a guest can b
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [D-01 — HTTP-only identity, guest continuity and store ownership](#d-01) | implemented | Codex (engineering implementer) | Ready to start / continue |
-| [D-02 — Variants, units and inventory movements](#d-02) | implemented | Codex (engineering implementer) | Needs D-01 |
-| [D-03 — Elasticsearch projections and public media](#d-03) | implemented | Codex (engineering implementer) | Needs D-02 |
-| [D-04 — Store conversations, policy versions and seller control](#d-04) | implemented | Codex (engineering implementer) | Needs D-01, D-02 |
+| [D-01 — HTTP-only identity, guest continuity and store ownership](#d-01) | verified | Codex (engineering implementer) | Verified |
+| [D-02 — Variants, units and inventory movements](#d-02) | verified | Codex (engineering implementer) | Verified |
+| [D-03 — Elasticsearch projections and public media](#d-03) | verified | Codex (engineering implementer) | Verified |
+| [D-04 — Store conversations, policy versions and seller control](#d-04) | verified | Codex (engineering implementer) | Verified |
 
 ## 3. PricePal and agreements
 
@@ -65,9 +65,9 @@ Store-scoped conversational bargaining produces only authorized, versioned offer
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [P-01 — Authoritative negotiation decision engine](#p-01) | implemented | Codex (engineering implementer) | Needs D-04 |
-| [P-03 — Versioned offers, summary acceptance and conversation cards](#p-03) | implemented | Codex (engineering implementer) | Needs P-01, D-04 |
-| [P-02 — Conversation model orchestration](#p-02) | implemented | Codex (engineering implementer) | Needs P-01, P-03 |
+| [P-01 — Authoritative negotiation decision engine](#p-01) | verified | Codex (engineering implementer) | Verified |
+| [P-03 — Versioned offers, summary acceptance and conversation cards](#p-03) | verified | Codex (engineering implementer) | Verified |
+| [P-02 — Conversation model orchestration](#p-02) | verified | Codex (engineering implementer) | Verified |
 
 ## 4. Checkout and payment coordination
 
@@ -75,7 +75,7 @@ One-store checkout preserves terms and uses a confirmed race-safe stock/payment 
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | implemented | Codex | Needs D-02, P-03; Resolve DEC-12 |
+| [C-01 — Durable multi-store cart and single-store checkout](#c-01) | implemented | Codex | Resolve DEC-12 |
 | [C-02 — Reservation and stock/payment race protocol](#c-02) | implemented | Codex | Needs C-01; Resolve DEC-01, DEC-12 |
 
 ## 5. Fulfilment, proceeds and after-sales
@@ -86,7 +86,7 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 | --- | --- | --- | --- |
 | [T-01 — Item allocations, immutable ledger and reconciliation](#t-01) | implemented | Codex | Needs C-01, C-02; Resolve DEC-01, DEC-08, DEC-12 |
 | [T-02 — Delivery, pickup and verified handover](#t-02) | implemented | Codex | Needs C-01; Resolve DEC-03, DEC-06 |
-| [T-03 — Item proceeds release and seller payouts](#t-03) | implemented | Codex | Needs T-01, T-02, D-01; Resolve DEC-01, DEC-06 |
+| [T-03 — Item proceeds release and seller payouts](#t-03) | implemented | Codex | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
 | [T-04 — Cancellation, item disputes and human decisions](#t-04) | implemented | Codex | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
 | [T-05 — Returns and bank refunds](#t-05) | implemented | Codex | Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12 |
 
@@ -96,12 +96,12 @@ Discovery, storefronts, reviews, merchant/support workspaces and launch notifica
 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
-| [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | implemented | Codex | Needs D-03, D-01 |
-| [E-02 — Likes, private saves and verified review threads](#e-02) | implemented | Codex | Needs E-01, T-02, T-04, E-04; Resolve DEC-06, DEC-07 |
-| [E-03 — Merchant operational workspace](#e-03) | implemented | Codex | Needs D-02, P-02, T-03, T-04, T-05 |
+| [E-01 — Marketplace feed and exclusive storefront experience](#e-01) | verified | Codex | Verified |
+| [E-02 — Likes, private saves and verified review threads](#e-02) | implemented | Codex | Needs T-02, T-04, E-04; Resolve DEC-06, DEC-07 |
+| [E-03 — Merchant operational workspace](#e-03) | implemented | Codex | Needs T-03, T-04, T-05 |
 | [E-04 — Human support workspace](#e-04) | implemented | Codex | Needs T-04, T-05; Resolve DEC-07 |
-| [E-05 — In-app, push and email notification foundation](#e-05) | implemented | engineering | Needs D-01; Resolve DEC-10 |
-| [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | implemented | engineering | Needs E-01, E-02, P-02, C-02; Resolve DEC-11 |
+| [E-05 — In-app, push and email notification foundation](#e-05) | implemented | engineering | Resolve DEC-10 |
+| [E-06 — Frontend performance, media caching and SEO acceptance](#e-06) | implemented | engineering | Needs E-02, C-02; Resolve DEC-11 |
 | [E-07 — Workflow notifications, observability and runbook integration](#e-07) | implemented | engineering | Needs E-03, E-04, E-05, E-06, T-05; Resolve DEC-07 |
 
 ## 7. Release evidence and operational readiness
@@ -286,20 +286,20 @@ Repositories: backend, frontend. Requirements: AUTH-*, BUY-*, MER-*, STO-*.
 
 Scenarios: MP-01, MP-02, MP-03.
 
-Next action: Implement and validate guest-owned negotiation plus atomic sign-in/registration claim, using docs/readiness/r01-findings.md. Retain opaque HTTP-only guest proof, CSRF/abuse limits, store/participant isolation, immutable history and explicit stock/order authority. Re-verify this criterion and dependent readiness after the gap is repaired; live OAuth/provider acceptance remains separate.
+Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
 
 Acceptance:
 
 - [x] Implement server-validated HTTP-only browser sessions and CSRF protections with explicit lifecycle/cutover. (passed)
 - [x] Verify OAuth/guest linking, revocation, SSR/realtime and removal of localStorage bearer credentials. (passed)
-- [ ] Enforce one owner-only store with public identity, presence/hours and verification state contracts. (pending)
+- [x] Enforce one owner-only store with public identity, presence/hours and verification state contracts. (passed)
 
 Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/infrastructure/identity/, api/v1/database/migrations/versions/, api/v1/app/store/, verification/test_browser_sessions.py, verification/test_identity_http.py, scripts/browser_verification.py, docs/implementation/browser-sessions.md, Frontend: config/axiosConfig.ts, app/api/v1/[...path]/route.ts, lib/server/backend.ts, app/(seller)/layout.tsx, e2e/identity.spec.ts
-Evidence: E-D-01-001, E-D-01-002, E-D-01-003, E-D-01-004
+Implementation references: api/infrastructure/identity/, api/v1/database/migrations/versions/, api/v1/app/store/, verification/test_browser_sessions.py, verification/test_identity_http.py, scripts/browser_verification.py, docs/implementation/browser-sessions.md, Frontend: config/axiosConfig.ts, app/api/v1/[...path]/route.ts, lib/server/backend.ts, app/(seller)/layout.tsx, e2e/identity.spec.ts, api/modules/conversations/participants.py, api/modules/conversations/guest_http.py, verification/test_guest_conversations.py, docs/implementation/guest-conversations.md
+Evidence: E-D-01-001, E-D-01-002, E-D-01-003, E-D-01-004, E-D-01-005
 
 ### D-02
 
@@ -309,7 +309,7 @@ Repositories: backend, frontend. Requirements: CAT-*, NEG-03, ORD-06.
 
 Scenarios: PP-01, MP-04, MP-05.
 
-Next action: Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.
+Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
 
 Acceptance:
 
@@ -332,7 +332,7 @@ Repositories: backend, frontend. Requirements: DIS-*, STO-*, WEB-*, CAT-*.
 
 Scenarios: MP-02, MP-17.
 
-Next action: Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.
+Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
 
 Acceptance:
 
@@ -355,7 +355,7 @@ Repositories: backend, frontend. Requirements: BUY-04, NEG-*, MER-06.
 
 Scenarios: PP-12, PP-13, PP-14, PP-27, PP-28.
 
-Next action: Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.
+Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
 
 Acceptance:
 
@@ -378,7 +378,7 @@ Repositories: backend. Requirements: NEG-*, CAT-03, AUTH-*.
 
 Scenarios: PP-02, PP-03, PP-04, PP-05, PP-06, PP-07, PP-08, PP-30, PP-31.
 
-Next action: Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.
+Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
 
 Acceptance:
 
@@ -401,7 +401,7 @@ Repositories: backend, frontend. Requirements: NEG-*, ORD-02, ORD-03, ORD-04, OR
 
 Scenarios: PP-15, PP-16, PP-17, PP-18, PP-19, PP-20, PP-21, PP-22, PP-32.
 
-Next action: Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.
+Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
 
 Acceptance:
 
@@ -424,7 +424,7 @@ Repositories: backend, frontend. Requirements: NEG-*, BUY-04, SEC-*, OBS-*.
 
 Scenarios: PP-03, PP-04, PP-08, PP-12, PP-13, PP-14, PP-27, PP-28, PP-29, PP-30, PP-31.
 
-Next action: Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.
+Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
 
 Acceptance:
 
@@ -608,7 +608,7 @@ Repositories: backend, frontend. Requirements: STO-*, DIS-*, WEB-*.
 
 Scenarios: MP-02, MP-03, MP-17, MP-18.
 
-Next action: Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.
+Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
 
 Acceptance:
 
@@ -769,7 +769,7 @@ Repositories: backend, frontend. Requirements: TST-*, AUTH-*, SEC-*, OPS-*.
 
 Scenarios: MP-*, PP-*.
 
-Next action: Finish recorded candidate browser/invariant acceptance, repair consequential defects and implement secure guest negotiation/history linking without weakening participant isolation. Use the 62-row scenario/invariant map to retain partial/deferred/manual/provider gaps. Account preparation is planned by the owner this week; activate no financial provider or live transfer from local evidence alone.
+Next action: Continue remaining partial scenario/manual acceptance and prepare partner sandbox contract checks when owner accounts are ready. Use the 62-row map and partner-acceptance-plan.md; do not infer production/provider approval from local fixtures.
 
 Acceptance:
 
@@ -781,8 +781,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts
-Evidence: E-R01-001
+Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts, docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md, docs/implementation/guest-conversations.md, verification/test_guest_conversations.py, frontend:e2e/guest-conversations.spec.ts
+Evidence: E-R01-001, E-R01-002
 
 ### R-02
 

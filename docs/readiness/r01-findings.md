@@ -6,7 +6,7 @@ suite does not close an unimplemented requirement.
 
 | Finding | Disposition | Evidence / next action |
 | --- | --- | --- |
-| R01-F01 — guests cannot negotiate before registration | **Open application gap; blocks BUY-01/BUY-02/MP-01 acceptance.** | Conversation creation/read/negotiation routes depend on `current_user`; `Conversation.buyer_id` requires a user record. Guest-cart linking exists, but guest conversation/offer linking does not. Implement the owned guest conversation lifecycle and claim flow; retain participant isolation. |
+| R01-F01 — guests cannot negotiate before registration | **Repaired; local acceptance passed.** | Stable guest participants, atomic verified-account claim and preserved encrypted history/offers. Real-cookie negative/concurrency checks and actual cart/chat/login/registration browser journeys recorded in `../implementation/evidence/r-01-guest-conversations-2026-11-08.md`. External/manual acceptance remains separate. |
 | R01-F02 — supporting-service logs can fill the development disk | **Repaired; regression passed.** | RabbitMQ/Tempo logs totaled approximately 4.7 GB; all Docker JSON logs totaled approximately 5.2 GB. Applied the existing bounded/non-blocking logging policy to every Compose service. Named volumes preserved; no search disk-watermark override. |
 | R01-F03 — E-07 health memory increase exceeds the Compose envelope | **Repaired; regression passed.** | All configured service caps totaled 6,208 MiB, exceeding the six-GiB budget. Health receiver reduced from 128 to 64 MiB; existing resource-budget assertion retained. Receiver readiness and probe subprocess checked at the new limit. |
 | R01-F04 — main specification still says commission is undecided | **Documentation corrected.** | Reconciled it with the already approved 3% pre-promotion basis, proportional commission reversal and qualifying 30-day waitlist waiver. Provider charges/taxes remain unverified. No commercial decision was invented or changed. |
@@ -16,8 +16,8 @@ suite does not close an unimplemented requirement.
 
 ## Guest negotiation implementation acceptance
 
-The existing authentication requirement must not simply be removed. The next
-implementation needs to demonstrate:
+The implementation retains account authentication for checkout. Its local
+acceptance boundaries are:
 
 - Server-owned expiring guest identity in an opaque HTTP-only cookie; CSRF,
   abuse budgets, store scoping and no arbitrary client-supplied buyer identity.
@@ -38,16 +38,15 @@ implementation needs to demonstrate:
   registration, including stale cookies, concurrent claims, existing buyer
   relationships, separate stores and failed registration recovery.
 
-These are concrete acceptance boundaries for the missing approved feature, not
-permission to reinterpret guest-cart continuity as guest-negotiation completion.
+Local acceptance now includes guest negotiation itself, not only guest-cart
+continuity. Manual/device/provider checks remain explicitly separate.
 
 ## Tracker correction
 
-D-01 criterion 3 previously claimed guest linking was verified. The available
-implementation covers guest-cart linking, not the promised guest conversations
-and offers. That criterion is now pending and D-01 is implemented rather than
-verified. The tracker requires verified prerequisites, so D-02, D-03, D-04, P-01,
-P-02, P-03 and E-01 also move to implemented while retaining their passing local
-criterion evidence. This is a correction to readiness claims, not removal of
-completed feature code or a claim that all seven modules are broken. Restore
-verification only after the missing prerequisite and relevant regressions pass.
+D-01 had been downgraded because guest negotiation/history continuity was missing.
+After implementing the participant/claim boundary and passing the real API/browser
+regressions, its local verification and the previously verified dependent chain
+(D-02/D-03/D-04/P-01/P-03/P-02/E-01) are restored with retained earlier evidence
+and new D-01-attributed evidence. This does not certify live OAuth, production
+operations, external providers or manual/model-quality acceptance. R-01 stays
+in progress until those remaining scoped gates have evidence.

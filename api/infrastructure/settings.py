@@ -12,6 +12,8 @@ from sqlalchemy import URL
 
 
 class Settings(BaseSettings):
+    GUEST_CONVERSATION_WRITE_PER_MINUTE: int = Field(default=60, ge=1, le=1000)
+    GUEST_CONVERSATION_IP_PER_MINUTE: int = Field(default=180, ge=1, le=5000)
     GUEST_SESSION_CREATE_PER_MINUTE: int = Field(default=20, ge=1, le=1000)
     STOCK_RESERVATION_SWEEP_SECONDS: int = Field(default=30, ge=1, le=3600)
     STOCK_RESERVATION_BATCH_SIZE: int = Field(default=100, ge=1, le=1000)

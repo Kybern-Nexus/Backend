@@ -149,6 +149,7 @@ def validate(db, row, neg, conv, store, now):
 def issue(db, user, ident, body, *, now=None):
     now = now or utcnow()
     neg, conv, store = conversations.negotiation(db, user, ident)
+    issuer = user.id if user.id == store.owner_id else conv.buyer_id
     payload = body.model_dump(mode="json")
     existing = db.scalar(
         select(Offer).where(
@@ -156,7 +157,7 @@ def issue(db, user, ident, body, *, now=None):
         )
     )
     if existing:
-        if existing.request != payload or existing.issuer_id != user.id:
+        if existing.request != payload or existing.issuer_id != issuer:
             conversations.reject("Offer command already used", 409)
         return offer_dict(existing, status(db, existing, neg, conv, store, now))
     conversations.expected(neg, body.expected_epoch)
@@ -165,7 +166,7 @@ def issue(db, user, ident, body, *, now=None):
     )
     review = None
     if body.decision_id:
-        if user.id != conv.buyer_id:
+        if not conversations.participants.buyer(db, conv, user):
             conversations.reject("Only this buyer can request a Marts offer", 403)
         conversations.guard_engine(
             db, neg, store, epoch=body.expected_epoch, policy_token=policy
@@ -225,7 +226,7 @@ def issue(db, user, ident, body, *, now=None):
         id=uuid4(),
         negotiation_id=neg.id,
         client_id=body.client_id,
-        issuer_id=user.id,
+        issuer_id=issuer,
         issuer_kind=kind,
         decision_id=body.decision_id,
         review_id=body.review_id,
@@ -310,9 +311,11 @@ def get_offer(db, user, ident):
 
 
 def summary(db, user, ident, *, now=None):
+    if conversations.participants.account_id(db, user.id) != user.id:
+        conversations.reject("Sign in to review and accept this deal", 401)
     now = now or utcnow()
     row, neg, conv, store = get_offer(db, user, ident)
-    if user.id != conv.buyer_id:
+    if not conversations.participants.buyer(db, conv, user):
         conversations.reject("Only this buyer can prepare the summary", 403)
     validate(db, row, neg, conv, store, now)
     token = jwt.encode(
@@ -336,9 +339,11 @@ def summary(db, user, ident, *, now=None):
 
 
 def accept(db, user, ident, body, *, now=None):
+    if conversations.participants.account_id(db, user.id) != user.id:
+        conversations.reject("Sign in to review and accept this deal", 401)
     now = now or utcnow()
     row, neg, conv, store = get_offer(db, user, ident)
-    if user.id != conv.buyer_id:
+    if not conversations.participants.buyer(db, conv, user):
         conversations.reject("Only this buyer can accept the summary", 403)
     try:
         payload = jwt.decode(

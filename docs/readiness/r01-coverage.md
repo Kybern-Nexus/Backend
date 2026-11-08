@@ -10,12 +10,13 @@ and environment. Whole-file references cover a suite; specific nodes identify
 narrow assertions. Browser journeys and manual/provider checks are recorded
 separately in the R-01 evidence and partner-acceptance plan.
 
-## MP-01 — partial
+## MP-01 — mapped
 
 - [verification/test_guest_cart_http.py](../../verification/test_guest_cart_http.py)
+- [verification/test_guest_conversations.py](../../verification/test_guest_conversations.py)
 - [verification/test_conversations.py::test_ongoing_relationship_and_separate_negotiations](../../verification/test_conversations.py)
 
-BUY-01/BUY-02 gap: guest negotiation and secure conversation/offer linking are not implemented; cart continuity alone does not satisfy this scenario.
+Run these assertions against the recorded candidate; inspect the full scenario before accepting it.
 
 ## MP-02 — mapped
 

@@ -51,7 +51,7 @@ def queue_message(db, message, conv, store):
         negotiation_id=neg.id,
         buyer_id=conv.buyer_id,
         queued_epoch=neg.epoch,
-        queued_activity=conv.message_version,
+        queued_activity=conversations.participants.version(db, conv),
         state="queued",
         created_at=utcnow(),
     )

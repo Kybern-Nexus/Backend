@@ -6,10 +6,11 @@
       "id": "MP-01",
       "automated_checks": [
         "verification/test_guest_cart_http.py",
+        "verification/test_guest_conversations.py",
         "verification/test_conversations.py::test_ongoing_relationship_and_separate_negotiations"
       ],
-      "remaining_acceptance": "BUY-01/BUY-02 gap: guest negotiation and secure conversation/offer linking are not implemented; cart continuity alone does not satisfy this scenario.",
-      "assessment": "partial"
+      "remaining_acceptance": "",
+      "assessment": "mapped"
     },
     {
       "id": "MP-02",

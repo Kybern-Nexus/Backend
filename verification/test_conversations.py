@@ -539,7 +539,9 @@ def test_private_policy_route_and_conversation_http_scope(chat):
             yield db
 
     app.dependency_overrides[get_db] = session
+    from api.modules.conversations.guest_http import conversation_user
     app.dependency_overrides[current_user] = lambda: principal
+    app.dependency_overrides[conversation_user] = app.dependency_overrides[current_user]
     with TestClient(app) as client:
         response = client.get("/api/v1/conversations/" + str(cid))
         assert (

@@ -47,7 +47,7 @@ def decide(
     comparison_source: comparisons.ComparisonSource = LOCAL_COMPARISON,
 ):
     neg, conv, store = conversations.negotiation(db, user, ident)
-    if user.id != conv.buyer_id:
+    if not conversations.participants.buyer(db, conv, user):
         conversations.reject("Only this buyer can submit a price request", 403)
     payload = body.model_dump(mode="json")
     existing = db.scalar(
@@ -91,7 +91,7 @@ def decide(
     rules, policy_token = conversations.effective(db, store.id, product.id)
     threshold = rules.large_order_minimum_base
     purchases = load_purchases(
-        db, PurchaseScope(store.id, conv.buyer_id), now=utcnow(), source=purchase_source
+        db, PurchaseScope(store.id, conversations.participants.account_id(db, conv.buyer_id) or conv.buyer_id), now=utcnow(), source=purchase_source
     )
     comparison = comparisons.load_comparison(
         db,

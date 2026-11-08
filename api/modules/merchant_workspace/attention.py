@@ -13,6 +13,7 @@ from api.modules.conversations.models import (
 from api.modules.catalog.models import CatalogProduct
 from api.modules.offers.models import Agreement
 from api.v1.app.user.models.user_model import User
+from api.modules.conversations.models import ConversationParticipant
 
 
 def summary(db, store, *, now, goods, handed):
@@ -97,7 +98,10 @@ def summary(db, store, *, now, goods, handed):
         .join(NegotiationSession, NegotiationSession.id == SellerReview.negotiation_id)
         .join(Conversation, Conversation.id == NegotiationSession.conversation_id)
         .join(CatalogProduct, CatalogProduct.id == NegotiationSession.product_id)
-        .join(User, User.id == Conversation.buyer_id)
+        .join(
+            ConversationParticipant, ConversationParticipant.id == Conversation.buyer_id
+        )
+        .outerjoin(User, User.id == ConversationParticipant.user_id)
         .where(Conversation.store_id == store.id, SellerReview.state == "pending")
         .order_by(SellerReview.created_at, SellerReview.id)
         .limit(5)
@@ -120,7 +124,8 @@ def summary(db, store, *, now, goods, handed):
             {
                 "conversation_id": str(r.conversation_id),
                 "product_name": r.name,
-                "buyer_name": f"{r.first_name} {r.last_name}".strip() or "Customer",
+                "buyer_name": f"{r.first_name or ''} {r.last_name or ''}".strip()
+                or "Guest customer",
                 "requested_at": r.created_at,
             }
             for r in reviews

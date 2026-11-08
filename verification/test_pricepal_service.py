@@ -177,7 +177,9 @@ def test_http_only_emits_public_decision_and_rejects_another_store_principal(cha
         with factory() as db:
             return db.get(User, ident)
 
+    from api.modules.conversations.guest_http import conversation_user
     app.dependency_overrides[current_user] = lambda: actor(buyer)
+    app.dependency_overrides[conversation_user] = app.dependency_overrides[current_user]
     with factory() as db:
         body = request(db, nid, bid_total_minor=81000)
     with TestClient(app) as client:
@@ -192,7 +194,9 @@ def test_http_only_emits_public_decision_and_rejects_another_store_principal(cha
         )
         audit_url = f"/api/v1/conversations/negotiations/{nid}/decisions/{result.json()['decision_id']}/audit"
         assert client.get(audit_url).status_code == 403
+        from api.modules.conversations.guest_http import conversation_user
         app.dependency_overrides[current_user] = lambda: actor(seller)
+        app.dependency_overrides[conversation_user] = app.dependency_overrides[current_user]
         audit = client.get(audit_url)
         assert audit.status_code == 200
         assert audit.json()["audit"]["snapshot"]["minimum"] == 80000

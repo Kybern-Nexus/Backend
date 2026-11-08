@@ -2,6 +2,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from api.infrastructure.identity.http import current_user
+from api.modules.conversations.guest_http import conversation_user
 from api.v1.database.db import get_db
 from api.modules.catalog.observability import observed
 from . import service, schemas
@@ -15,7 +16,7 @@ router = APIRouter(
 def listing(
     ident: UUID,
     page: int = Query(1, ge=1, le=10000),
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     return service.listing(db, user, ident, page=page)
@@ -26,7 +27,7 @@ def listing(
 def issue(
     ident: UUID,
     body: schemas.Issue,
-    user=Depends(current_user),
+    user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     result = service.issue(db, user, ident, body)
