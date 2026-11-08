@@ -42,6 +42,7 @@ services:
     - 127.0.0.1:${MP_MAIL_SMTP_PORT:-1025}:1025
     logging: *id001
   postgres:
+    logging: *id001
     image: postgres:16@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
     container_name: backend-postgres
     restart: unless-stopped
@@ -64,6 +65,7 @@ services:
       retries: 20
     mem_limit: 512m
   redis:
+    logging: *id001
     image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
     container_name: backend-redis
     restart: unless-stopped
@@ -88,6 +90,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
   rabbitmq:
+    logging: *id001
     image: rabbitmq:4.1.6-management-alpine
     mem_limit: 384m
     restart: unless-stopped
@@ -112,6 +115,7 @@ services:
       retries: 18
       start_period: 20s
   elasticsearch:
+    logging: *id001
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.5
     mem_limit: 1536m
     restart: unless-stopped
@@ -138,6 +142,7 @@ services:
     profiles:
     - search
   migrate:
+    logging: *id001
     image: martsplaza-backend:dev
     mem_limit: 256m
     restart: 'no'
@@ -449,6 +454,7 @@ services:
     profiles:
     - app
   frontend:
+    logging: *id001
     image: martsplaza-frontend:dev
     mem_limit: 256m
     restart: unless-stopped
@@ -485,6 +491,7 @@ services:
     profiles:
     - app
   collector:
+    logging: *id001
     image: otel/opentelemetry-collector-contrib:0.137.0
     mem_limit: 256m
     restart: unless-stopped
@@ -501,6 +508,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
   prometheus:
+    logging: *id001
     image: prom/prometheus:v3.7.1
     mem_limit: 256m
     restart: unless-stopped
@@ -518,6 +526,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
   loki:
+    logging: *id001
     image: grafana/loki:3.5.7
     mem_limit: 256m
     restart: unless-stopped
@@ -532,6 +541,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
   tempo:
+    logging: *id001
     image: grafana/tempo:2.9.0
     mem_limit: 512m
     restart: unless-stopped
@@ -549,6 +559,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
   alertmanager:
+    logging: *id001
     image: prom/alertmanager:v0.28.1
     mem_limit: 64m
     restart: unless-stopped
@@ -563,6 +574,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
   grafana:
+    logging: *id001
     image: grafana/grafana:12.2.0
     mem_limit: 256m
     restart: unless-stopped
@@ -592,8 +604,9 @@ services:
     profiles:
     - observability
   observability-health:
+    logging: *id001
     image: python:3.14.8-alpine
-    mem_limit: 128m
+    mem_limit: 64m
     restart: unless-stopped
     command:
     - python

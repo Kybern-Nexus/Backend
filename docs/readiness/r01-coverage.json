@@ -1,0 +1,549 @@
+{
+  "schema_version": 1,
+  "scope": "References identify relevant assertions, not scenario pass status. Partial rows retain implementation, manual, deferred or external-provider gaps. Suite success never clears these gaps.",
+  "scenarios": [
+    {
+      "id": "MP-01",
+      "automated_checks": [
+        "verification/test_guest_cart_http.py",
+        "verification/test_conversations.py::test_ongoing_relationship_and_separate_negotiations"
+      ],
+      "remaining_acceptance": "BUY-01/BUY-02 gap: guest negotiation and secure conversation/offer linking are not implemented; cart continuity alone does not satisfy this scenario.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-02",
+      "automated_checks": [
+        "verification/test_discovery.py::test_explicit_locality_state_geo_and_store_scope_never_widen"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "MP-03",
+      "automated_checks": [
+        "verification/test_fulfilment.py::test_defaults_never_offer_pickup_and_disabled_details_stay_private",
+        "verification/test_pricepal_service.py::test_manual_control_and_policy_changes_fence_pending_engine_requests"
+      ],
+      "remaining_acceptance": "Manually verify away status, physical opening hours and authorized Marts sales together on the storefront.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-04",
+      "automated_checks": [
+        "verification/test_catalog.py::test_bulk_custom_quantities_share_stock_and_hide_private_minimum"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "MP-05",
+      "automated_checks": [
+        "verification/test_catalog.py::test_inactive_variant_wrong_unit_and_closed_store_cannot_quote"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "MP-06",
+      "automated_checks": [
+        "verification/test_checkout_orders.py",
+        "verification/test_marketplace_cart.py"
+      ],
+      "remaining_acceptance": "Verify separate real provider funding for each store when accounts are ready.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-07",
+      "automated_checks": [
+        "verification/test_fulfilment_lifecycle.py::test_collection_reminder_and_expiry_do_not_release_funds",
+        "verification/test_fulfilment_lifecycle.py::test_ready_is_durable_but_clock_needs_explicit_buyer_notice"
+      ],
+      "remaining_acceptance": "Real push/email receipt and physical pickup acceptance remain external.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-08",
+      "automated_checks": [
+        "verification/test_fulfilment_lifecycle.py::test_extension_needs_buyer_consent_preserves_original_deadline",
+        "verification/test_fulfilment_lifecycle.py::test_overdue_buyer_cancellation_blocks_shipping_without_fake_refund"
+      ],
+      "remaining_acceptance": "Confirm provider-backed refund outcome rather than cancellation intent alone.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-09",
+      "automated_checks": [
+        "verification/test_paid_cancellations.py::test_wait_expiry_projects_even_if_worker_is_late_and_records_once",
+        "verification/test_paid_cancellations.py::test_buyer_can_end_wait_early_without_seller_permission_and_retry"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "MP-10",
+      "automated_checks": [
+        "verification/test_guarded_item_release.py::test_default_missing_coverage_never_makes_confirmed_funds_available",
+        "verification/test_receipt_confirmation.py::test_receipt_without_verified_handover_cannot_create_receipt_or_review"
+      ],
+      "remaining_acceptance": "Confirm partner custody does not release by expected delivery date.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-11",
+      "automated_checks": [
+        "verification/test_item_disputes.py::test_open_holds_exact_quantity_with_private_finite_response_and_replay",
+        "verification/test_guarded_item_release.py::test_partial_coverage_limits_release_to_undisputed_quantity"
+      ],
+      "remaining_acceptance": "Confirm independent item holds/releases with Payluk.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-12",
+      "automated_checks": [
+        "verification/test_item_disputes.py::test_original_48h_deadline_escalates_once_without_deciding_finances"
+      ],
+      "remaining_acceptance": "Named operational support and actual escalation-channel delivery still need acceptance.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-13",
+      "automated_checks": [
+        "verification/test_human_dispute_reviews.py::test_pending_and_accepted_reviews_hold_after_original_deadline"
+      ],
+      "remaining_acceptance": "Confirm partner hold remains active during review.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-14",
+      "automated_checks": [
+        "verification/test_returns.py::test_only_trusted_delivery_starts_one_original_three_day_clock",
+        "verification/test_refund_contracts.py"
+      ],
+      "remaining_acceptance": "Real return evidence, refund funding and full bank credit remain partner acceptance.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-15",
+      "automated_checks": [
+        "verification/test_payouts.py::test_missing_kyc_or_bank_eligibility_never_reserves_available_money"
+      ],
+      "remaining_acceptance": "Partner KYC, verified beneficiary, minimum withdrawal and actual bank receipt need acceptance.",
+      "assessment": "partial"
+    },
+    {
+      "id": "MP-16",
+      "automated_checks": [
+        "verification/test_purchase_reviews.py::test_open_dispute_never_blocks_honest_review",
+        "verification/test_purchase_reviews.py::test_verified_reviews_preserve_original_and_scope_followups"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "MP-17",
+      "automated_checks": [
+        "verification/test_discovery.py::test_private_conversations_and_negotiations_never_influence_discovery",
+        "verification/test_discovery.py::test_preferences_rank_only_explicit_interests_and_reset_to_general"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "MP-18",
+      "automated_checks": [
+        "verification/test_discovery.py::test_explicit_locality_state_geo_and_store_scope_never_widen"
+      ],
+      "remaining_acceptance": "Sponsored placement is not implemented and launch timing remains undecided; this test covers only existing store isolation. Any launch inclusion needs explicit implementation and acceptance. No ad display/label acceptance is claimed.",
+      "assessment": "partial"
+    },
+    {
+      "id": "PP-01",
+      "automated_checks": [
+        "verification/test_catalog.py::test_publication_inherits_minimum_and_rejects_missing_or_excessive_floor"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-02",
+      "automated_checks": [
+        "verification/test_pricepal_engine.py::test_above_minimum_is_not_automatic_acceptance"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-03",
+      "automated_checks": [
+        "verification/test_pricepal_engine.py::test_last_price_has_verified_reasons_and_no_final_claim",
+        "verification/test_dialogue.py::test_response_wording_never_echoes_an_unapproved_reason_or_private_claim"
+      ],
+      "remaining_acceptance": "Review actual configured-model naturalness and grounded reasoning within budget.",
+      "assessment": "partial"
+    },
+    {
+      "id": "PP-04",
+      "automated_checks": [
+        "verification/test_pricepal_engine.py::test_repeated_low_bid_or_last_price_never_buys_concessions"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-05",
+      "automated_checks": [
+        "verification/test_pricepal_engine.py::test_no_unconfigured_review_range_and_no_wide_gap_escalation"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-06",
+      "automated_checks": [
+        "verification/test_pricepal_engine.py::test_no_unconfigured_review_range_and_no_wide_gap_escalation"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-07",
+      "automated_checks": [
+        "verification/test_pricepal_service.py::test_automatic_review_is_consented_scoped_atomic_and_does_not_sell"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-08",
+      "automated_checks": [
+        "verification/test_pricepal_engine.py::test_first_time_buyer_review_requires_readiness_then_explicit_wait",
+        "verification/test_pricepal_engine.py::test_unknown_history_never_claims_new_or_loyal_customer"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-09",
+      "automated_checks": [
+        "verification/test_seller_review_notifications.py",
+        "verification/test_web_push_delivery.py"
+      ],
+      "remaining_acceptance": "Real-device Web Push/email delivery after leaving the app requires accepted credentials and devices.",
+      "assessment": "partial"
+    },
+    {
+      "id": "PP-10",
+      "automated_checks": [
+        "verification/test_conversations.py::test_review_blocks_handback_and_resumption_until_withdrawn",
+        "verification/test_seller_review_notifications.py"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-11",
+      "automated_checks": [
+        "verification/test_offers.py::test_buyer_can_accept_last_offer_while_waiting_and_pending_review_is_withdrawn"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-12",
+      "automated_checks": [
+        "verification/test_conversations.py::test_old_orm_objects_cannot_commit_after_seller_takeover",
+        "verification/test_dialogue_service.py::test_inflight_result_discarded_after_authority_activity_or_catalog_change"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-13",
+      "automated_checks": [
+        "verification/test_conversations.py::test_real_worker_reclaims_due_seller_control",
+        "verification/test_conversations.py::test_seller_activity_epochs_stale_deadlines_and_manual_hold"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-14",
+      "automated_checks": [
+        "verification/test_pricepal_service.py::test_manual_control_and_policy_changes_fence_pending_engine_requests",
+        "verification/test_conversations.py::test_review_blocks_handback_and_resumption_until_withdrawn"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-15",
+      "automated_checks": [
+        "verification/test_offers.py::test_direct_seller_offer_does_not_invent_waiting_consent_or_change_minimum"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-16",
+      "automated_checks": [
+        "verification/test_conversations.py::test_messages_do_not_authorize_seller_exceptions_and_facts_have_speaker",
+        "verification/test_dialogue.py::test_uncertain_price_basis_and_hallucinated_price_require_clarification"
+      ],
+      "remaining_acceptance": "Review actual-model interpretation of conditional seller language; no inferred seller authority is permitted.",
+      "assessment": "partial"
+    },
+    {
+      "id": "PP-17",
+      "automated_checks": [
+        "verification/test_dialogue.py::test_clear_acceptance_prepares_summary_only_and_seller_request_asks_consent",
+        "verification/test_offers.py::test_strict_confirmation_and_no_agreement_from_chat_text"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-18",
+      "automated_checks": [
+        "verification/test_dialogue.py::test_plain_ambiguous_acceptance_overrides_model_certainty"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-19",
+      "automated_checks": [
+        "verification/test_offers.py::test_concurrent_acceptance_creates_one_agreement",
+        "verification/test_stock_reservations.py::test_duplicate_parallel_hold_does_not_reserve_twice"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-20",
+      "automated_checks": [
+        "verification/test_offers.py::test_price_change_before_acceptance_rejects_but_after_agreement_preserves_terms"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-21",
+      "automated_checks": [
+        "verification/test_offers.py::test_price_change_before_acceptance_rejects_but_after_agreement_preserves_terms"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-22",
+      "automated_checks": [
+        "verification/test_offers.py::test_offer_expiry_is_per_version_and_does_not_close_relationship"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-23",
+      "automated_checks": [
+        "verification/test_stock_reservations.py::test_payment_default_cannot_create_early_hold"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-24",
+      "automated_checks": [
+        "verification/test_stock_reservations.py::test_exact_hold_replay_release_and_immutable_audit"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-25",
+      "automated_checks": [
+        "verification/test_stock_reservations.py::test_expiry_is_restart_safe_idempotent_and_keeps_agreed_price_valid"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-26",
+      "automated_checks": [
+        "verification/test_payment_stock_coordination.py::test_two_captured_payments_for_last_unit_have_one_allocation_and_one_recovery"
+      ],
+      "remaining_acceptance": "Exercise real partner accepted-payment/stock-recovery semantics separately.",
+      "assessment": "partial"
+    },
+    {
+      "id": "PP-27",
+      "automated_checks": [
+        "verification/test_conversations.py::test_ongoing_relationship_and_separate_negotiations",
+        "verification/test_offers.py::test_completed_deal_keeps_store_conversation_open_without_new_authority"
+      ],
+      "remaining_acceptance": "Human review of returning-customer recall and confirmation using the configured model remains pending.",
+      "assessment": "partial"
+    },
+    {
+      "id": "PP-28",
+      "automated_checks": [
+        "verification/test_pricepal_context.py::test_other_buyers_and_store_scopes_cannot_enter_context",
+        "verification/test_conversations.py::test_encryption_idempotency_and_cross_store_isolation"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-29",
+      "automated_checks": [
+        "verification/test_pricepal_comparisons.py::test_ineligible_comparisons_have_no_price_or_foreign_provenance",
+        "verification/test_catalog_comparison_source.py::test_missing_actual_fulfilment_cannot_be_attested"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-30",
+      "automated_checks": [
+        "verification/test_pricepal_service.py::test_http_only_emits_public_decision_and_rejects_another_store_principal",
+        "verification/test_dialogue.py::test_context_is_bounded_and_has_no_private_or_identifier_fields"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "PP-31",
+      "automated_checks": [
+        "verification/test_pricepal_engine.py::test_untrusted_fields_and_coerced_consent_are_rejected",
+        "verification/test_pricepal_engine.py::test_randomized_price_authority_and_repeat_invariants"
+      ],
+      "remaining_acceptance": "Checks enforce authority boundaries; no adaptive-learning efficacy or permission-changing feature is claimed.",
+      "assessment": "partial"
+    },
+    {
+      "id": "PP-32",
+      "automated_checks": [
+        "verification/test_offers.py::test_takeover_invalidates_prepared_summary_but_new_summary_can_use_valid_offer",
+        "verification/test_offers.py::test_summary_expiry_and_changed_unit_terms_require_fresh_summary"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "INV-01",
+      "automated_checks": [
+        "verification/test_identity_http.py",
+        "verification/test_support_access.py",
+        "verification/test_conversations.py::test_encryption_idempotency_and_cross_store_isolation",
+        "verification/test_dispute_evidence.py"
+      ],
+      "remaining_acceptance": "Privileged production access and independent security assessment remain separate release gates.",
+      "assessment": "partial"
+    },
+    {
+      "id": "INV-02",
+      "automated_checks": [
+        "verification/test_pricepal_service.py::test_http_only_emits_public_decision_and_rejects_another_store_principal",
+        "verification/test_refund_contracts.py::test_refund_overview_hides_private_bank_and_merchant_basis",
+        "verification/test_telemetry.py"
+      ],
+      "remaining_acceptance": "Validate deployed CDN/privacy boundaries and real-provider redaction separately.",
+      "assessment": "partial"
+    },
+    {
+      "id": "INV-03",
+      "automated_checks": [
+        "verification/test_pricepal_engine.py::test_randomized_price_authority_and_repeat_invariants",
+        "verification/test_offers.py::test_strict_confirmation_and_no_agreement_from_chat_text"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "INV-04",
+      "automated_checks": [
+        "verification/test_offers.py::test_concurrent_acceptance_creates_one_agreement",
+        "verification/test_stock_reservations.py::test_duplicate_parallel_hold_does_not_reserve_twice"
+      ],
+      "remaining_acceptance": "",
+      "assessment": "mapped"
+    },
+    {
+      "id": "INV-05",
+      "automated_checks": [
+        "verification/test_catalog.py::test_exact_conversion_and_money_rounding",
+        "verification/test_payment_stock_coordination.py::test_two_captured_payments_for_last_unit_have_one_allocation_and_one_recovery"
+      ],
+      "remaining_acceptance": "Confirm real payment-before-stock recovery and provider refund semantics.",
+      "assessment": "partial"
+    },
+    {
+      "id": "INV-06",
+      "automated_checks": [
+        "verification/test_commerce_ledger.py",
+        "verification/test_checkout_financial_terms.py",
+        "verification/test_eligible_proceeds_rounding.py"
+      ],
+      "remaining_acceptance": "Reconcile real provider fees, settlement, merchant withdrawal and bank receipts.",
+      "assessment": "partial"
+    },
+    {
+      "id": "INV-07",
+      "automated_checks": [
+        "verification/test_payment_stock_coordination.py",
+        "verification/test_refund_contracts.py",
+        "verification/test_payout_execution.py"
+      ],
+      "remaining_acceptance": "Authenticated real partner webhooks/signatures and exact capability contracts remain unverified.",
+      "assessment": "partial"
+    },
+    {
+      "id": "INV-08",
+      "automated_checks": [
+        "verification/test_item_disputes.py",
+        "verification/test_local_coverage_scope.py"
+      ],
+      "remaining_acceptance": "Partner independent item hold/release behaviour remains unverified.",
+      "assessment": "partial"
+    },
+    {
+      "id": "INV-09",
+      "automated_checks": [
+        "verification/test_payouts.py::test_concurrent_different_partial_requests_cannot_overspend_available_proceeds",
+        "verification/test_payouts.py::test_missing_kyc_or_bank_eligibility_never_reserves_available_money",
+        "verification/test_payout_execution.py"
+      ],
+      "remaining_acceptance": "Partner KYC/bank verification and timeout lookup acceptance remain unverified.",
+      "assessment": "partial"
+    },
+    {
+      "id": "INV-10",
+      "automated_checks": [
+        "verification/test_receipt_confirmation.py",
+        "verification/test_fulfilment_lifecycle.py",
+        "verification/test_returns.py"
+      ],
+      "remaining_acceptance": "GIGL physical receipt authenticity and partner release clocks need live acceptance.",
+      "assessment": "partial"
+    },
+    {
+      "id": "INV-11",
+      "automated_checks": [
+        "verification/test_payment_stock_coordination.py::test_payment_and_stock_writes_roll_back_together_on_unexpected_failure",
+        "verification/test_notification_activity.py::test_bridge_rollback_removes_source_with_immutable_record",
+        "verification/test_durable_jobs.py"
+      ],
+      "remaining_acceptance": "Operational outage/recovery drill evidence belongs alongside tests, not inferred from this map.",
+      "assessment": "partial"
+    },
+    {
+      "id": "INV-12",
+      "automated_checks": [
+        "verification/test_pricepal_engine.py::test_untrusted_fields_and_coerced_consent_are_rejected",
+        "verification/test_discovery.py::test_private_conversations_and_negotiations_never_influence_discovery"
+      ],
+      "remaining_acceptance": "Live-model adversarial review and any future learning/advertising feature need separate acceptance.",
+      "assessment": "partial"
+    }
+  ]
+}

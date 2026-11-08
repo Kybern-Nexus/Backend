@@ -8,6 +8,11 @@ Scope: First release, future scope, cross-product relationships, and open decisi
 Approval recorded: 2026-10-19. Approval establishes the requirements baseline;
 explicitly open decisions and external dependencies remain unresolved.
 
+Commercial clarification (8 November 2026): the later owner-approved
+[launch commercial policy](launch-commercial-policy.md) supersedes the original
+revenue proposals below. Provider charges, taxes and capability acceptance remain
+external dependencies.
+
 This document records the implementation baseline established with the product
 owner. Foundation work may proceed under the linked implementation plan; the
 existing repositories do not yet satisfy the full baseline. Items labelled
@@ -382,7 +387,7 @@ records and role-restricted actions. Detailed staff roles and workflows are not
 yet agreed; ownership of human support cannot be deferred merely because its UI
 is unfinished.
 
-## 6. Revenue direction — not a settled launch tariff
+## 6. Launch revenue policy and remaining partner fees
 
 The product owner identified display advertising, sponsored products/stores, and
 paid promotions as revenue opportunities. Display placements should be quiet and
@@ -390,16 +395,19 @@ non-interruptive, not pop-ups. Sponsorship must be labelled; it must not influen
 Marts's decisions, use cross-store private chats, or appear as competitor
 placements inside a merchant's storefront.
 
-Free setup plus commission on completed sales is a **working proposal**, not an
-approved commission percentage or final pricing model. Proposed principles include
-excluding delivery from the commission base, reversing relevant commission for
-refunded goods, and showing merchants their expected proceeds. Payment-partner
-fees and partial refund treatment still need definition.
+The approved launch commission is **3% of each item's agreed price before
+promotional discounts**, excluding delivery. Negotiated prices form the agreed
+base. Eligible waitlist merchants receive a one-time 30-day commission waiver
+from their first qualifying store activation. Commission reverses proportionally
+for refunded quantities. Actual provider charges are disclosed separately; the
+confirmed fee, shipping, refund and waiver rules are in the
+[launch commercial policy](launch-commercial-policy.md). Provider/tax acceptance
+still gates billing activation; illustrative charges are not actual fee quotes.
 
 Subscriptions, paid promotion formats/prices, ad-launch timing, and paid store
 verification remain to be decided. Advertising revenue cannot be assumed before
 there is useful shopper traffic. Merchant price floors and net margins after fees
-must be distinguished in the eventual pricing design.
+must be distinguished in financial disclosures.
 
 ## 7. Explicit later / excluded scope
 
@@ -465,8 +473,9 @@ launch scope; they are not silently deferred in this document.
   and manipulation prevention.
 - Seller-retention offer handling when a buyer cancels: price differences,
   additional payments/refunds, accepted deadlines, and unavailable stock.
-- New revenue policy, exact fees, launch ad scope, costs, and merchant net-margin
-  interpretation. No commission rate has been approved.
+- Verified provider charges/tax treatment, launch ad scope, costs and merchant
+  net-margin disclosures. The 3% commission and waitlist waiver are approved in
+  the linked launch commercial policy; do not reopen them as undecided.
 
 These are explicit design/validation tasks, not permission to invent requirements
 or imply an external provider has been selected.

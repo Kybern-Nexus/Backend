@@ -87,3 +87,14 @@ def test_search_and_media_overrides_reach_every_application_process():
         == "service_healthy"
     )
     assert "public-media:/app/var/public-media" in CONFIG["services"]["api"]["volumes"]
+
+
+def test_all_services_bound_local_logs_to_prevent_dependency_disk_exhaustion():
+    for name, service in CONFIG["services"].items():
+        logging = service.get("logging", {})
+        assert logging.get("driver") == "json-file", name
+        options = logging.get("options", {})
+        assert options.get("max-size") == "10m", name
+        assert options.get("max-file") == "3", name
+        assert options.get("mode") == "non-blocking", name
+        assert options.get("max-buffer-size") == "1m", name

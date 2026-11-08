@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-07",
-  "current_focus": "E-07",
+  "last_updated": "2026-11-08",
+  "current_focus": "R-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -638,7 +638,7 @@
         "backend",
         "frontend"
       ],
-      "status": "verified",
+      "status": "implemented",
       "owner_role": "engineering",
       "owner": "Codex (engineering implementer)",
       "depends_on": [
@@ -680,8 +680,8 @@
         "docs/implementation/browser-sessions.md",
         "Frontend: config/axiosConfig.ts, app/api/v1/[...path]/route.ts, lib/server/backend.ts, app/(seller)/layout.tsx, e2e/identity.spec.ts"
       ],
-      "blocker": null,
-      "next_action": "Local password matched but account remained unverified; test fresh resend/verification in user environment and fresh Google callback diagnostics. Credential-proven verification guidance and reset/resend browser regressions pass; live Google confirmation remains pending.",
+      "blocker": "R-01-F01: BUY-01/BUY-02/MP-01 require guest negotiation and secure conversation/offer linking, which are absent. Existing cookie/access-refresh/session/CSRF/ownership evidence is retained; guest-cart continuity alone does not satisfy the broader guest requirement.",
+      "next_action": "Implement and validate guest-owned negotiation plus atomic sign-in/registration claim, using docs/readiness/r01-findings.md. Retain opaque HTTP-only guest proof, CSRF/abuse limits, store/participant isolation, immutable history and explicit stock/order authority. Re-verify this criterion and dependent readiness after the gap is repaired; live OAuth/provider acceptance remains separate.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -699,7 +699,7 @@
         },
         {
           "criterion": 3,
-          "status": "passed",
+          "status": "pending",
           "evidence_refs": [
             "E-D-01-001"
           ]
@@ -719,7 +719,7 @@
         "backend",
         "frontend"
       ],
-      "status": "verified",
+      "status": "implemented",
       "owner_role": "engineering",
       "owner": "Codex (engineering implementer)",
       "depends_on": [
@@ -750,8 +750,8 @@
         "verification/test_catalog.py",
         "Frontend: components/inventory/workspace.tsx, app/(seller)/inventory/page.tsx"
       ],
-      "blocker": null,
-      "next_action": "Complete. D-03 adds versioned allowlisted Elasticsearch projections, reconciliation/reindexing and safe public media.",
+      "blocker": "R-01 corrected prerequisite verification: D-01 guest negotiation/history linking is incomplete (R01-F01). Existing module implementation and passing criterion evidence remain recorded. Implemented status reflects dependency readiness, not a finding that this module itself lost its functionality.",
+      "next_action": "Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -789,7 +789,7 @@
         "backend",
         "frontend"
       ],
-      "status": "verified",
+      "status": "implemented",
       "owner_role": "engineering",
       "owner": "Codex (engineering implementer)",
       "depends_on": [
@@ -826,8 +826,8 @@
         "../Frontend/components/inventory/workspace.tsx",
         "docs/search/projections-and-media-v0.1.0.md"
       ],
-      "blocker": null,
-      "next_action": "D-03 verified locally. Resolve D-04 policy-version/seller-control decision dependencies before the next module.",
+      "blocker": "R-01 corrected prerequisite verification: D-01 guest negotiation/history linking is incomplete (R01-F01). Existing module implementation and passing criterion evidence remain recorded. Implemented status reflects dependency readiness, not a finding that this module itself lost its functionality.",
+      "next_action": "Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -864,7 +864,7 @@
         "backend",
         "frontend"
       ],
-      "status": "verified",
+      "status": "implemented",
       "owner_role": "engineering",
       "owner": "Codex (engineering implementer)",
       "depends_on": [
@@ -903,8 +903,8 @@
         "../Frontend/app/(seller)/selling-preferences/page.tsx",
         "docs/conversations/store-context-and-control-v0.1.0.md"
       ],
-      "blocker": null,
-      "next_action": "Complete; proceed to P-01 authoritative decision engine and explicitly resolve DEC-13 numerical tuning before verification.",
+      "blocker": "R-01 corrected prerequisite verification: D-01 guest negotiation/history linking is incomplete (R01-F01). Existing module implementation and passing criterion evidence remain recorded. Implemented status reflects dependency readiness, not a finding that this module itself lost its functionality.",
+      "next_action": "Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -943,7 +943,7 @@
       "repositories": [
         "backend"
       ],
-      "status": "verified",
+      "status": "implemented",
       "owner_role": "engineering",
       "owner": "Codex (engineering implementer)",
       "depends_on": [
@@ -981,8 +981,8 @@
         "api/v1/database/migrations/versions/p01f812bc901a_pricepal_context_indexes.py",
         "docs/pricepal/p-01-acceptance.md"
       ],
-      "blocker": null,
-      "next_action": "P-01 acceptance passed. Proceed to P-03 immutable offers/summary acceptance. Live purchase and verified-comparison producer activation is tracked under T-01/T-02/T-04 and E-01; unknown sources remain disabled.",
+      "blocker": "R-01 corrected prerequisite verification: D-01 guest negotiation/history linking is incomplete (R01-F01). Existing module implementation and passing criterion evidence remain recorded. Implemented status reflects dependency readiness, not a finding that this module itself lost its functionality.",
+      "next_action": "Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1026,7 +1026,7 @@
         "backend",
         "frontend"
       ],
-      "status": "verified",
+      "status": "implemented",
       "owner_role": "engineering",
       "owner": "Codex (engineering implementer)",
       "depends_on": [
@@ -1059,8 +1059,8 @@
         "api/v1/database/migrations/versions/p03b821ed563c_direct_seller_offers.py",
         "docs/pricepal/offers-v0.1.0.md"
       ],
-      "blocker": null,
-      "next_action": "P-03 lifecycle acceptance passed. Proceed to P-02 language orchestration; C-01/C-02/E-05 retain checkout, durable reservations and notification producer activation. Reservation-backed acceptance remains explicitly blocked until C-02.",
+      "blocker": "R-01 corrected prerequisite verification: D-01 guest negotiation/history linking is incomplete (R01-F01). Existing module implementation and passing criterion evidence remain recorded. Implemented status reflects dependency readiness, not a finding that this module itself lost its functionality.",
+      "next_action": "Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1104,7 +1104,7 @@
         "backend",
         "frontend"
       ],
-      "status": "verified",
+      "status": "implemented",
       "owner_role": "engineering",
       "owner": "Codex (engineering implementer)",
       "depends_on": [
@@ -1159,8 +1159,8 @@
         "docs/pricepal/model-operations.md",
         "docs/implementation/evidence/p-02-completion.md"
       ],
-      "blocker": null,
-      "next_action": "Local-reported live smoke and isolated tests support the orchestration checkpoint. Review coverage is three live synthetic examples/outage handling, not a full 19-case model-quality certification. Continue C-01; broader language relevance/FAQ/preferences, invoice reconciliation and retention policy remain documented follow-up.",
+      "blocker": "R-01 corrected prerequisite verification: D-01 guest negotiation/history linking is incomplete (R01-F01). Existing module implementation and passing criterion evidence remain recorded. Implemented status reflects dependency readiness, not a finding that this module itself lost its functionality.",
+      "next_action": "Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1982,7 +1982,7 @@
         "backend",
         "frontend"
       ],
-      "status": "verified",
+      "status": "implemented",
       "owner_role": "engineering",
       "owner": "Codex",
       "depends_on": [
@@ -2033,8 +2033,8 @@
         "Frontend/components/store/MerchantDiscoveryLocation.tsx",
         "docs/implementation/evidence/e-01-completion.md"
       ],
-      "blocker": null,
-      "next_action": "E-01 and approved homepage product-panel correction verified. Return to C-01/DEC-12 clarification; explicit independent work and downstream deferrals are in docs/implementation/sequence-and-blockers.md.",
+      "blocker": "R-01 corrected prerequisite verification: D-01 guest negotiation/history linking is incomplete (R01-F01). Existing module implementation and passing criterion evidence remain recorded. Implemented status reflects dependency readiness, not a finding that this module itself lost its functionality.",
+      "next_action": "Retain the recorded implementation/acceptance evidence. Reassess verified status once D-01 guest negotiation/history linking and its dependent verification chain are complete; include any relevant guest-scope regression. See docs/readiness/r01-findings.md.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2597,9 +2597,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "engineering",
       "depends_on": [
         "E-07"
       ],
@@ -2621,10 +2621,24 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks E-07. Unresolved decisions: DEC-01, DEC-03. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Execute product/PP scenarios, negative access and all financial/stock invariants against exact release candidate. Include manual E-06 keyboard/screen-reader/theme/device review and the recorded axe incomplete findings; recheck real partner-backed journeys.",
+      "evidence_refs": [
+        "E-R01-001"
+      ],
+      "implementation_refs": [
+        "docs/readiness/r01-coverage.json",
+        "docs/readiness/r01-coverage.md",
+        "scripts/check_release_coverage.py",
+        "docs/readiness/partner-acceptance-plan.md",
+        "compose.dev.yaml",
+        "verification/test_compose.py",
+        "docs/readiness/r01-findings.md",
+        "docs/implementation/evidence/r-01-local-review-2026-11-08.md",
+        "docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json",
+        "frontend:app/messages/page.tsx",
+        "frontend:e2e/web-quality.spec.ts"
+      ],
+      "blocker": "E-07 application work is implemented. R-01 review identified an application gap: BUY-01/BUY-02/MP-01 guest negotiation and conversation/offer carry-over are not implemented; authenticated conversations and guest-cart linking do not satisfy that promise. Live partner acceptance (DEC-01/DEC-03), configured-model quality, real-device push/email and manual/deployed accessibility remain explicit gates.",
+      "next_action": "Finish recorded candidate browser/invariant acceptance, repair consequential defects and implement secure guest negotiation/history linking without weakening participant isolation. Use the 62-row scenario/invariant map to retain partial/deferred/manual/provider gaps. Account preparation is planned by the owner this week; activate no financial provider or live transfer from local evidence alone.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2633,8 +2647,10 @@
         },
         {
           "criterion": 2,
-          "status": "pending",
-          "evidence_refs": []
+          "status": "passed",
+          "evidence_refs": [
+            "E-R01-001"
+          ]
         },
         {
           "criterion": 3,
@@ -4462,6 +4478,27 @@
         "docs/implementation/evidence/e-07-completion-2026-11-07.md",
         "docs/implementation/workflow-notifications.md",
         "docs/implementation/notification-operations.md"
+      ]
+    },
+    {
+      "id": "E-R01-001",
+      "task_id": "R-01",
+      "recorded_at": "2026-11-08",
+      "revision": "Backend f709c22 application plus hashed Compose/regression/checker sources; Frontend initial 9e402a2, final affected checks a092168a3761a693fc48ad2ffde205f926318e97",
+      "environment": "Real isolated PostgreSQL/Redis/RabbitMQ/Celery/Elasticsearch/Mailpit and production webpack/Chromium; explicit external/manual/application gaps retained",
+      "commands": [
+        "Full isolated backend/broker suite: 1214 passed, no skips in 297.88s",
+        "Initial ordered browser journeys on Frontend 9e402a2: 33 passed in 5.7m; not rerun wholesale after presentation-only fallback fix",
+        "Final production build and real-API affected checks: web 4 passed in 50.9s; notifications 1 passed in 19.5s; SEO 2 passed in 14.6s",
+        "Frontend lint baseline clean before fallback repair; focused lint/format after repair; policy checks 2+3+3 passed",
+        "Release coverage checker: 62 scenarios/invariants, executable references valid; tracker, Ruff/format/whitespace checks passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-01-local-review-2026-11-08.md",
+        "docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json",
+        "docs/readiness/r01-findings.md",
+        "docs/readiness/partner-acceptance-plan.md"
       ]
     }
   ],

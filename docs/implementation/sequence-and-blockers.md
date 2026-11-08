@@ -313,3 +313,21 @@ DEC-07 owners/SLO/security signoff, production SMTP/device acceptance, web/CDN
 and partner gates remain explicit. Continue in order with R-01 release-candidate
 browser/integration and invariant acceptance, keeping unavailable external
 acceptance pending rather than silently skipping it.
+
+## R-01 first candidate review (2026-11-08)
+
+R-01 is in progress. E-R01-001 records 1,214 passing backend/broker tests, 33
+initial ordered browser journeys, and final affected-page/notification/SEO
+regressions after repairing a 320px conversation loading shift. Supporting-service
+log bounds and the six-GiB Compose envelope are repaired. The
+[62-row coverage map](../readiness/r01-coverage.md) validates executable
+references without treating mapping as a passed scenario.
+
+BUY-01/BUY-02/MP-01 guest negotiation and conversation/offer carry-over are not
+implemented; guest-cart continuity alone is insufficient. D-01's corresponding
+criterion and dependent verified statuses are corrected while existing feature
+evidence remains recorded. See [findings](../readiness/r01-findings.md).
+Implement the secure guest lifecycle next, and retain the
+[partner/manual acceptance plan](../readiness/partner-acceptance-plan.md) for the
+accounts being prepared by the owner. R-01 is not complete and later release
+gates are not silently passed.

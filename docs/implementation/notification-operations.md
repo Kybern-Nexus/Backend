@@ -140,9 +140,17 @@ and restores it in `finally`. Run database-based drills sequentially with other
 integration/browser tests. Both commands require the local observability Compose
 profile and this workspace's managed Docker socket.
 
-The development receiver has a 128 MB memory budget for its HTTP server plus
+The development receiver has a 64 MB memory budget for its HTTP server plus
 concurrent readiness/verification probes. Tempo local-blocks processing requires
 `metrics_generator.traces_storage.path`; the checked-in configuration keeps it
 on the existing persistent trace volume. After updating an older environment,
 restart Tempo and verify readiness before running trace/outage acceptance. Do not
 delete its volume to make a failed readiness check disappear.
+
+All Compose services, including the broker and tracing backends, use bounded
+Docker logs (three 10 MB files and a non-blocking 1 MB buffer). Changing Compose
+logging settings requires recreating existing containers; a restart alone keeps
+the old log configuration. Preserve named volumes, and never use `down -v` to
+recover disk space. The Docker log ring is a diagnostic buffer, not an audit or
+retention store; immutable business receipts remain in PostgreSQL. The 64 MB
+receiver budget preserves the checked six-GiB total Compose memory envelope.

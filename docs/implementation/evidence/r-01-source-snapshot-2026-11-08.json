@@ -1,0 +1,17 @@
+{
+  "recorded_at": "2026-11-08",
+  "backend_application_base": "f709c2227a78f151df08dea8360074f49e4fcd88",
+  "frontend_initial_ordered_journeys": "9e402a2",
+  "frontend_final_affected_checks": "a092168a3761a693fc48ad2ffde205f926318e97",
+  "scope": "Backend API/domain unchanged from base. Compose/test/checker changes recorded by hash. Initial ordered browser suite predates frontend fallback repair; final web/notification/SEO regressions use final frontend revision.",
+  "sha256": {
+    "compose.dev.yaml": "08200a219c8f618eb06fd226c5a226e9acfa015ca64e84dd7fad69015f712832",
+    "verification/test_compose.py": "4cb94564beb52e2f5dda375e0f1eab3c129fa69aaa9a2d5a5b4bdac10f5e6f6a",
+    "scripts/check_release_coverage.py": "a38ea23c059e80f64ec34e233f71d77c8e7ed67207cc4c734b591a8bddf3b670",
+    "docs/readiness/r01-coverage.json": "ff822dd9f4cc7d50c1293d346ab97b3de3379c86f74b68ef174a2c0ebb58da82",
+    "requirements.txt": "0289cb3eb5470b022d1e968e6bd5f6e168aa1880ba052e05289f9442ac948286",
+    "frontend:app/messages/page.tsx": "9a9842d5d30d1e887fa908f07c4674b6fc7e0487dfbd4327e568e2dafceadf40",
+    "frontend:e2e/web-quality.spec.ts": "aad571dd1e80b5489d099bcaa54992f999e4ba401aab45f1028cd949963d56fd",
+    "frontend:package-lock.json": "564b4943127c62ca98ce3a3ae70a937dd0533ffc011872475184a8da28a1dc6b"
+  }
+}
