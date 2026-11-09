@@ -177,6 +177,7 @@ Run these assertions against the recorded candidate; inspect the full scenario b
 
 - [verification/test_pricepal_engine.py::test_first_time_buyer_review_requires_readiness_then_explicit_wait](../../verification/test_pricepal_engine.py)
 - [verification/test_pricepal_engine.py::test_unknown_history_never_claims_new_or_loyal_customer](../../verification/test_pricepal_engine.py)
+- [verification/test_local_purchase_history.py](../../verification/test_local_purchase_history.py)
 
 Run these assertions against the recorded candidate; inspect the full scenario before accepting it.
 
@@ -300,8 +301,9 @@ Exercise real partner accepted-payment/stock-recovery semantics separately.
 
 - [verification/test_conversations.py::test_ongoing_relationship_and_separate_negotiations](../../verification/test_conversations.py)
 - [verification/test_offers.py::test_completed_deal_keeps_store_conversation_open_without_new_authority](../../verification/test_offers.py)
+- [verification/test_local_purchase_history.py](../../verification/test_local_purchase_history.py)
 
-Human review of returning-customer recall and confirmation using the configured model remains pending.
+Human review of returning-customer recall and confirmation using the configured model remains pending. Local purchase-count eligibility is now qualified by verified item receipts/settlements; this does not supply size/product-detail recall or learning.
 
 ## PP-28 — mapped
 

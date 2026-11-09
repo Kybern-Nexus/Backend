@@ -57,8 +57,10 @@ boundary after these corrections and checks. This review is not a security audit
 of the entire marketplace or a production-readiness declaration.
 
 Remaining work outside P-01:
-- T-01/T-02/T-04 must produce consistent verified purchase aggregates before real
-  introductory/loyalty history activates. The production source is unavailable.
+- R-01 now wires the bounded local purchase producer described in
+  `local-purchase-history.md`. Verified receipt/resolution coverage can establish
+  eligibility; incomplete/legacy/truncated history stays unknown. Live partner
+  acceptance, real-model review and capacity qualification remain separate.
 - E-01 supplies the operator-reviewed local catalog comparison producer described
   in `reviewed-catalog-comparisons.md`. It stays unknown without eligible reviewed
   identity/condition/delivery/quantity facts; text matching remains insufficient.

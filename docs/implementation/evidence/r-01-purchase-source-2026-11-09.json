@@ -1,0 +1,10 @@
+{
+  "recorded_at": "2026-11-09",
+  "base_revision": "c3e08db0d78d680c5084a55e94dec04333b38a49",
+  "sha256": {
+    "api/modules/pricepal/ledger_purchases.py": "6dd1f5879cae9e37036a1db59ce6f513f3bd3e5e5343d1b6e1e06bf08fa7c247",
+    "verification/test_local_purchase_history.py": "1d3b946f631ebcf9eada5fe1a8229fabbd0bb986b61647747e60acdfa790f2ff",
+    "verification/test_pricepal_purchase_service.py": "5714560f6260ef679da782ed918329bf88f9bd2845e5f416a06970c00814c44d",
+    "verification/test_refund_contracts.py": "764746195a2b1fe2f75e437ee43ee47d497bbc38485990a7b3ce6d30bc2ef721"
+  }
+}

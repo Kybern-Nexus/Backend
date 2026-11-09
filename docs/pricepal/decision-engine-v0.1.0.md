@@ -278,3 +278,12 @@ Migration p01f812bc901a adds indexes for public exact matching and scoped decisi
 history. Downgrade removes indexes only. Fresh empty/head/down/up verification is
 recorded with final P-01 evidence. Representative performance testing remains a
 release gate; adding indexes is not capacity certification.
+
+## R-01 local purchase-source activation (2026-11-09)
+
+The historical unavailable-source notes above are superseded by
+[local-purchase-history.md](local-purchase-history.md). Production composition
+uses local authoritative payment, receipt and settlement facts where coverage
+is complete. It remains unknown for guests, incomplete/legacy/truncated records
+and unsettled cases. No real-provider acceptance, purchase-detail recall,
+model-quality result or changed merchant authority is implied.

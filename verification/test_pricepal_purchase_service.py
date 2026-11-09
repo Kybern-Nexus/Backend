@@ -2,15 +2,18 @@
 
 # ruff: noqa: F811
 from uuid import UUID, uuid4
+
 import pytest
-from sqlalchemy import select, func
-from verification.test_conversations import chat, catalog, identity, work  # noqa: F401
-from verification.test_pricepal_service import request
-from api.modules.pricepal.purchases import PurchaseScope, PurchaseHistory
-from api.modules.pricepal.service import decide
+from sqlalchemy import func, select
+
+from api.modules.conversations import schemas
+from api.modules.conversations import service as conversations
 from api.modules.pricepal.models import DecisionRecord
-from api.modules.conversations import service as conversations, schemas
+from api.modules.pricepal.purchases import UNAVAILABLE, PurchaseHistory, PurchaseScope
+from api.modules.pricepal.service import decide
 from api.v1.app.user.models.user_model import User
+from verification.test_conversations import catalog, chat, identity, work  # noqa: F401
+from verification.test_pricepal_service import request
 
 pytestmark = pytest.mark.integration
 
@@ -49,7 +52,9 @@ def test_only_verified_same_scope_commerce_activates_customer_pricing(
                 rules=schemas.Rules(priorities=["new_customers", "loyalty"]),
             ),
         )
-        unknown = decide(db, db.get(User, buyer), nid, request(db, nid))
+        unknown = decide(
+            db, db.get(User, buyer), nid, request(db, nid), purchase_source=UNAVAILABLE
+        )
         assert reason not in unknown["decision"]["reasons"]
         trusted = decide(
             db,

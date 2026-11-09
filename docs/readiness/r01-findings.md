@@ -14,6 +14,16 @@ suite does not close an unimplemented requirement.
 | R01-F05 — live partner and real-device evidence unavailable | **Open external acceptance.** | Accounts are being prepared by the owner this week. Follow `partner-acceptance-plan.md`; sandbox/local fixtures cannot establish real custody, serviceability, bank outcomes, sender alignment or device delivery. |
 | R01-F06 — manual accessibility/model quality and sponsorship scope | **Open scoped acceptance.** | Keep keyboard/screen-reader/theme/device review, actual-model quality/cost review and any ad-launch decision explicit. A mapped assertion, axe result or future-feature label is not full scenario acceptance. |
 
+## R01-F08 — purchase eligibility producer (9 November)
+
+The default source previously always returned unknown, even though T-02/T-04/T-05
+now provide local receipt/resolution facts. The bounded local adapter now uses
+that evidence for registered buyer/store eligibility; guests, legacy/incomplete
+records, uncertain refunds and truncated scans stay unknown. See
+`../pricepal/local-purchase-history.md`. Actual-model recall/detail quality and
+provider/capacity acceptance remain separate. Final candidate results are in
+`../implementation/evidence/r-01-purchase-history-2026-11-09.md`.
+
 ## Guest negotiation implementation acceptance
 
 The implementation retains account authentication for checkout. Its local

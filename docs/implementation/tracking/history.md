@@ -267,3 +267,10 @@ Restored D-01 and the previously verified dependent chain after local regression
 retained earlier module evidence. R-01 remains in_progress with partner/manual/
 actual-model/device/production acceptance explicitly open. See guest evidence
 for exact candidate hashes, final counts and schema rollout/downgrade guard.
+
+2026-11-09 — R-01 local purchase-source follow-up (E-R01-003 / E-P-01-007).
+Replaced the permanent unknown producer with bounded authoritative buyer/store
+payment+receipt+settlement qualification. No chat/legacy/partial/truncated evidence
+can manufacture eligibility; fully refunded orders contribute zero. Count-only
+source and actual-model recall remain distinct. R-01 stays in_progress and
+provider/manual/device/security/production gates remain open.

@@ -690,6 +690,14 @@ def test_fully_refunded_paid_order_completes_without_inventing_handover(refund_s
             {"has_more": True, "cases": []},
         )["complete"]
 
+        from api.modules.pricepal.ledger_purchases import LOCAL_LEDGER_PURCHASES
+        from api.modules.pricepal.purchases import PurchaseScope
+
+        history = LOCAL_LEDGER_PURCHASES.read(
+            db, PurchaseScope(funded[0][3], funded[0][2]), as_of=utcnow()
+        )
+        assert history.complete and history.completed_count == 0
+
 
 def test_database_rejects_old_packing_quantity_after_verified_refund(refund_scope):
     from sqlalchemy.exc import DBAPIError

@@ -219,7 +219,8 @@
       "id": "PP-08",
       "automated_checks": [
         "verification/test_pricepal_engine.py::test_first_time_buyer_review_requires_readiness_then_explicit_wait",
-        "verification/test_pricepal_engine.py::test_unknown_history_never_claims_new_or_loyal_customer"
+        "verification/test_pricepal_engine.py::test_unknown_history_never_claims_new_or_loyal_customer",
+        "verification/test_local_purchase_history.py"
       ],
       "remaining_acceptance": "",
       "assessment": "mapped"
@@ -380,9 +381,10 @@
       "id": "PP-27",
       "automated_checks": [
         "verification/test_conversations.py::test_ongoing_relationship_and_separate_negotiations",
-        "verification/test_offers.py::test_completed_deal_keeps_store_conversation_open_without_new_authority"
+        "verification/test_offers.py::test_completed_deal_keeps_store_conversation_open_without_new_authority",
+        "verification/test_local_purchase_history.py"
       ],
-      "remaining_acceptance": "Human review of returning-customer recall and confirmation using the configured model remains pending.",
+      "remaining_acceptance": "Human review of returning-customer recall and confirmation using the configured model remains pending. Local purchase-count eligibility is now qualified by verified item receipts/settlements; this does not supply size/product-detail recall or learning.",
       "assessment": "partial"
     },
     {

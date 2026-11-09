@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-08. Plan: 0.3.0. Current focus: **R-01 — Critical browser/integration and invariant acceptance**.
+Snapshot updated: 2026-11-09. Plan: 0.3.0. Current focus: **R-01 — Critical browser/integration and invariant acceptance**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -390,8 +390,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/pricepal/, api/v1/database/migrations/versions/p01c943fa20ab_pricepal_decisions.py, docs/pricepal/decision-engine-v0.1.0.md, api/v1/database/migrations/versions/p01f812bc901a_pricepal_context_indexes.py, docs/pricepal/p-01-acceptance.md
-Evidence: E-P-01-001, E-P-01-002, E-P-01-003, E-P-01-004, E-P-01-005, E-P-01-006
+Implementation references: api/modules/pricepal/, api/v1/database/migrations/versions/p01c943fa20ab_pricepal_decisions.py, docs/pricepal/decision-engine-v0.1.0.md, api/v1/database/migrations/versions/p01f812bc901a_pricepal_context_indexes.py, docs/pricepal/p-01-acceptance.md, api/modules/pricepal/ledger_purchases.py, verification/test_local_purchase_history.py, docs/pricepal/local-purchase-history.md
+Evidence: E-P-01-001, E-P-01-002, E-P-01-003, E-P-01-004, E-P-01-005, E-P-01-006, E-P-01-007
 
 ### P-03
 
@@ -493,7 +493,7 @@ Repositories: backend. Requirements: PAY-*, DSP-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Obtain signed provider operation/statement acceptance when verification is available. Next independent module is T-02 fulfilment. Later workflows must use the guarded internal accounting contracts; E-03 consumes the private proceeds read. PricePal must keep completed-purchase coverage unavailable until fulfilment/resolution evidence is complete.
+Next action: Obtain signed provider operation/statement acceptance before live settlement. R-01 now consumes local verified receipt/dispute/refund coverage for bounded purchase-count eligibility; incomplete/legacy/truncated evidence remains unknown. Retain actual provider/production acceptance as pending.
 
 Acceptance:
 
@@ -781,8 +781,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts, docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md, docs/implementation/guest-conversations.md, verification/test_guest_conversations.py, frontend:e2e/guest-conversations.spec.ts
-Evidence: E-R01-001, E-R01-002
+Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts, docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md, docs/implementation/guest-conversations.md, verification/test_guest_conversations.py, frontend:e2e/guest-conversations.spec.ts, api/modules/pricepal/ledger_purchases.py, verification/test_local_purchase_history.py, docs/pricepal/local-purchase-history.md
+Evidence: E-R01-001, E-R01-002, E-R01-003
 
 ### R-02
 

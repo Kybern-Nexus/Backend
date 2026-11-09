@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-08",
+  "last_updated": "2026-11-09",
   "current_focus": "R-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
@@ -979,14 +979,18 @@
         "E-P-01-003",
         "E-P-01-004",
         "E-P-01-005",
-        "E-P-01-006"
+        "E-P-01-006",
+        "E-P-01-007"
       ],
       "implementation_refs": [
         "api/modules/pricepal/",
         "api/v1/database/migrations/versions/p01c943fa20ab_pricepal_decisions.py",
         "docs/pricepal/decision-engine-v0.1.0.md",
         "api/v1/database/migrations/versions/p01f812bc901a_pricepal_context_indexes.py",
-        "docs/pricepal/p-01-acceptance.md"
+        "docs/pricepal/p-01-acceptance.md",
+        "api/modules/pricepal/ledger_purchases.py",
+        "verification/test_local_purchase_history.py",
+        "docs/pricepal/local-purchase-history.md"
       ],
       "blocker": "",
       "next_action": "Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.",
@@ -995,7 +999,8 @@
           "criterion": 1,
           "status": "passed",
           "evidence_refs": [
-            "E-P-01-006"
+            "E-P-01-006",
+            "E-P-01-007"
           ]
         },
         {
@@ -1515,7 +1520,7 @@
         "docs/implementation/evidence/t-01-local-ledger.md"
       ],
       "blocker": "Local accounting, allocation, proceeds buckets and reconciliation core are implemented. Only live provider/statement/custody/fee-tax/reversal acceptance remains user-deferred under DEC-01/DEC-08/DEC-12. Completed purchase qualification also needs T-02/T-04 evidence; release/dispute/refund authority belongs to T-03/T-04/T-05, not a public ledger bypass.",
-      "next_action": "Obtain signed provider operation/statement acceptance when verification is available. Next independent module is T-02 fulfilment. Later workflows must use the guarded internal accounting contracts; E-03 consumes the private proceeds read. PricePal must keep completed-purchase coverage unavailable until fulfilment/resolution evidence is complete.",
+      "next_action": "Obtain signed provider operation/statement acceptance before live settlement. R-01 now consumes local verified receipt/dispute/refund coverage for bounded purchase-count eligibility; incomplete/legacy/truncated evidence remains unknown. Retain actual provider/production acceptance as pending.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2630,7 +2635,8 @@
       ],
       "evidence_refs": [
         "E-R01-001",
-        "E-R01-002"
+        "E-R01-002",
+        "E-R01-003"
       ],
       "implementation_refs": [
         "docs/readiness/r01-coverage.json",
@@ -2647,7 +2653,10 @@
         "docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md",
         "docs/implementation/guest-conversations.md",
         "verification/test_guest_conversations.py",
-        "frontend:e2e/guest-conversations.spec.ts"
+        "frontend:e2e/guest-conversations.spec.ts",
+        "api/modules/pricepal/ledger_purchases.py",
+        "verification/test_local_purchase_history.py",
+        "docs/pricepal/local-purchase-history.md"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
       "next_action": "Continue remaining partial scenario/manual acceptance and prepare partner sandbox contract checks when owner accounts are ready. Use the 62-row map and partner-acceptance-plan.md; do not infer production/provider approval from local fixtures.",
@@ -2662,7 +2671,8 @@
           "status": "passed",
           "evidence_refs": [
             "E-R01-001",
-            "E-R01-002"
+            "E-R01-002",
+            "E-R01-003"
           ]
         },
         {
@@ -4550,6 +4560,46 @@
         "docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md",
         "docs/implementation/guest-conversations.md",
         "docs/implementation/evidence/r-01-guest-source-snapshot-2026-11-08.json"
+      ]
+    },
+    {
+      "id": "E-P-01-007",
+      "task_id": "P-01",
+      "recorded_at": "2026-11-09",
+      "revision": "Backend c3e08db plus hashed local purchase-source candidate committed with this report; Frontend unchanged 019d4ce",
+      "environment": "Synthetic loopback PostgreSQL/Redis and isolated RabbitMQ; no live provider or real-model acceptance",
+      "commands": [
+        "Focused source/consumer/ledger: 45 passed in 13.18s",
+        "Receipt/refund: 31 passed in 16.30s",
+        "Final source/consumer/guest: 23 passed in 11.08s",
+        "Final full broker/backend: 1232 passed, no skips in 435.83s; actual guest/account browser journeys: 2 passed in 38.9s",
+        "Focused Ruff/format, coverage and tracker checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-01-purchase-history-2026-11-09.md",
+        "docs/implementation/evidence/r-01-purchase-source-2026-11-09.json",
+        "docs/pricepal/local-purchase-history.md"
+      ]
+    },
+    {
+      "id": "E-R01-003",
+      "task_id": "R-01",
+      "recorded_at": "2026-11-09",
+      "revision": "Backend c3e08db plus hashed local purchase-source candidate committed with this report; Frontend unchanged 019d4ce",
+      "environment": "Synthetic loopback PostgreSQL/Redis and isolated RabbitMQ; no live provider or real-model acceptance",
+      "commands": [
+        "Focused source/consumer/ledger: 45 passed in 13.18s",
+        "Receipt/refund: 31 passed in 16.30s",
+        "Final source/consumer/guest: 23 passed in 11.08s",
+        "Final full broker/backend: 1232 passed, no skips in 435.83s; actual guest/account browser journeys: 2 passed in 38.9s",
+        "Focused Ruff/format, coverage and tracker checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-01-purchase-history-2026-11-09.md",
+        "docs/implementation/evidence/r-01-purchase-source-2026-11-09.json",
+        "docs/pricepal/local-purchase-history.md"
       ]
     }
   ],
