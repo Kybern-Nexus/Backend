@@ -217,6 +217,18 @@
         "docs/implementation/evidence/p-01-core.md"
       ],
       "next_action": "Implement and verify the remaining trusted contextual source adapters in P-01; calibrate only within existing merchant boundaries."
+    },
+    {
+      "id": "DEC-14",
+      "title": "Physical pickup outside listed opening hours",
+      "status": "resolved",
+      "owner_role": "product",
+      "owner": "Product owner (explicit answer, 2026-11-09)",
+      "resolution": "Always restrict pickup to listed opening hours. No merchant-approved after-hours exception. Server-clock checks deny pickup codes and handover outside current listed hours; missing hours fail closed. Online sales and delivery remain separate.",
+      "evidence_refs": [
+        "docs/implementation/evidence/r-01-store-availability-2026-11-09.md"
+      ],
+      "next_action": "Strict server clock, closing-time expiry, merchant schedule setup/CAS and buyer disclosure are implemented and locally verified. Preserve the current listed-hours rule during provider/device/physical acceptance; no after-hours exception is permitted."
     }
   ],
   "tasks": [
@@ -2617,7 +2629,8 @@
       ],
       "decision_dependencies": [
         "DEC-01",
-        "DEC-03"
+        "DEC-03",
+        "DEC-14"
       ],
       "requirements": [
         "TST-*",
@@ -2636,7 +2649,8 @@
       "evidence_refs": [
         "E-R01-001",
         "E-R01-002",
-        "E-R01-003"
+        "E-R01-003",
+        "E-R01-004"
       ],
       "implementation_refs": [
         "docs/readiness/r01-coverage.json",
@@ -2656,10 +2670,17 @@
         "frontend:e2e/guest-conversations.spec.ts",
         "api/modules/pricepal/ledger_purchases.py",
         "verification/test_local_purchase_history.py",
-        "docs/pricepal/local-purchase-history.md"
+        "docs/pricepal/local-purchase-history.md",
+        "verification/test_store_availability.py",
+        "frontend:components/store/physical-hours.tsx",
+        "frontend:lib/store-hours.ts",
+        "docs/implementation/evidence/r-01-store-availability-2026-11-09.md",
+        "api/modules/commerce/pickup_hours.py",
+        "verification/test_pickup_hours.py",
+        "frontend:components/store/hours-editor.tsx"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "Continue remaining partial scenario/manual acceptance and prepare partner sandbox contract checks when owner accounts are ready. Use the 62-row map and partner-acceptance-plan.md; do not infer production/provider approval from local fixtures.",
+      "next_action": "MP-03 / DEC-14 local storefront and strict pickup-hours acceptance is complete. Continue remaining real partner, device/sender, actual-model, manual accessibility and production acceptance; physical pickup remains an external/manual MP-07 gate. Preserve the scenario map and current candidate evidence.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2672,7 +2693,8 @@
           "evidence_refs": [
             "E-R01-001",
             "E-R01-002",
-            "E-R01-003"
+            "E-R01-003",
+            "E-R01-004"
           ]
         },
         {
@@ -4600,6 +4622,24 @@
         "docs/implementation/evidence/r-01-purchase-history-2026-11-09.md",
         "docs/implementation/evidence/r-01-purchase-source-2026-11-09.json",
         "docs/pricepal/local-purchase-history.md"
+      ]
+    },
+    {
+      "id": "E-R01-004",
+      "task_id": "R-01",
+      "recorded_at": "2026-11-09",
+      "revision": "Backend a590521 plus hashed strict-hours candidate committed with report; Frontend 060a68a",
+      "environment": "Synthetic PostgreSQL/Redis/Elasticsearch and real production Next.js/Chromium; no live provider or physical pickup acceptance",
+      "commands": [
+        "Final strict-policy full backend/broker: 1242 passed, no skips in 335.80s",
+        "Final production browser: ordered 33 passed in 5.5m; guest/store 3 passed in 30.3s; web 4 passed in 49.4s; SEO 2 passed in 13.8s",
+        "Server boundary/setup/stale edit checks: 7 passed; frontend timezone/boundary checks: 2 passed",
+        "Production build, TypeScript, focused Ruff/ESLint/Prettier, whitespace, tracker and coverage checks passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-01-store-availability-2026-11-09.md",
+        "docs/implementation/evidence/r-01-availability-source-2026-11-09.json"
       ]
     }
   ],

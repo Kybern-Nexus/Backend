@@ -1,7 +1,9 @@
 """Explicit seller facts; missing fee/timing is never inferred as free/fast."""
 
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
 from api.modules.catalog.precision import MAX_MONEY
 
 State = Literal[
@@ -102,6 +104,15 @@ class Terms(Input):
 
 class Update(Terms):
     expected_revision: int = Field(ge=0)
+    business_hours: dict[str, list[str] | None] | None = None
+    expected_business_hours: dict[str, list[str] | None] | None = None
+
+    @field_validator("business_hours", "expected_business_hours")
+    @classmethod
+    def valid_business_hours(cls, value):
+        from api.v1.app.store.schemas.requests.store import hours
+
+        return hours(value) if value is not None else value
 
 
 class Address(Input):

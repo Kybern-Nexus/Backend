@@ -148,6 +148,10 @@ def decorate(db, order, row, result, *, now=None):
     result["timeline"] += result.pop("lifecycle_timeline")
     result["timeline"].sort(key=lambda e: e["occurred_at"])
     actions, buyer_actions = [], []
+    if row.method == "pickup":
+        from .pickup_hours import read
+
+        result["pickup_hours"] = read(db, order, now=now or utcnow())
     if (
         not result["payment_blocked"]
         and not result["cancellation_requested"]
@@ -179,7 +183,11 @@ def decorate(db, order, row, result, *, now=None):
         eligible = (row.method == "pickup" and result["pickup_ready_notified"]) or (
             row.method == "delivery" and row.state == "dispatched"
         )
-        if eligible and not result["deadline_missed"]:
+        if (
+            eligible
+            and not result["deadline_missed"]
+            and (row.method != "pickup" or result["pickup_hours"]["state"] == "open")
+        ):
             buyer_actions.append("code")
             actions.append("handover")
     result["actions"] = actions
@@ -240,6 +248,14 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
             reject("Code already issued. Request a new code to replace it.")
         return {"tracking": shipments.view(db, order, now=now)}
     tracked = shipments.view(db, order, now=now)
+    if (
+        kind in {"code", "handover"}
+        and row.method == "pickup"
+        and tracked["pickup_hours"]["state"] != "open"
+    ):
+        reject(
+            "Pickup codes and collection are available only during the store’s listed opening hours."
+        )
     allowed = tracked["actions" if merchant else "buyer_actions"]
     action = {
         "extension_proposed": "extension",
@@ -315,6 +331,10 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         code = f"{secrets.randbelow(100000000):08d}"
         control.code_digest = code_hash(order_id, code)
         control.code_expires_at = now + timedelta(minutes=15)
+        if row.method == "pickup":
+            control.code_expires_at = min(
+                control.code_expires_at, tracked["pickup_hours"]["closes_at"]
+            )
         control.code_issued_at = now
         # Rotation never resets a merchant's verification budget.
         event_kind = "code_issued"

@@ -24,10 +24,12 @@
       "id": "MP-03",
       "automated_checks": [
         "verification/test_fulfilment.py::test_defaults_never_offer_pickup_and_disabled_details_stay_private",
-        "verification/test_pricepal_service.py::test_manual_control_and_policy_changes_fence_pending_engine_requests"
+        "verification/test_pricepal_service.py::test_manual_control_and_policy_changes_fence_pending_engine_requests",
+        "verification/test_store_availability.py",
+        "verification/test_pickup_hours.py"
       ],
-      "remaining_acceptance": "Manually verify away status, physical opening hours and authorized Marts sales together on the storefront.",
-      "assessment": "partial"
+      "remaining_acceptance": "",
+      "assessment": "mapped"
     },
     {
       "id": "MP-04",

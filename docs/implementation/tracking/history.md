@@ -274,3 +274,15 @@ payment+receipt+settlement qualification. No chat/legacy/partial/truncated evide
 can manufacture eligibility; fully refunded orders contribute zero. Count-only
 source and actual-model recall remain distinct. R-01 stays in_progress and
 provider/manual/device/security/production gates remain open.
+
+2026-11-09 — R-01 availability distinction (E-R01-004). Inspected approved
+storefront and repaired hours-provided-only messaging with store-timezone
+open/closed/unknown guidance. Added actual guest/store/Marts/pause browser and
+negative API checks. DEC-14 explicitly tracks after-hours pickup policy; no
+appointment or hours-based financial/handover authority is invented. R-01
+remains in_progress; exact ordered/responsive/SEO results are in the report.
+
+2026-11-09 — DEC-14 resolved by owner: always restrict physical pickup to listed
+opening hours. Added server-clock code/handover denial and closing-time expiry,
+merchant schedule setup with stale-edit protection, and buyer schedule disclosure.
+Online sales/delivery stay separate; real physical acceptance is not inferred.

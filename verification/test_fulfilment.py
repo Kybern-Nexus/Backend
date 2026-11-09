@@ -39,6 +39,10 @@ pytestmark = pytest.mark.integration
 def pickup(**changes):
     return schema.Update(
         expected_revision=0,
+        business_hours={
+            day: ["00:00", "23:59"]
+            for day in ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+        },
         pickup={
             "enabled": True,
             "physical_location_confirmed": True,

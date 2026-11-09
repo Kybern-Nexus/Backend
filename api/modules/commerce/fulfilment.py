@@ -26,6 +26,8 @@ def view(db, store, *, lock=False):
     row = db.scalar(query)
     return {
         "store_name": store.store_name,
+        "business_hours": store.business_hours,
+        "hours_timezone": "Africa/Lagos",
         "revision": row.revision if row else 0,
         "terms": row.config if row else defaults(),
         "states": list(get_args(schema.State)),
@@ -50,6 +52,12 @@ def read_merchant(db, user):
 
 def update(db, user, body):
     store = merchant_store(db, user)
+    store = db.scalar(
+        select(Store)
+        .where(Store.id == store.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     db.execute(
         insert(FulfilmentSettings)
         .values(store_id=store.id, revision=0, config=defaults())
@@ -61,12 +69,30 @@ def update(db, user, body):
         .with_for_update()
         .execution_options(populate_existing=True)
     )
-    value = body.model_dump(mode="json", exclude={"expected_revision"})
-    if row.config == value:
+    value = body.model_dump(
+        mode="json",
+        exclude={"expected_revision", "business_hours", "expected_business_hours"},
+    )
+    opening = (
+        body.business_hours if body.business_hours is not None else store.business_hours
+    )
+    if (
+        body.business_hours is not None
+        and store.business_hours
+        and store.business_hours != opening
+        and body.expected_business_hours != store.business_hours
+    ):
+        reject("Physical opening hours changed. Refresh before saving.")
+    from .pickup_hours import configured
+
+    if body.pickup.enabled and not configured(opening):
+        reject("Set at least one physical opening period before enabling pickup.")
+    if row.config == value and store.business_hours == opening:
         return view(db, store)
     if row.revision != body.expected_revision:
         reject("Your fulfilment settings changed. Refresh before saving.")
     row.config = value
+    store.business_hours = opening
     row.revision += 1
     db.flush()
     return view(db, store)
@@ -113,6 +139,18 @@ def snapshot(db, store, choice):
             and terms["estimated_min_days"] is not None
         )
     else:
+        from .pickup_hours import configured
+
+        if not configured(store.business_hours):
+            reject(
+                "Pickup needs the store’s listed physical opening hours. Choose delivery or ask the merchant to set their hours."
+            )
+        terms = {
+            **terms,
+            "business_hours": store.business_hours,
+            "hours_timezone": "Africa/Lagos",
+            "pickup_hours_policy": "listed-hours-v1",
+        }
         timing_known = terms["ready_within_days"] is not None
     return {
         "method": choice.method,

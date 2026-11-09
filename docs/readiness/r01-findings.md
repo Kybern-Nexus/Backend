@@ -24,6 +24,21 @@ records, uncertain refunds and truncated scans stay unknown. See
 provider/capacity acceptance remain separate. Final candidate results are in
 `../implementation/evidence/r-01-purchase-history-2026-11-09.md`.
 
+## R01-F09/F10 — physical-store availability and pickup policy
+
+F09: the storefront's hours-provided label did not say whether the physical
+store is currently open. Listed-hours open/closed/unknown state now has its own
+pill, independent of device presence and online-order acceptance. Actual browser
+checks cover Marts sales while away/closed and explicit sales-policy/pause denial.
+See `../implementation/evidence/r-01-store-availability-2026-11-09.md`.
+
+F10 / DEC-14 was resolved by the owner: always restrict pickup to listed hours.
+Server time now gates code issuance and handover; codes expire at closing time.
+Unknown hours deny pickup, setup requires an actual opening period, and stale
+hours edits are rejected. Online sales/delivery remain separate. Buyer checkout
+and paid orders show the schedule; actual physical pickup remains separate
+acceptance under MP-07. Final regression results are recorded in the report.
+
 ## Guest negotiation implementation acceptance
 
 The implementation retains account authentication for checkout. Its local

@@ -135,6 +135,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-11 — CDN/hosting integration and performance budgets | open / Unassigned (engineering/operations) | Apply docs/implementation/web-performance-seo.md production checklist: select/configure domain/CDN/hosting, verify real cache HIT/expiry/purge and deployed p75 LCP/INP/CLS plus capacity. Local application evidence is E-E06-003; it does not resolve production acceptance. | E-06 |
 | DEC-12 — Financial item/quantity allocation and rounding rules | open / Unassigned (engineering/product/financial) | Commercial allocation questions answered: proportional eligible merchant discounts, actual-paid proportional quantity refunds, pre-promotion commission with proportional reversal, fault-only delivery refunds and rejection of commission/provider-fee shortfalls. Exact arithmetic implemented; final financial snapshots/ledger/refund execution and verified provider/tax allocations still required before payable checkout. Do not infer unknown provider fees. | C-01, C-02, T-01, T-05 |
 | DEC-13 — Numerical concession curves, small-gap limits and credible-intent scoring | resolved / Codex (engineering implementer within merchant price/consent boundaries) | pricepal-v1 defines integer headroom targets by style/ranked priorities, high-water 1%-asking movement screening, 5% platform cap intersected with merchant zero-default range, and selection/readiness/explicit wait screening that permits first-time buyers. No learned permission or unverified history inputs. Numerical defaults and remaining contextual adapters are documented in docs/pricepal/decision-engine-v0.1.0.md. | P-01 |
+| DEC-14 — Physical pickup outside listed opening hours | resolved / Product owner (explicit answer, 2026-11-09) | Always restrict pickup to listed opening hours. No merchant-approved after-hours exception. Server-clock checks deny pickup codes and handover outside current listed hours; missing hours fail closed. Online sales and delivery remain separate. | R-01 |
 
 ## Task scope and evidence
 
@@ -769,7 +770,7 @@ Repositories: backend, frontend. Requirements: TST-*, AUTH-*, SEC-*, OPS-*.
 
 Scenarios: MP-*, PP-*.
 
-Next action: Continue remaining partial scenario/manual acceptance and prepare partner sandbox contract checks when owner accounts are ready. Use the 62-row map and partner-acceptance-plan.md; do not infer production/provider approval from local fixtures.
+Next action: MP-03 / DEC-14 local storefront and strict pickup-hours acceptance is complete. Continue remaining real partner, device/sender, actual-model, manual accessibility and production acceptance; physical pickup remains an external/manual MP-07 gate. Preserve the scenario map and current candidate evidence.
 
 Acceptance:
 
@@ -781,8 +782,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts, docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md, docs/implementation/guest-conversations.md, verification/test_guest_conversations.py, frontend:e2e/guest-conversations.spec.ts, api/modules/pricepal/ledger_purchases.py, verification/test_local_purchase_history.py, docs/pricepal/local-purchase-history.md
-Evidence: E-R01-001, E-R01-002, E-R01-003
+Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts, docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md, docs/implementation/guest-conversations.md, verification/test_guest_conversations.py, frontend:e2e/guest-conversations.spec.ts, api/modules/pricepal/ledger_purchases.py, verification/test_local_purchase_history.py, docs/pricepal/local-purchase-history.md, verification/test_store_availability.py, frontend:components/store/physical-hours.tsx, frontend:lib/store-hours.ts, docs/implementation/evidence/r-01-store-availability-2026-11-09.md, api/modules/commerce/pickup_hours.py, verification/test_pickup_hours.py, frontend:components/store/hours-editor.tsx
+Evidence: E-R01-001, E-R01-002, E-R01-003, E-R01-004
 
 ### R-02
 

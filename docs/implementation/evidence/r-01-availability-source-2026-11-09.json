@@ -1,0 +1,36 @@
+{
+  "recorded_at": "2026-11-09",
+  "scope": "Final strict pickup policy and availability candidate; provider/physical acceptance remains separate.",
+  "repositories": {
+    "Backend": {
+      "base_revision": "a590521ff1803b61353f1763b798ea2446760595",
+      "sha256": {
+        "api/modules/commerce/fulfilment.py": "549001609dbd5d4508b3fa784a8184d4d33686718315580fa9ce53273a873cf9",
+        "api/modules/commerce/fulfilment_schemas.py": "05f615bb2af1359d276954768c5e07b51a69ee68dc857ba351ab72100c69d238",
+        "api/modules/commerce/shipment_lifecycle.py": "96a46c661c04a98d6eb4267f0f65760593db6484f7ef0a2a6d161a152ac9eaba",
+        "api/modules/commerce/pickup_hours.py": "8601d3fc1460c6e9c75f2c69beac86398743974f89a7df86af138f297186cbe3",
+        "verification/test_pickup_hours.py": "ce41d5373a317f17c120965a0c03813f04d50359cf603cdf01218ea29ac4d853",
+        "verification/test_store_availability.py": "8b6fc2a097b25cb1ed51fa5f040901f24bc0471732c059afc3125fea587ab289",
+        "verification/test_fulfilment.py": "5b6ba111109902cfa88821abd76e2ab3135985cef389c670504a813374ee6d82"
+      }
+    },
+    "Frontend": {
+      "base_revision": "019d4ced61b596f77e3cda1f7c720e272e360b71",
+      "sha256": {
+        "lib/store-hours.ts": "ce96b7274512588b4a17432be300dca549f7338912e67951cdd6975e10cc0915",
+        "lib/fulfilment.ts": "4bfca86e512e4ddb29d34920829a97d4ba65f5cc9d388022ad841bf9b30dd242",
+        "components/store/physical-hours.tsx": "5c1a98c84cfe6e3a4fbe22f1a8528e9e5bb011d8acbc87b234a4fc5a76c755b0",
+        "components/store/hours-editor.tsx": "239e127e44429e4ed9cbc61e992848701cb8d5038cce2988f17d022e746b4148",
+        "components/store/hours-summary.tsx": "5e0a249b70cd39829a296ea1e4ad10126c51d1b5b4943602bcad0b5ddd5aa07f",
+        "components/store/Storefront.tsx": "b0ab52f5078d4572c43cdb3f09ebab829e13c725bcb13167da9c771fb1dd6ff9",
+        "components/commerce/fulfilment-settings.tsx": "66346e492d3ff35f9c9efb5c7ebea9cfad92f61be1f69f7da631bcbf30184db1",
+        "components/commerce/fulfilment-picker.tsx": "d226a0cd5e3677d9bb6b1dd57429657d801b78ddf2b95477a252ddb1123b2c2c",
+        "components/commerce/fulfilment-lifecycle.tsx": "d1df0cf4320dbccbf56d19c199d9fcddddc6d0f9eefed1ec051965720a49cf11",
+        "components/commerce/checkout-review.tsx": "393f786aa2e54b2d65320f12bf7cda2588f71058942c88700919e66d444f0bee",
+        "scripts/store-hours.test.mjs": "82b1525926f66bc998f86f091f4186b2af2afd0623fcbdf577f8732494f5671e",
+        "e2e/guest-conversations.spec.ts": "ebf33689094ead5a8d16d1141de3d460edd294ef04cdae4c34094cf25d9b9bf7",
+        "e2e/identity.spec.ts": "7c240fc31216d57fe3761803c13a1a70b6a6828d33ae54fea9972d336ed87787"
+      }
+    }
+  }
+}

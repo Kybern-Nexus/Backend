@@ -24,12 +24,14 @@ Run these assertions against the recorded candidate; inspect the full scenario b
 
 Run these assertions against the recorded candidate; inspect the full scenario before accepting it.
 
-## MP-03 — partial
+## MP-03 — mapped
 
 - [verification/test_fulfilment.py::test_defaults_never_offer_pickup_and_disabled_details_stay_private](../../verification/test_fulfilment.py)
 - [verification/test_pricepal_service.py::test_manual_control_and_policy_changes_fence_pending_engine_requests](../../verification/test_pricepal_service.py)
+- [verification/test_store_availability.py](../../verification/test_store_availability.py)
+- [verification/test_pickup_hours.py](../../verification/test_pickup_hours.py)
 
-Manually verify away status, physical opening hours and authorized Marts sales together on the storefront.
+Run these assertions against the recorded candidate; inspect the full scenario before accepting it.
 
 ## MP-04 — mapped
 
