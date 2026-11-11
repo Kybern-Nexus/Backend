@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-09. Plan: 0.3.0. Current focus: **R-01 — Critical browser/integration and invariant acceptance**.
+Snapshot updated: 2026-11-11. Plan: 0.3.0. Current focus: **R-01 — Critical browser/integration and invariant acceptance**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -770,7 +770,7 @@ Repositories: backend, frontend. Requirements: TST-*, AUTH-*, SEC-*, OPS-*.
 
 Scenarios: MP-*, PP-*.
 
-Next action: MP-03 / DEC-14 local storefront and strict pickup-hours acceptance is complete. Continue remaining real partner, device/sender, actual-model, manual accessibility and production acceptance; physical pickup remains an external/manual MP-07 gate. Preserve the scenario map and current candidate evidence.
+Next action: R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval.
 
 Acceptance:
 
@@ -782,8 +782,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts, docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md, docs/implementation/guest-conversations.md, verification/test_guest_conversations.py, frontend:e2e/guest-conversations.spec.ts, api/modules/pricepal/ledger_purchases.py, verification/test_local_purchase_history.py, docs/pricepal/local-purchase-history.md, verification/test_store_availability.py, frontend:components/store/physical-hours.tsx, frontend:lib/store-hours.ts, docs/implementation/evidence/r-01-store-availability-2026-11-09.md, api/modules/commerce/pickup_hours.py, verification/test_pickup_hours.py, frontend:components/store/hours-editor.tsx
-Evidence: E-R01-001, E-R01-002, E-R01-003, E-R01-004
+Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts, docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md, docs/implementation/guest-conversations.md, verification/test_guest_conversations.py, frontend:e2e/guest-conversations.spec.ts, api/modules/pricepal/ledger_purchases.py, verification/test_local_purchase_history.py, docs/pricepal/local-purchase-history.md, verification/test_store_availability.py, frontend:components/store/physical-hours.tsx, frontend:lib/store-hours.ts, docs/implementation/evidence/r-01-store-availability-2026-11-09.md, api/modules/commerce/pickup_hours.py, verification/test_pickup_hours.py, frontend:components/store/hours-editor.tsx, frontend:components/modal/modal.tsx, frontend:e2e/keyboard.spec.ts, docs/implementation/evidence/r-01-keyboard-dialogs-2026-11-11.md
+Evidence: E-R01-001, E-R01-002, E-R01-003, E-R01-004, E-R01-005
 
 ### R-02
 

@@ -75,3 +75,14 @@ regressions, its local verification and the previously verified dependent chain
 and new D-01-attributed evidence. This does not certify live OAuth, production
 operations, external providers or manual/model-quality acceptance. R-01 stays
 in progress until those remaining scoped gates have evidence.
+
+## R01-F11 — keyboard dialog containment (11 November)
+
+Local keyboard acceptance passed; final affected regression is recorded in the
+keyboard evidence. The shared native modal supplies background inertness, explicit
+Tab/Shift+Tab wrapping and connected-opener restoration for offer/deal/stock/
+availability screens. Five real-API checks pass, including required field
+validation, protected dismissal during uncertain stock response, same-command
+retry and exact single stock change. Human screen-reader, physical device and
+other manual accessibility acceptance remain open. See
+`../implementation/evidence/r-01-keyboard-dialogs-2026-11-11.md`.

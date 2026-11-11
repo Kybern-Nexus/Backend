@@ -286,3 +286,21 @@ remains in_progress; exact ordered/responsive/SEO results are in the report.
 opening hours. Added server-clock code/handover denial and closing-time expiry,
 merchant schedule setup with stale-edit protection, and buyer schedule disclosure.
 Online sales/delivery stay separate; real physical acceptance is not inferred.
+
+2026-11-11 — R-01 keyboard-dialog work in progress. Shared native modal semantics,
+Tab wrapping, safe dismissal guards and opener restoration implemented for
+offer/deal/stock/availability screens. Initial focus failures were repaired;
+final viewport/protected-stock checks remain pending after canceled execution.
+No complete accessibility acceptance or final passing evidence is recorded.
+
+2026-11-11 — R01-F11 local keyboard acceptance (E-R01-005). Explicit Tab wrapping
+repaired native-only boundary failures; five final production-backed checks pass
+for offer widths, deal consent, merchant dialogs and response-loss stock recovery.
+Required field validation, safe uncertain-command dismissal guards and exact
+single-stock increment remain asserted. R-01 stays in_progress with manual and
+external gates; final broader regression details are in the report.
+
+2026-11-11 — R01-F11 local completion (E-R01-005). Final candidate passed 45
+browser checks (keyboard/ordered/guest/responsive), production build, clean
+repository-wide lint, type checks and tracker validation. R-01 remains
+in_progress for external providers, actual model, devices and manual acceptance.

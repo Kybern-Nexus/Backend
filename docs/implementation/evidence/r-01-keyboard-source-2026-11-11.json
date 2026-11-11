@@ -1,0 +1,16 @@
+{
+  "recorded_at": "2026-11-11",
+  "frontend_base": "060a68a50d12801037251605ce07a479b0285d9f",
+  "backend_application": "e81c891",
+  "sha256": {
+    "components/modal/modal.tsx": "390db63d9d3953f7a61cad0a4b5a3a9185f1bbc49e60e72ebad6c92042656351",
+    "components/modal/makeOfferModal.tsx": "5bd7e385e37e4cabd5188b0ecfd2d113d1bc0716a3a7d88a3065c927c3bdef90",
+    "components/conversations/workspace.tsx": "a227208752f4fef158e0a0da797acd2254dc16db5a1fb5aac50deb72fe3c906a",
+    "components/inventory/InventoryManagement.tsx": "beda5808ccad4f49f732915b88b93f846643971cf59c6df13e7b26889e3db576",
+    "components/inventory/InventoryManagement.module.css": "2f39e7eda576ca9ff4edfe99925610c558a255ea083ba75bbe9fef674ceae7ad",
+    "components/seller/MerchantDashboard.tsx": "8b017e72883cb159f518da837008b4378d88c830264533b089f6e7effa1152f1",
+    "playwright.config.ts": "634adac2be51f4b78079c6c79c725daa83d9bb20d88eb47cc831711720d11542",
+    "e2e/keyboard.spec.ts": "23378799ce2bf5a04b27bfb8062d2e8fdf83c231ac9f627d281948865d021aa2",
+    "e2e/identity.spec.ts": "34ca90547e3a811f51307b55e14c542d0284870c1c8bb302a13a506c42630873"
+  }
+}

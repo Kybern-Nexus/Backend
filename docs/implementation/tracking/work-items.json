@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-09",
+  "last_updated": "2026-11-11",
   "current_focus": "R-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
@@ -2650,7 +2650,8 @@
         "E-R01-001",
         "E-R01-002",
         "E-R01-003",
-        "E-R01-004"
+        "E-R01-004",
+        "E-R01-005"
       ],
       "implementation_refs": [
         "docs/readiness/r01-coverage.json",
@@ -2677,10 +2678,13 @@
         "docs/implementation/evidence/r-01-store-availability-2026-11-09.md",
         "api/modules/commerce/pickup_hours.py",
         "verification/test_pickup_hours.py",
-        "frontend:components/store/hours-editor.tsx"
+        "frontend:components/store/hours-editor.tsx",
+        "frontend:components/modal/modal.tsx",
+        "frontend:e2e/keyboard.spec.ts",
+        "docs/implementation/evidence/r-01-keyboard-dialogs-2026-11-11.md"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "MP-03 / DEC-14 local storefront and strict pickup-hours acceptance is complete. Continue remaining real partner, device/sender, actual-model, manual accessibility and production acceptance; physical pickup remains an external/manual MP-07 gate. Preserve the scenario map and current candidate evidence.",
+      "next_action": "R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2694,7 +2698,8 @@
             "E-R01-001",
             "E-R01-002",
             "E-R01-003",
-            "E-R01-004"
+            "E-R01-004",
+            "E-R01-005"
           ]
         },
         {
@@ -4640,6 +4645,24 @@
       "report_paths": [
         "docs/implementation/evidence/r-01-store-availability-2026-11-09.md",
         "docs/implementation/evidence/r-01-availability-source-2026-11-09.json"
+      ]
+    },
+    {
+      "id": "E-R01-005",
+      "task_id": "R-01",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend application unchanged e81c891; Frontend a7531b4 with hashed source snapshot",
+      "environment": "Synthetic PostgreSQL/Redis/search and production Next.js/Chromium; opt-in real-API harness; no live provider/model or screen-reader acceptance",
+      "commands": [
+        "Production webpack build, TypeScript and focused ESLint/Prettier passed",
+        "Keyboard/inertness/return-focus/stock-retry phase: 5 passed in 34.3s",
+        "Final affected browser regression: ordered 33 passed in 6.9m; guest 3 passed in 37.2s; responsive web 4 passed in 56.7s",
+        "Source-hash, tracker, coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-01-keyboard-dialogs-2026-11-11.md",
+        "docs/implementation/evidence/r-01-keyboard-source-2026-11-11.json"
       ]
     }
   ],
