@@ -304,3 +304,12 @@ external gates; final broader regression details are in the report.
 browser checks (keyboard/ordered/guest/responsive), production build, clean
 repository-wide lint, type checks and tracker validation. R-01 remains
 in_progress for external providers, actual model, devices and manual acceptance.
+
+2026-11-11 — R-02 local recovery baseline (E-R02-001, E-R02-002). API
+load exposed synchronous authentication blocking the event loop; the fix passed
+the identical 1,000-request workload and three dependency recovery drills.
+Added 64-job offline backlog/duplicate burst and in-flight worker crash recovery
+checks against real RabbitMQ and owned Celery workers. Full isolated Backend
+suite with broker checks enabled: 1,254 passed in 383.78s. R-02 stays in_progress;
+managed failover, sustained production load/SLOs, financial-provider recovery
+and independent operational acceptance remain open. INV-11 stays partial.

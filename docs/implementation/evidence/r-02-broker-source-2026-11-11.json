@@ -1,0 +1,6 @@
+{
+  "base_revision": "4e0ac73da71e8820071d9b93cf170fb25930fc17",
+  "sha256": {
+    "verification/test_broker_delivery.py": "6ebc9de0f3297cd83ad03ffa26661e3e3f0ce2cb08f463412b63a7b07354216f"
+  }
+}

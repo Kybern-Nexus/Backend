@@ -793,7 +793,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Local bounded capacity/recovery baseline complete; authentication event-loop blocking fixed. Agree production workloads/SLOs and complete sustained/write, broker/worker recovery, deployed CDN, provider and operational acceptance. R-01 prerequisite remains open.
+Next action: Local API capacity/dependency recovery plus bounded queue backlog, duplicate burst and in-flight worker crash checks pass. Agree production workloads/SLOs and complete sustained/write load, broker saturation/fairness, managed failover, deployed CDN, financial-provider and operational acceptance. R-01 prerequisite remains open.
 
 Acceptance:
 
@@ -805,8 +805,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py
-Evidence: E-R02-001
+Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py
+Evidence: E-R02-001, E-R02-002
 
 ### R-03
 

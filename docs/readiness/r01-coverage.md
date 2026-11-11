@@ -424,8 +424,10 @@ GIGL physical receipt authenticity and partner release clocks need live acceptan
 - [verification/test_payment_stock_coordination.py::test_payment_and_stock_writes_roll_back_together_on_unexpected_failure](../../verification/test_payment_stock_coordination.py)
 - [verification/test_notification_activity.py::test_bridge_rollback_removes_source_with_immutable_record](../../verification/test_notification_activity.py)
 - [verification/test_durable_jobs.py](../../verification/test_durable_jobs.py)
+- [verification/test_broker_delivery.py::test_offline_backlog_drains_and_duplicate_burst_has_one_receipt_per_event](../../verification/test_broker_delivery.py)
+- [verification/test_broker_delivery.py::test_killed_worker_redelivers_an_unacknowledged_inflight_job](../../verification/test_broker_delivery.py)
 
-Operational outage/recovery drill evidence belongs alongside tests, not inferred from this map.
+Local API dependency faults and bounded broker/worker recovery are scoped in R-02 evidence. Managed-service outages, sustained load, financial side-effect recovery and operational acceptance remain open; do not infer launch recovery from these tests.
 
 ## INV-12 — partial
 

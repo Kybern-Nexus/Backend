@@ -7,13 +7,16 @@ import tempfile
 import time
 from datetime import timedelta
 from uuid import uuid4
+
 import pytest
-from sqlalchemy import select, delete
-from sqlalchemy.orm import sessionmaker
 from kombu import Queue
-from api.v1.database.db import engine
-from api.infrastructure.jobs.models import OutboxEvent, InboxReceipt
+from sqlalchemy import delete, select
+from sqlalchemy.orm import sessionmaker
+
+from api.infrastructure.jobs.models import InboxReceipt, OutboxEvent
 from api.infrastructure.jobs.service import enqueue, publish_due, utcnow
+from api.v1.database import registry  # noqa: F401 - register worker metadata
+from api.v1.database.db import engine
 
 pytestmark = [pytest.mark.integration, pytest.mark.broker]
 
@@ -29,8 +32,8 @@ def until(check, timeout=20):
 
 @pytest.fixture
 def broker():
-    from api.infrastructure.worker import app, settings
     from api.infrastructure.jobs.broker import ConfirmedPublisher
+    from api.infrastructure.worker import app, settings
 
     assert settings.TASK_QUEUE.startswith("verify.tasks.")
     assert settings.DEAD_LETTER_QUEUE.startswith("verify.dead.")
@@ -213,3 +216,96 @@ def test_malformed_task_is_rejected_to_native_dlq(broker):
         until(arrived)
         assert messages[0].payload[0] == ["malformed-synthetic-event-id"]
         messages[0].ack()
+
+
+def test_offline_backlog_drains_and_duplicate_burst_has_one_receipt_per_event(broker):
+    """Bounded backlog recovery, not a broker saturation/throughput benchmark."""
+    from sqlalchemy import func
+
+    factory, publisher, start, emit, complete, app, settings = broker
+    identifiers = [emit() for _ in range(64)]
+    # Publish only this fixture's IDs, never dispatch unrelated pending work.
+    with factory() as db:
+        for ident in identifiers:
+            publisher.publish(db.get(OutboxEvent, ident))
+    with app.connection_for_write() as connection:
+        queue = Queue(settings.TASK_QUEUE, channel=connection.default_channel)
+        assert queue.queue_declare(passive=True).message_count == 64
+    start()
+
+    def drained():
+        with factory() as db:
+            return (
+                db.scalar(
+                    select(func.count())
+                    .select_from(OutboxEvent)
+                    .where(
+                        OutboxEvent.id.in_(identifiers),
+                        OutboxEvent.status == "completed",
+                    )
+                )
+                == 64
+            )
+
+    until(drained, timeout=40)
+    with factory() as db:
+        for ident in identifiers:
+            publisher.publish(db.get(OutboxEvent, ident))
+    # A later FIFO marker proves the duplicate burst was consumed, rather than
+    # merely observing receipts left over from the original deliveries.
+    marker = emit()
+    with factory() as db:
+        publisher.publish(db.get(OutboxEvent, marker))
+    until(lambda: complete(marker), timeout=40)
+    with factory() as db:
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(InboxReceipt)
+                .where(InboxReceipt.event_id.in_(identifiers))
+            )
+            == 64
+        )
+        assert set(
+            db.scalars(
+                select(OutboxEvent.handler_attempts).where(
+                    OutboxEvent.id.in_(identifiers)
+                )
+            )
+        ) == {1}
+
+
+def test_killed_worker_redelivers_an_unacknowledged_inflight_job(broker):
+    """Kill only the owned worker while its consumer is waiting for a DB lock."""
+    from sqlalchemy import text
+
+    factory, publisher, start, emit, complete, _app, _settings = broker
+    child = start()
+    ident = emit()
+    with factory.begin() as blocker:
+        blocker.execute(
+            select(OutboxEvent).where(OutboxEvent.id == ident).with_for_update()
+        ).scalar_one()
+        blocker_pid = blocker.scalar(text("select pg_backend_pid()"))
+        with factory() as db:
+            publisher.publish(db.get(OutboxEvent, ident))
+
+        def consumer_waiting():
+            with factory() as db:
+                return db.scalar(
+                    text(
+                        "select exists (select 1 from pg_stat_activity "
+                        "where :blocker = any(pg_blocking_pids(pid)))"
+                    ),
+                    {"blocker": blocker_pid},
+                )
+
+        until(consumer_waiting)
+        child.kill()
+        child.wait(timeout=5)
+        assert blocker.get(InboxReceipt, ident) is None
+    start()
+    until(lambda: complete(ident))
+    with factory() as db:
+        assert db.get(InboxReceipt, ident) is not None
+        assert db.get(OutboxEvent, ident).handler_attempts == 1
