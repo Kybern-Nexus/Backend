@@ -113,3 +113,92 @@ def test_write_fault_reconciles_before_retry_and_always_restores_owned_resources
         assert proxy.online and lock.closed
 
     asyncio.run(check())
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("status", [200, 503])
+def test_response_drop_requires_real_upstream_success_and_no_second_mutation(
+    monkeypatch, status
+):
+    import json
+    from urllib.parse import urlsplit
+
+    from scripts.reliability_database import committed_response_loss
+
+    async def check():
+        selection = {"product_id": "p", "variant_id": "v", "unit_id": "u"}
+        current = {
+            "revision": 2,
+            "stores": [{"items": [dict(selection, quantity="2")]}],
+        }
+        forwarded = []
+
+        class Upstream:
+            def __init__(self, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                pass
+
+            async def put(self, url, content, headers):
+                nonlocal current
+                forwarded.append(url)
+                if status == 200:
+                    body = json.loads(content)
+                    current = {
+                        "revision": 3,
+                        "stores": [
+                            {"items": [dict(selection, quantity=body["quantity"])]}
+                        ],
+                    }
+                return httpx.Response(status, json=current)
+
+        class Caller:
+            async def get(self, path):
+                return httpx.Response(200, json=current)
+
+            async def put(self, path, headers, json):
+                if path.startswith("http:"):
+                    import json as codec
+
+                    payload = codec.dumps(json).encode()
+                    reader, writer = await asyncio.open_connection(
+                        "127.0.0.1", urlsplit(path).port
+                    )
+                    try:
+                        writer.write(
+                            (
+                                "PUT /api/v1/commerce/cart/items HTTP/1.1\r\nCookie: synthetic=only\r\nX-CSRF-Token: synthetic\r\nOrigin: http://127.0.0.1:3011\r\nContent-Type: application/json\r\nContent-Length: "
+                                + str(len(payload))
+                                + "\r\n\r\n"
+                            ).encode()
+                            + payload
+                        )
+                        await writer.drain()
+                        assert await reader.read() == b"", (
+                            "Response must actually be dropped"
+                        )
+                    finally:
+                        writer.close()
+                        await writer.wait_closed()
+                    raise httpx.RemoteProtocolError("Synthetic lost response")
+                assert current["revision"] == 3
+                assert json["expected_revision"] == 2
+                return httpx.Response(200, json=current)
+
+        monkeypatch.setattr(httpx, "AsyncClient", Upstream)
+        report = {}
+        if status == 200:
+            await committed_response_loss(Caller(), "synthetic", selection, report)
+            assert report["passed"] and report["reconciled_committed"]
+            assert current["revision"] == 3
+        else:
+            with pytest.raises(AssertionError):
+                await committed_response_loss(Caller(), "synthetic", selection, report)
+            assert not report["passed"]
+        assert len(forwarded) == 1
+
+    asyncio.run(check())

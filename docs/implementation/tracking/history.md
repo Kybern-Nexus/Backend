@@ -350,3 +350,10 @@ update returned 503; reconciliation found unchanged state, retry incremented
 once, and replay was unchanged. Preceding cohort, later drills and cleanup
 passed. Probe suites: 45 passed in 13.78s. No application change. R-02 stays
 in_progress; actual commit/response-loss and production acceptance remain open.
+
+2026-11-11 — R-02 committed cart response loss (E-R02-008). An owned
+HTTP proxy dropped the response after a real upstream 200. The caller saw a
+connection error, reconciled the saved single increment, and retried without
+another mutation. Cohort, later drills and cleanup passed. Probe suites:
+50 passed in 13.77s. No application change; R-02 remains in_progress for
+endurance, actual COMMIT-boundary/managed and production/operational acceptance.

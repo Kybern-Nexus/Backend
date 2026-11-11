@@ -119,3 +119,89 @@ async def database_write_fault(client, token, selection, lock, proxy, report):
         passed=True, retry_revision_increment=1, identical_retry_unchanged=True
     )
     return report
+
+
+async def committed_response_loss(client, token, selection, report):
+    """Drop only one owned HTTP response after the real upstream commits."""
+    import httpx
+
+    report["passed"] = False
+    before = (await client.get("/api/v1/commerce/cart")).json()
+    items = [i for store in before["stores"] for i in store["items"]]
+    assert len(items) == 1
+    quantity = "1" if items[0]["quantity"] != "1" else "2"
+    body = dict(selection, quantity=quantity, expected_revision=before["revision"])
+    headers = {"X-CSRF-Token": token, "Origin": "http://127.0.0.1:3011"}
+    captured = {}
+    finished = asyncio.Event()
+
+    async def drop(reader, writer):
+        try:
+            raw = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), 5)
+            lines = raw.decode("ascii").split("\r\n")
+            assert lines[0] == "PUT /api/v1/commerce/cart/items HTTP/1.1"
+            incoming = dict(line.split(": ", 1) for line in lines[1:] if line)
+            incoming = {k.lower(): v for k, v in incoming.items()}
+            size = int(incoming["content-length"])
+            assert 0 < size < 8192
+            payload = await asyncio.wait_for(reader.readexactly(size), 5)
+            async with httpx.AsyncClient(timeout=5) as upstream:
+                response = await upstream.put(
+                    "http://127.0.0.1:8011/api/v1/commerce/cart/items",
+                    content=payload,
+                    headers={
+                        k: incoming[k]
+                        for k in ["cookie", "x-csrf-token", "origin", "content-type"]
+                    },
+                )
+                captured["status"] = response.status_code
+                if response.status_code == 200:
+                    captured["cart"] = response.json()
+        except (
+            AssertionError,
+            KeyError,
+            ValueError,
+            httpx.HTTPError,
+            TimeoutError,
+            asyncio.IncompleteReadError,
+        ) as error:
+            captured["failure_type"] = type(error).__name__
+        finally:
+            # Deliberately send no HTTP response to the caller.
+            writer.close()
+            await writer.wait_closed()
+            finished.set()
+
+    server = await asyncio.start_server(drop, "127.0.0.1", 0, limit=16384)
+    port = server.sockets[0].getsockname()[1]
+    try:
+        try:
+            await client.put(
+                f"http://127.0.0.1:{port}/api/v1/commerce/cart/items",
+                headers=headers,
+                json=body,
+            )
+        except httpx.RemoteProtocolError:
+            report["caller_lost_response"] = True
+        else:
+            raise AssertionError("Caller unexpectedly received the response")
+        await asyncio.wait_for(finished.wait(), 10)
+    finally:
+        server.close()
+        await server.wait_closed()
+    assert captured.get("status") == 200
+    report["upstream_committed_status"] = captured["status"]
+    saved = captured["cart"]
+    assert saved["revision"] == before["revision"] + 1
+    rows = [i for store in saved["stores"] for i in store["items"]]
+    assert len(rows) == 1 and rows[0]["quantity"] == quantity
+    assert all(rows[0][k] == v for k, v in selection.items())
+    recovered = await client.get("/api/v1/commerce/cart")
+    assert recovered.status_code == 200 and recovered.json() == saved
+    report["reconciled_committed"] = True
+    retry = await client.put("/api/v1/commerce/cart/items", headers=headers, json=body)
+    assert retry.status_code == 200 and retry.json() == saved
+    report.update(
+        passed=True, total_revision_increment=1, identical_retry_unchanged=True
+    )
+    return report

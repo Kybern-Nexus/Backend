@@ -267,6 +267,9 @@ async def main(args):
     cart_db_fault = getattr(args, "cart_db_fault", False)
     if cart_db_fault and cart_rounds < 4:
         raise ValueError("Database write fault requires cart rounds >=4")
+    response_loss = getattr(args, "cart_response_loss", False)
+    if response_loss and cart_rounds < 4:
+        raise ValueError("Response-loss fault requires cart rounds >=4")
     source = dict(os.environ)
     isolated = isolated_environment(source)
     search = urlsplit(test_search_url(source))
@@ -480,6 +483,13 @@ async def main(args):
                         db_proxy,
                         report["database_write_fault"],
                     )
+                if response_loss:
+                    from scripts.reliability_database import committed_response_loss
+
+                    report["committed_response_loss"] = {"passed": False}
+                    await committed_response_loss(
+                        client, tokens[0], selection, report["committed_response_loss"]
+                    )
                 for name, proxy, operation in [
                     (
                         "postgres",
@@ -594,6 +604,7 @@ if __name__ == "__main__":
     parser.add_argument("--sustain-seconds", type=int, default=0)
     parser.add_argument("--arrival-rate", type=int, default=5)
     parser.add_argument("--sustain-concurrency", type=int, default=8)
+    parser.add_argument("--cart-response-loss", action="store_true")
     parser.add_argument("--cart-db-fault", action="store_true")
     parser.add_argument("--cart-search-fault", action="store_true")
     parser.add_argument("--cart-rounds", type=int, default=0)

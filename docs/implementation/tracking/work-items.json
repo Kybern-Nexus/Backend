@@ -2750,7 +2750,8 @@
         "E-R02-004",
         "E-R02-005",
         "E-R02-006",
-        "E-R02-007"
+        "E-R02-007",
+        "E-R02-008"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2764,7 +2765,7 @@
         "verification/test_reliability_database.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Local search isolation during cart traffic and DB connection interruption of a lock-blocked write pass, with reconciliation before retry. Remaining: longer endurance, commit/response-loss faults, agreed production workload/SLOs, broker saturation/fairness, managed services, CDN, provider recovery and operational acceptance. R-01 remains open.",
+      "next_action": "Local rollback reconciliation and committed cart response-loss/retry checks pass. Remaining: longer endurance, database COMMIT-boundary/managed failover qualification, agreed production workload/SLOs, broker saturation/fairness, deployed CDN, provider-side effects and independent operational acceptance. R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2775,7 +2776,8 @@
             "E-R02-004",
             "E-R02-005",
             "E-R02-006",
-            "E-R02-007"
+            "E-R02-007",
+            "E-R02-008"
           ]
         },
         {
@@ -2788,7 +2790,8 @@
             "E-R02-004",
             "E-R02-005",
             "E-R02-006",
-            "E-R02-007"
+            "E-R02-007",
+            "E-R02-008"
           ]
         },
         {
@@ -2801,7 +2804,8 @@
             "E-R02-004",
             "E-R02-005",
             "E-R02-006",
-            "E-R02-007"
+            "E-R02-007",
+            "E-R02-008"
           ]
         }
       ],
@@ -4828,6 +4832,24 @@
         "docs/implementation/evidence/r-02-database-write-fault-2026-11-11.md",
         "docs/implementation/evidence/r-02-database-write-result-2026-11-11.json",
         "docs/implementation/evidence/r-02-database-write-source-2026-11-11.json"
+      ]
+    },
+    {
+      "id": "E-R02-008",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend a0595f1 plus hashed response-loss probe/tests; application unchanged",
+      "environment": "Isolated local API/PostgreSQL/Redis/search; owned loopback HTTP proxy drops response after actual cart PUT success; no financial provider",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_reliability_probe.py verification/test_reliability_mixed.py verification/test_reliability_database.py -q --tb=short: 50 passed in 13.77s",
+        ".venv/bin/python scripts/reliability_probe.py --requests 40 --concurrency 1 8 --cart-rounds 8 --cart-response-loss --output /tmp/martsplaza-response-loss.json: upstream committed 200, caller lost response, reconciled single increment, unchanged retry; preceding cohort, later recovery drills and cleanup passed",
+        "Ruff, formatting, source-hash, tracker, release-map and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-committed-response-loss-2026-11-11.md",
+        "docs/implementation/evidence/r-02-response-loss-result-2026-11-11.json",
+        "docs/implementation/evidence/r-02-response-loss-source-2026-11-11.json"
       ]
     }
   ],
