@@ -16,7 +16,7 @@
 #     port=19994,
 #     decode_responses=True,
 #     username="default",
-#     password="REMOVED",
+#     password= "REMOVED_LEGACY_EXAMPLE",
 # )
 #
 # schema = (

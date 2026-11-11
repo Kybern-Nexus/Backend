@@ -1,0 +1,291 @@
+{
+  "schema_version": 1,
+  "scope": "Synthetic local engineering baseline; not a production SLO/capacity certification",
+  "api_processes": 1,
+  "run_id": "a6b4c39e-98a6-4ff2-823c-4fcfa88c425b",
+  "stages": [
+    {
+      "concurrency": 1,
+      "requests": 200,
+      "elapsed_seconds": 10.271,
+      "requests_per_second": 19.47,
+      "completed": 200,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 60.03,
+          "p95_ms": 110.38,
+          "p99_ms": 146.59,
+          "max_ms": 146.59
+        },
+        "store": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 4.11,
+          "p95_ms": 7.16,
+          "p99_ms": 9.38,
+          "max_ms": 9.38
+        },
+        "search": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 118.93,
+          "p95_ms": 172.21,
+          "p99_ms": 231.3,
+          "max_ms": 231.3
+        },
+        "cart": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 7.22,
+          "p95_ms": 15.26,
+          "p99_ms": 36.15,
+          "max_ms": 36.15
+        }
+      }
+    },
+    {
+      "concurrency": 4,
+      "requests": 200,
+      "elapsed_seconds": 8.489,
+      "requests_per_second": 23.56,
+      "completed": 200,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 208.71,
+          "p95_ms": 382.51,
+          "p99_ms": 423.43,
+          "max_ms": 423.43
+        },
+        "store": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 10.26,
+          "p95_ms": 33.36,
+          "p99_ms": 82.15,
+          "max_ms": 82.15
+        },
+        "search": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 366.98,
+          "p95_ms": 649.45,
+          "p99_ms": 805.35,
+          "max_ms": 805.35
+        },
+        "cart": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 18.83,
+          "p95_ms": 75.25,
+          "p99_ms": 158.11,
+          "max_ms": 158.11
+        }
+      }
+    },
+    {
+      "concurrency": 8,
+      "requests": 200,
+      "elapsed_seconds": 9.277,
+      "requests_per_second": 21.56,
+      "completed": 200,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 504.34,
+          "p95_ms": 776.85,
+          "p99_ms": 796.28,
+          "max_ms": 796.28
+        },
+        "store": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 23.75,
+          "p95_ms": 60.45,
+          "p99_ms": 118.92,
+          "max_ms": 118.92
+        },
+        "search": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 789.52,
+          "p95_ms": 1245.14,
+          "p99_ms": 1294.85,
+          "max_ms": 1294.85
+        },
+        "cart": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 52.49,
+          "p95_ms": 99.57,
+          "p99_ms": 111.38,
+          "max_ms": 111.38
+        }
+      }
+    },
+    {
+      "concurrency": 16,
+      "requests": 200,
+      "elapsed_seconds": 60.005,
+      "requests_per_second": 3.2,
+      "completed": 192,
+      "timed_out": true,
+      "routes": {
+        "catalog": {
+          "count": 48,
+          "status": {
+            "200": 2,
+            "transport_error": 46
+          },
+          "p50_ms": 5007.74,
+          "p95_ms": 5025.07,
+          "p99_ms": 5048.9,
+          "max_ms": 5048.9
+        },
+        "store": {
+          "count": 48,
+          "status": {
+            "200": 7,
+            "transport_error": 41
+          },
+          "p50_ms": 5006.52,
+          "p95_ms": 5024.99,
+          "p99_ms": 5039.79,
+          "max_ms": 5039.79
+        },
+        "search": {
+          "count": 48,
+          "status": {
+            "transport_error": 48
+          },
+          "p50_ms": 5005.09,
+          "p95_ms": 5025.22,
+          "p99_ms": 5039.45,
+          "max_ms": 5039.45
+        },
+        "cart": {
+          "count": 48,
+          "status": {
+            "200": 7,
+            "transport_error": 41
+          },
+          "p50_ms": 5003.86,
+          "p95_ms": 5025.02,
+          "p99_ms": 5049.77,
+          "max_ms": 5049.77
+        }
+      }
+    },
+    {
+      "concurrency": 32,
+      "requests": 200,
+      "elapsed_seconds": 35.278,
+      "requests_per_second": 5.67,
+      "completed": 200,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 50,
+          "status": {
+            "transport_error": 50
+          },
+          "p50_ms": 5029.03,
+          "p95_ms": 5064.02,
+          "p99_ms": 5068.98,
+          "max_ms": 5068.98
+        },
+        "store": {
+          "count": 50,
+          "status": {
+            "transport_error": 50
+          },
+          "p50_ms": 5027.76,
+          "p95_ms": 5063.75,
+          "p99_ms": 5068.17,
+          "max_ms": 5068.17
+        },
+        "search": {
+          "count": 50,
+          "status": {
+            "transport_error": 50
+          },
+          "p50_ms": 5027.36,
+          "p95_ms": 5063.53,
+          "p99_ms": 5068.01,
+          "max_ms": 5068.01
+        },
+        "cart": {
+          "count": 50,
+          "status": {
+            "transport_error": 50
+          },
+          "p50_ms": 5027.05,
+          "p95_ms": 5063.28,
+          "p99_ms": 5067.78,
+          "max_ms": 5067.78
+        }
+      }
+    }
+  ],
+  "drills": [
+    {
+      "dependency": "postgres",
+      "outage_status": "transport_error",
+      "recovery_attempts": [
+        "transport_error",
+        "transport_error",
+        "transport_error",
+        "transport_error",
+        "transport_error",
+        "transport_error",
+        "transport_error",
+        "transport_error",
+        "transport_error",
+        "transport_error"
+      ],
+      "elapsed_seconds": 57.114,
+      "same_api_process": true,
+      "passed": false
+    }
+  ],
+  "generator": "closed-loop HTTP client, generator/proxies/API co-located",
+  "host_visible_cpu_count": 3,
+  "cpu_max": "200000 100000",
+  "memory_max": "8589934592",
+  "success": false,
+  "failure_type": "AssertionError",
+  "cleanup_complete": true,
+  "baseline_revision": "a63e535",
+  "source_snapshot": "r-02-local-source-2026-11-11.json"
+}

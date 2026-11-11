@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "scope": "Synthetic local engineering baseline; not a production SLO/capacity certification",
+  "api_processes": 1,
+  "run_id": "0d240a3e-a1f2-46f1-8048-71debc76c0fb",
+  "stages": [
+    {
+      "concurrency": 1,
+      "requests": 200,
+      "elapsed_seconds": 11.722,
+      "requests_per_second": 17.06,
+      "completed": 200,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 68.28,
+          "p95_ms": 113.45,
+          "p99_ms": 118.18,
+          "max_ms": 118.18
+        },
+        "store": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 4.62,
+          "p95_ms": 10.8,
+          "p99_ms": 14.62,
+          "max_ms": 14.62
+        },
+        "search": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 131.67,
+          "p95_ms": 216.17,
+          "p99_ms": 244.85,
+          "max_ms": 244.85
+        },
+        "cart": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 8.07,
+          "p95_ms": 15.94,
+          "p99_ms": 38.41,
+          "max_ms": 38.41
+        }
+      }
+    },
+    {
+      "concurrency": 4,
+      "requests": 200,
+      "elapsed_seconds": 8.729,
+      "requests_per_second": 22.91,
+      "completed": 200,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 207.08,
+          "p95_ms": 440.55,
+          "p99_ms": 508.53,
+          "max_ms": 508.53
+        },
+        "store": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 11.63,
+          "p95_ms": 48.18,
+          "p99_ms": 102.5,
+          "max_ms": 102.5
+        },
+        "search": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 375.97,
+          "p95_ms": 733.54,
+          "p99_ms": 787.48,
+          "max_ms": 787.48
+        },
+        "cart": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 23.53,
+          "p95_ms": 73.75,
+          "p99_ms": 86.64,
+          "max_ms": 86.64
+        }
+      }
+    },
+    {
+      "concurrency": 8,
+      "requests": 200,
+      "elapsed_seconds": 11.191,
+      "requests_per_second": 17.87,
+      "completed": 200,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 547.71,
+          "p95_ms": 1143.31,
+          "p99_ms": 1215.93,
+          "max_ms": 1215.93
+        },
+        "store": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 29.46,
+          "p95_ms": 90.74,
+          "p99_ms": 132.78,
+          "max_ms": 132.78
+        },
+        "search": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 847.55,
+          "p95_ms": 1808.5,
+          "p99_ms": 1906.22,
+          "max_ms": 1906.22
+        },
+        "cart": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 64.04,
+          "p95_ms": 136.89,
+          "p99_ms": 182.74,
+          "max_ms": 182.74
+        }
+      }
+    },
+    {
+      "concurrency": 16,
+      "requests": 200,
+      "elapsed_seconds": 11.362,
+      "requests_per_second": 17.6,
+      "completed": 200,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 1114.6,
+          "p95_ms": 2204.47,
+          "p99_ms": 2269.2,
+          "max_ms": 2269.2
+        },
+        "store": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 99.26,
+          "p95_ms": 415.72,
+          "p99_ms": 558.65,
+          "max_ms": 558.65
+        },
+        "search": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 1911.24,
+          "p95_ms": 3048.97,
+          "p99_ms": 3189.26,
+          "max_ms": 3189.26
+        },
+        "cart": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 169.45,
+          "p95_ms": 380.09,
+          "p99_ms": 511.43,
+          "max_ms": 511.43
+        }
+      }
+    },
+    {
+      "concurrency": 32,
+      "requests": 200,
+      "elapsed_seconds": 9.593,
+      "requests_per_second": 20.85,
+      "completed": 200,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 1666.74,
+          "p95_ms": 2958.53,
+          "p99_ms": 3194.58,
+          "max_ms": 3194.58
+        },
+        "store": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 768.48,
+          "p95_ms": 1460.83,
+          "p99_ms": 1613.78,
+          "max_ms": 1613.78
+        },
+        "search": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 2152.57,
+          "p95_ms": 2996.91,
+          "p99_ms": 4263.21,
+          "max_ms": 4263.21
+        },
+        "cart": {
+          "count": 50,
+          "status": {
+            "200": 50
+          },
+          "p50_ms": 742.94,
+          "p95_ms": 1921.58,
+          "p99_ms": 2365.06,
+          "max_ms": 2365.06
+        }
+      }
+    }
+  ],
+  "drills": [
+    {
+      "dependency": "postgres",
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "elapsed_seconds": 0.126,
+      "same_api_process": true,
+      "passed": true
+    },
+    {
+      "dependency": "redis",
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "elapsed_seconds": 0.209,
+      "same_api_process": true,
+      "passed": true
+    },
+    {
+      "dependency": "elasticsearch",
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "elapsed_seconds": 0.162,
+      "same_api_process": true,
+      "passed": true
+    }
+  ],
+  "generator": "closed-loop HTTP client, generator/proxies/API co-located",
+  "host_visible_cpu_count": 3,
+  "cpu_max": "200000 100000",
+  "memory_max": "8589934592",
+  "api_memory": {
+    "VmHWM": "345060 kB",
+    "VmRSS": "281948 kB",
+    "Threads": "40"
+  },
+  "success": true,
+  "cleanup_complete": true,
+  "baseline_revision": "a63e535",
+  "source_snapshot": "r-02-local-source-2026-11-11.json"
+}

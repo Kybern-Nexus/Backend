@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-11. Plan: 0.3.0. Current focus: **R-01 — Critical browser/integration and invariant acceptance**.
+Snapshot updated: 2026-11-11. Plan: 0.3.0. Current focus: **R-02 — Capacity, failure and sustained-load verification**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs E-07; Resolve DEC-01, DEC-03.
+Needs R-01; Resolve DEC-07.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -20,8 +20,8 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 4 |
-| in_progress | 1 |
+| planned | 3 |
+| in_progress | 2 |
 | blocked | 0 |
 | implemented | 13 |
 | verified | 14 |
@@ -111,7 +111,7 @@ G-01–G-08 have accountable, current evidence before production launch.
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
 | [R-01 — Critical browser/integration and invariant acceptance](#r-01) | in_progress | engineering | Needs E-07; Resolve DEC-01, DEC-03 |
-| [R-02 — Capacity, failure and sustained-load verification](#r-02) | planned | Unassigned (engineering) | Needs R-01; Resolve DEC-07 |
+| [R-02 — Capacity, failure and sustained-load verification](#r-02) | in_progress | Codex (engineering implementer) | Needs R-01; Resolve DEC-07 |
 | [R-03 — Security assessment and remediation](#r-03) | planned | Unassigned (engineering) | Needs R-01; Resolve DEC-07 |
 | [R-04 — Restore, migration/rollback and incident rehearsals](#r-04) | planned | Unassigned (engineering) | Needs R-01; Resolve DEC-07 |
 | [R-05 — Launch evidence review and release decision](#r-05) | planned | Unassigned (engineering) | Needs R-02, R-03, R-04; Resolve DEC-01, DEC-03, DEC-07, DEC-08 |
@@ -793,7 +793,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Measure agreed load/SLOs, connection/concurrency limits and queue isolation. Include E-06/DEC-11 deployed browser p75 LCP/INP/CLS, SSR/API capacity and genuine CDN cache HIT/expiry/purge acceptance.
+Next action: Local bounded capacity/recovery baseline complete; authentication event-loop blocking fixed. Agree production workloads/SLOs and complete sustained/write, broker/worker recovery, deployed CDN, provider and operational acceptance. R-01 prerequisite remains open.
 
 Acceptance:
 
@@ -805,8 +805,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py
+Evidence: E-R02-001
 
 ### R-03
 

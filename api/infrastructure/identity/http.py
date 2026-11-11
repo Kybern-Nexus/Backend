@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from .limiting import BrowserRateLimit as RateLimiter
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -47,6 +48,12 @@ def user_payload(user):
 
 
 async def current_user(request: Request, db: Session = Depends(get_db)):
+    # SQLAlchemy/psycopg2 are synchronous. A pool checkout must never block the
+    # event loop that lets other requests finish and return their connections.
+    return await run_in_threadpool(_current_user, request, db)
+
+
+def _current_user(request, db):
     try:
         user, session = sessions.authenticate(
             db, request.cookies.get(sessions.cookie_names(settings)["access"]), settings

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-11-11",
-  "current_focus": "R-01",
+  "current_focus": "R-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -2721,9 +2721,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "R-01"
       ],
@@ -2743,25 +2743,37 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-R02-001"
+      ],
+      "implementation_refs": [
+        "scripts/reliability_probe.py",
+        "verification/test_reliability_probe.py",
+        "api/infrastructure/identity/http.py"
+      ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Measure agreed load/SLOs, connection/concurrency limits and queue isolation. Include E-06/DEC-11 deployed browser p75 LCP/INP/CLS, SSR/API capacity and genuine CDN cache HIT/expiry/purge acceptance.",
+      "next_action": "Local bounded capacity/recovery baseline complete; authentication event-loop blocking fixed. Agree production workloads/SLOs and complete sustained/write, broker/worker recovery, deployed CDN, provider and operational acceptance. R-01 prerequisite remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-R02-001"
+          ]
         },
         {
           "criterion": 2,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-R02-001"
+          ]
         },
         {
           "criterion": 3,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-R02-001"
+          ]
         }
       ],
       "scenarios": []
@@ -4663,6 +4675,25 @@
       "report_paths": [
         "docs/implementation/evidence/r-01-keyboard-dialogs-2026-11-11.md",
         "docs/implementation/evidence/r-01-keyboard-source-2026-11-11.json"
+      ]
+    },
+    {
+      "id": "E-R02-001",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend baseline a63e535 plus hashed source snapshot",
+      "environment": "Isolated local PostgreSQL/Redis/Elasticsearch, one API process and colocated generator; 2 CPU quota, 8 GiB memory limit",
+      "commands": [
+        "scripts/reliability_probe.py --requests 200 --concurrency 1 4 8 16 32",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_reliability_probe.py verification/test_identity_http.py verification/test_browser_sessions.py verification/test_guest_conversations.py verification/test_discovery.py verification/test_guest_cart_http.py -q --tb=short: 64 passed in 17.54s",
+        "Tracker, coverage, Ruff and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-local-baseline-2026-11-11.md",
+        "docs/implementation/evidence/r-02-local-before-2026-11-11.json",
+        "docs/implementation/evidence/r-02-local-after-2026-11-11.json",
+        "docs/implementation/evidence/r-02-local-source-2026-11-11.json"
       ]
     }
   ],
