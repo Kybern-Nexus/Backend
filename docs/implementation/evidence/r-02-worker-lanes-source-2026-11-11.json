@@ -1,0 +1,15 @@
+{
+  "base_revision": "e5800a1705763bbb81327de2f28376605e409709",
+  "sha256": {
+    "api/infrastructure/jobs/topology.py": "a8a0541afff4eb47dd76c1c2b5360ab124489d676de1e6dca76ceddf3122b3c2",
+    "api/infrastructure/jobs/broker.py": "f41bb9abaf3b527d719b55beab55652df58c5f35932ff47c6cc84bf7e76a97c9",
+    "api/infrastructure/settings.py": "118d42ab468187b1bc4ffd7e518b6d512b645cd21a59cd02bd42c477199a56d3",
+    "api/infrastructure/worker.py": "266a421367b24ca31b06a250d22d424a3d1a3185d6eff4149fcd070b6b9023e4",
+    "compose.dev.yaml": "a80c70431e884a957df6e58bd2755f529471c9a7f9f27f5357bb7904db8aa926",
+    "verification/test_broker_delivery.py": "fee7b337e57a4832c91215cae20b69fbe78ae2b29c1c7494751317b76381aaac",
+    "verification/test_job_routing.py": "885a0ebe9dd3eac3c782ef97b7abc4c359c2c33b9dd043e0138e048cc8bf1fc9",
+    "verification/test_compose.py": "c5e7db5141596d7b6215701835460f03c40ffbfee2898509c14dd9a94a434e5d",
+    ".env.compose.example": "ed71e135cfc7f1127f3d4fc2458efa7c077ab9042a342eb4531d0be1235d3620",
+    ".env.development.example": "7e7f5aeb5df1e6555d8e48acb38f5acf9d626ec0e1baafd1b29e7b6e7236a98e"
+  }
+}

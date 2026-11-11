@@ -98,3 +98,29 @@ def test_all_services_bound_local_logs_to_prevent_dependency_disk_exhaustion():
         assert options.get("max-file") == "3", name
         assert options.get("mode") == "non-blocking", name
         assert options.get("max-buffer-size") == "1m", name
+
+
+def test_independent_lane_workers_share_config_without_changing_critical_subscription():
+    names = [
+        "api",
+        "dispatcher",
+        "indexer",
+        "worker",
+        "worker-dialogue",
+        "worker-notifications",
+        "worker-search",
+    ]
+    for name in names:
+        env = CONFIG["services"][name]["environment"]
+        for field in [
+            "DIALOGUE_QUEUE_SUFFIX",
+            "NOTIFICATION_QUEUE_SUFFIX",
+            "SEARCH_QUEUE_SUFFIX",
+        ]:
+            assert env[field].startswith("${MP_" + field + ":-")
+    for lane in ["dialogue", "notifications", "search"]:
+        service = CONFIG["services"]["worker-" + lane]
+        assert service["environment"]["WORKER_ROLE"] == lane
+        assert service["command"] != CONFIG["services"]["worker"]["command"]
+        assert "--pool=solo" in service["command"]
+        assert service["mem_limit"] == "256m"

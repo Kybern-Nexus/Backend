@@ -2752,7 +2752,8 @@
         "E-R02-006",
         "E-R02-007",
         "E-R02-008",
-        "E-R02-009"
+        "E-R02-009",
+        "E-R02-010"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2764,10 +2765,14 @@
         "verification/test_reliability_mixed.py",
         "scripts/reliability_database.py",
         "verification/test_reliability_database.py",
-        "scripts/reliability_resources.py"
+        "scripts/reliability_resources.py",
+        "api/infrastructure/jobs/topology.py",
+        "api/infrastructure/jobs/broker.py",
+        "api/infrastructure/worker.py",
+        "docs/operations/worker-queues.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Implement and validate independent queue/worker capacity for critical jobs versus slow model/notification work; topology currently uses one task queue and Compose worker concurrency 1. Paced 322s mixed baseline passes. Keep production workload/SLOs, longer representative endurance, managed failover, provider/CDN/device and operational gates open; R-01 remains open.",
+      "next_action": "Independent critical/dialogue/notification/search worker lanes implemented and real broker isolation verified. Next measure/address shared outbox publication fairness under backlog and lane observability/saturation. Keep agreed production SLOs, managed failover, provider/CDN/device and independent operations acceptance open; R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2780,7 +2785,8 @@
             "E-R02-006",
             "E-R02-007",
             "E-R02-008",
-            "E-R02-009"
+            "E-R02-009",
+            "E-R02-010"
           ]
         },
         {
@@ -2795,7 +2801,8 @@
             "E-R02-006",
             "E-R02-007",
             "E-R02-008",
-            "E-R02-009"
+            "E-R02-009",
+            "E-R02-010"
           ]
         },
         {
@@ -2810,7 +2817,8 @@
             "E-R02-006",
             "E-R02-007",
             "E-R02-008",
-            "E-R02-009"
+            "E-R02-009",
+            "E-R02-010"
           ]
         }
       ],
@@ -4873,6 +4881,26 @@
         "docs/implementation/evidence/r-02-paced-endurance-2026-11-11.md",
         "docs/implementation/evidence/r-02-endurance-result-2026-11-11.json",
         "docs/implementation/evidence/r-02-endurance-source-2026-11-11.json"
+      ]
+    },
+    {
+      "id": "E-R02-010",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend e5800a1 plus hashed queue topology/publisher/settings/worker/Compose/tests",
+      "environment": "Isolated PostgreSQL/Redis and real local RabbitMQ verification vhost; owned workers with distinct lane subscriptions; local Mailpit; Compose expansion/custom-name/memory contracts",
+      "commands": [
+        "Focused settings/routing/durable suite: 61 passed in 2.51s",
+        "Initial broad broker-enabled candidate: 1319 passed, 1 Compose-budget failure in 379.46s; budget corrected without changing the guard",
+        "Final affected settings/routing/durable/broker/notification/Compose suite: 86 passed in 69.71s",
+        "Final Compose contracts: 9 passed; all-profile Compose expansion and custom base/suffix subscriptions validated; existing ports unchanged",
+        "Focused Ruff/import checks, source-hash, tracker, release-map and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-worker-lanes-2026-11-11.md",
+        "docs/implementation/evidence/r-02-worker-lanes-source-2026-11-11.json",
+        "docs/operations/worker-queues.md"
       ]
     }
   ],

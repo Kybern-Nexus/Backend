@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     IO_RETRY_ATTEMPTS: int = Field(default=3, ge=0, le=10)
     BROKER_URL: SecretStr = SecretStr("")
     TASK_QUEUE: str = Field(default="martsplaza.tasks.v1", min_length=1)
+    DIALOGUE_QUEUE_SUFFIX: str = Field(default="dialogue", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
+    NOTIFICATION_QUEUE_SUFFIX: str = Field(default="notifications", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
+    SEARCH_QUEUE_SUFFIX: str = Field(default="search", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
     DEAD_LETTER_QUEUE: str = Field(default="martsplaza.dead", min_length=1)
     TASK_QUEUE_TYPE: Literal["classic", "quorum"] = "classic"
     TASK_EXCHANGE: str = Field(default="martsplaza.tasks", min_length=1)
@@ -207,6 +210,23 @@ class Settings(BaseSettings):
                     "Media endpoints must be origins without paths or query"
                 )
         return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def distinct_job_queues(self):
+        names = [self.TASK_QUEUE, self.DEAD_LETTER_QUEUE]
+        for suffix in (
+            self.DIALOGUE_QUEUE_SUFFIX,
+            self.NOTIFICATION_QUEUE_SUFFIX,
+            self.SEARCH_QUEUE_SUFFIX,
+        ):
+            names.append(self.TASK_QUEUE + "." + suffix)
+        if len(set(names)) != len(names) or any(
+            len(name.encode()) > 255 for name in names
+        ):
+            raise ValueError(
+                "Job queues must have distinct names of at most 255 UTF-8 bytes"
+            )
+        return self
 
     @model_validator(mode="after")
     def model_configuration(self):

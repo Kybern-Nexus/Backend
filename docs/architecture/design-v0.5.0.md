@@ -495,7 +495,7 @@ their current scope but do not validate this future architecture.
 | --- | --- | --- |
 | Service shape | Modular monolith, independently scalable API/worker processes | Direction approved |
 | Durable application store | PostgreSQL through SQLAlchemy; Redis reconstructible | Existing foundation, expanded design proposed |
-| Background reliability | PostgreSQL outbox/deadlines, RabbitMQ transport, Celery idempotent workers | Direction approved; topology/settings pending |
+| Background reliability | PostgreSQL outbox/deadlines, RabbitMQ transport, Celery idempotent workers | Configurable critical/dialogue/notification/search lanes implemented; production capacity and recovery acceptance pending |
 | Realtime/cache | Redis with durable state recovery | Direction approved |
 | Search | Elasticsearch, one rebuildable public projection | Engine approved; hosting/version/topology pending |
 | Flexible data | PostgreSQL JSONB initially; no additional NoSQL store without a specific need | Direction approved |
@@ -616,3 +616,12 @@ credentials, if needed, are separate scoped interfaces, not a permanent browser 
 Version update, 2026-10-19: 0.5.0 records AUTH-01–AUTH-06 and the browser contract.
 The existing runtime remains pending migration; required tests belong to the
 identity foundation and security gate G-03.
+
+### Worker execution lanes
+
+Separate critical, Marts dialogue, notification and search worker capacity uses
+configurable queues with the existing durable ID-only outbox/inbox protocol.
+See [worker queue operations](../operations/worker-queues.md) for routing, explicit
+consumer subscriptions and rolling/draining behaviour. Independent execution
+capacity does not reserve database or outbox publisher capacity; sustained
+fairness, managed failover and production SLO acceptance remain open.

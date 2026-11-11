@@ -365,3 +365,12 @@ snapshots retained. Probe suites: 54 passed in 14.53s. No application change.
 Confirmed single-queue/concurrency-1 development topology remains an isolation
 gap: independent critical/external-effect capacity is the next R-02 task.
 No managed-service, leak-freedom or production acceptance is inferred.
+
+2026-11-11 — R-02 worker queue isolation (E-R02-010). Added configurable
+critical/dialogue/notification/search routes and independent Compose workers.
+Real RabbitMQ tests prove ID-only routing and critical completion while the
+notification worker is blocked. Initial broad candidate: 1,319 passed, one
+Compose-budget failure; final caps restored to 6 GiB without weakening guard.
+Final affected suite: 86 passed in 69.71s. Port mappings and volumes preserved;
+rolling/draining documented. Shared publisher fairness, production sizing and
+external/operational acceptance remain open; R-02 stays in_progress.

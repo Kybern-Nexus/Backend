@@ -42,9 +42,11 @@ def broker():
     ids = set()
     workers = []
     logs = []
-    hostname = "verify-" + uuid4().hex + "@local"
 
-    def start():
+    def start(queue_names=None):
+        from api.infrastructure.jobs.topology import queue_names as configured_queues
+
+        worker_hostname = "verify-" + uuid4().hex + "@local"
         log = tempfile.TemporaryFile()
         logs.append(log)
         child = subprocess.Popen(
@@ -57,8 +59,9 @@ def broker():
                 "worker",
                 "--pool=solo",
                 "--concurrency=1",
-                "--queues=" + settings.TASK_QUEUE,
-                "--hostname=" + hostname,
+                "--queues="
+                + ",".join(queue_names or configured_queues(settings).values()),
+                "--hostname=" + worker_hostname,
                 "--loglevel=WARNING",
                 "--without-gossip",
                 "--without-mingle",
@@ -68,19 +71,29 @@ def broker():
             stderr=log,
         )
         workers.append(child)
-        until(lambda: bool(app.control.ping(destination=[hostname], timeout=0.5)))
+        until(
+            lambda: bool(app.control.ping(destination=[worker_hostname], timeout=0.5))
+        )
         return child
 
-    def emit(event_type="system.health"):
+    def emit(event_type="system.health", refs=None):
         ident = uuid4()
         ids.add(ident)
         with factory.begin() as db:
-            enqueue(db, event_type, {}, event_id=ident)
+            enqueue(db, event_type, refs or {}, event_id=ident)
         return ident
 
     def complete(ident):
         with factory() as db:
             return db.get(OutboxEvent, ident).status == "completed"
+
+    from api.infrastructure.jobs.topology import queues, task_queues
+
+    with app.connection_for_write() as connection:
+        _, dead = queues(settings)
+        dead(connection.default_channel).declare()
+        for task in task_queues(settings):
+            task(connection.default_channel).declare()
 
     try:
         yield (
@@ -114,7 +127,9 @@ def broker():
             db.execute(delete(InboxReceipt).where(InboxReceipt.event_id.in_(ids)))
             db.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(ids)))
         with app.connection_for_write() as connection:
-            for name in [settings.TASK_QUEUE, settings.DEAD_LETTER_QUEUE]:
+            from api.infrastructure.jobs.topology import queue_names
+
+            for name in [*queue_names(settings).values(), settings.DEAD_LETTER_QUEUE]:
                 Queue(name, channel=connection.default_channel).delete(
                     if_unused=False, if_empty=False
                 )
@@ -309,3 +324,77 @@ def test_killed_worker_redelivers_an_unacknowledged_inflight_job(broker):
     with factory() as db:
         assert db.get(InboxReceipt, ident) is not None
         assert db.get(OutboxEvent, ident).handler_attempts == 1
+
+
+def test_blocked_notification_worker_does_not_block_critical_queue(broker):
+    from sqlalchemy import text
+
+    from api.infrastructure.jobs.topology import queue_names
+
+    factory, publisher, start, emit, complete, app, settings = broker
+    names = queue_names(settings)
+    start([names["notifications"]])
+    slow = emit("notifications.email", {"delivery_id": uuid4()})
+    with factory.begin() as blocker:
+        blocker.execute(
+            select(OutboxEvent).where(OutboxEvent.id == slow).with_for_update()
+        ).scalar_one()
+        holder = blocker.scalar(text("select pg_backend_pid()"))
+        with factory() as db:
+            publisher.publish(db.get(OutboxEvent, slow))
+
+        def blocked():
+            with factory() as db:
+                return db.scalar(
+                    text(
+                        "select exists (select 1 from pg_stat_activity where :holder=any(pg_blocking_pids(pid)))"
+                    ),
+                    {"holder": holder},
+                )
+
+        until(blocked)
+        start([names["critical"]])
+        fast = emit()
+        with factory() as db:
+            publisher.publish(db.get(OutboxEvent, fast))
+        until(lambda: complete(fast))
+        assert blocked(), (
+            "Slow worker must still be blocked when critical work completes"
+        )
+        assert not complete(slow)
+        with factory() as db:
+            assert db.get(InboxReceipt, fast) is not None
+            assert db.get(OutboxEvent, fast).handler_attempts == 1
+    until(lambda: complete(slow))
+
+
+@pytest.mark.parametrize(
+    "event_type,lane",
+    [
+        ("system.health", "critical"),
+        ("dialogue.respond", "dialogue"),
+        ("notifications.email", "notifications"),
+        ("catalog.project", "search"),
+    ],
+)
+def test_confirmed_publisher_routes_id_only_tasks_to_each_real_lane(
+    broker, event_type, lane
+):
+    from api.infrastructure.jobs.topology import queue_names
+
+    factory, publisher, _start, emit, _complete, app, settings = broker
+    ident = emit(event_type)
+    with factory() as db:
+        publisher.publish(db.get(OutboxEvent, ident))
+    with app.connection_for_write() as connection:
+        for candidate, name in queue_names(settings).items():
+            queue = Queue(name, channel=connection.default_channel)
+            assert queue.queue_declare(passive=True).message_count == (
+                1 if candidate == lane else 0
+            )
+        queue = Queue(queue_names(settings)[lane], channel=connection.default_channel)
+        message = queue.get(no_ack=False)
+        assert message.headers["task"] == "martsplaza.execute"
+        assert message.payload[0] == [str(ident)]
+        assert message.payload[1] == {}
+        message.ack()

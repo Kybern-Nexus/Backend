@@ -6,6 +6,10 @@ x-application-logging: &id001
     max-file: '3'
     mode: non-blocking
     max-buffer-size: 1m
+x-job-lane-env: &job-lane-env
+  DIALOGUE_QUEUE_SUFFIX: ${MP_DIALOGUE_QUEUE_SUFFIX:-dialogue}
+  NOTIFICATION_QUEUE_SUFFIX: ${MP_NOTIFICATION_QUEUE_SUFFIX:-notifications}
+  SEARCH_QUEUE_SUFFIX: ${MP_SEARCH_QUEUE_SUFFIX:-search}
 x-commerce-env: &commerce-env
   STOCK_RESERVATION_SWEEP_SECONDS: ${MP_STOCK_RESERVATION_SWEEP_SECONDS:-30}
   STOCK_RESERVATION_BATCH_SIZE: ${MP_STOCK_RESERVATION_BATCH_SIZE:-100}
@@ -36,7 +40,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.27.10@sha256:b1f1be18af530d939a11ee8820b379e0c88eeec204d904bfad68862adced3a5a
     restart: unless-stopped
-    mem_limit: 128m
+    mem_limit: 64m
     ports:
     - 127.0.0.1:${MP_MAIL_UI_PORT:-8025}:8025
     - 127.0.0.1:${MP_MAIL_SMTP_PORT:-1025}:1025
@@ -85,14 +89,14 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
-    mem_limit: 192m
+    mem_limit: 128m
     environment:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
   rabbitmq:
     logging: *id001
     image: rabbitmq:4.1.6-management-alpine
-    mem_limit: 384m
+    mem_limit: 256m
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: martsplaza
@@ -117,7 +121,7 @@ services:
   elasticsearch:
     logging: *id001
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.5
-    mem_limit: 1536m
+    mem_limit: 1408m
     restart: unless-stopped
     environment:
       discovery.type: single-node
@@ -321,7 +325,7 @@ services:
       SUPPORT_MFA_ENCRYPTION_KEYS: ${MP_SUPPORT_MFA_ENCRYPTION_KEYS:-}
       SUPPORT_MFA_ACTIVE_KEY_ID: ${MP_SUPPORT_MFA_ACTIVE_KEY_ID:-v1}
       SUPPORT_MFA_TTL_SECONDS: ${MP_SUPPORT_MFA_TTL_SECONDS:-900}
-      <<: [*pricepal-model-env, *commerce-env]
+      <<: [*pricepal-model-env, *commerce-env, *job-lane-env]
     ports:
     - 127.0.0.1:${MP_API_PORT:-8000}:8000
     depends_on:
@@ -343,13 +347,13 @@ services:
     - app
     volumes:
     - public-media:/app/var/public-media
-  worker:
+  worker: &worker-service
     logging: *id001
     image: martsplaza-backend:dev
     mem_limit: 384m
     restart: unless-stopped
     build: *id002
-    environment:
+    environment: &worker-env
       TELEMETRY_ENABLED: ${MP_TELEMETRY_ENABLED:-true}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${MP_OTEL_ENDPOINT:-http://collector:4318}
       OTEL_EXPORTER_OTLP_HEADERS: ${MP_OTEL_HEADERS:-}
@@ -429,7 +433,7 @@ services:
       WEB_PUSH_ALLOWED_HOSTS: '${MP_WEB_PUSH_ALLOWED_HOSTS:-["fcm.googleapis.com","updates.push.services.mozilla.com","web.push.apple.com"]}'
       CONVERSATION_ENCRYPTION_KEYS: ${MP_CONVERSATION_ENCRYPTION_KEYS:-}
       CONVERSATION_ACTIVE_KEY_ID: ${MP_CONVERSATION_ACTIVE_KEY_ID:-v1}
-      <<: [*pricepal-model-env, *commerce-env]
+      <<: [*pricepal-model-env, *commerce-env, *job-lane-env]
     command:
     - venv/bin/celery
     - -A
@@ -452,13 +456,67 @@ services:
       - CMD
       - venv/bin/python
       - -c
-      - import os; from api.infrastructure.worker import app; assert app.control.ping(destination=['dev-worker@'+os.environ['HOSTNAME']],timeout=3)
+      - import os; from api.infrastructure.worker import app; assert app.control.ping(destination=['dev-'+os.environ.get('WORKER_ROLE','worker')+'@'+os.environ['HOSTNAME']],timeout=3)
       interval: 10s
       timeout: 15s
       retries: 18
       start_period: 20s
     profiles:
     - app
+  worker-dialogue:
+    mem_limit: 256m
+    <<: *worker-service
+    environment:
+      <<: *worker-env
+      WORKER_ROLE: dialogue
+    command:
+    - venv/bin/celery
+    - -A
+    - api.infrastructure.worker:app
+    - worker
+    - --queues=${MP_TASK_QUEUE:-martsplaza.tasks.v1}.${MP_DIALOGUE_QUEUE_SUFFIX:-dialogue}
+    - --pool=solo
+    - --concurrency=1
+    - --hostname=dev-dialogue@%h
+    - --loglevel=INFO
+    - --without-gossip
+    - --without-mingle
+  worker-notifications:
+    mem_limit: 256m
+    <<: *worker-service
+    environment:
+      <<: *worker-env
+      WORKER_ROLE: notifications
+    command:
+    - venv/bin/celery
+    - -A
+    - api.infrastructure.worker:app
+    - worker
+    - --queues=${MP_TASK_QUEUE:-martsplaza.tasks.v1}.${MP_NOTIFICATION_QUEUE_SUFFIX:-notifications}
+    - --pool=solo
+    - --concurrency=1
+    - --hostname=dev-notifications@%h
+    - --loglevel=INFO
+    - --without-gossip
+    - --without-mingle
+  worker-search:
+    mem_limit: 256m
+    <<: *worker-service
+    environment:
+      <<: *worker-env
+      WORKER_ROLE: search
+    command:
+    - venv/bin/celery
+    - -A
+    - api.infrastructure.worker:app
+    - worker
+    - --queues=${MP_TASK_QUEUE:-martsplaza.tasks.v1}.${MP_SEARCH_QUEUE_SUFFIX:-search}
+    - --pool=solo
+    - --concurrency=1
+    - --hostname=dev-search@%h
+    - --loglevel=INFO
+    - --without-gossip
+    - --without-mingle
   frontend:
     logging: *id001
     image: martsplaza-frontend:dev
@@ -499,7 +557,7 @@ services:
   collector:
     logging: *id001
     image: otel/opentelemetry-collector-contrib:0.137.0
-    mem_limit: 256m
+    mem_limit: 192m
     restart: unless-stopped
     command:
     - --config=/etc/otelcol/config.yaml
@@ -516,7 +574,7 @@ services:
   prometheus:
     logging: *id001
     image: prom/prometheus:v3.7.1
-    mem_limit: 256m
+    mem_limit: 128m
     restart: unless-stopped
     command:
     - --config.file=/etc/prometheus/prometheus.yml
@@ -534,7 +592,7 @@ services:
   loki:
     logging: *id001
     image: grafana/loki:3.5.7
-    mem_limit: 256m
+    mem_limit: 192m
     restart: unless-stopped
     command:
     - -config.file=/etc/loki/local.yaml
@@ -549,7 +607,7 @@ services:
   tempo:
     logging: *id001
     image: grafana/tempo:2.9.0
-    mem_limit: 512m
+    mem_limit: 384m
     restart: unless-stopped
     command:
     - -config.file=/etc/tempo.yaml
@@ -655,7 +713,7 @@ services:
     build:
       context: .
     environment:
-      <<: [*pricepal-model-env, *commerce-env]
+      <<: [*pricepal-model-env, *commerce-env, *job-lane-env]
       OTEL_SERVICE_NAME: martsplaza-dispatcher
       TELEMETRY_ENABLED: ${MP_TELEMETRY_ENABLED:-true}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${MP_OTEL_ENDPOINT:-http://collector:4318}
@@ -748,6 +806,7 @@ services:
     build:
       context: .
     environment:
+      <<: *job-lane-env
       OTEL_SERVICE_NAME: martsplaza-indexer
       TELEMETRY_ENABLED: ${MP_TELEMETRY_ENABLED:-true}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${MP_OTEL_ENDPOINT:-http://collector:4318}

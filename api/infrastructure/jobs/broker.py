@@ -2,9 +2,12 @@
 
 import ssl
 from urllib.parse import urlsplit
+
 from kombu import Connection, Producer
-from .topology import queues
-from api.infrastructure.telemetry import traced_publish, current_parent
+
+from api.infrastructure.telemetry import current_parent, traced_publish
+
+from .topology import event_lane, queues
 
 
 def tls_options(settings):
@@ -24,7 +27,7 @@ class ConfirmedPublisher:
     @traced_publish
     def publish(self, event):
         settings = self.settings
-        task_queue, dead_queue = queues(settings)
+        task_queue, dead_queue = queues(settings, event_lane(event.event_type))
         exchange, dead_exchange = task_queue.exchange, dead_queue.exchange
         with Connection(
             settings.BROKER_URL.get_secret_value(),
@@ -68,7 +71,7 @@ class ConfirmedPublisher:
                         headers=message.headers,
                         **message.properties,
                         exchange=exchange,
-                        routing_key=settings.TASK_QUEUE,
+                        routing_key=task_queue.name,
                         serializer="json",
                         delivery_mode=2,
                         mandatory=True,

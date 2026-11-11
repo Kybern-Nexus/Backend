@@ -3,7 +3,7 @@
 from api.v1.database import registry  # noqa: F401 - register model relationships in worker processes
 from celery import Celery
 from celery.signals import worker_init, worker_shutdown, setup_logging
-from api.infrastructure.jobs.topology import queues
+from api.infrastructure.jobs.topology import queues, task_queues
 from api.infrastructure.jobs.broker import tls_options
 from api.v1.utils.config import settings
 from api.v1.database.db import SessionLocal
@@ -16,7 +16,7 @@ policy = configured_policy()
 app = Celery("martsplaza", broker=settings.BROKER_URL.get_secret_value())
 task_queue, dead_queue = queues(settings)
 app.conf.update(
-    task_queues=(task_queue,),
+    task_queues=task_queues(settings),
     task_default_queue=settings.TASK_QUEUE,
     task_default_exchange=settings.TASK_EXCHANGE,
     task_default_routing_key=settings.TASK_QUEUE,
