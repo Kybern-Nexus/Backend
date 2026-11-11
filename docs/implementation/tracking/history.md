@@ -343,3 +343,10 @@ verified cart commit while search returned 503; search then recovered to 200
 and the same sessions continued. Final carts, later dependency drills and
 cleanup passed. Probe tests: 36 passed in 13.64s. No application change.
 R-02 remains in_progress; this is not endurance or managed-service acceptance.
+
+2026-11-11 — R-02 blocked-write database interruption (E-R02-007). Real
+PostgreSQL lock-wait observation preceded a private DB proxy cut. The HTTP
+update returned 503; reconciliation found unchanged state, retry incremented
+once, and replay was unchanged. Preceding cohort, later drills and cleanup
+passed. Probe suites: 45 passed in 13.78s. No application change. R-02 stays
+in_progress; actual commit/response-loss and production acceptance remain open.

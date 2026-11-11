@@ -264,6 +264,9 @@ async def main(args):
     cart_search_fault = getattr(args, "cart_search_fault", False)
     if cart_search_fault and cart_rounds < 4:
         raise ValueError("Active cart search fault requires cart rounds >=4")
+    cart_db_fault = getattr(args, "cart_db_fault", False)
+    if cart_db_fault and cart_rounds < 4:
+        raise ValueError("Database write fault requires cart rounds >=4")
     source = dict(os.environ)
     isolated = isolated_environment(source)
     search = urlsplit(test_search_url(source))
@@ -459,6 +462,24 @@ async def main(args):
                             if cart_search_fault
                             else None,
                         )
+                if cart_db_fault:
+                    from scripts.reliability_database import (
+                        LocalCartLock,
+                        database_write_fault,
+                    )
+
+                    report["database_write_fault"] = {"passed": False}
+                    lock = LocalCartLock(
+                        isolated, accounts["buyer"]["id"], accounts["buyer"]["email"]
+                    )
+                    await database_write_fault(
+                        client,
+                        tokens[0],
+                        selection,
+                        lock,
+                        db_proxy,
+                        report["database_write_fault"],
+                    )
                 for name, proxy, operation in [
                     (
                         "postgres",
@@ -573,6 +594,7 @@ if __name__ == "__main__":
     parser.add_argument("--sustain-seconds", type=int, default=0)
     parser.add_argument("--arrival-rate", type=int, default=5)
     parser.add_argument("--sustain-concurrency", type=int, default=8)
+    parser.add_argument("--cart-db-fault", action="store_true")
     parser.add_argument("--cart-search-fault", action="store_true")
     parser.add_argument("--cart-rounds", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)

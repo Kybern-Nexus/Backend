@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "scope": "Synthetic local engineering baseline; not a production SLO/capacity certification",
+  "api_processes": 1,
+  "run_id": "64363618-7e9f-4bcc-b588-02927ab97e72",
+  "stages": [
+    {
+      "concurrency": 1,
+      "requests": 40,
+      "elapsed_seconds": 1.859,
+      "requests_per_second": 21.51,
+      "completed": 40,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 58.04,
+          "p95_ms": 81.15,
+          "p99_ms": 81.15,
+          "max_ms": 81.15
+        },
+        "store": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 4.11,
+          "p95_ms": 5.22,
+          "p99_ms": 5.22,
+          "max_ms": 5.22
+        },
+        "search": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 105.1,
+          "p95_ms": 125.66,
+          "p99_ms": 125.66,
+          "max_ms": 125.66
+        },
+        "cart": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 6.26,
+          "p95_ms": 84.68,
+          "p99_ms": 84.68,
+          "max_ms": 84.68
+        }
+      }
+    },
+    {
+      "concurrency": 8,
+      "requests": 40,
+      "elapsed_seconds": 1.321,
+      "requests_per_second": 30.27,
+      "completed": 40,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 334.69,
+          "p95_ms": 385.37,
+          "p99_ms": 385.37,
+          "max_ms": 385.37
+        },
+        "store": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 14.74,
+          "p95_ms": 47.42,
+          "p99_ms": 47.42,
+          "max_ms": 47.42
+        },
+        "search": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 520.02,
+          "p95_ms": 597.93,
+          "p99_ms": 597.93,
+          "max_ms": 597.93
+        },
+        "cart": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 36.24,
+          "p95_ms": 83.42,
+          "p99_ms": 83.42,
+          "max_ms": 83.42
+        }
+      }
+    }
+  ],
+  "drills": [
+    {
+      "dependency": "postgres",
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "elapsed_seconds": 0.078,
+      "same_api_process": true,
+      "passed": true
+    },
+    {
+      "dependency": "redis",
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "elapsed_seconds": 0.165,
+      "same_api_process": true,
+      "passed": true
+    },
+    {
+      "dependency": "elasticsearch",
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "elapsed_seconds": 0.136,
+      "same_api_process": true,
+      "passed": true
+    }
+  ],
+  "generator": "closed-loop HTTP client, generator/proxies/API co-located",
+  "host_visible_cpu_count": 3,
+  "cpu_max": "200000 100000",
+  "memory_max": "8589934592",
+  "mixed_cart": {
+    "active_fault": null,
+    "mode": "four_buyer_paced_closed_loop",
+    "buyers": 4,
+    "rounds_per_buyer": 8,
+    "elapsed_seconds": 4.535,
+    "outcomes": [
+      {
+        "cohort": 0,
+        "passed": true
+      },
+      {
+        "cohort": 1,
+        "passed": true
+      },
+      {
+        "cohort": 2,
+        "passed": true
+      },
+      {
+        "cohort": 3,
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "requests": {
+      "public_read": {
+        "status": {
+          "200": 32
+        },
+        "completed": 32,
+        "p95_ms": 565.37
+      },
+      "cart_read": {
+        "status": {
+          "200": 68
+        },
+        "completed": 68,
+        "p95_ms": 104.62
+      },
+      "cart_write": {
+        "status": {
+          "200": 32
+        },
+        "completed": 32,
+        "p95_ms": 152.77
+      },
+      "idempotent_write": {
+        "status": {
+          "200": 4
+        },
+        "completed": 4,
+        "p95_ms": 64.23
+      },
+      "stale_write": {
+        "status": {
+          "409": 4
+        },
+        "completed": 4,
+        "p95_ms": 43.81
+      }
+    }
+  },
+  "database_write_fault": {
+    "passed": true,
+    "write_observed_waiting_for_lock": true,
+    "interrupted_write_status": 503,
+    "recovery_attempts": [
+      200
+    ],
+    "reconciled_unchanged": true,
+    "retry_revision_increment": 1,
+    "identical_retry_unchanged": true
+  },
+  "api_memory": {
+    "VmHWM": "266968 kB",
+    "VmRSS": "204632 kB",
+    "Threads": "15"
+  },
+  "success": true,
+  "cleanup_complete": true,
+  "source_snapshot": "r-02-database-write-source-2026-11-11.json"
+}

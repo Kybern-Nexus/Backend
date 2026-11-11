@@ -1,0 +1,9 @@
+{
+  "base_revision": "1c733709aa24a19fcd3423fb536a70dbd89ba708",
+  "sha256": {
+    "scripts/reliability_database.py": "f2b7994d4d81e210d471454219eb8a67a0da35b17d70f2871862402b207e6f63",
+    "scripts/reliability_probe.py": "51ac66956a68481641ac5646f231d12defb8a226864ab45cfe3ca4e94c06d5eb",
+    "verification/test_reliability_database.py": "0b36cdb61ecb36b81b635878ae3a22eca5ae6e8398736adf969efc02c1c47e68",
+    "verification/test_reliability_probe.py": "8173bfc47a86fa955a87a3c3fb914cc8bf5acab96115aa5585dd0db4d55ae2c3"
+  }
+}

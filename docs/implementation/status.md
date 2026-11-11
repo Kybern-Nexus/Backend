@@ -793,7 +793,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Local read/write cohorts and active search isolation pass: four verified cart commits during search interruption, with continued sessions and final state checks. Remaining: DB faults/uncertain writes during traffic, longer endurance, agreed production workload/SLOs, broker saturation/fairness, managed failover, deployed CDN, provider and operational acceptance. R-01 remains open.
+Next action: Local search isolation during cart traffic and DB connection interruption of a lock-blocked write pass, with reconciliation before retry. Remaining: longer endurance, commit/response-loss faults, agreed production workload/SLOs, broker saturation/fairness, managed services, CDN, provider recovery and operational acceptance. R-01 remains open.
 
 Acceptance:
 
@@ -805,8 +805,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py, verification/test_payment_stock_coordination.py, scripts/reliability_mixed.py, verification/test_reliability_mixed.py
-Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005, E-R02-006
+Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py, verification/test_payment_stock_coordination.py, scripts/reliability_mixed.py, verification/test_reliability_mixed.py, scripts/reliability_database.py, verification/test_reliability_database.py
+Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005, E-R02-006, E-R02-007
 
 ### R-03
 

@@ -2749,7 +2749,8 @@
         "E-R02-003",
         "E-R02-004",
         "E-R02-005",
-        "E-R02-006"
+        "E-R02-006",
+        "E-R02-007"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2758,10 +2759,12 @@
         "verification/test_broker_delivery.py",
         "verification/test_payment_stock_coordination.py",
         "scripts/reliability_mixed.py",
-        "verification/test_reliability_mixed.py"
+        "verification/test_reliability_mixed.py",
+        "scripts/reliability_database.py",
+        "verification/test_reliability_database.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Local read/write cohorts and active search isolation pass: four verified cart commits during search interruption, with continued sessions and final state checks. Remaining: DB faults/uncertain writes during traffic, longer endurance, agreed production workload/SLOs, broker saturation/fairness, managed failover, deployed CDN, provider and operational acceptance. R-01 remains open.",
+      "next_action": "Local search isolation during cart traffic and DB connection interruption of a lock-blocked write pass, with reconciliation before retry. Remaining: longer endurance, commit/response-loss faults, agreed production workload/SLOs, broker saturation/fairness, managed services, CDN, provider recovery and operational acceptance. R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2771,7 +2774,8 @@
             "E-R02-003",
             "E-R02-004",
             "E-R02-005",
-            "E-R02-006"
+            "E-R02-006",
+            "E-R02-007"
           ]
         },
         {
@@ -2783,7 +2787,8 @@
             "E-R02-003",
             "E-R02-004",
             "E-R02-005",
-            "E-R02-006"
+            "E-R02-006",
+            "E-R02-007"
           ]
         },
         {
@@ -2795,7 +2800,8 @@
             "E-R02-003",
             "E-R02-004",
             "E-R02-005",
-            "E-R02-006"
+            "E-R02-006",
+            "E-R02-007"
           ]
         }
       ],
@@ -4804,6 +4810,24 @@
         "docs/implementation/evidence/r-02-active-search-fault-2026-11-11.md",
         "docs/implementation/evidence/r-02-active-search-result-2026-11-11.json",
         "docs/implementation/evidence/r-02-active-search-source-2026-11-11.json"
+      ]
+    },
+    {
+      "id": "E-R02-007",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend 1c73370 plus hashed DB-fault probe/tests; application unchanged",
+      "environment": "Isolated local API/PostgreSQL/Redis/search, owned synthetic cart row lock and DB TCP proxy; no backend termination or provider",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_reliability_probe.py verification/test_reliability_mixed.py verification/test_reliability_database.py -q --tb=short: 45 passed in 13.78s",
+        ".venv/bin/python scripts/reliability_probe.py --requests 40 --concurrency 1 8 --cart-rounds 8 --cart-db-fault --output /tmp/martsplaza-database-write.json: observed row-lock wait, 503, unchanged reconciliation, one retry increment; preceding cohort, later recovery drills and cleanup passed",
+        "Ruff, formatting, source-hash, tracker, release-map and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-database-write-fault-2026-11-11.md",
+        "docs/implementation/evidence/r-02-database-write-result-2026-11-11.json",
+        "docs/implementation/evidence/r-02-database-write-source-2026-11-11.json"
       ]
     }
   ],
