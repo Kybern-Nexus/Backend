@@ -8,10 +8,12 @@ import httpx
 
 
 async def mixed_cart_stage(
-    clients, tokens, selection, public_routes, rounds, fault=None
+    clients, tokens, selection, public_routes, rounds, fault=None, pause=0.1
 ):
     if not 1 <= rounds <= 100 or len(clients) != 4 or len(tokens) != 4:
         raise ValueError("Use four isolated clients and 1..100 cart rounds")
+    if not 0.1 <= pause <= 3:
+        raise ValueError("Use a cart pause of 0.1..3 seconds")
     if fault and rounds < 4:
         raise ValueError("Active search fault requires at least four rounds")
     boundary = asyncio.Barrier(4)
@@ -119,7 +121,7 @@ async def mixed_cart_stage(
                         await fault.end()
                         restored.set()
                     await asyncio.wait_for(restored.wait(), 10)
-                await asyncio.sleep(0.1)
+                await asyncio.sleep(pause)
             return {"cohort": index, "passed": True}
         except (
             AssertionError,
@@ -168,6 +170,7 @@ async def mixed_cart_stage(
         "mode": "four_buyer_paced_closed_loop",
         "buyers": 4,
         "rounds_per_buyer": rounds,
+        "pause_seconds": pause,
         "elapsed_seconds": round(time.perf_counter() - started, 3),
         "outcomes": outcomes,
         "passed": all(outcome["passed"] for outcome in outcomes)

@@ -357,3 +357,11 @@ connection error, reconciled the saved single increment, and retried without
 another mutation. Cohort, later drills and cleanup passed. Probe suites:
 50 passed in 13.77s. No application change; R-02 remains in_progress for
 endurance, actual COMMIT-boundary/managed and production/operational acceptance.
+
+2026-11-11 — R-02 paced local soak (E-R02-009). Four buyers completed a
+322.367s cohort with 400 cart updates and 1,612 expected-status HTTP requests.
+Combined fault/reconciliation/replay checks and cleanup passed; 23 resource
+snapshots retained. Probe suites: 54 passed in 14.53s. No application change.
+Confirmed single-queue/concurrency-1 development topology remains an isolation
+gap: independent critical/external-effect capacity is the next R-02 task.
+No managed-service, leak-freedom or production acceptance is inferred.

@@ -321,3 +321,45 @@ def test_response_loss_requires_cart_workload_before_network(
                 )
             )
         )
+
+
+@pytest.mark.parametrize("pause", [0, 3.1, float("nan")])
+def test_invalid_cart_pause_cannot_open_network(monkeypatch, tmp_path, pause):
+    async def forbidden(*args, **kwargs):
+        raise AssertionError("Invalid pacing must not open a socket")
+
+    monkeypatch.setattr(asyncio, "open_connection", forbidden)
+    with pytest.raises(ValueError, match="pause"):
+        asyncio.run(
+            main(
+                SimpleNamespace(
+                    requests=20,
+                    concurrency=[1],
+                    output=tmp_path / "report.json",
+                    cart_pause_seconds=pause,
+                )
+            )
+        )
+
+
+def test_resource_sampler_stops_when_the_workload_fails():
+    import os
+
+    from scripts.reliability_resources import monitored
+
+    async def check():
+        async def fail():
+            await asyncio.sleep(0.03)
+            raise RuntimeError("Synthetic workload failure")
+
+        samples = []
+        with pytest.raises(RuntimeError, match="Synthetic"):
+            await monitored(os.getpid(), [], fail(), samples, interval=0.005)
+        assert len(samples) >= 2
+        assert samples[-1]["rss_kib"] > 0
+        assert not any(
+            task.get_name() == "reliability-resource-sampler"
+            for task in asyncio.all_tasks()
+        )
+
+    asyncio.run(check())

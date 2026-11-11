@@ -793,7 +793,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Local rollback reconciliation and committed cart response-loss/retry checks pass. Remaining: longer endurance, database COMMIT-boundary/managed failover qualification, agreed production workload/SLOs, broker saturation/fairness, deployed CDN, provider-side effects and independent operational acceptance. R-01 remains open.
+Next action: Implement and validate independent queue/worker capacity for critical jobs versus slow model/notification work; topology currently uses one task queue and Compose worker concurrency 1. Paced 322s mixed baseline passes. Keep production workload/SLOs, longer representative endurance, managed failover, provider/CDN/device and operational gates open; R-01 remains open.
 
 Acceptance:
 
@@ -805,8 +805,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py, verification/test_payment_stock_coordination.py, scripts/reliability_mixed.py, verification/test_reliability_mixed.py, scripts/reliability_database.py, verification/test_reliability_database.py
-Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005, E-R02-006, E-R02-007, E-R02-008
+Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py, verification/test_payment_stock_coordination.py, scripts/reliability_mixed.py, verification/test_reliability_mixed.py, scripts/reliability_database.py, verification/test_reliability_database.py, scripts/reliability_resources.py
+Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005, E-R02-006, E-R02-007, E-R02-008, E-R02-009
 
 ### R-03
 

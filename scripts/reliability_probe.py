@@ -270,6 +270,9 @@ async def main(args):
     response_loss = getattr(args, "cart_response_loss", False)
     if response_loss and cart_rounds < 4:
         raise ValueError("Response-loss fault requires cart rounds >=4")
+    cart_pause = getattr(args, "cart_pause_seconds", 0.1)
+    if not 0.1 <= cart_pause <= 3:
+        raise ValueError("Use cart pause 0.1..3 seconds")
     source = dict(os.environ)
     isolated = isolated_environment(source)
     search = urlsplit(test_search_url(source))
@@ -455,7 +458,7 @@ async def main(args):
                                 ]
                             )
                             cohort.append(actor)
-                        report["mixed_cart"] = await mixed_cart_stage(
+                        operation = mixed_cart_stage(
                             cohort,
                             tokens,
                             selection,
@@ -464,6 +467,13 @@ async def main(args):
                             fault=ActiveSearchFault(search_proxy, client, routes[2][1])
                             if cart_search_fault
                             else None,
+                            pause=cart_pause,
+                        )
+                        from scripts.reliability_resources import monitored
+
+                        report["mixed_resources"] = []
+                        report["mixed_cart"] = await monitored(
+                            server.pid, proxies, operation, report["mixed_resources"]
                         )
                 if cart_db_fault:
                     from scripts.reliability_database import (
@@ -604,6 +614,7 @@ if __name__ == "__main__":
     parser.add_argument("--sustain-seconds", type=int, default=0)
     parser.add_argument("--arrival-rate", type=int, default=5)
     parser.add_argument("--sustain-concurrency", type=int, default=8)
+    parser.add_argument("--cart-pause-seconds", type=float, default=0.1)
     parser.add_argument("--cart-response-loss", action="store_true")
     parser.add_argument("--cart-db-fault", action="store_true")
     parser.add_argument("--cart-search-fault", action="store_true")

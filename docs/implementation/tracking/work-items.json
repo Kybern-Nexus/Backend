@@ -2751,7 +2751,8 @@
         "E-R02-005",
         "E-R02-006",
         "E-R02-007",
-        "E-R02-008"
+        "E-R02-008",
+        "E-R02-009"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2762,10 +2763,11 @@
         "scripts/reliability_mixed.py",
         "verification/test_reliability_mixed.py",
         "scripts/reliability_database.py",
-        "verification/test_reliability_database.py"
+        "verification/test_reliability_database.py",
+        "scripts/reliability_resources.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Local rollback reconciliation and committed cart response-loss/retry checks pass. Remaining: longer endurance, database COMMIT-boundary/managed failover qualification, agreed production workload/SLOs, broker saturation/fairness, deployed CDN, provider-side effects and independent operational acceptance. R-01 remains open.",
+      "next_action": "Implement and validate independent queue/worker capacity for critical jobs versus slow model/notification work; topology currently uses one task queue and Compose worker concurrency 1. Paced 322s mixed baseline passes. Keep production workload/SLOs, longer representative endurance, managed failover, provider/CDN/device and operational gates open; R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2777,7 +2779,8 @@
             "E-R02-005",
             "E-R02-006",
             "E-R02-007",
-            "E-R02-008"
+            "E-R02-008",
+            "E-R02-009"
           ]
         },
         {
@@ -2791,7 +2794,8 @@
             "E-R02-005",
             "E-R02-006",
             "E-R02-007",
-            "E-R02-008"
+            "E-R02-008",
+            "E-R02-009"
           ]
         },
         {
@@ -2805,7 +2809,8 @@
             "E-R02-005",
             "E-R02-006",
             "E-R02-007",
-            "E-R02-008"
+            "E-R02-008",
+            "E-R02-009"
           ]
         }
       ],
@@ -4850,6 +4855,24 @@
         "docs/implementation/evidence/r-02-committed-response-loss-2026-11-11.md",
         "docs/implementation/evidence/r-02-response-loss-result-2026-11-11.json",
         "docs/implementation/evidence/r-02-response-loss-source-2026-11-11.json"
+      ]
+    },
+    {
+      "id": "E-R02-009",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend a931e51 plus hashed pacing/resource probe/tests; application unchanged",
+      "environment": "Local isolated API/PostgreSQL/Redis/search, four paced cookie sessions, owned fault proxies, 15-second owned-API resource samples",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_reliability_probe.py verification/test_reliability_mixed.py verification/test_reliability_database.py -q --tb=short: 54 passed in 14.53s",
+        ".venv/bin/python scripts/reliability_probe.py --requests 40 --concurrency 1 8 --cart-rounds 100 --cart-pause-seconds 3 --cart-search-fault --cart-db-fault --cart-response-loss --output /tmp/martsplaza-endurance.json: 322.367s cohort, 1612 expected-status requests, combined fault checks and cleanup passed; 23 resource samples",
+        "Ruff, formatting, source-hash, tracker, release-map and whitespace checks; queue topology reviewed and missing isolation retained as open work"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-paced-endurance-2026-11-11.md",
+        "docs/implementation/evidence/r-02-endurance-result-2026-11-11.json",
+        "docs/implementation/evidence/r-02-endurance-source-2026-11-11.json"
       ]
     }
   ],
