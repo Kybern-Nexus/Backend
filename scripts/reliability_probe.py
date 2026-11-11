@@ -9,7 +9,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
-from contextlib import suppress
+from contextlib import AsyncExitStack, suppress
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -258,6 +258,9 @@ async def main(args):
         raise ValueError(
             "Use sustain duration 0..300s, rate 1..20/s, concurrency 1..32, at most 3000 arrivals"
         )
+    cart_rounds = getattr(args, "cart_rounds", 0)
+    if not 0 <= cart_rounds <= 100:
+        raise ValueError("Use cart rounds 0..100")
     source = dict(os.environ)
     isolated = isolated_environment(source)
     search = urlsplit(test_search_url(source))
@@ -394,6 +397,59 @@ async def main(args):
                     report["sustained"] = await sustained_stage(
                         client, routes, seconds, rate, sustain_concurrency
                     )
+                if cart_rounds:
+                    from scripts.reliability_mixed import mixed_cart_stage
+
+                    product = (
+                        await client.get(
+                            routes[0][1] + "?store_id=" + store["store_id"]
+                        )
+                    ).json()["items"][0]
+                    variant = product["variants"][0]
+                    selection = {
+                        "product_id": product["id"],
+                        "variant_id": variant["id"],
+                        "unit_id": variant["units"][0]["id"],
+                    }
+                    async with AsyncExitStack() as stack:
+                        cohort, tokens = [], []
+                        for name in ["buyer", "returning", "navigation", "discovery"]:
+                            if name == "buyer":
+                                actor = client
+                            else:
+                                actor = await stack.enter_async_context(
+                                    httpx.AsyncClient(base_url=BASE, timeout=5)
+                                )
+                                token = (await actor.get("/api/v1/auth/csrf")).json()[
+                                    "csrf_token"
+                                ]
+                                signed = await actor.post(
+                                    "/api/v1/auth/login",
+                                    headers={
+                                        "Origin": "http://127.0.0.1:3011",
+                                        "X-CSRF-Token": token,
+                                    },
+                                    json={
+                                        "email": accounts[name]["email"],
+                                        "password": "SyntheticBrowserPassword!123",
+                                    },
+                                )
+                                assert signed.status_code == 200
+                            identity = (await actor.get("/api/v1/auth/session")).json()
+                            assert identity["user_data"]["id"] == accounts[name]["id"]
+                            tokens.append(
+                                (await actor.get("/api/v1/auth/csrf")).json()[
+                                    "csrf_token"
+                                ]
+                            )
+                            cohort.append(actor)
+                        report["mixed_cart"] = await mixed_cart_stage(
+                            cohort,
+                            tokens,
+                            selection,
+                            [path for _, path in routes[:3]],
+                            cart_rounds,
+                        )
                 for name, proxy, operation in [
                     (
                         "postgres",
@@ -459,6 +515,10 @@ async def main(args):
                     report["success"] = (
                         report["success"] and report["sustained"]["passed"]
                     )
+                if cart_rounds:
+                    report["success"] = (
+                        report["success"] and report["mixed_cart"]["passed"]
+                    )
     except Exception as error:
         report["success"] = False
         report["failure_type"] = type(error).__name__
@@ -504,5 +564,6 @@ if __name__ == "__main__":
     parser.add_argument("--sustain-seconds", type=int, default=0)
     parser.add_argument("--arrival-rate", type=int, default=5)
     parser.add_argument("--sustain-concurrency", type=int, default=8)
+    parser.add_argument("--cart-rounds", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)
     asyncio.run(main(parser.parse_args()))

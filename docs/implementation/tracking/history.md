@@ -329,3 +329,10 @@ notifications created one stock allocation and one funding/allocation journal
 pair. All journals balanced. Final related regression: 126 passed in 32.79s.
 No application change; live providers, representative mixed HTTP/endurance load
 and production/operational acceptance remain open. R-02 stays in_progress.
+
+2026-11-11 — R-02 four-buyer HTTP cohort (E-R02-005). Separate authenticated
+cookie sessions completed 160 cart updates and 652 cohort HTTP requests with
+exact private quantities/revisions, unchanged identical retries and rejected
+stale edits. All post-cohort dependency drills and cleanup passed. Probe tests:
+26 passed. No application change. R-02 remains in_progress for endurance,
+faults during traffic, agreed SLOs and deployed/provider/operational acceptance.

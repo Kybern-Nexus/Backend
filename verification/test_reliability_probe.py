@@ -234,3 +234,24 @@ def test_sustained_load_records_non200_and_transport_failures_without_hiding_the
         assert not result["passed"]
 
     asyncio.run(check())
+
+
+@pytest.mark.parametrize("rounds", [-1, 101])
+def test_mixed_cart_round_limit_is_checked_before_network(
+    monkeypatch, tmp_path, rounds
+):
+    async def forbidden(*args, **kwargs):
+        raise AssertionError("Invalid cart workload must not open a socket")
+
+    monkeypatch.setattr(asyncio, "open_connection", forbidden)
+    with pytest.raises(ValueError, match="cart rounds"):
+        asyncio.run(
+            main(
+                SimpleNamespace(
+                    requests=20,
+                    concurrency=[1],
+                    output=tmp_path / "report.json",
+                    cart_rounds=rounds,
+                )
+            )
+        )

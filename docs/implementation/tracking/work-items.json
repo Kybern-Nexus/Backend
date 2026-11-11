@@ -2747,17 +2747,20 @@
         "E-R02-001",
         "E-R02-002",
         "E-R02-003",
-        "E-R02-004"
+        "E-R02-004",
+        "E-R02-005"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
         "verification/test_reliability_probe.py",
         "api/infrastructure/identity/http.py",
         "verification/test_broker_delivery.py",
-        "verification/test_payment_stock_coordination.py"
+        "verification/test_payment_stock_coordination.py",
+        "scripts/reliability_mixed.py",
+        "verification/test_reliability_mixed.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Local read-load, dependency/worker recovery and synchronized stock/payment write invariants pass. Remaining: representative multi-user HTTP mixed/write endurance, agreed production workload/SLOs, broker saturation/fairness, managed failover, deployed CDN, financial-provider side-effect and operations acceptance. R-01 remains open.",
+      "next_action": "Local fixed-arrival reads, transaction contention and four-buyer HTTP browsing/cart workflow pass. Remaining: longer mixed-workload endurance and faults during traffic, agreed production workload/SLOs, broker saturation/fairness, managed failover, deployed CDN, provider side-effect recovery and operations acceptance. R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2765,7 +2768,8 @@
           "evidence_refs": [
             "E-R02-001",
             "E-R02-003",
-            "E-R02-004"
+            "E-R02-004",
+            "E-R02-005"
           ]
         },
         {
@@ -2775,7 +2779,8 @@
             "E-R02-001",
             "E-R02-002",
             "E-R02-003",
-            "E-R02-004"
+            "E-R02-004",
+            "E-R02-005"
           ]
         },
         {
@@ -2785,7 +2790,8 @@
             "E-R02-001",
             "E-R02-002",
             "E-R02-003",
-            "E-R02-004"
+            "E-R02-004",
+            "E-R02-005"
           ]
         }
       ],
@@ -4758,6 +4764,24 @@
       "report_paths": [
         "docs/implementation/evidence/r-02-write-contention-2026-11-11.md",
         "docs/implementation/evidence/r-02-write-source-2026-11-11.json"
+      ]
+    },
+    {
+      "id": "E-R02-005",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend 7854e4a plus hashed probe/cohort/test files; application unchanged",
+      "environment": "Local isolated PostgreSQL/Redis/Elasticsearch/API, four synthetic independently authenticated browser-cookie sessions; no live provider",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_reliability_probe.py verification/test_reliability_mixed.py -q --tb=short: 26 passed in 2.45s",
+        ".venv/bin/python scripts/reliability_probe.py --requests 40 --concurrency 1 8 --cart-rounds 40 --output /tmp/martsplaza-mixed.json: 652 cohort requests, expected statuses and cart isolation/revisions; 80 burst reads and three subsequent recovery drills passed",
+        "Ruff, formatting, source-hash, tracker, release-map and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-mixed-cart-2026-11-11.md",
+        "docs/implementation/evidence/r-02-mixed-result-2026-11-11.json",
+        "docs/implementation/evidence/r-02-mixed-source-2026-11-11.json"
       ]
     }
   ],
