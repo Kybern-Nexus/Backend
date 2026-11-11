@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "scope": "Synthetic local engineering baseline; not a production SLO/capacity certification",
+  "api_processes": 1,
+  "run_id": "fb2b1969-5337-4e01-84b2-f749cc33fc07",
+  "stages": [
+    {
+      "concurrency": 1,
+      "requests": 40,
+      "elapsed_seconds": 1.965,
+      "requests_per_second": 20.36,
+      "completed": 40,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 60.28,
+          "p95_ms": 74.01,
+          "p99_ms": 74.01,
+          "max_ms": 74.01
+        },
+        "store": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 3.71,
+          "p95_ms": 10.22,
+          "p99_ms": 10.22,
+          "max_ms": 10.22
+        },
+        "search": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 112.43,
+          "p95_ms": 216.04,
+          "p99_ms": 216.04,
+          "max_ms": 216.04
+        },
+        "cart": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 6.72,
+          "p95_ms": 11.14,
+          "p99_ms": 11.14,
+          "max_ms": 11.14
+        }
+      }
+    },
+    {
+      "concurrency": 8,
+      "requests": 40,
+      "elapsed_seconds": 1.382,
+      "requests_per_second": 28.94,
+      "completed": 40,
+      "timed_out": false,
+      "routes": {
+        "catalog": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 375.36,
+          "p95_ms": 453.68,
+          "p99_ms": 453.68,
+          "max_ms": 453.68
+        },
+        "store": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 21.47,
+          "p95_ms": 62.47,
+          "p99_ms": 62.47,
+          "max_ms": 62.47
+        },
+        "search": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 584.67,
+          "p95_ms": 689.77,
+          "p99_ms": 689.77,
+          "max_ms": 689.77
+        },
+        "cart": {
+          "count": 10,
+          "status": {
+            "200": 10
+          },
+          "p50_ms": 42.41,
+          "p95_ms": 81.45,
+          "p99_ms": 81.45,
+          "max_ms": 81.45
+        }
+      }
+    }
+  ],
+  "drills": [
+    {
+      "dependency": "postgres",
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "elapsed_seconds": 0.073,
+      "same_api_process": true,
+      "passed": true
+    },
+    {
+      "dependency": "redis",
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "elapsed_seconds": 0.154,
+      "same_api_process": true,
+      "passed": true
+    },
+    {
+      "dependency": "elasticsearch",
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "elapsed_seconds": 0.145,
+      "same_api_process": true,
+      "passed": true
+    }
+  ],
+  "generator": "closed-loop HTTP client, generator/proxies/API co-located",
+  "host_visible_cpu_count": 3,
+  "cpu_max": "200000 100000",
+  "memory_max": "8589934592",
+  "mixed_cart": {
+    "active_fault": {
+      "dependency": "elasticsearch",
+      "passed": true,
+      "outage_status": 503,
+      "recovery_attempts": [
+        200
+      ],
+      "verified_cart_writers_during_fault": 4,
+      "elapsed_seconds": 0.562
+    },
+    "mode": "four_buyer_paced_closed_loop",
+    "buyers": 4,
+    "rounds_per_buyer": 100,
+    "elapsed_seconds": 39.701,
+    "outcomes": [
+      {
+        "cohort": 0,
+        "passed": true
+      },
+      {
+        "cohort": 1,
+        "passed": true
+      },
+      {
+        "cohort": 2,
+        "passed": true
+      },
+      {
+        "cohort": 3,
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "requests": {
+      "public_read": {
+        "status": {
+          "200": 400
+        },
+        "completed": 400,
+        "p95_ms": 455.94
+      },
+      "cart_read": {
+        "status": {
+          "200": 804
+        },
+        "completed": 804,
+        "p95_ms": 73.42
+      },
+      "cart_write": {
+        "status": {
+          "200": 400
+        },
+        "completed": 400,
+        "p95_ms": 100.85
+      },
+      "idempotent_write": {
+        "status": {
+          "200": 4
+        },
+        "completed": 4,
+        "p95_ms": 103.7
+      },
+      "stale_write": {
+        "status": {
+          "409": 4
+        },
+        "completed": 4,
+        "p95_ms": 57.74
+      }
+    }
+  },
+  "api_memory": {
+    "VmHWM": "264916 kB",
+    "VmRSS": "201472 kB",
+    "Threads": "11"
+  },
+  "success": true,
+  "cleanup_complete": true,
+  "source_snapshot": "r-02-active-search-source-2026-11-11.json"
+}

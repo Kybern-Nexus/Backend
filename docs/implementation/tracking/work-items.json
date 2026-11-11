@@ -2748,7 +2748,8 @@
         "E-R02-002",
         "E-R02-003",
         "E-R02-004",
-        "E-R02-005"
+        "E-R02-005",
+        "E-R02-006"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2760,7 +2761,7 @@
         "verification/test_reliability_mixed.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Local fixed-arrival reads, transaction contention and four-buyer HTTP browsing/cart workflow pass. Remaining: longer mixed-workload endurance and faults during traffic, agreed production workload/SLOs, broker saturation/fairness, managed failover, deployed CDN, provider side-effect recovery and operations acceptance. R-01 remains open.",
+      "next_action": "Local read/write cohorts and active search isolation pass: four verified cart commits during search interruption, with continued sessions and final state checks. Remaining: DB faults/uncertain writes during traffic, longer endurance, agreed production workload/SLOs, broker saturation/fairness, managed failover, deployed CDN, provider and operational acceptance. R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2769,7 +2770,8 @@
             "E-R02-001",
             "E-R02-003",
             "E-R02-004",
-            "E-R02-005"
+            "E-R02-005",
+            "E-R02-006"
           ]
         },
         {
@@ -2780,7 +2782,8 @@
             "E-R02-002",
             "E-R02-003",
             "E-R02-004",
-            "E-R02-005"
+            "E-R02-005",
+            "E-R02-006"
           ]
         },
         {
@@ -2791,7 +2794,8 @@
             "E-R02-002",
             "E-R02-003",
             "E-R02-004",
-            "E-R02-005"
+            "E-R02-005",
+            "E-R02-006"
           ]
         }
       ],
@@ -4782,6 +4786,24 @@
         "docs/implementation/evidence/r-02-mixed-cart-2026-11-11.md",
         "docs/implementation/evidence/r-02-mixed-result-2026-11-11.json",
         "docs/implementation/evidence/r-02-mixed-source-2026-11-11.json"
+      ]
+    },
+    {
+      "id": "E-R02-006",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend ece0962 plus hashed active-fault probe/test files; application unchanged",
+      "environment": "Local isolated API/PostgreSQL/Redis/Elasticsearch; four cookie sessions; owned search TCP proxy; no managed/provider acceptance",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_reliability_probe.py verification/test_reliability_mixed.py -q --tb=short: 36 passed in 13.64s",
+        ".venv/bin/python scripts/reliability_probe.py --requests 40 --concurrency 1 8 --cart-rounds 100 --cart-search-fault --output /tmp/martsplaza-active-search.json: 1612 expected-status cohort requests; four verified cart writers during search 503; recovered 200; 80 burst reads and three later dependency drills passed",
+        "Ruff, formatting, source-hash, tracker, coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-active-search-fault-2026-11-11.md",
+        "docs/implementation/evidence/r-02-active-search-result-2026-11-11.json",
+        "docs/implementation/evidence/r-02-active-search-source-2026-11-11.json"
       ]
     }
   ],

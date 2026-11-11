@@ -336,3 +336,10 @@ exact private quantities/revisions, unchanged identical retries and rejected
 stale edits. All post-cohort dependency drills and cleanup passed. Probe tests:
 26 passed. No application change. R-02 remains in_progress for endurance,
 faults during traffic, agreed SLOs and deployed/provider/operational acceptance.
+
+2026-11-11 — R-02 active search interruption (E-R02-006). Four buyers
+completed 400 cart updates and 1,612 HTTP cohort requests. All four made a
+verified cart commit while search returned 503; search then recovered to 200
+and the same sessions continued. Final carts, later dependency drills and
+cleanup passed. Probe tests: 36 passed in 13.64s. No application change.
+R-02 remains in_progress; this is not endurance or managed-service acceptance.

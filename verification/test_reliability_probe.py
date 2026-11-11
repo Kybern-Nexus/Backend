@@ -255,3 +255,25 @@ def test_mixed_cart_round_limit_is_checked_before_network(
                 )
             )
         )
+
+
+@pytest.mark.parametrize("rounds", [0, 1, 3])
+def test_active_fault_needs_enough_cart_rounds_before_network(
+    monkeypatch, tmp_path, rounds
+):
+    async def forbidden(*args, **kwargs):
+        raise AssertionError("Invalid fault window must not open a socket")
+
+    monkeypatch.setattr(asyncio, "open_connection", forbidden)
+    with pytest.raises(ValueError, match="requires"):
+        asyncio.run(
+            main(
+                SimpleNamespace(
+                    requests=20,
+                    concurrency=[1],
+                    output=tmp_path / "report.json",
+                    cart_rounds=rounds,
+                    cart_search_fault=True,
+                )
+            )
+        )

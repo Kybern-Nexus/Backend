@@ -793,7 +793,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Local fixed-arrival reads, transaction contention and four-buyer HTTP browsing/cart workflow pass. Remaining: longer mixed-workload endurance and faults during traffic, agreed production workload/SLOs, broker saturation/fairness, managed failover, deployed CDN, provider side-effect recovery and operations acceptance. R-01 remains open.
+Next action: Local read/write cohorts and active search isolation pass: four verified cart commits during search interruption, with continued sessions and final state checks. Remaining: DB faults/uncertain writes during traffic, longer endurance, agreed production workload/SLOs, broker saturation/fairness, managed failover, deployed CDN, provider and operational acceptance. R-01 remains open.
 
 Acceptance:
 
@@ -806,7 +806,7 @@ Verification plan:
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
 Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py, verification/test_payment_stock_coordination.py, scripts/reliability_mixed.py, verification/test_reliability_mixed.py
-Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005
+Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005, E-R02-006
 
 ### R-03
 

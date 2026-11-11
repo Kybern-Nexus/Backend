@@ -261,6 +261,9 @@ async def main(args):
     cart_rounds = getattr(args, "cart_rounds", 0)
     if not 0 <= cart_rounds <= 100:
         raise ValueError("Use cart rounds 0..100")
+    cart_search_fault = getattr(args, "cart_search_fault", False)
+    if cart_search_fault and cart_rounds < 4:
+        raise ValueError("Active cart search fault requires cart rounds >=4")
     source = dict(os.environ)
     isolated = isolated_environment(source)
     search = urlsplit(test_search_url(source))
@@ -398,7 +401,10 @@ async def main(args):
                         client, routes, seconds, rate, sustain_concurrency
                     )
                 if cart_rounds:
-                    from scripts.reliability_mixed import mixed_cart_stage
+                    from scripts.reliability_mixed import (
+                        ActiveSearchFault,
+                        mixed_cart_stage,
+                    )
 
                     product = (
                         await client.get(
@@ -449,6 +455,9 @@ async def main(args):
                             selection,
                             [path for _, path in routes[:3]],
                             cart_rounds,
+                            fault=ActiveSearchFault(search_proxy, client, routes[2][1])
+                            if cart_search_fault
+                            else None,
                         )
                 for name, proxy, operation in [
                     (
@@ -564,6 +573,7 @@ if __name__ == "__main__":
     parser.add_argument("--sustain-seconds", type=int, default=0)
     parser.add_argument("--arrival-rate", type=int, default=5)
     parser.add_argument("--sustain-concurrency", type=int, default=8)
+    parser.add_argument("--cart-search-fault", action="store_true")
     parser.add_argument("--cart-rounds", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)
     asyncio.run(main(parser.parse_args()))
