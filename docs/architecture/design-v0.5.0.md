@@ -622,6 +622,7 @@ identity foundation and security gate G-03.
 Separate critical, Marts dialogue, notification and search worker capacity uses
 configurable queues with the existing durable ID-only outbox/inbox protocol.
 See [worker queue operations](../operations/worker-queues.md) for routing, explicit
-consumer subscriptions and rolling/draining behaviour. Independent execution
-capacity does not reserve database or outbox publisher capacity; sustained
-fairness, managed failover and production SLO acceptance remain open.
+consumer subscriptions and rolling/draining behaviour. Independent execution and bounded per-lane outbox publisher loops protect
+critical work from another lane’s slow execution/publication. Shared database
+limits, sustained saturation, managed failover and production SLO acceptance
+remain open.

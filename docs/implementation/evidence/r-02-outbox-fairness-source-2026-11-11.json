@@ -1,0 +1,17 @@
+{
+  "base_revision": "bc09797c7b2eabed269505732f3e6e90bd01451c",
+  "sha256": {
+    "api/infrastructure/jobs/routing.py": "4d59a1be08a757ab7e90aa69f6cb67172c0bb14880e3196bc51506eaad4ad461",
+    "api/infrastructure/jobs/publication.py": "685a4ff8c001df2e9d9a870013cba77b0c1ad04b45e3d46a1ba4bb792c86cffb",
+    "api/infrastructure/jobs/service.py": "a75e118e2233cabf41a11f3517d59ff1b5a0a17c07222b151acc5a40ec6f993b",
+    "api/infrastructure/jobs/pump.py": "2c698ab303a2c6db9f967eb0ba964314312c2f5731dd788cd3956dde4a44e3db",
+    "api/infrastructure/jobs/topology.py": "c950ca05525aaea4c60d770995c2dbe17ffa7a5d2f4e67c0c034be6df71ea45d",
+    "api/infrastructure/jobs/broker.py": "41b101e8fcab3478fad84440e659602a927c03e63c4d0ba379e8f58193fde24d",
+    "api/infrastructure/settings.py": "8c27d13faf49f1784f2fde1ee9937816a92ee84024587ceeeaa3552937ec431b",
+    "compose.dev.yaml": "b29f9cc209f64c8302bc44f4a97b2c2fc31b0606c9cf1bcf3ed968025d4fee59",
+    "verification/test_outbox_fairness.py": "e9d6522852542f497f7c8150f898ffc8575267dfb012753bbf8f41726fd9eab5",
+    "verification/test_broker_delivery.py": "88baa2b971211986307798c9d522b7b90b2aff6f05964ac3564b5a3cf2581a32",
+    ".env.compose.example": "835c23622b0f6e21b448371ddc19a8b3a74c68c14fcb9ddbe2e65bd3f634e3fb",
+    ".env.development.example": "30965d39cb314749f0ea99d316182e80032ae76b9aab142c03a0220d6585223c"
+  }
+}

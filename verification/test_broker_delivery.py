@@ -398,3 +398,90 @@ def test_confirmed_publisher_routes_id_only_tasks_to_each_real_lane(
         assert message.payload[0] == [str(ident)]
         assert message.payload[1] == {}
         message.ack()
+
+
+def test_independent_publishers_keep_critical_delivery_moving_during_slow_confirm(
+    broker,
+):
+    from threading import Event
+
+    from api.infrastructure.jobs.publication import LanePublishers
+    from api.infrastructure.jobs.topology import queue_names
+
+    factory, publisher, start, emit, complete, _app, settings = broker
+    start([queue_names(settings)["critical"]])
+    slow = emit("notifications.email", {"delivery_id": uuid4()})
+    first = emit()
+    blocked, release = Event(), Event()
+
+    class SlowNotificationPublisher:
+        def publish(self, event):
+            if event.id == slow:
+                blocked.set()
+                assert release.wait(10), "Owned confirm must be released by the test"
+            publisher.publish(event)
+
+    loops = LanePublishers(
+        factory, SlowNotificationPublisher(), batch_size=1, poll_seconds=0.02
+    ).start()
+    try:
+        assert blocked.wait(4)
+        until(lambda: complete(first))
+        second = emit()
+        until(lambda: complete(second))
+        assert not release.is_set()
+        release.set()
+
+        def published():
+            with factory() as db:
+                return db.get(OutboxEvent, slow).status == "published"
+
+        until(published)
+    finally:
+        release.set()
+        assert loops.close()
+
+
+def test_dispatcher_process_publishes_checks_all_lane_heartbeats_and_stops_cleanly(
+    broker,
+):
+    from pathlib import Path
+
+    from api.infrastructure.jobs.topology import queue_names
+
+    _factory, _publisher, start, emit, complete, _app, settings = broker
+    start([queue_names(settings)["critical"]])
+    ident = emit()
+    code = (
+        "import sys; from pathlib import Path; "
+        "from api.infrastructure.jobs import pump; "
+        "pump.HEARTBEAT=Path(sys.argv.pop()); pump.main()"
+    )
+    health_code = code.replace(
+        "pump.main()", "sys.argv.append('--health'); pump.main()"
+    )
+    env = dict(
+        os.environ, COMMERCE_RETENTION_ENABLED="false", TELEMETRY_ENABLED="false"
+    )
+    with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryFile() as log:
+        heartbeat = str(Path(directory) / "heartbeat")
+        child = subprocess.Popen(
+            [sys.executable, "-c", code, heartbeat], env=env, stdout=log, stderr=log
+        )
+        try:
+            until(lambda: complete(ident))
+            until(lambda: Path(heartbeat).exists())
+            health = subprocess.run(
+                [sys.executable, "-c", health_code, heartbeat],
+                env=env,
+                capture_output=True,
+                timeout=10,
+            )
+            assert health.returncode == 0
+            child.terminate()
+            child.wait(timeout=20)
+            assert child.returncode == 0
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=5)

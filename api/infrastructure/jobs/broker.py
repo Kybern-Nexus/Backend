@@ -27,7 +27,12 @@ class ConfirmedPublisher:
     @traced_publish
     def publish(self, event):
         settings = self.settings
-        task_queue, dead_queue = queues(settings, event_lane(event.event_type))
+        task_queue, dead_queue = queues(
+            settings,
+            "critical"
+            if event.event_type == "system.dead_letter"
+            else event_lane(event.event_type),
+        )
         exchange, dead_exchange = task_queue.exchange, dead_queue.exchange
         with Connection(
             settings.BROKER_URL.get_secret_value(),

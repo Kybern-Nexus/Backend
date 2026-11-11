@@ -4,25 +4,28 @@ Handlers may make database changes only. External effects need another outbox or
 provider idempotency/reconciliation, not a claim of generic exactly-once delivery.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import timedelta
-import re
-from uuid import UUID, uuid4
-from sqlalchemy import select
 from time import perf_counter
+from uuid import UUID, uuid4
+
+from opentelemetry.trace import SpanKind
+from sqlalchemy import select
+
 from api.infrastructure.telemetry import (
     current_parent,
-    valid_parent,
-    span,
-    observe,
     diagnostic,
+    observe,
+    span,
+    valid_parent,
 )
-from opentelemetry.trace import SpanKind
+
 from .models import (
-    OutboxEvent,
     InboxReceipt,
-    WorkReplayAudit,
+    OutboxEvent,
     PersistedDeadline,
+    WorkReplayAudit,
     utcnow,
 )
 
@@ -178,22 +181,44 @@ def dead_letter(db, event, now, policy):
         )
 
 
-def publish_due(factory, publisher, *, now=None, limit=100, policy=None):
+def publish_due(
+    factory,
+    publisher,
+    *,
+    now=None,
+    limit=100,
+    policy=None,
+    lane=None,
+    should_stop=None,
+    on_progress=None,
+):
     """Hold one row lock through bounded broker confirm, then commit its state.
 
     A crash/DB failure after broker acceptance leaves the row due for re-publication.
     Published rows remain eligible after a visibility timeout until their receipt lands.
     """
+    from .routing import lane_condition
+
+    selected_lane = (
+        lane_condition(OutboxEvent.event_type, lane) if lane is not None else None
+    )
+    if type(limit) is not int or not 1 <= limit <= 1000:
+        raise ValueError("Use a publication batch of 1..1000")
     policy = policy or configured_policy()
     now = instant(now)
     count = 0
     for _ in range(limit):
+        if should_stop and should_stop():
+            break
+        if on_progress:
+            on_progress()
         with factory.begin() as db:
             row = db.execute(
                 select(OutboxEvent)
                 .where(
                     OutboxEvent.status.in_(["pending", "published"]),
                     OutboxEvent.available_at <= now,
+                    selected_lane if selected_lane is not None else True,
                 )
                 .order_by(OutboxEvent.available_at, OutboxEvent.id)
                 .limit(1)

@@ -7,6 +7,7 @@ x-application-logging: &id001
     mode: non-blocking
     max-buffer-size: 1m
 x-job-lane-env: &job-lane-env
+  OUTBOX_LANE_BATCH_SIZE: ${MP_OUTBOX_LANE_BATCH_SIZE:-25}
   DIALOGUE_QUEUE_SUFFIX: ${MP_DIALOGUE_QUEUE_SUFFIX:-dialogue}
   NOTIFICATION_QUEUE_SUFFIX: ${MP_NOTIFICATION_QUEUE_SUFFIX:-notifications}
   SEARCH_QUEUE_SUFFIX: ${MP_SEARCH_QUEUE_SUFFIX:-search}
@@ -710,6 +711,7 @@ services:
     image: martsplaza-backend:dev
     mem_limit: 128m
     restart: unless-stopped
+    stop_grace_period: ${MP_DISPATCHER_STOP_GRACE_PERIOD:-45s}
     build:
       context: .
     environment:

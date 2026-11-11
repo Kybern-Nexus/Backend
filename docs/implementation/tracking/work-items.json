@@ -2753,7 +2753,8 @@
         "E-R02-007",
         "E-R02-008",
         "E-R02-009",
-        "E-R02-010"
+        "E-R02-010",
+        "E-R02-011"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2769,10 +2770,14 @@
         "api/infrastructure/jobs/topology.py",
         "api/infrastructure/jobs/broker.py",
         "api/infrastructure/worker.py",
-        "docs/operations/worker-queues.md"
+        "docs/operations/worker-queues.md",
+        "api/infrastructure/jobs/routing.py",
+        "api/infrastructure/jobs/publication.py",
+        "api/infrastructure/jobs/pump.py",
+        "verification/test_outbox_fairness.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Independent critical/dialogue/notification/search worker lanes implemented and real broker isolation verified. Next measure/address shared outbox publication fairness under backlog and lane observability/saturation. Keep agreed production SLOs, managed failover, provider/CDN/device and independent operations acceptance open; R-01 remains open.",
+      "next_action": "Independent worker and outbox publication capacity (including direct dead-letter publication) verified. Next add per-lane backlog/oldest-age observability and measure representative large-data/saturation costs. Keep production workload/SLOs, managed failover, provider/CDN/device and independent operations gates open; R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2786,7 +2791,8 @@
             "E-R02-007",
             "E-R02-008",
             "E-R02-009",
-            "E-R02-010"
+            "E-R02-010",
+            "E-R02-011"
           ]
         },
         {
@@ -2802,7 +2808,8 @@
             "E-R02-007",
             "E-R02-008",
             "E-R02-009",
-            "E-R02-010"
+            "E-R02-010",
+            "E-R02-011"
           ]
         },
         {
@@ -2818,7 +2825,8 @@
             "E-R02-007",
             "E-R02-008",
             "E-R02-009",
-            "E-R02-010"
+            "E-R02-010",
+            "E-R02-011"
           ]
         }
       ],
@@ -4900,6 +4908,25 @@
       "report_paths": [
         "docs/implementation/evidence/r-02-worker-lanes-2026-11-11.md",
         "docs/implementation/evidence/r-02-worker-lanes-source-2026-11-11.json",
+        "docs/operations/worker-queues.md"
+      ]
+    },
+    {
+      "id": "E-R02-011",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend bc09797 plus hashed lane-filtered outbox publisher/pump/settings/tests",
+      "environment": "Real isolated PostgreSQL/RabbitMQ/Redis; owned lane publishers/workers and real dispatcher subprocess; Mailpit; no production vhost or live provider",
+      "commands": [
+        "Focused SQL fairness/settings/routing/durable suite: 73 passed in 3.03s",
+        "Broad broker-enabled backend suite: 1338 passed in 361.59s before final process/dead-letter refinement",
+        "Final affected outbox/broker/notification/durable/settings/routing/Compose suite: 101 passed in 90.57s",
+        "Final Compose contracts: 9 passed; all-profile Compose expansion, Ruff/import/format, source-hash, tracker, release-map and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-outbox-fairness-2026-11-11.md",
+        "docs/implementation/evidence/r-02-outbox-fairness-source-2026-11-11.json",
         "docs/operations/worker-queues.md"
       ]
     }

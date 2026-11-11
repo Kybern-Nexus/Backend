@@ -374,3 +374,11 @@ Compose-budget failure; final caps restored to 6 GiB without weakening guard.
 Final affected suite: 86 passed in 69.71s. Port mappings and volumes preserved;
 rolling/draining documented. Shared publisher fairness, production sizing and
 external/operational acceptance remain open; R-02 stays in_progress.
+
+2026-11-11 — R-02 independent outbox publication (E-R02-011). Bounded
+per-lane loops prevent notification and direct dead-letter backlogs/confirms
+from taking critical publication capacity. Shared SQL/broker classification,
+lane heartbeats and bounded shutdown preserve durable semantics. Broad suite:
+1,338 passed; final affected regression after process/DLQ refinement: 101 passed
+in 90.57s. Actual dispatcher startup, health and SIGTERM tested. R-02 remains
+in_progress for lane observability, saturation and external/operational gates.

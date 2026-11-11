@@ -2,6 +2,8 @@
 
 from kombu import Exchange, Queue
 
+from .routing import event_lane  # noqa: F401 - stable routing import for publishers/tests
+
 
 def queues(settings, lane="critical"):
     dead_exchange = Exchange(settings.DEAD_LETTER_EXCHANGE, type="direct", durable=True)
@@ -34,16 +36,6 @@ def queue_names(settings):
         "notifications": settings.TASK_QUEUE + "." + settings.NOTIFICATION_QUEUE_SUFFIX,
         "search": settings.TASK_QUEUE + "." + settings.SEARCH_QUEUE_SUFFIX,
     }
-
-
-def event_lane(event_type):
-    if event_type.startswith("dialogue."):
-        return "dialogue"
-    if event_type.startswith(("notifications.", "commerce.receipt.remind_")):
-        return "notifications"
-    if event_type == "catalog.project":
-        return "search"
-    return "critical"
 
 
 def task_queues(settings):

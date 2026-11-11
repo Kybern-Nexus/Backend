@@ -77,6 +77,7 @@ class Settings(BaseSettings):
     TASK_QUEUE_TYPE: Literal["classic", "quorum"] = "classic"
     TASK_EXCHANGE: str = Field(default="martsplaza.tasks", min_length=1)
     DEAD_LETTER_EXCHANGE: str = Field(default="martsplaza.dead", min_length=1)
+    OUTBOX_LANE_BATCH_SIZE: int = Field(default=25, ge=1, le=250)
     OUTBOX_BATCH_SIZE: int = Field(default=100, ge=1, le=1000)
     OUTBOX_POLL_SECONDS: float = Field(default=1, ge=0.1, le=60)
     OUTBOX_REDELIVERY_SECONDS: float = Field(default=60, ge=5, le=86400)
