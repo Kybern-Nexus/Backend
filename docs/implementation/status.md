@@ -793,7 +793,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Local API capacity/dependency recovery plus bounded queue backlog, duplicate burst and in-flight worker crash checks pass. Agree production workloads/SLOs and complete sustained/write load, broker saturation/fairness, managed failover, deployed CDN, financial-provider and operational acceptance. R-01 prerequisite remains open.
+Next action: Local closed-loop and 120-second fixed-arrival read baseline, dependency faults, queue backlog and worker crash recovery pass. Remaining: agreed production workload/SLOs, representative multi-user/write and endurance tests, broker saturation/fairness, managed failover, deployed CDN, financial-provider and operational acceptance. R-01 remains open.
 
 Acceptance:
 
@@ -806,7 +806,7 @@ Verification plan:
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
 Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py
-Evidence: E-R02-001, E-R02-002
+Evidence: E-R02-001, E-R02-002, E-R02-003
 
 ### R-03
 

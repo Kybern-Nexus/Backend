@@ -313,3 +313,11 @@ checks against real RabbitMQ and owned Celery workers. Full isolated Backend
 suite with broker checks enabled: 1,254 passed in 383.78s. R-02 stays in_progress;
 managed failover, sustained production load/SLOs, financial-provider recovery
 and independent operational acceptance remain open. INV-11 stays partial.
+
+2026-11-11 — R-02 fixed-arrival local baseline (E-R02-003). Added bounded
+arrival scheduling with explicit missed-arrival/backpressure/failure reporting.
+At 10 offered reads/second for 120 seconds, all 1,200 completed with HTTP 200
+and no skips; the preceding 80 burst reads and subsequent three dependency
+recovery drills also passed. Probe tests: 19 passed. No application change.
+R-02 remains in_progress for representative sustained/endurance/write load,
+agreed production SLOs, managed services and operational acceptance.

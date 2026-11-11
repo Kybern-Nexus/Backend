@@ -160,6 +160,84 @@ async def stage(client, routes, concurrency, count):
     }
 
 
+async def sustained_stage(client, routes, seconds, rate, concurrency):
+    """Fixed arrivals with bounded in-flight work; never hide missed arrivals."""
+    samples = {label: [] for label, _ in routes}
+    codes = {label: Counter() for label, _ in routes}
+    active = set()
+    skipped = Counter()
+    lag = []
+    count = int(seconds * rate)
+    started = time.perf_counter()
+    launched = 0
+
+    async def request(index):
+        label, path = routes[index % len(routes)]
+        before = time.perf_counter()
+        try:
+            code = str((await client.get(path)).status_code)
+        except httpx.HTTPError:
+            code = "transport_error"
+        samples[label].append((time.perf_counter() - before) * 1000)
+        codes[label][code] += 1
+
+    try:
+        for index in range(count):
+            target = started + index / rate
+            await asyncio.sleep(max(0, target - time.perf_counter()))
+            delay = time.perf_counter() - target
+            lag.append(delay * 1000)
+            for task in tuple(active):
+                if task.done():
+                    task.result()
+                    active.remove(task)
+            if delay >= 1 / rate:
+                skipped["generator_late"] += 1
+            elif len(active) >= concurrency:
+                skipped["in_flight_limit"] += 1
+            else:
+                active.add(asyncio.create_task(request(index)))
+                launched += 1
+        # Preserve the requested offering window even when the final request is fast.
+        await asyncio.sleep(max(0, started + seconds - time.perf_counter()))
+        await asyncio.wait_for(asyncio.gather(*active), 10)
+    finally:
+        for task in active:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*active, return_exceptions=True)
+    elapsed = time.perf_counter() - started
+    completed = sum(sum(value.values()) for value in codes.values())
+    return {
+        "mode": "fixed_arrival_rate",
+        "duration_seconds": seconds,
+        "offered_rate_per_second": rate,
+        "in_flight_limit": concurrency,
+        "offered": count,
+        "launched": launched,
+        "completed": completed,
+        "skipped": dict(skipped),
+        "elapsed_seconds_including_drain": round(elapsed, 3),
+        "completed_per_second_including_drain": round(completed / elapsed, 2),
+        "generator_lag_p95_ms": round(percentile(lag, 0.95), 2),
+        "routes": {
+            name: {
+                "count": len(values),
+                "status": dict(codes[name]),
+                "p50_ms": round(percentile(values, 0.5), 2),
+                "p95_ms": round(percentile(values, 0.95), 2),
+                "p99_ms": round(percentile(values, 0.99), 2),
+                "max_ms": round(max(values), 2),
+            }
+            for name, values in samples.items()
+            if values
+        },
+        "passed": completed == count
+        and not skipped
+        and all(set(value) == {"200"} for value in codes.values()),
+    }
+
+
 async def main(args):
     if (
         not 20 <= args.requests <= 1000
@@ -168,6 +246,18 @@ async def main(args):
         or any(not 1 <= n <= 32 for n in args.concurrency)
     ):
         raise ValueError("Use 20..1000 requests and concurrency 1..32")
+    seconds = getattr(args, "sustain_seconds", 0)
+    rate = getattr(args, "arrival_rate", 5)
+    sustain_concurrency = getattr(args, "sustain_concurrency", 8)
+    if (
+        not 0 <= seconds <= 300
+        or not 1 <= rate <= 20
+        or not 1 <= sustain_concurrency <= 32
+        or seconds * rate > 3000
+    ):
+        raise ValueError(
+            "Use sustain duration 0..300s, rate 1..20/s, concurrency 1..32, at most 3000 arrivals"
+        )
     source = dict(os.environ)
     isolated = isolated_environment(source)
     search = urlsplit(test_search_url(source))
@@ -300,6 +390,10 @@ async def main(args):
                     report["stages"].append(
                         await stage(client, routes, concurrency, args.requests)
                     )
+                if seconds:
+                    report["sustained"] = await sustained_stage(
+                        client, routes, seconds, rate, sustain_concurrency
+                    )
                 for name, proxy, operation in [
                     (
                         "postgres",
@@ -361,6 +455,10 @@ async def main(args):
                     for entry in report["stages"]
                     for route in entry["routes"].values()
                 )
+                if seconds:
+                    report["success"] = (
+                        report["success"] and report["sustained"]["passed"]
+                    )
     except Exception as error:
         report["success"] = False
         report["failure_type"] = type(error).__name__
@@ -395,7 +493,7 @@ async def main(args):
     )
     if not report["success"]:
         raise SystemExit(
-            "Baseline recorded non-200 requests; inspect aggregate evidence"
+            "Baseline recorded failed or missed requests; inspect aggregate evidence"
         )
 
 
@@ -403,5 +501,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--requests", type=int, default=200)
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 4, 8, 16])
+    parser.add_argument("--sustain-seconds", type=int, default=0)
+    parser.add_argument("--arrival-rate", type=int, default=5)
+    parser.add_argument("--sustain-concurrency", type=int, default=8)
     parser.add_argument("--output", type=Path, required=True)
     asyncio.run(main(parser.parse_args()))

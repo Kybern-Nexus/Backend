@@ -2745,7 +2745,8 @@
       ],
       "evidence_refs": [
         "E-R02-001",
-        "E-R02-002"
+        "E-R02-002",
+        "E-R02-003"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2754,13 +2755,14 @@
         "verification/test_broker_delivery.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Local API capacity/dependency recovery plus bounded queue backlog, duplicate burst and in-flight worker crash checks pass. Agree production workloads/SLOs and complete sustained/write load, broker saturation/fairness, managed failover, deployed CDN, financial-provider and operational acceptance. R-01 prerequisite remains open.",
+      "next_action": "Local closed-loop and 120-second fixed-arrival read baseline, dependency faults, queue backlog and worker crash recovery pass. Remaining: agreed production workload/SLOs, representative multi-user/write and endurance tests, broker saturation/fairness, managed failover, deployed CDN, financial-provider and operational acceptance. R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "pending",
           "evidence_refs": [
-            "E-R02-001"
+            "E-R02-001",
+            "E-R02-003"
           ]
         },
         {
@@ -2768,7 +2770,8 @@
           "status": "pending",
           "evidence_refs": [
             "E-R02-001",
-            "E-R02-002"
+            "E-R02-002",
+            "E-R02-003"
           ]
         },
         {
@@ -2776,7 +2779,8 @@
           "status": "pending",
           "evidence_refs": [
             "E-R02-001",
-            "E-R02-002"
+            "E-R02-002",
+            "E-R02-003"
           ]
         }
       ],
@@ -4714,6 +4718,24 @@
       "report_paths": [
         "docs/implementation/evidence/r-02-broker-recovery-2026-11-11.md",
         "docs/implementation/evidence/r-02-broker-source-2026-11-11.json"
+      ]
+    },
+    {
+      "id": "E-R02-003",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend f4f2dff plus hashed sustained probe/test snapshot; application unchanged",
+      "environment": "Synthetic local API/PostgreSQL/Redis/Elasticsearch, one buyer session, colocated generator/proxies; two CPU quota, 8 GiB memory limit",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_reliability_probe.py -q --tb=short: 19 passed in 1.83s",
+        ".venv/bin/python scripts/reliability_probe.py --requests 40 --concurrency 1 8 --sustain-seconds 120 --arrival-rate 10 --sustain-concurrency 8 --output /tmp/martsplaza-sustained.json: 1280 HTTP 200 reads, no missed arrivals, three dependency drills passed",
+        "Ruff, formatting, source-hash, tracker, coverage and whitespace validation"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-sustained-local-2026-11-11.md",
+        "docs/implementation/evidence/r-02-sustained-result-2026-11-11.json",
+        "docs/implementation/evidence/r-02-sustained-source-2026-11-11.json"
       ]
     }
   ],

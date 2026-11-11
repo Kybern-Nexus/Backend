@@ -140,3 +140,97 @@ def test_slow_session_authentication_does_not_block_event_loop(monkeypatch):
             await asyncio.gather(pending, return_exceptions=True)
 
     asyncio.run(check())
+
+
+@pytest.mark.parametrize(
+    "seconds,rate,concurrency",
+    [
+        (-1, 5, 8),
+        (301, 5, 8),
+        (60, 0, 8),
+        (60, 21, 8),
+        (60, 5, 0),
+        (60, 5, 33),
+        (300, 20, 8),
+    ],
+)
+def test_invalid_sustained_load_is_refused_before_any_network(
+    monkeypatch, tmp_path, seconds, rate, concurrency
+):
+    async def forbidden(*args, **kwargs):
+        raise AssertionError("Invalid sustained load must not open a socket")
+
+    monkeypatch.setattr(asyncio, "open_connection", forbidden)
+    with pytest.raises(ValueError, match="sustain"):
+        asyncio.run(
+            main(
+                SimpleNamespace(
+                    requests=20,
+                    concurrency=[1],
+                    output=tmp_path / "report.json",
+                    sustain_seconds=seconds,
+                    arrival_rate=rate,
+                    sustain_concurrency=concurrency,
+                )
+            )
+        )
+
+
+def test_sustained_load_exposes_backpressure_without_unbounded_inflight_work():
+    import httpx
+
+    from scripts.reliability_probe import sustained_stage
+
+    current = peak = 0
+
+    async def delayed(request):
+        nonlocal current, peak
+        current += 1
+        peak = max(peak, current)
+        try:
+            await asyncio.sleep(0.03)
+            return httpx.Response(200)
+        finally:
+            current -= 1
+
+    async def check():
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(delayed), base_url="http://synthetic.test"
+        ) as client:
+            result = await sustained_stage(client, [("slow", "/")], 0.1, 200, 1)
+        assert peak == 1 and current == 0
+        assert result["offered"] == 20
+        assert result["offered"] == result["completed"] + sum(
+            result["skipped"].values()
+        )
+        assert result["launched"] == result["completed"]
+        assert result["skipped"]["in_flight_limit"] > 0
+        assert not result["passed"]
+
+    asyncio.run(check())
+
+
+def test_sustained_load_records_non200_and_transport_failures_without_hiding_them():
+    import httpx
+
+    from scripts.reliability_probe import sustained_stage
+
+    async def failing(request):
+        if request.url.path == "/timeout":
+            raise httpx.ReadTimeout("Synthetic timeout", request=request)
+        return httpx.Response(503)
+
+    async def check():
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(failing), base_url="http://synthetic.test"
+        ) as client:
+            result = await sustained_stage(
+                client, [("unavailable", "/503"), ("timeout", "/timeout")], 0.2, 10, 2
+            )
+        assert result["completed"] == result["offered"] == 2
+        assert not result["skipped"]
+        assert result["routes"]["unavailable"]["status"] == {"503": 1}
+        assert result["routes"]["timeout"]["status"] == {"transport_error": 1}
+        assert not result["passed"]
+
+    asyncio.run(check())
