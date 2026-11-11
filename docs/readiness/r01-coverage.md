@@ -377,6 +377,8 @@ Run these assertions against the recorded candidate; inspect the full scenario b
 
 - [verification/test_catalog.py::test_exact_conversion_and_money_rounding](../../verification/test_catalog.py)
 - [verification/test_payment_stock_coordination.py::test_two_captured_payments_for_last_unit_have_one_allocation_and_one_recovery](../../verification/test_payment_stock_coordination.py)
+- [verification/test_payment_stock_coordination.py::test_sixteen_captured_orders_contending_for_stock_preserve_recovery_and_ledger](../../verification/test_payment_stock_coordination.py)
+- [verification/test_payment_stock_coordination.py::test_thirty_two_duplicate_capture_notifications_allocate_and_account_once](../../verification/test_payment_stock_coordination.py)
 
 Confirm real payment-before-stock recovery and provider refund semantics.
 

@@ -2746,23 +2746,26 @@
       "evidence_refs": [
         "E-R02-001",
         "E-R02-002",
-        "E-R02-003"
+        "E-R02-003",
+        "E-R02-004"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
         "verification/test_reliability_probe.py",
         "api/infrastructure/identity/http.py",
-        "verification/test_broker_delivery.py"
+        "verification/test_broker_delivery.py",
+        "verification/test_payment_stock_coordination.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Local closed-loop and 120-second fixed-arrival read baseline, dependency faults, queue backlog and worker crash recovery pass. Remaining: agreed production workload/SLOs, representative multi-user/write and endurance tests, broker saturation/fairness, managed failover, deployed CDN, financial-provider and operational acceptance. R-01 remains open.",
+      "next_action": "Local read-load, dependency/worker recovery and synchronized stock/payment write invariants pass. Remaining: representative multi-user HTTP mixed/write endurance, agreed production workload/SLOs, broker saturation/fairness, managed failover, deployed CDN, financial-provider side-effect and operations acceptance. R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "pending",
           "evidence_refs": [
             "E-R02-001",
-            "E-R02-003"
+            "E-R02-003",
+            "E-R02-004"
           ]
         },
         {
@@ -2771,7 +2774,8 @@
           "evidence_refs": [
             "E-R02-001",
             "E-R02-002",
-            "E-R02-003"
+            "E-R02-003",
+            "E-R02-004"
           ]
         },
         {
@@ -2780,7 +2784,8 @@
           "evidence_refs": [
             "E-R02-001",
             "E-R02-002",
-            "E-R02-003"
+            "E-R02-003",
+            "E-R02-004"
           ]
         }
       ],
@@ -4736,6 +4741,23 @@
         "docs/implementation/evidence/r-02-sustained-local-2026-11-11.md",
         "docs/implementation/evidence/r-02-sustained-result-2026-11-11.json",
         "docs/implementation/evidence/r-02-sustained-source-2026-11-11.json"
+      ]
+    },
+    {
+      "id": "E-R02-004",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend 689da63 plus hashed payment/stock contention tests; application unchanged",
+      "environment": "Isolated PostgreSQL/Redis; synthetic trusted-adapter observations, one buyer/store per fixture, independent synchronized database transactions; no real financial provider",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_payment_stock_coordination.py -q --tb=short: 32 passed in 15.88s",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_payment_stock_coordination.py verification/test_checkout_orders.py verification/test_stock_reservations.py verification/test_marketplace_cart.py verification/test_commerce_ledger.py -q --tb=short: 126 passed in 32.79s",
+        "Import-order, formatting, lint-delta, source-hash, tracker, coverage and whitespace validation"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-write-contention-2026-11-11.md",
+        "docs/implementation/evidence/r-02-write-source-2026-11-11.json"
       ]
     }
   ],

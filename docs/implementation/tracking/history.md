@@ -321,3 +321,11 @@ and no skips; the preceding 80 burst reads and subsequent three dependency
 recovery drills also passed. Probe tests: 19 passed. No application change.
 R-02 remains in_progress for representative sustained/endurance/write load,
 agreed production SLOs, managed services and operational acceptance.
+
+2026-11-11 — R-02 local write contention (E-R02-004). Sixteen captured
+orders competing for one/four units allocated exactly available stock and
+recorded exact recovery amounts for all other captures. Thirty-two duplicate
+notifications created one stock allocation and one funding/allocation journal
+pair. All journals balanced. Final related regression: 126 passed in 32.79s.
+No application change; live providers, representative mixed HTTP/endurance load
+and production/operational acceptance remain open. R-02 stays in_progress.

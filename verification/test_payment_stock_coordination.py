@@ -7,45 +7,48 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
+
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import select, func, update, delete
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import DBAPIError
-from verification.test_checkout_orders import prepared
-from verification.test_marketplace_cart import (
-    buyer_cart,
-    chat,
-    catalog,
-    identity,
-    work,
-    body,
-)
-from verification.test_fulfilment import command
-from verification.test_offers import price_offer, confirmation
-from api.modules.offers import service as offers
-from api.modules.conversations import service as conversations, schemas as cs
+
+from api.infrastructure.jobs.models import utcnow
+from api.modules.catalog.models import CatalogProduct, CatalogUnit, CatalogVariant
 from api.modules.commerce import (
-    orders,
     checkout,
-    service,
+    orders,
     payments,
     reservations,
     retention,
+    service,
 )
+from api.modules.commerce.models import Cart
 from api.modules.commerce.payment_models import (
+    OrderAgreement,
     PaymentAttempt,
     PaymentReceipt,
     PaymentRecovery,
     StockAllocation,
-    OrderAgreement,
 )
 from api.modules.commerce.reservation_models import StockReservation
-from api.modules.commerce.models import Cart
-from api.modules.catalog.models import CatalogProduct, CatalogVariant, CatalogUnit
+from api.modules.conversations import schemas as cs
+from api.modules.conversations import service as conversations
 from api.modules.conversations.models import NegotiationSession
+from api.modules.offers import service as offers
 from api.v1.app.user.models.user_model import User
-from api.infrastructure.jobs.models import utcnow
+from verification.test_checkout_orders import prepared
+from verification.test_fulfilment import command
+from verification.test_marketplace_cart import (
+    body,
+    buyer_cart,
+    catalog,
+    chat,
+    identity,
+    work,
+)
+from verification.test_offers import confirmation, price_offer
 
 pytestmark = pytest.mark.integration
 
@@ -584,12 +587,14 @@ def test_reconciled_failed_result_closes_uncertainty_but_never_claims_a_refund(
 
 
 def test_legacy_writes_cannot_bypass_new_stock_and_payment_protocol():
+    from types import SimpleNamespace
+
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-    from types import SimpleNamespace
+
     from api.v1.app.cart.resources.order_resource import router
+    from api.v1.app.enums.enums import CancellationReasonEnum, PaymentStatus
     from api.v1.utils.auth2 import oauth2_schema
-    from api.v1.app.enums.enums import PaymentStatus, CancellationReasonEnum
 
     app = FastAPI()
     app.include_router(router)
@@ -633,3 +638,137 @@ def test_new_payment_after_hold_expiry_keeps_original_agreed_price(request):
         observe(ctx, evidence(ctx, aid), now=later + timedelta(seconds=2))["state"]
         == "confirmed"
     )
+
+
+def contended_observations(ctx, values, workers=16):
+    """Synchronize each wave before opening independent, bounded DB transactions."""
+    from threading import Barrier
+
+    from sqlalchemy import text
+
+    gate = Barrier(workers)
+
+    def run(obs):
+        gate.wait(timeout=10)
+        with ctx[0].begin() as db:
+            db.execute(text("SET LOCAL lock_timeout = '5s'"))
+            db.execute(text("SET LOCAL statement_timeout = '10s'"))
+            return payments.observe(
+                db, obs, now=max(utcnow(), obs.funded_at + timedelta(seconds=1))
+            )
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(run, value) for value in values]
+        return [future.result(timeout=30) for future in futures]
+
+
+def assert_balanced_payment_journals(db, order_ids, funded, allocated):
+    from api.modules.commerce.ledger_models import LedgerEntry, LedgerJournal
+
+    journals = list(
+        db.scalars(select(LedgerJournal).where(LedgerJournal.order_id.in_(order_ids)))
+    )
+    assert sum(j.kind == "funding" for j in journals) == funded
+    assert sum(j.kind == "sale_allocation" for j in journals) == allocated
+    for journal in journals:
+        entries = list(
+            db.scalars(
+                select(LedgerEntry.amount_minor).where(
+                    LedgerEntry.journal_id == journal.id
+                )
+            )
+        )
+        assert journal.sealed and len(entries) >= 2
+        assert sum(entries) == 0
+        assert sum(value for value in entries if value > 0) == journal.amount_minor
+
+
+@pytest.mark.parametrize("available", [1, 4])
+def test_sixteen_captured_orders_contending_for_stock_preserve_recovery_and_ledger(
+    scenario, available
+):
+    ctx, first = scenario
+    variant_id = body(ctx).variant_id
+    with ctx[0].begin() as db:
+        db.get(CatalogVariant, variant_id).on_hand_base = available
+    order_list = [first]
+    for _ in range(15):
+        with ctx[0].begin() as db:
+            revision = db.get(Cart, ctx[2]).revision
+            saved = service.put_item(db, ctx[2], body(ctx, expected_revision=revision))
+            review = checkout.prepare(db, ctx[2], command(ctx, saved))
+            order_list.append(
+                orders.submit(
+                    db, ctx[2], UUID(review["id"]), orders.Submit(client_id=uuid4())
+                )
+            )
+    attempts = [begin(ctx, order) for order in order_list]
+    observations = [evidence(ctx, aid) for aid in attempts]
+    results = contended_observations(ctx, observations)
+    assert sum(r["state"] == "confirmed" for r in results) == available
+    assert sum(r["state"] == "refund_required" for r in results) == 16 - available
+    ids = [UUID(order["id"]) for order in order_list]
+    with ctx[0]() as db:
+        variant = db.get(CatalogVariant, variant_id)
+        assert variant.on_hand_base == 0 and variant.reserved_base == 0
+        allocations = list(
+            db.scalars(select(StockAllocation).where(StockAllocation.order_id.in_(ids)))
+        )
+        assert len(allocations) == available
+        assert sum(row.quantity_base for row in allocations) == available
+        recoveries = list(
+            db.scalars(
+                select(PaymentRecovery).where(PaymentRecovery.attempt_id.in_(attempts))
+            )
+        )
+        assert len(recoveries) == 16 - available
+        assert all(
+            row.kind == "refund_required" and row.state == "open" for row in recoveries
+        )
+        expected_recovery = sum(
+            obs.amount_minor
+            for obs, result in zip(observations, results, strict=True)
+            if result["state"] == "refund_required"
+        )
+        assert sum(row.amount_minor for row in recoveries) == expected_recovery
+        assert_balanced_payment_journals(db, ids, funded=16, allocated=available)
+
+
+def test_thirty_two_duplicate_capture_notifications_allocate_and_account_once(scenario):
+    ctx, order = scenario
+    attempt_id = begin(ctx, order)
+    original = evidence(ctx, attempt_id)
+    observations = [
+        original.model_copy(update={"event_id": str(uuid4())}) for _ in range(32)
+    ]
+    results = contended_observations(ctx, observations)
+    assert all(result["state"] == "confirmed" for result in results)
+    order_id = UUID(order["id"])
+    with ctx[0]() as db:
+        variant = db.get(CatalogVariant, body(ctx).variant_id)
+        assert variant.on_hand_base == 9 and variant.reserved_base == 0
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(StockAllocation)
+                .where(StockAllocation.order_id == order_id)
+            )
+            == 1
+        )
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(PaymentRecovery)
+                .where(PaymentRecovery.attempt_id == attempt_id)
+            )
+            == 0
+        )
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(PaymentReceipt)
+                .where(PaymentReceipt.attempt_id == attempt_id)
+            )
+            == 32
+        )
+        assert_balanced_payment_journals(db, [order_id], funded=1, allocated=1)
