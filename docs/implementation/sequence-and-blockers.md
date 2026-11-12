@@ -368,3 +368,13 @@ focused privacy and real-API merchant inventory checks passed. See the
 [catalog security assessment](../security/r-03-catalog-boundaries-2026-11-12.md).
 Other domain/privacy boundaries and independent security acceptance stay open;
 this does not complete R-03 or change deployed/provider/operations gates.
+
+## R-03 conversation/Marts context slice (2026-11-12)
+
+E-R03-004 fixes inconsistent private child-record denials and verifies account
+session access, same-buyer cross-store separation, prepared Marts context and
+nonparticipant command rejection. Full backend/broker and ordered merchant/
+conversation browser checks pass. See the
+[conversation security assessment](../security/r-03-conversation-boundaries-2026-11-12.md).
+Financial/support, telemetry/export, SSR/cache and infrastructure/independent
+security acceptance remain separate work; R-03 is still in progress.

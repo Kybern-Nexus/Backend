@@ -15,6 +15,7 @@ release dependencies remain open; R-02's deployed capacity/SLO gates are retaine
 | R03-S04: dependency audits did not gate build/publication | Fixed in both repository workflows | Read-only, secret-free dependency audit job; build requires verify and security. Python audit is strict and fails on any advisory/skip; JavaScript now also blocks low and moderate advisories following E-R03-002; all severities are retained in reports. Scanner failures fail the jobs. |
 | R03-S05: low/moderate JavaScript development-tool findings | Resolved by E-R03-002 | Initial 25 affected entries represented three advisories: GHSA-gcqx-w48m-w2h4 (deepmerge), GHSA-3g3m-2fjr-6pw4 (glob), GHSA-g3hv-75wg-m249 (minimatch). Unused Jest was removed; TypeScript ESLint was patched, with a parser-scoped matcher replacement verified through its real project-service API. The full dependency tree now audits clean without ignoring advisories. |
 | R03-S06: private catalog lookup existence signal before ownership | Fixed; E-R03-003 | Owner-scoped product/variant SQL lookups give consistent foreign/missing denials. Real signed-session public/private canaries, valid-CSRF foreign-write rejection and poisoned search-source checks verify the reviewed boundary. See the catalog assessment; independent review remains open. |
+| R03-S07: inconsistent private conversation child-record denials | Fixed; E-R03-004 | Server-selected missing-resource labels preserve consistent foreign/missing denials for negotiations, offers, facts and reviews. Signed-session thread/model context isolation and command denials are covered; no unauthorized message or pricing access was demonstrated. |
 
 The initial 25 affected entries were transitive reports, not 25 distinct vulnerabilities.
 They are confined to the development tree in this scan: `npm audit --omit=dev`
@@ -90,3 +91,14 @@ historical evidence, not the current open-advisory count. Review the observed
 ESLint 9 lifecycle deprecation with the supported Next toolchain before release;
 a zero advisory count does not settle vendor support. Independent security and
 privacy/authorization acceptance remain open.
+
+## Conversation and Marts context follow-up (E-R03-004)
+
+R03-S07 is resolved with consistent private child-record denials. Signed-session
+checks preserve positive buyer/seller access, distinguish the same buyer's two
+store threads, verify scoped prepared Marts input and reject nonparticipant
+commands with genuine CSRF proof. Full backend/broker regression and the ordered
+merchant/conversation browser flows pass. See
+`r-03-conversation-boundaries-2026-11-12.md` for exact scope and remaining review.
+The finding did not establish unauthorized access to chat content or prices;
+independent and live-provider assessment remain open.

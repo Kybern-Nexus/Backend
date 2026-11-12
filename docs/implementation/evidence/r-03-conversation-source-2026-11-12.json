@@ -1,0 +1,11 @@
+{
+  "base_revision": "e330b99",
+  "sha256": {
+    "api/modules/conversations/service.py": "87f084027688cfc6aaeb067fdd6e365ab1cbaab0cdb3a4fb86263894f3aa7593",
+    "api/modules/conversations/participants.py": "0940c23d6d6b47bd6a862948c3796b555cf9a89fd336fd8b2be2b73c55f2f276",
+    "api/modules/conversations/crypto.py": "de8d660450a8a550fab1bfffcf9d86bc148d1adfa54e682d4fdcc7aec2e6c0e1",
+    "api/modules/offers/service.py": "fd3ee03e34f9c3da181647fe075645958d5bcec29579c7df547d2eb2fdec5ab0",
+    "api/modules/dialogue/context.py": "9efed6d7dae2cbc0415dd61e636799b691c1075adc6459f27a8a0995ab840e81",
+    "verification/test_conversation_security.py": "22a28e803e80e50af6285a097fc4fb0bf05bc932b4f9fc7d9ff1b73d4bf71ddd"
+  }
+}

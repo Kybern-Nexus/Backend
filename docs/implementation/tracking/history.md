@@ -445,3 +445,13 @@ Full backend/broker: 1,376 passed in 444.50s; final focused: 61 passed in 6.89s;
 real-API merchant inventory browser: 1 passed in 28.7s. No migration/frontend
 changes. Wider financial/conversation/telemetry/cache, CI/lifecycle and independent
 security acceptance remain open; R-03 remains in progress.
+
+2026-11-12 — R-03 conversation/Marts context (E-R03-004). Fixed R03-S07 private
+child-record denial-body existence signals without changing participant/epoch/
+write rules. Real sessions verify same-buyer cross-store separation, encryption
+canaries, prepared model privacy and CSRF-valid nonparticipant command denials.
+Original functions fail four targeted denial-equality checks. Final full backend/
+broker: 1,383 passed in 397.62s; focused: 84 passed/one broker-only skip (enabled
+in full run); ordered merchant/conversation browser: 2 passed in 40.9s. No
+migration or frontend changes. R-03 remains open for other privacy domains,
+CI/lifecycle and independent/live-provider security acceptance.

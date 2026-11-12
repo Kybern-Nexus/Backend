@@ -280,7 +280,9 @@ def listing(db, user, ident, *, now=None, page=1):
         conversations.reject("Negotiation not found")
     # History remains available to participants even after the store closes.
     # Summaries and acceptance still reacquire the full active-store write fence.
-    conv, store = conversations.access(db, user, neg.conversation_id)
+    conv, store = conversations.access(
+        db, user, neg.conversation_id, not_found="Negotiation not found"
+    )
     rows = list(
         db.scalars(
             select(Offer)
@@ -306,7 +308,9 @@ def get_offer(db, user, ident):
     row = db.get(Offer, ident)
     if not row:
         conversations.reject("Offer not found")
-    neg, conv, store = conversations.negotiation(db, user, row.negotiation_id)
+    neg, conv, store = conversations.negotiation(
+        db, user, row.negotiation_id, not_found="Offer not found"
+    )
     return row, neg, conv, store
 
 

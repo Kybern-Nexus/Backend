@@ -816,7 +816,7 @@ Repositories: backend, frontend. Requirements: SEC-*, AUTH-*, TST-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Catalog privacy/authorization slice passed: owner-scoped product/variant lookup fixes R03-S06 existence signal; real signed-session canaries, valid-CSRF foreign mutation denials and poisoned-search rehydration pass. Full 1376-test regression, final 61 checks and merchant inventory browser pass. Next assess conversation/model, financial/support, telemetry and SSR/cache boundaries plus CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.
+Next action: Conversation/Marts context engineering slice passed: R03-S07 child-denial messages normalized; real signed sessions prove same-buyer cross-store thread separation, store-scoped model input and CSRF-valid nonparticipant command rejection. Full 1383-test regression and 2 ordered real-API browser journeys pass. Next assess financial/bank/support, telemetry/export and SSR/cache boundaries plus CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.
 
 Acceptance:
 
@@ -828,8 +828,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md, frontend:scripts/eslint-project-service.test.mjs, api/modules/catalog/service.py, verification/test_public_catalog_security.py, docs/security/r-03-catalog-boundaries-2026-11-12.md
-Evidence: E-R03-001, E-R03-002, E-R03-003
+Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md, frontend:scripts/eslint-project-service.test.mjs, api/modules/catalog/service.py, verification/test_public_catalog_security.py, docs/security/r-03-catalog-boundaries-2026-11-12.md, api/modules/conversations/service.py, api/modules/offers/service.py, verification/test_conversation_security.py, docs/security/r-03-conversation-boundaries-2026-11-12.md
+Evidence: E-R03-001, E-R03-002, E-R03-003, E-R03-004
 
 ### R-04
 

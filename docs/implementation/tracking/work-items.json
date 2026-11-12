@@ -2895,7 +2895,8 @@
       "evidence_refs": [
         "E-R03-001",
         "E-R03-002",
-        "E-R03-003"
+        "E-R03-003",
+        "E-R03-004"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2913,10 +2914,14 @@
         "frontend:scripts/eslint-project-service.test.mjs",
         "api/modules/catalog/service.py",
         "verification/test_public_catalog_security.py",
-        "docs/security/r-03-catalog-boundaries-2026-11-12.md"
+        "docs/security/r-03-catalog-boundaries-2026-11-12.md",
+        "api/modules/conversations/service.py",
+        "api/modules/offers/service.py",
+        "verification/test_conversation_security.py",
+        "docs/security/r-03-conversation-boundaries-2026-11-12.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Catalog privacy/authorization slice passed: owner-scoped product/variant lookup fixes R03-S06 existence signal; real signed-session canaries, valid-CSRF foreign mutation denials and poisoned-search rehydration pass. Full 1376-test regression, final 61 checks and merchant inventory browser pass. Next assess conversation/model, financial/support, telemetry and SSR/cache boundaries plus CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.",
+      "next_action": "Conversation/Marts context engineering slice passed: R03-S07 child-denial messages normalized; real signed sessions prove same-buyer cross-store thread separation, store-scoped model input and CSRF-valid nonparticipant command rejection. Full 1383-test regression and 2 ordered real-API browser journeys pass. Next assess financial/bank/support, telemetry/export and SSR/cache boundaries plus CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2924,7 +2929,8 @@
           "evidence_refs": [
             "E-R03-001",
             "E-R03-002",
-            "E-R03-003"
+            "E-R03-003",
+            "E-R03-004"
           ]
         },
         {
@@ -2933,14 +2939,16 @@
           "evidence_refs": [
             "E-R03-001",
             "E-R03-002",
-            "E-R03-003"
+            "E-R03-003",
+            "E-R03-004"
           ]
         },
         {
           "criterion": 3,
           "status": "pending",
           "evidence_refs": [
-            "E-R03-003"
+            "E-R03-003",
+            "E-R03-004"
           ]
         }
       ],
@@ -5130,6 +5138,25 @@
       "report_paths": [
         "docs/security/r-03-catalog-boundaries-2026-11-12.md",
         "docs/implementation/evidence/r-03-catalog-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R03-004",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend e330b99 plus hashed conversation/offer denial guards, context review and tests; unchanged Frontend 2ef0ee6",
+      "environment": "Real isolated PostgreSQL and persisted signed-session ASGI requests; same buyer in two stores; prepared model input without inference; local broker regression and separate real-API browser flows",
+      "commands": [
+        "Final scripts/run_local_broker_verification.py: 1383 passed in 397.62s",
+        "Focused security/conversation/offer/dialogue checks: 84 passed, one broker-only skip in 10.15s; broker case included in full run",
+        "Original-function proof: four expected call failures specifically on denial-body equality; no setup/teardown errors, no source rewrite",
+        "Ordered real-API merchant-catalog and continuing-conversation/seller-confirmation browser: 2 passed in 40.9s",
+        "New-test Ruff/format, exact source hashes, tracker/coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-conversation-boundaries-2026-11-12.md",
+        "docs/implementation/evidence/r-03-conversation-source-2026-11-12.json"
       ]
     }
   ],

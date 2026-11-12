@@ -32,10 +32,10 @@ def active(store):
     return store.deleted_at is None and store.store_status == StoreStatus.ACTIVE
 
 
-def access(db, user, ident, *, write=False):
+def access(db, user, ident, *, write=False, not_found="Conversation not found"):
     conversation = db.get(Conversation, ident)
     if not conversation:
-        reject()
+        reject(not_found)
     query = select(Store).where(Store.id == conversation.store_id)
     if write:
         query = query.with_for_update(read=True)
@@ -45,7 +45,7 @@ def access(db, user, ident, *, write=False):
         or user.id != store.owner_id
         and not participants.buyer(db, conversation, user)
     ):
-        reject()
+        reject(not_found)
     if write:
         if not active(store):
             reject("Store is unavailable", 409)
@@ -232,11 +232,13 @@ def write_policy(db, user, body):
     return policy
 
 
-def negotiation(db, user, ident):
+def negotiation(db, user, ident, *, not_found="Negotiation not found"):
     row = db.get(Negotiation, ident)
     if not row:
-        reject("Negotiation not found")
-    conv, store = access(db, user, row.conversation_id, write=True)
+        reject(not_found)
+    conv, store = access(
+        db, user, row.conversation_id, write=True, not_found=not_found
+    )
     row = db.scalar(
         select(Negotiation)
         .where(Negotiation.id == ident)
@@ -519,7 +521,9 @@ def decide_review(db, user, ident, body):
     review = db.get(SellerReview, ident)
     if not review:
         reject("Review not found")
-    neg, conv, store = negotiation(db, user, review.negotiation_id)
+    neg, conv, store = negotiation(
+        db, user, review.negotiation_id, not_found="Review not found"
+    )
     expected(neg, body.expected_epoch)
     if user.id != store.owner_id:
         reject("Seller confirmation required", 403)
@@ -562,7 +566,9 @@ def withdraw_review(db, user, ident, epoch):
     row = db.get(SellerReview, ident)
     if not row:
         reject("Review not found")
-    neg, conv, store = negotiation(db, user, row.negotiation_id)
+    neg, conv, store = negotiation(
+        db, user, row.negotiation_id, not_found="Review not found"
+    )
     expected(neg, epoch)
     row = db.scalar(
         select(SellerReview)
@@ -612,7 +618,9 @@ def confirm_fact(db, user, ident):
     row = db.get(ContextFact, ident)
     if not row:
         reject("Fact not found")
-    conv, store = access(db, user, row.conversation_id, write=True)
+    conv, store = access(
+        db, user, row.conversation_id, write=True, not_found="Fact not found"
+    )
     source = db.get(Message, row.source_message_id)
     author = user.id if user.id == store.owner_id else conv.buyer_id
     if source.author_id != author:
