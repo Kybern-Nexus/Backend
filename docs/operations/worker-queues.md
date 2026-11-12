@@ -79,3 +79,47 @@ To validate the actual privacy/export path locally, with the development collect
 ```
 
 This reuses only the existing collector's cached image, creates a temporary metrics-only container with ephemeral loopback ports, sends synthetic OTLP points, checks its Prometheus output, then removes it. It never uses a live provider or scrapes user records. Use `--collector-container` if your local container name differs. Source configs/rules/dashboard updates must still be deployed/reloaded before their behaviour is live; validation alone does not update managed infrastructure.
+
+## Lane-selection indexes and query profiling
+
+Migration `r02a20261112a` adds five partial PostgreSQL indexes on `(available_at, id)`, one per publication lane, restricted to pending/published records. They avoid scanning unrelated older lanes and avoid sorting a whole lane to select its next row. The original generic due index and primary key remain. Metadata and frozen migration predicates are checked against current routing, including literal underscore/near-prefix cases.
+
+The index predicates are frozen inside the migration. Routing changes must include an index review/migration and update the profiler/regression target; editing a historical migration to match new routing is not a safe rollout plan. Existing data and job command semantics are unchanged.
+
+A repeatable, bounded local probe explains the exact bound production selection statement on a private temporary clone, not on real job rows:
+
+```sh
+.venv/bin/python scripts/profile_outbox_queries.py --rows 50000 --samples 5 \
+  --output /tmp/martsplaza-outbox-query-plans.json
+```
+
+It uses only the isolated loopback `backend_verify` database and accepts 1,000–100,000 backlog rows and 1–10 samples. It creates the original generic index/UUID uniqueness baseline, inserts synthetic notification-dominant work plus rare other lanes, then compares the migration's frozen lane indexes. `EXPLAIN ANALYZE` acquires locks only on its private rows. The temporary table is dropped at transaction completion, and no public outbox row/statistics are rewritten. Results are warm-cache query costs on small synthetic reference payloads, not API latency, broker throughput or production SLO acceptance.
+
+### Applying and recovering concurrent index builds
+
+The migration creates/drops indexes concurrently so writers are not blocked for the entire build. PostgreSQL can still wait for active transactions, take short locks and consume I/O; qualify build time and resource headroom on representative data. Alembic's autocommit block deliberately commits preceding migration work. These five DDL operations are not one atomic transaction, and an interrupted build can leave valid or invalid partial results.
+
+Use the usual reviewed migration process. PostgreSQL `PGOPTIONS` can bound lock/statement waits for the migration session, for example a short lock timeout and a workload-appropriate statement timeout. Do not put concurrent index commands inside an explicit transaction or one multi-statement `psql -c` batch.
+
+Before retrying an interrupted migration, check the schema revision and inspect the exact five target indexes:
+
+```sql
+SELECT c.relname, i.indisvalid, i.indisready, pg_get_indexdef(c.oid)
+FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid
+WHERE i.indrelid='outbox_events'::regclass
+  AND c.relname IN ('ix_outbox_lane_critical', 'ix_outbox_lane_dialogue',
+                   'ix_outbox_lane_notifications', 'ix_outbox_lane_search',
+                   'ix_outbox_lane_dead_letter');
+```
+
+The migration intentionally fails rather than treating `IF NOT EXISTS` as proof that an existing index is valid/correct. If this revision has not been applied and its build was interrupted, inspect the definitions, then remove only its verified target indexes with individual `DROP INDEX CONCURRENTLY` commands before retrying the migration. Keep the generic due index and primary key. If history already marks the revision applied but catalog validity/definitions disagree, stop and repair with reviewed DDL/migration work; do not stamp history to hide the mismatch.
+
+For a verification-only downgrade/upgrade round trip:
+
+```sh
+.venv/bin/python scripts/migrate_fulfilment_verification.py
+.venv/bin/python scripts/verify_outbox_index_migration.py \
+  --output /tmp/martsplaza-outbox-index-migration.json
+```
+
+The second helper refuses other databases/hosts, newer migration heads or an unexpected starting revision. It removes/restores only this index revision, verifies five ready/valid indexes, and retains the current head. It is not a production migration command. Run it separately from other database suites. Use the existing `TEST_DB_*` settings if your local verification ports differ; this change does not alter host ports.

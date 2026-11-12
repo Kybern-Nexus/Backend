@@ -390,3 +390,11 @@ failed reads; cached/frozen metrics are detected with last-success timestamps.
 Broad suite: 1,344 passed; final focused checks: 60 passed in 2.89s. Real
 collector privacy canaries/cleanup and native alert rule tests passed. R-02
 stays in_progress for representative saturation, SLOs and external gates.
+
+2026-11-12 — R-02 backlog query costs (E-R02-013). A private 50k backlog
+exposed cross-lane scans/sorts. Five frozen partial indexes now support exact
+lane/order predicates; all optimized plans use them without unrelated filtering.
+Concurrent migration upgrade/downgrade/restore passed on backend_verify; all five
+indexes valid/ready. Full backend/broker regression: 1,352 passed in 409.41s.
+No production migration performed. R-02 stays in_progress for end-to-end
+saturation, representative SLO/hardware and external/operational acceptance.

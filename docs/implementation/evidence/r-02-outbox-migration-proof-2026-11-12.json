@@ -1,0 +1,7 @@
+{
+  "database": "backend_verify",
+  "revision": "r02a20261112a",
+  "downgrade_removed_indexes": true,
+  "upgrade_restored_valid_indexes": true,
+  "index_count": 5
+}

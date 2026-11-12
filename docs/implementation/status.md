@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-11. Plan: 0.3.0. Current focus: **R-02 — Capacity, failure and sustained-load verification**.
+Snapshot updated: 2026-11-12. Plan: 0.3.0. Current focus: **R-02 — Capacity, failure and sustained-load verification**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -793,7 +793,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Per-lane backlog/due age, bounded collection freshness/failure, privacy pipeline, dashboard and alert tests pass. Next profile representative large-data outbox queries and sustained queue saturation, then production workload/SLO/managed failover qualification. Keep provider/CDN/device and independent operations gates open; R-01 remains open.
+Next action: Large-backlog lane query scans resolved with frozen partial-index migration; private 50k plans, live isolated migration round trip and 1352-test regression pass. Next validate sustained end-to-end queue saturation and shared-resource costs. Keep production workload/SLO, managed/provider/CDN/device and independent operations gates open; R-01 remains open.
 
 Acceptance:
 
@@ -805,8 +805,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py, verification/test_payment_stock_coordination.py, scripts/reliability_mixed.py, verification/test_reliability_mixed.py, scripts/reliability_database.py, verification/test_reliability_database.py, scripts/reliability_resources.py, api/infrastructure/jobs/topology.py, api/infrastructure/jobs/broker.py, api/infrastructure/worker.py, docs/operations/worker-queues.md, api/infrastructure/jobs/routing.py, api/infrastructure/jobs/publication.py, api/infrastructure/jobs/pump.py, verification/test_outbox_fairness.py, api/infrastructure/jobs/monitoring.py, api/infrastructure/telemetry.py, ops/observability/dashboards/outbox.json, scripts/verify_outbox_collector.py, verification/test_outbox_monitoring.py
-Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005, E-R02-006, E-R02-007, E-R02-008, E-R02-009, E-R02-010, E-R02-011, E-R02-012
+Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py, verification/test_payment_stock_coordination.py, scripts/reliability_mixed.py, verification/test_reliability_mixed.py, scripts/reliability_database.py, verification/test_reliability_database.py, scripts/reliability_resources.py, api/infrastructure/jobs/topology.py, api/infrastructure/jobs/broker.py, api/infrastructure/worker.py, docs/operations/worker-queues.md, api/infrastructure/jobs/routing.py, api/infrastructure/jobs/publication.py, api/infrastructure/jobs/pump.py, verification/test_outbox_fairness.py, api/infrastructure/jobs/monitoring.py, api/infrastructure/telemetry.py, ops/observability/dashboards/outbox.json, scripts/verify_outbox_collector.py, verification/test_outbox_monitoring.py, api/infrastructure/jobs/models.py, api/infrastructure/jobs/service.py, api/v1/database/migrations/versions/r02a20261112a_outbox_lane_indexes.py, scripts/profile_outbox_queries.py, scripts/verify_outbox_index_migration.py, verification/test_outbox_query_plans.py
+Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005, E-R02-006, E-R02-007, E-R02-008, E-R02-009, E-R02-010, E-R02-011, E-R02-012, E-R02-013
 
 ### R-03
 

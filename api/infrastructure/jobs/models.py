@@ -1,17 +1,21 @@
 from datetime import datetime, timezone
 from uuid import uuid4
+
 from sqlalchemy import (
+    CheckConstraint,
     Column,
-    String,
-    Integer,
     DateTime,
     ForeignKey,
     Index,
-    CheckConstraint,
+    Integer,
+    String,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
 from api.v1.database.db import Base
+
+from .routing import LANES, lane_condition
 
 
 def utcnow():
@@ -50,6 +54,18 @@ class OutboxEvent(Base):
             "publish_attempts >= 0 AND handler_attempts >= 0 AND max_attempts > 0",
             name="ck_outbox_attempts",
         ),
+    )
+
+
+# Selection uses a fixed lane predicate and oldest available/id order. Keep
+# metadata in sync with the frozen Alembic index revision and routing tests.
+for _lane in LANES:
+    Index(
+        "ix_outbox_lane_" + _lane,
+        OutboxEvent.available_at,
+        OutboxEvent.id,
+        postgresql_where=OutboxEvent.status.in_(["pending", "published"])
+        & lane_condition(OutboxEvent.event_type, _lane),
     )
 
 

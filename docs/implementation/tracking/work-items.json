@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-11",
+  "last_updated": "2026-11-12",
   "current_focus": "R-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
@@ -2755,7 +2755,8 @@
         "E-R02-009",
         "E-R02-010",
         "E-R02-011",
-        "E-R02-012"
+        "E-R02-012",
+        "E-R02-013"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2780,10 +2781,16 @@
         "api/infrastructure/telemetry.py",
         "ops/observability/dashboards/outbox.json",
         "scripts/verify_outbox_collector.py",
-        "verification/test_outbox_monitoring.py"
+        "verification/test_outbox_monitoring.py",
+        "api/infrastructure/jobs/models.py",
+        "api/infrastructure/jobs/service.py",
+        "api/v1/database/migrations/versions/r02a20261112a_outbox_lane_indexes.py",
+        "scripts/profile_outbox_queries.py",
+        "scripts/verify_outbox_index_migration.py",
+        "verification/test_outbox_query_plans.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Per-lane backlog/due age, bounded collection freshness/failure, privacy pipeline, dashboard and alert tests pass. Next profile representative large-data outbox queries and sustained queue saturation, then production workload/SLO/managed failover qualification. Keep provider/CDN/device and independent operations gates open; R-01 remains open.",
+      "next_action": "Large-backlog lane query scans resolved with frozen partial-index migration; private 50k plans, live isolated migration round trip and 1352-test regression pass. Next validate sustained end-to-end queue saturation and shared-resource costs. Keep production workload/SLO, managed/provider/CDN/device and independent operations gates open; R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2799,7 +2806,8 @@
             "E-R02-009",
             "E-R02-010",
             "E-R02-011",
-            "E-R02-012"
+            "E-R02-012",
+            "E-R02-013"
           ]
         },
         {
@@ -2817,7 +2825,8 @@
             "E-R02-009",
             "E-R02-010",
             "E-R02-011",
-            "E-R02-012"
+            "E-R02-012",
+            "E-R02-013"
           ]
         },
         {
@@ -2835,7 +2844,8 @@
             "E-R02-009",
             "E-R02-010",
             "E-R02-011",
-            "E-R02-012"
+            "E-R02-012",
+            "E-R02-013"
           ]
         }
       ],
@@ -4958,6 +4968,28 @@
         "docs/implementation/evidence/r-02-lane-observability-source-2026-11-11.json",
         "docs/implementation/evidence/r-02-lane-collector-proof-2026-11-11.json",
         "docs/operations/worker-queues.md"
+      ]
+    },
+    {
+      "id": "E-R02-013",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend bb1c35a plus hashed query builder/index metadata/concurrent migration/profilers/tests",
+      "environment": "Isolated PostgreSQL 16.15; private 50004-row temporary profile and 10004-row plan regression; real backend_verify index upgrade/downgrade/restore; local broker regression; no production migration",
+      "commands": [
+        "scripts/profile_outbox_queries.py --rows 50000 --samples 5: all five frozen partial indexes used, no cross-lane row filtering, temporary data dropped",
+        "scripts/migrate_fulfilment_verification.py: isolated head upgrade passed",
+        "scripts/verify_outbox_index_migration.py: isolated downgrade/upgrade restored all five valid/ready indexes",
+        "Focused query-plan/fairness/monitoring/durable tests: 38 passed in 9.90s",
+        "scripts/run_local_broker_verification.py: 1352 passed in 409.41s",
+        "Ruff/import/format, source-hash, migration-head, tracker, coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-outbox-query-plans-2026-11-12.md",
+        "docs/implementation/evidence/r-02-outbox-query-plans-2026-11-12.json",
+        "docs/implementation/evidence/r-02-outbox-migration-proof-2026-11-12.json",
+        "docs/implementation/evidence/r-02-outbox-query-source-2026-11-12.json"
       ]
     }
   ],

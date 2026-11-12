@@ -181,6 +181,22 @@ def dead_letter(db, event, now, policy):
         )
 
 
+def due_publication_query(now, lane=None):
+    from .routing import lane_condition
+
+    return (
+        select(OutboxEvent)
+        .where(
+            OutboxEvent.status.in_(["pending", "published"]),
+            OutboxEvent.available_at <= instant(now),
+            lane_condition(OutboxEvent.event_type, lane) if lane is not None else True,
+        )
+        .order_by(OutboxEvent.available_at, OutboxEvent.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+
+
 def publish_due(
     factory,
     publisher,
@@ -197,15 +213,11 @@ def publish_due(
     A crash/DB failure after broker acceptance leaves the row due for re-publication.
     Published rows remain eligible after a visibility timeout until their receipt lands.
     """
-    from .routing import lane_condition
-
-    selected_lane = (
-        lane_condition(OutboxEvent.event_type, lane) if lane is not None else None
-    )
     if type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError("Use a publication batch of 1..1000")
     policy = policy or configured_policy()
     now = instant(now)
+    statement = due_publication_query(now, lane)
     count = 0
     for _ in range(limit):
         if should_stop and should_stop():
@@ -213,17 +225,7 @@ def publish_due(
         if on_progress:
             on_progress()
         with factory.begin() as db:
-            row = db.execute(
-                select(OutboxEvent)
-                .where(
-                    OutboxEvent.status.in_(["pending", "published"]),
-                    OutboxEvent.available_at <= now,
-                    selected_lane if selected_lane is not None else True,
-                )
-                .order_by(OutboxEvent.available_at, OutboxEvent.id)
-                .limit(1)
-                .with_for_update(skip_locked=True)
-            ).scalar_one_or_none()
+            row = db.execute(statement).scalar_one_or_none()
             if row is None:
                 break
             if row.publish_attempts >= policy.max_publish_attempts:
