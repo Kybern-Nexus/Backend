@@ -1,0 +1,8 @@
+{
+  "collector_version": "otelcol-contrib version 0.137.0",
+  "real_otlp_to_prometheus": true,
+  "known_lane_preserved": true,
+  "unknown_string_and_integer_lanes_removed": true,
+  "private_point_and_resource_keys_removed": true,
+  "owned_collector_removed": true
+}

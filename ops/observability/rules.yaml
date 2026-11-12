@@ -221,3 +221,32 @@ groups:
         annotations:
           summary: Notification failures or expired execution leases need investigation
           runbook: docs/implementation/notification-operations.md#monitoring-and-alerts
+  - name: outbox-lane-health
+    rules:
+      - alert: OutboxDiagnosticsUnavailable
+        expr: min(martsplaza_outbox_collection_ok) == 0
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Outbox diagnostics cannot read their bounded snapshot
+          runbook: docs/operations/worker-queues.md#lane-observability
+      - alert: OutboxDiagnosticsStale
+        expr: (time() - min(martsplaza_outbox_last_success_seconds)) > clamp_min(3 * max(martsplaza_outbox_collection_interval_seconds), 60)
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: Outbox diagnostics have stopped refreshing
+          runbook: docs/operations/worker-queues.md#lane-observability
+      - alert: OutboxLaneProcessingDelayed
+        expr: (max by (lane) (martsplaza_outbox_lane_oldest_due_seconds) > 60) and on() (min(martsplaza_outbox_collection_ok) == 1) and on() ((time() - min(martsplaza_outbox_last_success_seconds)) <= clamp_min(3 * max(martsplaza_outbox_collection_interval_seconds), 60))
+        for: 2m
+        labels:
+          severity: warning
+          owner: engineering
+        annotations:
+          summary: An outbox lane has overdue work
+          runbook: docs/operations/worker-queues.md#lane-observability

@@ -2754,7 +2754,8 @@
         "E-R02-008",
         "E-R02-009",
         "E-R02-010",
-        "E-R02-011"
+        "E-R02-011",
+        "E-R02-012"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2774,10 +2775,15 @@
         "api/infrastructure/jobs/routing.py",
         "api/infrastructure/jobs/publication.py",
         "api/infrastructure/jobs/pump.py",
-        "verification/test_outbox_fairness.py"
+        "verification/test_outbox_fairness.py",
+        "api/infrastructure/jobs/monitoring.py",
+        "api/infrastructure/telemetry.py",
+        "ops/observability/dashboards/outbox.json",
+        "scripts/verify_outbox_collector.py",
+        "verification/test_outbox_monitoring.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Independent worker and outbox publication capacity (including direct dead-letter publication) verified. Next add per-lane backlog/oldest-age observability and measure representative large-data/saturation costs. Keep production workload/SLOs, managed failover, provider/CDN/device and independent operations gates open; R-01 remains open.",
+      "next_action": "Per-lane backlog/due age, bounded collection freshness/failure, privacy pipeline, dashboard and alert tests pass. Next profile representative large-data outbox queries and sustained queue saturation, then production workload/SLO/managed failover qualification. Keep provider/CDN/device and independent operations gates open; R-01 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2792,7 +2798,8 @@
             "E-R02-008",
             "E-R02-009",
             "E-R02-010",
-            "E-R02-011"
+            "E-R02-011",
+            "E-R02-012"
           ]
         },
         {
@@ -2809,7 +2816,8 @@
             "E-R02-008",
             "E-R02-009",
             "E-R02-010",
-            "E-R02-011"
+            "E-R02-011",
+            "E-R02-012"
           ]
         },
         {
@@ -2826,7 +2834,8 @@
             "E-R02-008",
             "E-R02-009",
             "E-R02-010",
-            "E-R02-011"
+            "E-R02-011",
+            "E-R02-012"
           ]
         }
       ],
@@ -4927,6 +4936,27 @@
       "report_paths": [
         "docs/implementation/evidence/r-02-outbox-fairness-2026-11-11.md",
         "docs/implementation/evidence/r-02-outbox-fairness-source-2026-11-11.json",
+        "docs/operations/worker-queues.md"
+      ]
+    },
+    {
+      "id": "E-R02-012",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-11",
+      "revision": "Backend 466f8ea plus hashed aggregate collector/SDK/privacy/dashboard/alerts/probe/tests",
+      "environment": "Isolated PostgreSQL/Redis/broker suites and real SDK metrics; owned metrics-only collector 0.137.0 on ephemeral loopback ports; native Prometheus rule tests; no live provider",
+      "commands": [
+        "Broad isolated backend/broker suite before final freshness/logging refinements: 1344 passed in 350.48s",
+        "Final SQL/SDK/fairness/settings checks after refinements: 60 passed in 2.89s",
+        ".venv/bin/python scripts/verify_outbox_collector.py --output /tmp/martsplaza-collector-proof.json: real OTLP-to-Prometheus known-lane/privacy canaries and cleanup passed",
+        "Collector configuration validated; Prometheus check rules and full rule-test suite passed, including frozen cache and configured intervals",
+        "Compose, dashboard JSON, Ruff/import/format, source-hash, tracker, coverage and whitespace validation"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-lane-observability-2026-11-11.md",
+        "docs/implementation/evidence/r-02-lane-observability-source-2026-11-11.json",
+        "docs/implementation/evidence/r-02-lane-collector-proof-2026-11-11.json",
         "docs/operations/worker-queues.md"
       ]
     }

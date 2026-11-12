@@ -4,11 +4,13 @@ import asyncio
 import logging
 from threading import Event
 from time import monotonic
+
 import pytest
-from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
 from api.infrastructure import telemetry
 from api.infrastructure.diagnostics import DiagnosticMiddleware, SafeOTLPHandler
 from api.infrastructure.settings import Settings
@@ -246,6 +248,7 @@ def test_offer_operations_are_allowed_with_telemetry_enabled(signals):
 
 def test_dialogue_operations_use_finite_signals_without_model_context(signals):
     import asyncio
+
     from api.modules.dialogue.adapter import interpret
     from api.modules.dialogue.contracts import Context, Interpretation
 
@@ -380,10 +383,64 @@ def test_merchant_workspace_signals_are_allowed_and_private(signals, operation):
 
 def test_notification_metrics_keep_truthful_outcomes_and_drop_recipient_data(signals):
     _, _, _, reader = signals
-    for outcome in ('accepted','uncertain','suppressed','queued'):
-        telemetry.observe('notifications.email',outcome,0.01,recipient='private@example.test',endpoint='https://private.test/token')
-    points = [point for scope in reader.get_metrics_data().resource_metrics[0].scope_metrics
-              for metric in scope.metrics if metric.name=='martsplaza.operations'
-              for point in metric.data.data_points]
-    assert {point.attributes['outcome'] for point in points} == {'accepted','uncertain','suppressed','queued'}
-    assert all(set(point.attributes)=={'operation','outcome'} for point in points)
+    for outcome in ("accepted", "uncertain", "suppressed", "queued"):
+        telemetry.observe(
+            "notifications.email",
+            outcome,
+            0.01,
+            recipient="private@example.test",
+            endpoint="https://private.test/token",
+        )
+    points = [
+        point
+        for scope in reader.get_metrics_data().resource_metrics[0].scope_metrics
+        for metric in scope.metrics
+        if metric.name == "martsplaza.operations"
+        for point in metric.data.data_points
+    ]
+    assert {point.attributes["outcome"] for point in points} == {
+        "accepted",
+        "uncertain",
+        "suppressed",
+        "queued",
+    }
+    assert all(set(point.attributes) == {"operation", "outcome"} for point in points)
+
+
+def test_lane_outbox_metrics_have_bounded_labels_and_report_stale_collection(signals):
+    import time
+
+    runtime, _, _, reader = signals
+    initial = reader.get_metrics_data()
+    initial_metrics = [
+        m for r in initial.resource_metrics for s in r.scope_metrics for m in s.metrics
+    ]
+    assert not any(
+        m.name.startswith("martsplaza.outbox.lane.") for m in initial_metrics
+    )
+    data = {"pending": 7, "published": 2, "dead": 1, "oldest_due_seconds": 30}
+    runtime.outbox_work = {
+        "lanes": {"critical": data, "PRIVATE_CANARY": data},
+        "collection_ok": False,
+        "updated_at": time.time() - 60,
+    }
+    metrics = {
+        m.name: m
+        for r in reader.get_metrics_data().resource_metrics
+        for s in r.scope_metrics
+        for m in s.metrics
+        if m.name.startswith("martsplaza.outbox.")
+    }
+    records = metrics["martsplaza.outbox.lane.records"].data.data_points
+    assert {tuple(sorted(point.attributes.items())) for point in records} == {
+        (("lane", "critical"), ("outcome", state))
+        for state in ["pending", "published", "dead"]
+    }
+    assert sorted(point.value for point in records) == [1, 2, 7]
+    assert metrics["martsplaza.outbox.collection_ok"].data.data_points[0].value == 0
+    assert metrics["martsplaza.outbox.collection_age"].data.data_points[0].value >= 60
+    assert (
+        metrics["martsplaza.outbox.last_success"].data.data_points[0].value
+        <= time.time() - 59
+    )
+    assert "PRIVATE_CANARY" not in str(metrics)

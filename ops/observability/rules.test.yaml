@@ -299,3 +299,95 @@ tests:
             exp_annotations:
               summary: Notification diagnostics cannot collect their bounded snapshot
               runbook: docs/implementation/notification-operations.md#monitoring-and-alerts
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_outbox_lane_oldest_due_seconds{lane="critical"}'
+        values: '120+0x8'
+      - series: 'martsplaza_outbox_collection_ok'
+        values: '1+0x8'
+      - series: 'martsplaza_outbox_collection_age_seconds'
+        values: '10+0x8'
+      - series: 'martsplaza_outbox_collection_interval_seconds'
+        values: '15+0x8'
+      - series: 'martsplaza_outbox_last_success_seconds'
+        values: '0+60x8'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: OutboxLaneProcessingDelayed
+        exp_alerts:
+          - exp_labels: {lane: critical, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: An outbox lane has overdue work
+              runbook: docs/operations/worker-queues.md#lane-observability
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_outbox_lane_oldest_due_seconds{lane="critical"}'
+        values: '120+0x8'
+      - series: 'martsplaza_outbox_collection_ok'
+        values: '0+0x8'
+      - series: 'martsplaza_outbox_collection_age_seconds'
+        values: '180+0x8'
+      - series: 'martsplaza_outbox_collection_interval_seconds'
+        values: '15+0x8'
+      - series: 'martsplaza_outbox_last_success_seconds'
+        values: '0+0x8'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: OutboxLaneProcessingDelayed
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: OutboxDiagnosticsUnavailable
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Outbox diagnostics cannot read their bounded snapshot
+              runbook: docs/operations/worker-queues.md#lane-observability
+      - eval_time: 4m
+        alertname: OutboxDiagnosticsStale
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Outbox diagnostics have stopped refreshing
+              runbook: docs/operations/worker-queues.md#lane-observability
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_outbox_lane_oldest_due_seconds{lane="critical"}'
+        values: '120+0x8'
+      - series: 'martsplaza_outbox_collection_ok'
+        values: '1+0x8'
+      - series: 'martsplaza_outbox_collection_interval_seconds'
+        values: '15+0x8'
+      - series: 'martsplaza_outbox_last_success_seconds'
+        values: '0+0x8'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: OutboxLaneProcessingDelayed
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: OutboxDiagnosticsStale
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Outbox diagnostics have stopped refreshing
+              runbook: docs/operations/worker-queues.md#lane-observability
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_outbox_lane_oldest_due_seconds{lane="critical"}'
+        values: '120+0x8'
+      - series: 'martsplaza_outbox_collection_ok'
+        values: '1+0x8'
+      - series: 'martsplaza_outbox_collection_interval_seconds'
+        values: '300+0x8'
+      - series: 'martsplaza_outbox_last_success_seconds'
+        values: '0+0x8'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: OutboxLaneProcessingDelayed
+        exp_alerts:
+          - exp_labels: {lane: critical, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: An outbox lane has overdue work
+              runbook: docs/operations/worker-queues.md#lane-observability
+      - eval_time: 4m
+        alertname: OutboxDiagnosticsStale
+        exp_alerts: []

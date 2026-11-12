@@ -3,6 +3,7 @@
 import logging
 import re
 import threading
+import time
 from contextlib import contextmanager
 from functools import wraps
 from time import perf_counter
@@ -123,6 +124,7 @@ class Runtime:
                     instrument_name="martsplaza.*",
                     attribute_keys={
                         "operation",
+                        "lane",
                         "outcome",
                         "route",
                         "method",
@@ -179,6 +181,7 @@ class Runtime:
             )
         )
         self.backlog = {}
+        self.outbox_work = {}
         self.search_backlog = {}
         self.dialogue_usage = {}
         self.notification_work = {}
@@ -205,7 +208,80 @@ class Runtime:
             "martsplaza.outbox.oldest_due",
             unit="s",
             callbacks=[
-                lambda options: [Observation(self.backlog.get("oldest_due_seconds", 0))]
+                lambda options: (
+                    [Observation(self.backlog["oldest_due_seconds"])]
+                    if "oldest_due_seconds" in self.backlog
+                    else []
+                )
+            ],
+        )
+        from api.infrastructure.jobs.routing import LANES
+
+        meter.create_observable_gauge(
+            "martsplaza.outbox.lane.records",
+            unit="{record}",
+            callbacks=[
+                lambda options: [
+                    Observation(data[state], {"lane": lane, "outcome": state})
+                    for lane, data in self.outbox_work.get("lanes", {}).items()
+                    if lane in LANES
+                    for state in ("pending", "published", "dead")
+                ]
+            ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.outbox.lane.oldest_due",
+            unit="s",
+            callbacks=[
+                lambda options: [
+                    Observation(data["oldest_due_seconds"], {"lane": lane})
+                    for lane, data in self.outbox_work.get("lanes", {}).items()
+                    if lane in LANES
+                ]
+            ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.outbox.collection_ok",
+            unit="1",
+            callbacks=[
+                lambda options: (
+                    [Observation(int(self.outbox_work["collection_ok"]))]
+                    if "collection_ok" in self.outbox_work
+                    else []
+                )
+            ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.outbox.collection_interval",
+            unit="s",
+            callbacks=[
+                lambda options: (
+                    [Observation(settings.OTEL_METRIC_INTERVAL_SECONDS)]
+                    if "collection_ok" in self.outbox_work
+                    else []
+                )
+            ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.outbox.last_success",
+            unit="s",
+            callbacks=[
+                lambda options: (
+                    [Observation(self.outbox_work["updated_at"])]
+                    if "updated_at" in self.outbox_work
+                    else []
+                )
+            ],
+        )
+        meter.create_observable_gauge(
+            "martsplaza.outbox.collection_age",
+            unit="s",
+            callbacks=[
+                lambda options: (
+                    [Observation(max(0, time.time() - self.outbox_work["updated_at"]))]
+                    if "updated_at" in self.outbox_work
+                    else []
+                )
             ],
         )
         meter.create_observable_gauge(

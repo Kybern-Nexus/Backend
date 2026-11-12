@@ -39,7 +39,8 @@ processors:
           - keep_keys(attributes, ["service.name", "service.instance.id", "service.version", "deployment.environment.name"])
       - context: datapoint
         statements:
-          - keep_keys(attributes, ["operation", "outcome", "route", "method", "status_class", "error.type", "otel.component.type", "otel.component.name", "http.response.status_code", "server.address", "server.port"])
+          - keep_keys(attributes, ["operation", "lane", "outcome", "route", "method", "status_class", "error.type", "otel.component.type", "otel.component.name", "http.response.status_code", "server.address", "server.port"])
+          - delete_key(attributes, "lane") where attributes["lane"] != nil and attributes["lane"] != "critical" and attributes["lane"] != "dialogue" and attributes["lane"] != "notifications" and attributes["lane"] != "search" and attributes["lane"] != "dead_letter"
 
 exporters:
   otlp/tempo:

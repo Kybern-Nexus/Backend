@@ -64,37 +64,17 @@ def main():
                     SessionLocal, limit=settings.OUTBOX_BATCH_SIZE, policy=policy
                 )
                 if time.monotonic() >= next_metrics:
-                    from sqlalchemy import func, select
-
                     from api.infrastructure import telemetry
-                    from api.infrastructure.jobs.models import OutboxEvent, utcnow
+                    from api.infrastructure.jobs.monitoring import (
+                        refresh as refresh_outbox,
+                    )
 
                     if telemetry._runtime:
-                        with SessionLocal() as db:
-                            counts = dict(
-                                db.execute(
-                                    select(OutboxEvent.status, func.count()).group_by(
-                                        OutboxEvent.status
-                                    )
-                                ).all()
-                            )
-                            oldest = db.execute(
-                                select(func.min(OutboxEvent.available_at)).where(
-                                    OutboxEvent.status.in_(["pending", "published"]),
-                                    OutboxEvent.available_at <= utcnow(),
-                                )
-                            ).scalar()
-                        telemetry._runtime.backlog = {
-                            **{
-                                state: counts.get(state, 0)
-                                for state in ("pending", "published", "dead")
-                            },
-                            "oldest_due_seconds": max(
-                                0, (utcnow() - oldest).total_seconds()
-                            )
-                            if oldest
-                            else 0,
-                        }
+                        refresh_outbox(
+                            SessionLocal,
+                            telemetry._runtime,
+                            timeout_ms=settings.OUTBOX_METRICS_QUERY_TIMEOUT_MS,
+                        )
                     from api.modules.dialogue.provider import configured_limits
                     from api.modules.dialogue.usage import prune_results, snapshot
 

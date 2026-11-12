@@ -7,6 +7,7 @@ x-application-logging: &id001
     mode: non-blocking
     max-buffer-size: 1m
 x-job-lane-env: &job-lane-env
+  OUTBOX_METRICS_QUERY_TIMEOUT_MS: ${MP_OUTBOX_METRICS_QUERY_TIMEOUT_MS:-1000}
   OUTBOX_LANE_BATCH_SIZE: ${MP_OUTBOX_LANE_BATCH_SIZE:-25}
   DIALOGUE_QUEUE_SUFFIX: ${MP_DIALOGUE_QUEUE_SUFFIX:-dialogue}
   NOTIFICATION_QUEUE_SUFFIX: ${MP_NOTIFICATION_QUEUE_SUFFIX:-notifications}

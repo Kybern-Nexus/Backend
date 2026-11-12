@@ -1,0 +1,19 @@
+{
+  "base_revision": "466f8ead779cdb2594f2f287e43ba3191991067e",
+  "sha256": {
+    "api/infrastructure/jobs/monitoring.py": "8d392c6a2e68ea0b8a797f1dd58cf36908e852ce196a6633a6b53659a05aa4c3",
+    "api/infrastructure/jobs/pump.py": "0eaf4302953278a75797a024b623283fd2d564d14ee63a94874b4bb40562fa26",
+    "api/infrastructure/settings.py": "5eecd6dfa19d48cb1652723bb64ce2496ece35ff7d910a241fb62bc08e818b26",
+    "api/infrastructure/telemetry.py": "9349280412c9f3cd0ed27dec0eaa20a944f4151d5e9b28fa4ca78b027f70b1c5",
+    "compose.dev.yaml": "c6fc6aa3f18cd24f46751fb3f3a486db0dfea99c737d9e6afc91cdb0ccbc78a2",
+    "ops/observability/collector.yaml": "29f3b4a7f6a5a168f91212e341c662517544851e0ee57caf01f29db31d3b6792",
+    "ops/observability/rules.yaml": "160067b1994c4971ac2aee3f044b088994fcd0df3e818dfed0b825fd15141ccb",
+    "ops/observability/rules.test.yaml": "0a858d6772f82106d0a043bf3ee7028102b92477a46d055c93ad9cf8ef5ab5a7",
+    "ops/observability/dashboards/outbox.json": "7228fed0f5a228b6b1a2be1993ae152451caedbfe1a4b9d353d4e72338284cc6",
+    "scripts/verify_outbox_collector.py": "64651ed07f274e5b880ade57f5d17fb83846ae16cb0d9bd72262b3a042a7433a",
+    "verification/test_outbox_monitoring.py": "71bdabe81e16aa865fe1b14d01be9a25054872624c7b8c0b23bd47e4e36802da",
+    "verification/test_telemetry.py": "756d258f85fd34aa92133ac78fff1468e6d37d6bf659ffcaa8c9bdf0f042e0be",
+    ".env.compose.example": "af0465227f33503541eb79a414a74cf39c45ca6a86f17beac76dc15f339d351a",
+    ".env.development.example": "6ed9269a10db59b340411c5e4103000f0fa53de3c43439f6d92c52403d592130"
+  }
+}

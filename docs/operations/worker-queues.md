@@ -50,3 +50,32 @@ Each lane proceeds independently into its next batch, so a slow notification con
 Each attempt uses its own SQLAlchemy session/transaction and broker connection. No session or connection is shared between threads. Confirmation/commit crash semantics, retry backoff, dead-letter handling and inbox deduplication are unchanged. Threads stop between attempts and receive a bounded shared 20-second shutdown grace. Compose allows 45 seconds for dispatcher shutdown by default (`MP_DISPATCHER_STOP_GRACE_PERIOD`); interruption after broker acceptance still requires the existing durable redelivery/deduplication protocol.
 
 The dispatcher health command requires fresh maintenance and all five publisher heartbeat files. It can therefore detect a stale lane even when others continue. Heartbeats indicate loop progress, not successful broker delivery; backlog/error signals remain necessary. Existing metrics currently aggregate the outbox, so per-lane backlog/oldest-age observability remains follow-up work. Shared PostgreSQL/RabbitMQ limits and broad workload/SLO qualification are not removed by thread isolation.
+
+## Lane observability
+
+The dispatcher collects one bounded aggregate snapshot using the same lane classification as SQL publication and broker routing. `OUTBOX_METRICS_QUERY_TIMEOUT_MS` defaults to 1000 ms (10–10000), with Compose override `MP_OUTBOX_METRICS_QUERY_TIMEOUT_MS`. The timeout is transaction-local and is reset when the read session returns to its pool. The existing telemetry interval controls collection frequency.
+
+| Metric | Meaning |
+| --- | --- |
+| `martsplaza_outbox_lane_records{lane,outcome}` | Pending, published and dead outbox records, with five fixed lanes and three fixed statuses |
+| `martsplaza_outbox_lane_oldest_due_seconds{lane}` | Oldest eligible pending/published record; future work/retries and dead records do not contribute |
+| `martsplaza_outbox_collection_ok` | Last collection succeeded (1) or failed (0); absent before the first attempt |
+| `martsplaza_outbox_last_success_seconds` | Timestamp of the last successful snapshot |
+| `martsplaza_outbox_collection_age_seconds` | SDK-observed time since success |
+| `martsplaza_outbox_collection_interval_seconds` | Configured telemetry collection interval |
+
+Counts remain last-known on collection failure; they are not replaced with zero. No lane data or success timestamp is fabricated when no collection has succeeded. Errors log only the exception class, never SQL/provider exception bodies. Existing aggregate outbox metrics remain compatible and derive from the same snapshot.
+
+The **MartsPlaza outbox lanes** Grafana dashboard uses maxima across dispatcher replicas for counts, avoiding double-counting the same shared outbox. Inspect collection health and age before treating displayed counts as current. These are database outbox observations, not RabbitMQ ready/unacknowledged counts or external-effect completion metrics; retain the Marts/notification/financial workflow dashboards too.
+
+New lane-delay alerts require all reported collectors to be healthy and fresh. Diagnostics alerts distinguish query failure from stale observations. Freshness uses `time() - last_success`, so a cached, frozen metric cannot appear fresh merely because its previously reported age was small. The stale window is three configured collection intervals, with a 60-second minimum; the lane overdue warning uses the existing local 60-second/2-minute engineering baseline, not an agreed production SLO. Aggregation is conservative across reporting dispatchers. Legacy aggregate alerts remain for compatibility.
+
+SDK callbacks emit only fixed lane/status labels; collector privacy processing independently removes other keys and non-enumerated lane values. No event, buyer, store, email, price, bank or custom queue-name label is exported.
+
+To validate the actual privacy/export path locally, with the development collector running:
+
+```sh
+.venv/bin/python scripts/verify_outbox_collector.py --output /tmp/martsplaza-collector-proof.json
+```
+
+This reuses only the existing collector's cached image, creates a temporary metrics-only container with ephemeral loopback ports, sends synthetic OTLP points, checks its Prometheus output, then removes it. It never uses a live provider or scrapes user records. Use `--collector-container` if your local container name differs. Source configs/rules/dashboard updates must still be deployed/reloaded before their behaviour is live; validation alone does not update managed infrastructure.

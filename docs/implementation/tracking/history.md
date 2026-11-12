@@ -382,3 +382,11 @@ lane heartbeats and bounded shutdown preserve durable semantics. Broad suite:
 1,338 passed; final affected regression after process/DLQ refinement: 101 passed
 in 90.57s. Actual dispatcher startup, health and SIGTERM tested. R-02 remains
 in_progress for lane observability, saturation and external/operational gates.
+
+2026-11-11 — R-02 lane observability (E-R02-012). Added bounded aggregate
+counts/due age, explicit query health/last-success freshness, fixed labels,
+privacy filtering, a dashboard and gated warnings. Last-known values survive
+failed reads; cached/frozen metrics are detected with last-success timestamps.
+Broad suite: 1,344 passed; final focused checks: 60 passed in 2.89s. Real
+collector privacy canaries/cleanup and native alert rule tests passed. R-02
+stays in_progress for representative saturation, SLOs and external gates.

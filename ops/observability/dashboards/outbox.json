@@ -1,0 +1,129 @@
+{
+  "uid": "martsplaza-outbox",
+  "title": "MartsPlaza outbox lanes",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Outbox records by lane",
+      "description": "Last known aggregate counts; inspect collection health and age before interpreting.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (lane, outcome) (martsplaza_outbox_lane_records)",
+          "legendFormat": "{{lane}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No observation"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Oldest eligible work by lane",
+      "description": "Future retries and dead records do not contribute to due age.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (lane) (martsplaza_outbox_lane_oldest_due_seconds)",
+          "legendFormat": "{{lane}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No observation"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Outbox collection health",
+      "description": "Zero indicates at least one collector failed; missing means no observation.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min(martsplaza_outbox_collection_ok)",
+          "legendFormat": "Outbox collection health"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No observation"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Outbox collection age",
+      "description": "Server-side age of the last successful snapshot; continues increasing if cached metrics stop updating.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - min(martsplaza_outbox_last_success_seconds)",
+          "legendFormat": "Outbox collection age"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No observation"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}
