@@ -2896,7 +2896,8 @@
         "E-R03-001",
         "E-R03-002",
         "E-R03-003",
-        "E-R03-004"
+        "E-R03-004",
+        "E-R03-005"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2918,10 +2919,13 @@
         "api/modules/conversations/service.py",
         "api/modules/offers/service.py",
         "verification/test_conversation_security.py",
-        "docs/security/r-03-conversation-boundaries-2026-11-12.md"
+        "docs/security/r-03-conversation-boundaries-2026-11-12.md",
+        "api/modules/commerce/human_decisions.py",
+        "verification/test_financial_security.py",
+        "docs/security/r-03-financial-boundaries-2026-11-12.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Conversation/Marts context engineering slice passed: R03-S07 child-denial messages normalized; real signed sessions prove same-buyer cross-store thread separation, store-scoped model input and CSRF-valid nonparticipant command rejection. Full 1383-test regression and 2 ordered real-API browser journeys pass. Next assess financial/bank/support, telemetry/export and SSR/cache boundaries plus CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.",
+      "next_action": "Refund-bank/support engineering slice passed: R03-S08 denial messages aligned; real signed sessions verify masked buyer-only bank visibility, absent full account/provider token and actual staff MFA/assignment. Full 1390-test regression, focused 89 checks and support browser pass. Next assess telemetry/log/export and SSR/cache boundaries plus remaining financial/provider payloads and CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2930,7 +2934,8 @@
             "E-R03-001",
             "E-R03-002",
             "E-R03-003",
-            "E-R03-004"
+            "E-R03-004",
+            "E-R03-005"
           ]
         },
         {
@@ -2940,7 +2945,8 @@
             "E-R03-001",
             "E-R03-002",
             "E-R03-003",
-            "E-R03-004"
+            "E-R03-004",
+            "E-R03-005"
           ]
         },
         {
@@ -2948,7 +2954,8 @@
           "status": "pending",
           "evidence_refs": [
             "E-R03-003",
-            "E-R03-004"
+            "E-R03-004",
+            "E-R03-005"
           ]
         }
       ],
@@ -5157,6 +5164,25 @@
       "report_paths": [
         "docs/security/r-03-conversation-boundaries-2026-11-12.md",
         "docs/implementation/evidence/r-03-conversation-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R03-005",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend 974868f plus hashed support-denial guard, financial projections review and privacy tests; unchanged Frontend 2ef0ee6",
+      "environment": "Real isolated PostgreSQL and persisted signed-session ASGI requests; controlled synthetic refund-bank adapter, actual TOTP-backed staff session and assignment; no money-movement provider calls; local broker regression and separate support browser flow",
+      "commands": [
+        "scripts/run_local_broker_verification.py: 1390 passed in 418.52s",
+        "Final financial/refund/payout/support checks: 89 passed in 46.46s",
+        "Original-guard proof: two expected denial-body equality failures and two passing role controls, no fixture errors/source rewrite",
+        "Real-API invited-support enrollment/session MFA/revocation browser: 1 passed in 24.5s",
+        "New-test Ruff/format, exact source hashes, tracker/coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-financial-boundaries-2026-11-12.md",
+        "docs/implementation/evidence/r-03-financial-source-2026-11-12.json"
       ]
     }
   ],

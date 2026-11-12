@@ -378,3 +378,13 @@ conversation browser checks pass. See the
 [conversation security assessment](../security/r-03-conversation-boundaries-2026-11-12.md).
 Financial/support, telemetry/export, SSR/cache and infrastructure/independent
 security acceptance remain separate work; R-03 is still in progress.
+
+## R-03 refund-bank/support slice (2026-11-12)
+
+E-R03-005 aligns support-case denial messages and verifies buyer-only masked
+bank views, unrelated-account rejection, actual staff MFA/assignment and private
+response handling. Full backend/broker, focused financial/payout/support and
+real-API support browser checks pass. See the
+[financial privacy assessment](../security/r-03-financial-boundaries-2026-11-12.md).
+Other payload/telemetry/cache and independent security/operations/provider
+acceptance remain open; no financial onboarding or live money movement is implied.

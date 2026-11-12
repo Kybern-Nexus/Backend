@@ -455,3 +455,13 @@ broker: 1,383 passed in 397.62s; focused: 84 passed/one broker-only skip (enable
 in full run); ordered merchant/conversation browser: 2 passed in 40.9s. No
 migration or frontend changes. R-03 remains open for other privacy domains,
 CI/lifecycle and independent/live-provider security acceptance.
+
+2026-11-12 — R-03 refund-bank/support privacy (E-R03-005). Fixed R03-S08 support
+case denial-body existence signals with a shared message; permission/MFA/
+assignment/conflict rules unchanged. Signed-session HTTP bank canaries confirm
+buyer-only masked details and no full account/provider token; actual staff MFA
+and case assignment protect complaint reads. Old guard reproduces two expected
+mismatches. Full backend/broker: 1,390 passed in 418.52s; focused financial/payout/
+support: 89 passed in 46.46s; real support browser: 1 passed in 24.5s. No money
+movement, migration/frontend/configuration changes. Remaining telemetry/cache,
+provider/CI and independent security acceptance keep R-03 in progress.

@@ -1,0 +1,12 @@
+{
+  "base_revision": "974868f",
+  "sha256": {
+    "api/modules/commerce/human_decisions.py": "959ede07e0763f0f7114e3b5f92c1d0210a1c794053c4feb158278ccef84f83e",
+    "api/modules/commerce/refund_bank.py": "f9d48d2c8f0a9b00e42730ce47a2994764616141ae2ce63317488af0f1d8b8f2",
+    "api/modules/commerce/after_sales_http.py": "7b6ab0e0fc0b830ba2e5073f88384d1db7404ac87312998a9854f2593dc9074c",
+    "api/modules/commerce/payouts.py": "69ead7f2d45866fa12377e260333efb2af29c1578c1b3a309b278b565c259679",
+    "api/modules/support/access.py": "7f4da333193bd8ca8729ce04ea0248232a861c0f7254545c6a4910043001baa3",
+    "api/modules/support/cases.py": "d4d4153f864761514df8e60b9c299054c87d005440490ca7dcd2fc4097b51999",
+    "verification/test_financial_security.py": "b2e77b724b1db6babf9ecbd7a827d9d4686914795f09f6237687fe515d9e581a"
+  }
+}

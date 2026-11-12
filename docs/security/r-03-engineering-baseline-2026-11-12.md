@@ -16,6 +16,7 @@ release dependencies remain open; R-02's deployed capacity/SLO gates are retaine
 | R03-S05: low/moderate JavaScript development-tool findings | Resolved by E-R03-002 | Initial 25 affected entries represented three advisories: GHSA-gcqx-w48m-w2h4 (deepmerge), GHSA-3g3m-2fjr-6pw4 (glob), GHSA-g3hv-75wg-m249 (minimatch). Unused Jest was removed; TypeScript ESLint was patched, with a parser-scoped matcher replacement verified through its real project-service API. The full dependency tree now audits clean without ignoring advisories. |
 | R03-S06: private catalog lookup existence signal before ownership | Fixed; E-R03-003 | Owner-scoped product/variant SQL lookups give consistent foreign/missing denials. Real signed-session public/private canaries, valid-CSRF foreign-write rejection and poisoned search-source checks verify the reviewed boundary. See the catalog assessment; independent review remains open. |
 | R03-S07: inconsistent private conversation child-record denials | Fixed; E-R03-004 | Server-selected missing-resource labels preserve consistent foreign/missing denials for negotiations, offers, facts and reviews. Signed-session thread/model context isolation and command denials are covered; no unauthorized message or pricing access was demonstrated. |
+| R03-S08: support-case denial-body existence signal | Fixed; E-R03-005 | Generic case and staff-access guards now share the denial message. Real signed-session bank canaries and actual staff MFA/assignment checks verify the reviewed boundary. No unauthorized bank or complaint-content access was demonstrated. |
 
 The initial 25 affected entries were transitive reports, not 25 distinct vulnerabilities.
 They are confined to the development tree in this scan: `npm audit --omit=dev`
@@ -102,3 +103,13 @@ merchant/conversation browser flows pass. See
 `r-03-conversation-boundaries-2026-11-12.md` for exact scope and remaining review.
 The finding did not establish unauthorized access to chat content or prices;
 independent and live-provider assessment remain open.
+
+## Refund-bank and support follow-up (E-R03-005)
+
+R03-S08 is resolved by consistent support-case denial messages. Signed-session
+HTTP checks verify buyer-only masked bank visibility, absent provider tokens/full
+account numbers, unrelated-account rejection and actual invited staff MFA plus
+case assignment. Full backend/broker, focused payout/refund/support and real-API
+support browser checks pass. See `r-03-financial-boundaries-2026-11-12.md` for
+scope and limitations. No unauthorized bank or complaint-content access was
+shown; live financial/provider and independent security acceptance remain open.

@@ -196,7 +196,9 @@ def require(db, actor, case, action, authority=None):
         or authority is None
         or authority.authorize(db, actor, case, action) is not True
     ):
-        reject("Human support authorization is required", 403)
+        # Match the staff MFA/permission/assignment denial: a missing case must
+        # not reveal a different boundary to an unassigned or uninvited actor.
+        reject("Verified support access is required", 403)
     return authority
 
 
