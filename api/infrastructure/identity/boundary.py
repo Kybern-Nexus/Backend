@@ -1,12 +1,15 @@
 """Browser mutations require CSRF; private responses cannot enter shared caches."""
 
 import re
+
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
-from sqlalchemy.exc import SQLAlchemyError
+
 from api.v1.database import db as database
 from api.v1.utils.config import settings
+
 from . import csrf
 
 
@@ -45,7 +48,19 @@ class BrowserBoundary:
                 )(scope, receive, send)
 
         async def guarded(message):
-            if private and message["type"] == "http.response.start":
+            response_headers = message.get("headers", [])
+            sets_cookie = any(k.lower() == b"set-cookie" for k, _ in response_headers)
+            if (private or sets_cookie) and message["type"] == "http.response.start":
+                vary = {
+                    field.strip().lower(): field.strip()
+                    for key, value in response_headers
+                    if key.lower() == b"vary"
+                    for field in value.split(b",")
+                    if field.strip()
+                }
+                vary.setdefault(b"cookie", b"Cookie")
+                vary.setdefault(b"origin", b"Origin")
+                variation = b"*" if b"*" in vary else b", ".join(vary.values())
                 headers = [
                     (k, v)
                     for k, v in message.get("headers", [])
@@ -56,7 +71,7 @@ class BrowserBoundary:
                     headers=headers
                     + [
                         (b"cache-control", b"no-store, private"),
-                        (b"vary", b"Cookie, Origin"),
+                        (b"vary", variation),
                     ],
                 )
             await send(message)

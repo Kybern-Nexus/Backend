@@ -1,0 +1,9 @@
+{
+  "base_revision": "5a6eeb3",
+  "sha256": {
+    "api/infrastructure/diagnostics.py": "2414ebd1f01dceb18a5458cbea7197ffc19067a761cd86f0166b026e88cf34be",
+    "api/infrastructure/identity/boundary.py": "45e32cf84b717d53310635eadf6876b32ca34f28fcaa5c7b6c014677ad0a94e5",
+    "api/infrastructure/telemetry.py": "9349280412c9f3cd0ed27dec0eaa20a944f4151d5e9b28fa4ca78b027f70b1c5",
+    "verification/test_diagnostic_security.py": "d78e63bd56658cce6f54b566c12b949ce0cf2ad44092663ff2244b3b1e2a6085"
+  }
+}

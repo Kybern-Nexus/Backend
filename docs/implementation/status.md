@@ -816,7 +816,7 @@ Repositories: backend, frontend. Requirements: SEC-*, AUTH-*, TST-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Refund-bank/support engineering slice passed: R03-S08 denial messages aligned; real signed sessions verify masked buyer-only bank visibility, absent full account/provider token and actual staff MFA/assignment. Full 1390-test regression, focused 89 checks and support browser pass. Next assess telemetry/log/export and SSR/cache boundaries plus remaining financial/provider payloads and CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.
+Next action: Diagnostic/cache engineering slice passed: R03-S09 reserved-field export and malformed-event handling fixed; R03-S10 preserves Vary and makes new-cookie responses private without disabling public caching. Full 1400-test regression, 29 focused checks and real-API cookie browser pass. Next assess frontend SSR/export and remaining provider payloads plus CI/action/secret/image/lifecycle controls; actual collector/CDN and independent assessment remain open under R-01/DEC-07.
 
 Acceptance:
 
@@ -828,8 +828,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md, frontend:scripts/eslint-project-service.test.mjs, api/modules/catalog/service.py, verification/test_public_catalog_security.py, docs/security/r-03-catalog-boundaries-2026-11-12.md, api/modules/conversations/service.py, api/modules/offers/service.py, verification/test_conversation_security.py, docs/security/r-03-conversation-boundaries-2026-11-12.md, api/modules/commerce/human_decisions.py, verification/test_financial_security.py, docs/security/r-03-financial-boundaries-2026-11-12.md
-Evidence: E-R03-001, E-R03-002, E-R03-003, E-R03-004, E-R03-005
+Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md, frontend:scripts/eslint-project-service.test.mjs, api/modules/catalog/service.py, verification/test_public_catalog_security.py, docs/security/r-03-catalog-boundaries-2026-11-12.md, api/modules/conversations/service.py, api/modules/offers/service.py, verification/test_conversation_security.py, docs/security/r-03-conversation-boundaries-2026-11-12.md, api/modules/commerce/human_decisions.py, verification/test_financial_security.py, docs/security/r-03-financial-boundaries-2026-11-12.md, api/infrastructure/diagnostics.py, api/infrastructure/identity/boundary.py, verification/test_diagnostic_security.py, docs/security/r-03-diagnostic-cache-boundaries-2026-11-12.md
+Evidence: E-R03-001, E-R03-002, E-R03-003, E-R03-004, E-R03-005, E-R03-006
 
 ### R-04
 

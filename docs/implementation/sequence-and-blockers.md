@@ -388,3 +388,13 @@ real-API support browser checks pass. See the
 [financial privacy assessment](../security/r-03-financial-boundaries-2026-11-12.md).
 Other payload/telemetry/cache and independent security/operations/provider
 acceptance remain open; no financial onboarding or live money movement is implied.
+
+## R-03 diagnostic export/cache slice (2026-11-12)
+
+E-R03-006 fixes reserved-field log export, malformed-event isolation, Vary
+preservation and private policy for new-cookie responses. Public cache behavior
+and genuine HTTP correlation remain covered. Full backend/broker, focused SDK/
+ASGI and real-API cookie browser checks pass. See the
+[diagnostic/cache assessment](../security/r-03-diagnostic-cache-boundaries-2026-11-12.md).
+Frontend SSR/export and remaining provider/CI controls plus deployed collector/
+CDN and independent acceptance remain open; R-03 stays in progress.

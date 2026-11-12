@@ -2,15 +2,20 @@
 
 import json
 import logging
+import re
 import sys
 from contextvars import ContextVar
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from time import perf_counter
 from uuid import uuid4
-from api.infrastructure import telemetry
+
 from opentelemetry.trace import SpanKind, Status, StatusCode
 
+from api.infrastructure import telemetry
+
 request_id = ContextVar("diagnostic_request_id", default=None)
+_HTTP_SOURCE = object()
+_HTTP_EVENTS = frozenset({"http.completed", "http.failed"})
 _ALLOWED_EVENTS = frozenset(
     {
         "http.completed",
@@ -40,8 +45,16 @@ class SafeJSONFormatter(logging.Formatter):
 
     def format(self, record):
         event = getattr(record, "event", None)
+        if not isinstance(event, str):
+            event = None
+        trusted_http = (
+            event in _HTTP_EVENTS
+            and getattr(record, "_http_source", None) is _HTTP_SOURCE
+        )
+        if event in _HTTP_EVENTS and not trusted_http:
+            event = "diagnostic.unclassified"
         data = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "severity": record.levelname,
             "service": "martsplaza-api",
             "event": event if event in _ALLOWED_EVENTS else "diagnostic.unclassified",
@@ -63,10 +76,12 @@ class SafeJSONFormatter(logging.Formatter):
                 pass
             outcome = getattr(record, "outcome", "failed")
             data["outcome"] = outcome if outcome in telemetry._OUTCOMES else "failed"
-        correlation = getattr(record, "request_id", None) or request_id.get()
-        if correlation:
+        correlation = request_id.get()
+        if correlation is None and trusted_http:
+            correlation = getattr(record, "request_id", None)
+        if isinstance(correlation, str) and re.fullmatch(r"[0-9a-f]{32}", correlation):
             data["request_id"] = correlation
-        if event in {"http.completed", "http.failed"}:
+        if trusted_http:
             method = getattr(record, "method", "OTHER")
             data["method"] = method if method in _METHODS else "OTHER"
             # Route is supplied only by the matched framework route, never URL/path.
@@ -91,7 +106,12 @@ class SafeStreamHandler(logging.StreamHandler):
 class SafeOTLPHandler(logging.Handler):
     def emit(self, record):
         runtime = telemetry._runtime
-        if runtime is None or getattr(record, "event", None) not in _ALLOWED_EVENTS:
+        event = getattr(record, "event", None)
+        if (
+            runtime is None
+            or not isinstance(event, str)
+            or event not in _ALLOWED_EVENTS
+        ):
             return
         # Never hand a raw Python LogRecord (message, args, exc_info) to an exporter.
         try:
@@ -101,7 +121,7 @@ class SafeOTLPHandler(logging.Handler):
                 attributes=payload,
                 severity_text=record.levelname,
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - telemetry must not fail business requests or expose raw records
             # Do not recursively log export failures or block business work.
             return
 
@@ -170,6 +190,7 @@ class DiagnosticMiddleware:
                     event,
                     extra={
                         "event": event,
+                        "_http_source": _HTTP_SOURCE,
                         "request_id": request_id.get(),
                         "method": scope.get("method"),
                         "route_template": getattr(route, "path", None),

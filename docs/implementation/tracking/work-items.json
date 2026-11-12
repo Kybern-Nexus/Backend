@@ -2897,7 +2897,8 @@
         "E-R03-002",
         "E-R03-003",
         "E-R03-004",
-        "E-R03-005"
+        "E-R03-005",
+        "E-R03-006"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2922,10 +2923,14 @@
         "docs/security/r-03-conversation-boundaries-2026-11-12.md",
         "api/modules/commerce/human_decisions.py",
         "verification/test_financial_security.py",
-        "docs/security/r-03-financial-boundaries-2026-11-12.md"
+        "docs/security/r-03-financial-boundaries-2026-11-12.md",
+        "api/infrastructure/diagnostics.py",
+        "api/infrastructure/identity/boundary.py",
+        "verification/test_diagnostic_security.py",
+        "docs/security/r-03-diagnostic-cache-boundaries-2026-11-12.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Refund-bank/support engineering slice passed: R03-S08 denial messages aligned; real signed sessions verify masked buyer-only bank visibility, absent full account/provider token and actual staff MFA/assignment. Full 1390-test regression, focused 89 checks and support browser pass. Next assess telemetry/log/export and SSR/cache boundaries plus remaining financial/provider payloads and CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.",
+      "next_action": "Diagnostic/cache engineering slice passed: R03-S09 reserved-field export and malformed-event handling fixed; R03-S10 preserves Vary and makes new-cookie responses private without disabling public caching. Full 1400-test regression, 29 focused checks and real-API cookie browser pass. Next assess frontend SSR/export and remaining provider payloads plus CI/action/secret/image/lifecycle controls; actual collector/CDN and independent assessment remain open under R-01/DEC-07.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2935,7 +2940,8 @@
             "E-R03-002",
             "E-R03-003",
             "E-R03-004",
-            "E-R03-005"
+            "E-R03-005",
+            "E-R03-006"
           ]
         },
         {
@@ -2946,7 +2952,8 @@
             "E-R03-002",
             "E-R03-003",
             "E-R03-004",
-            "E-R03-005"
+            "E-R03-005",
+            "E-R03-006"
           ]
         },
         {
@@ -2955,7 +2962,8 @@
           "evidence_refs": [
             "E-R03-003",
             "E-R03-004",
-            "E-R03-005"
+            "E-R03-005",
+            "E-R03-006"
           ]
         }
       ],
@@ -5183,6 +5191,25 @@
       "report_paths": [
         "docs/security/r-03-financial-boundaries-2026-11-12.md",
         "docs/implementation/evidence/r-03-financial-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R03-006",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend 5a6eeb3 plus hashed diagnostics/cache guards and SDK/ASGI tests; unchanged Frontend 2ef0ee6",
+      "environment": "In-memory real SDK log exporter and controlled ASGI response frames; isolated PostgreSQL/RabbitMQ full regression and separate real-API cookie browser; no live diagnostic exporter or CDN acceptance",
+      "commands": [
+        "scripts/run_local_broker_verification.py: 1400 passed in 422.23s",
+        "Final diagnostic/cache/SDK checks: 29 passed in 1.22s",
+        "Original-class proof: nine expected canary/cache/type failures and one passing public-cache control in 0.58s; no fixture errors/source rewrite",
+        "Real-API HTTP-only cookie/private response/logout browser: 1 passed in 14.9s",
+        "Changed-source/new-test Ruff/format, exact hashes, tracker/coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-diagnostic-cache-boundaries-2026-11-12.md",
+        "docs/implementation/evidence/r-03-diagnostic-cache-source-2026-11-12.json"
       ]
     }
   ],

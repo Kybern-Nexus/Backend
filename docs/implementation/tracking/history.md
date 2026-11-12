@@ -465,3 +465,12 @@ mismatches. Full backend/broker: 1,390 passed in 418.52s; focused financial/payo
 support: 89 passed in 46.46s; real support browser: 1 passed in 24.5s. No money
 movement, migration/frontend/configuration changes. Remaining telemetry/cache,
 provider/CI and independent security acceptance keep R-03 in progress.
+
+2026-11-12 — R-03 diagnostic/cache privacy (E-R03-006). Fixed R03-S09 reserved
+log-field export and malformed-event handling using middleware provenance and
+server-owned correlation; fixed R03-S10 Vary preservation and private new-cookie
+responses while retaining public caching. Original classes reproduce nine
+expected failures; public-cache control passes. Full backend/broker: 1,400 passed
+in 422.23s; focused SDK/cache: 29 passed in 1.22s; real-API cookie browser:
+1 passed in 14.9s. No migration/config/frontend changes. Actual collector/CDN,
+remaining SSR/export/provider/CI and independent security acceptance stay open.

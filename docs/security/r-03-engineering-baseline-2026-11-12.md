@@ -17,6 +17,8 @@ release dependencies remain open; R-02's deployed capacity/SLO gates are retaine
 | R03-S06: private catalog lookup existence signal before ownership | Fixed; E-R03-003 | Owner-scoped product/variant SQL lookups give consistent foreign/missing denials. Real signed-session public/private canaries, valid-CSRF foreign-write rejection and poisoned search-source checks verify the reviewed boundary. See the catalog assessment; independent review remains open. |
 | R03-S07: inconsistent private conversation child-record denials | Fixed; E-R03-004 | Server-selected missing-resource labels preserve consistent foreign/missing denials for negotiations, offers, facts and reviews. Signed-session thread/model context isolation and command denials are covered; no unauthorized message or pricing access was demonstrated. |
 | R03-S08: support-case denial-body existence signal | Fixed; E-R03-005 | Generic case and staff-access guards now share the denial message. Real signed-session bank canaries and actual staff MFA/assignment checks verify the reviewed boundary. No unauthorized bank or complaint-content access was demonstrated. |
+| R03-S09: reserved diagnostic metadata bypass | Fixed; E-R03-006 | Middleware provenance and server-owned correlation prevent arbitrary log records from exporting private request/route canaries; malformed event types no longer break OTLP handling. |
+| R03-S10: response-cache boundary variation/cookie policy | Fixed; E-R03-006 | Existing Vary/wildcard fields are preserved; new-cookie responses are private/no-store; cookie-free public caching remains available. Deployment cache acceptance remains separate. |
 
 The initial 25 affected entries were transitive reports, not 25 distinct vulnerabilities.
 They are confined to the development tree in this scan: `npm audit --omit=dev`
@@ -113,3 +115,13 @@ case assignment. Full backend/broker, focused payout/refund/support and real-API
 support browser checks pass. See `r-03-financial-boundaries-2026-11-12.md` for
 scope and limitations. No unauthorized bank or complaint-content access was
 shown; live financial/provider and independent security acceptance remain open.
+
+## Diagnostic export and response-cache follow-up (E-R03-006)
+
+R03-S09/R03-S10 are resolved locally. Middleware provenance and server-owned
+correlation block reserved log-field canaries; malformed events do not interrupt
+OTLP handling. Private/new-cookie responses cannot retain a public cache policy,
+existing variation is preserved and cookie-free public caching remains available.
+Full backend/broker, focused SDK/cache and real-API cookie/browser checks pass.
+See `r-03-diagnostic-cache-boundaries-2026-11-12.md` for exact scope. Deployed
+collector/CDN, other payload/SSR/export and independent acceptance remain open.
