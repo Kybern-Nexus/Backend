@@ -793,7 +793,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Controlled consumer backlog/recovery validated with six paced bursts and critical progress; retain production workload/SLO, dispatcher throughput, actual broker saturation, shared-resource, managed/provider/CDN/device and independent operations gates. R-01/DEC-07 remain open.
+Next action: Configurable per-process PostgreSQL pool limits, real exhaustion/stale-socket/error recovery and connection-budget guide validated; 1364-test full regression plus 40 final focused checks passed. Production workload/SLO, dispatcher throughput, actual broker saturation, representative shared-resource/connection costs and managed/provider/independent operations acceptance remain open under R-01/DEC-07.
 
 Acceptance:
 
@@ -805,8 +805,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py, verification/test_payment_stock_coordination.py, scripts/reliability_mixed.py, verification/test_reliability_mixed.py, scripts/reliability_database.py, verification/test_reliability_database.py, scripts/reliability_resources.py, api/infrastructure/jobs/topology.py, api/infrastructure/jobs/broker.py, api/infrastructure/worker.py, docs/operations/worker-queues.md, api/infrastructure/jobs/routing.py, api/infrastructure/jobs/publication.py, api/infrastructure/jobs/pump.py, verification/test_outbox_fairness.py, api/infrastructure/jobs/monitoring.py, api/infrastructure/telemetry.py, ops/observability/dashboards/outbox.json, scripts/verify_outbox_collector.py, verification/test_outbox_monitoring.py, api/infrastructure/jobs/models.py, api/infrastructure/jobs/service.py, api/v1/database/migrations/versions/r02a20261112a_outbox_lane_indexes.py, scripts/profile_outbox_queries.py, scripts/verify_outbox_index_migration.py, verification/test_outbox_query_plans.py
-Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005, E-R02-006, E-R02-007, E-R02-008, E-R02-009, E-R02-010, E-R02-011, E-R02-012, E-R02-013
+Implementation references: scripts/reliability_probe.py, verification/test_reliability_probe.py, api/infrastructure/identity/http.py, verification/test_broker_delivery.py, verification/test_payment_stock_coordination.py, scripts/reliability_mixed.py, verification/test_reliability_mixed.py, scripts/reliability_database.py, verification/test_reliability_database.py, scripts/reliability_resources.py, api/infrastructure/jobs/topology.py, api/infrastructure/jobs/broker.py, api/infrastructure/worker.py, docs/operations/worker-queues.md, api/infrastructure/jobs/routing.py, api/infrastructure/jobs/publication.py, api/infrastructure/jobs/pump.py, verification/test_outbox_fairness.py, api/infrastructure/jobs/monitoring.py, api/infrastructure/telemetry.py, ops/observability/dashboards/outbox.json, scripts/verify_outbox_collector.py, verification/test_outbox_monitoring.py, api/infrastructure/jobs/models.py, api/infrastructure/jobs/service.py, api/v1/database/migrations/versions/r02a20261112a_outbox_lane_indexes.py, scripts/profile_outbox_queries.py, scripts/verify_outbox_index_migration.py, verification/test_outbox_query_plans.py, verification/test_queue_backpressure.py, api/v1/database/db.py, verification/test_database_pool.py, docs/operations/database-capacity.md
+Evidence: E-R02-001, E-R02-002, E-R02-003, E-R02-004, E-R02-005, E-R02-006, E-R02-007, E-R02-008, E-R02-009, E-R02-010, E-R02-011, E-R02-012, E-R02-013, E-R02-014, E-R02-015
 
 ### R-03
 

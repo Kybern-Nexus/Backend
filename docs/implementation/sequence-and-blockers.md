@@ -331,3 +331,19 @@ Implement the secure guest lifecycle next, and retain the
 [partner/manual acceptance plan](../readiness/partner-acceptance-plan.md) for the
 accounts being prepared by the owner. R-01 is not complete and later release
 gates are not silently passed.
+
+## R-02 local reliability boundaries (2026-11-12)
+
+Local evidence now includes dependency/restart recovery, lane-isolated workers
+and publishers, aggregate queue observability, large-backlog query indexes,
+controlled notification backlog/drain with critical progress, and configurable
+per-process PostgreSQL pool boundaries. These checks are incremental evidence,
+not a completed production capacity assessment. See the R-02 evidence records
+and [database connection budget](../operations/database-capacity.md).
+
+R-02 remains in progress. Agreed workloads/SLOs, representative deployed resource
+and connection limits, actual broker saturation, managed-service failover,
+provider/CDN/device acceptance and independent operational ownership remain open.
+R-01 and DEC-07 dependencies are unchanged. R-03 security assessment and R-04
+restore/incident rehearsals retain their own acceptance criteria; local R-02
+checks do not satisfy those gates automatically.

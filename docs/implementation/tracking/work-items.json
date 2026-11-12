@@ -2756,7 +2756,9 @@
         "E-R02-010",
         "E-R02-011",
         "E-R02-012",
-        "E-R02-013"
+        "E-R02-013",
+        "E-R02-014",
+        "E-R02-015"
       ],
       "implementation_refs": [
         "scripts/reliability_probe.py",
@@ -2787,10 +2789,14 @@
         "api/v1/database/migrations/versions/r02a20261112a_outbox_lane_indexes.py",
         "scripts/profile_outbox_queries.py",
         "scripts/verify_outbox_index_migration.py",
-        "verification/test_outbox_query_plans.py"
+        "verification/test_outbox_query_plans.py",
+        "verification/test_queue_backpressure.py",
+        "api/v1/database/db.py",
+        "verification/test_database_pool.py",
+        "docs/operations/database-capacity.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Controlled consumer backlog/recovery validated with six paced bursts and critical progress; retain production workload/SLO, dispatcher throughput, actual broker saturation, shared-resource, managed/provider/CDN/device and independent operations gates. R-01/DEC-07 remain open.",
+      "next_action": "Configurable per-process PostgreSQL pool limits, real exhaustion/stale-socket/error recovery and connection-budget guide validated; 1364-test full regression plus 40 final focused checks passed. Production workload/SLO, dispatcher throughput, actual broker saturation, representative shared-resource/connection costs and managed/provider/independent operations acceptance remain open under R-01/DEC-07.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2808,7 +2814,8 @@
             "E-R02-011",
             "E-R02-012",
             "E-R02-013",
-            "E-R02-014"
+            "E-R02-014",
+            "E-R02-015"
           ]
         },
         {
@@ -2848,7 +2855,8 @@
             "E-R02-011",
             "E-R02-012",
             "E-R02-013",
-            "E-R02-014"
+            "E-R02-014",
+            "E-R02-015"
           ]
         }
       ],
@@ -5010,6 +5018,25 @@
         "docs/implementation/evidence/r-02-queue-backpressure-2026-11-12.md",
         "docs/implementation/evidence/r-02-queue-backpressure-2026-11-12.json",
         "docs/implementation/evidence/r-02-queue-backpressure-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R02-015",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend 7b8880e plus hashed pool settings/engine/Compose/templates and pool verification",
+      "environment": "Real isolated loopback PostgreSQL backend_verify; full local broker regression; no production resources or provider calls",
+      "commands": [
+        "scripts/run_local_broker_verification.py: 1364 passed in 597.93s",
+        "Final focused database-pool/settings regression: 40 passed in 2.29s",
+        "Compose configuration validated; all host ports unchanged and all eight database-using services receive pool settings",
+        "Engine/new-test Ruff and formatting; source hashes, tracker, coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-database-pool-2026-11-12.md",
+        "docs/implementation/evidence/r-02-database-pool-source-2026-11-12.json",
+        "docs/operations/database-capacity.md"
       ]
     }
   ],

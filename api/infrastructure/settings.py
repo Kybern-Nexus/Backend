@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     )
     DB_SSLROOTCERT: str | None = None
     DB_CONNECT_TIMEOUT: int = Field(default=10, ge=1, le=120)
+    DB_POOL_SIZE: int = Field(default=5, ge=1, le=100)
+    DB_POOL_MAX_OVERFLOW: int = Field(default=10, ge=0, le=100)
+    DB_POOL_TIMEOUT_SECONDS: float = Field(default=5, ge=0.1, le=60)
+    DB_POOL_RECYCLE_SECONDS: int = Field(default=1800, ge=30, le=86400)
     SECRET_KEY: SecretStr
     JWT_SECRET: SecretStr = SecretStr("")
     ALGORITHM: Literal["HS256"] = "HS256"

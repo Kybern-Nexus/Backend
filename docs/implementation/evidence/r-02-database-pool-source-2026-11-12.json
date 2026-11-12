@@ -1,0 +1,9 @@
+{
+  "api/infrastructure/settings.py": "206f930c054f216586cf74553e4c0aa0d4d5765f622b077794b55d8f9bf41179",
+  "api/v1/database/db.py": "edd38b94b0842e77b1bc5c011bc3cc9c27e1b76a5e5c2f594135e68f50d902fa",
+  "verification/test_database_pool.py": "dad5f0219f238af679392fc8862fb71936bdd1e86d1ea49a3567a2cf2b19c8ac",
+  "compose.dev.yaml": "177e2b6aa18fdd60c7a7ba27a4e745269bb713ff373b02a38ad73b0aa90d73bc",
+  ".env.compose.example": "7b8764f6e58b9b3f329c32226b509a5d2153d9512ec8345779deb2c45e12be57",
+  ".env.development.example": "db26a3c21ccb2e24909e8370e708abfbd9d5ffef542e40a56befa7b78467bcb1",
+  ".env.sample": "2728e312c2baca57ccecf6dcf48a79af1dba9f8256e8911930b2e540b1fa13d1"
+}

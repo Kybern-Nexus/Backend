@@ -171,6 +171,10 @@ services:
       DB_PASSWORD: ${MP_DB_PASSWORD:-backend_local}
       DB_NAME: ${MP_DB_NAME:-backend}
       DB_SSLMODE: ${MP_DB_SSLMODE:-prefer}
+      DB_POOL_SIZE: ${MP_DB_POOL_SIZE:-5}
+      DB_POOL_MAX_OVERFLOW: ${MP_DB_POOL_MAX_OVERFLOW:-10}
+      DB_POOL_TIMEOUT_SECONDS: ${MP_DB_POOL_TIMEOUT_SECONDS:-5}
+      DB_POOL_RECYCLE_SECONDS: ${MP_DB_POOL_RECYCLE_SECONDS:-1800}
       SECRET_KEY: ${MP_SIGNING_KEY:?Generate .env.compose first}
       REDIS_URL: ${MP_REDIS_URL:-redis://redis:6379/0}
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
@@ -252,6 +256,10 @@ services:
       DB_PASSWORD: ${MP_DB_PASSWORD:-backend_local}
       DB_NAME: ${MP_DB_NAME:-backend}
       DB_SSLMODE: ${MP_DB_SSLMODE:-prefer}
+      DB_POOL_SIZE: ${MP_DB_POOL_SIZE:-5}
+      DB_POOL_MAX_OVERFLOW: ${MP_DB_POOL_MAX_OVERFLOW:-10}
+      DB_POOL_TIMEOUT_SECONDS: ${MP_DB_POOL_TIMEOUT_SECONDS:-5}
+      DB_POOL_RECYCLE_SECONDS: ${MP_DB_POOL_RECYCLE_SECONDS:-1800}
       SECRET_KEY: ${MP_SIGNING_KEY:?Generate .env.compose first}
       REDIS_URL: ${MP_REDIS_URL:-redis://redis:6379/0}
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
@@ -372,6 +380,10 @@ services:
       DB_PASSWORD: ${MP_DB_PASSWORD:-backend_local}
       DB_NAME: ${MP_DB_NAME:-backend}
       DB_SSLMODE: ${MP_DB_SSLMODE:-prefer}
+      DB_POOL_SIZE: ${MP_DB_POOL_SIZE:-5}
+      DB_POOL_MAX_OVERFLOW: ${MP_DB_POOL_MAX_OVERFLOW:-10}
+      DB_POOL_TIMEOUT_SECONDS: ${MP_DB_POOL_TIMEOUT_SECONDS:-5}
+      DB_POOL_RECYCLE_SECONDS: ${MP_DB_POOL_RECYCLE_SECONDS:-1800}
       SECRET_KEY: ${MP_SIGNING_KEY:?Generate .env.compose first}
       REDIS_URL: ${MP_REDIS_URL:-redis://redis:6379/0}
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
@@ -734,6 +746,10 @@ services:
       DB_PASSWORD: ${MP_DB_PASSWORD:-backend_local}
       DB_NAME: ${MP_DB_NAME:-backend}
       DB_SSLMODE: ${MP_DB_SSLMODE:-prefer}
+      DB_POOL_SIZE: ${MP_DB_POOL_SIZE:-5}
+      DB_POOL_MAX_OVERFLOW: ${MP_DB_POOL_MAX_OVERFLOW:-10}
+      DB_POOL_TIMEOUT_SECONDS: ${MP_DB_POOL_TIMEOUT_SECONDS:-5}
+      DB_POOL_RECYCLE_SECONDS: ${MP_DB_POOL_RECYCLE_SECONDS:-1800}
       SECRET_KEY: ${MP_SIGNING_KEY:?Generate .env.compose first}
       REDIS_URL: ${MP_REDIS_URL:-redis://redis:6379/0}
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
@@ -827,6 +843,10 @@ services:
       DB_PASSWORD: ${MP_DB_PASSWORD:-backend_local}
       DB_NAME: ${MP_DB_NAME:-backend}
       DB_SSLMODE: ${MP_DB_SSLMODE:-prefer}
+      DB_POOL_SIZE: ${MP_DB_POOL_SIZE:-5}
+      DB_POOL_MAX_OVERFLOW: ${MP_DB_POOL_MAX_OVERFLOW:-10}
+      DB_POOL_TIMEOUT_SECONDS: ${MP_DB_POOL_TIMEOUT_SECONDS:-5}
+      DB_POOL_RECYCLE_SECONDS: ${MP_DB_POOL_RECYCLE_SECONDS:-1800}
       SECRET_KEY: ${MP_SIGNING_KEY:?Generate .env.compose first}
       REDIS_URL: ${MP_REDIS_URL:-redis://redis:6379/0}
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}

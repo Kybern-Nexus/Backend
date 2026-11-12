@@ -406,3 +406,12 @@ owned events completed once; drain after release took 2.723s. New scenario plus
 complete broker-delivery regression: 14 passed in 85.14s. No worker runtime
 changes or provider calls. This is not dispatcher/broker saturation or production
 SLO certification; R-02 and R-01/DEC-07 acceptance gates remain open.
+
+2026-11-12 — R-02 bounded database connections (E-R02-015). Added validated
+per-process pool size/overflow/wait/recycle settings, stale-connection pre-ping,
+Compose/environment forwarding and a deployment connection-budget guide. Real
+isolated exhaustion, overflow release, stale-socket replacement and query-error
+recovery passed. Full backend/broker regression: 1,364 passed in 597.93s; final
+focused pool/settings checks: 40 passed in 2.29s. All existing host ports retained;
+no migration needed. Corrected R-02's top-level E-R02-014/source links as well.
+Production capacity/SLO and R-01/DEC-07 gates remain open.
