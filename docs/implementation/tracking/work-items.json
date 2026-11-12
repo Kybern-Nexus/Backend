@@ -2893,7 +2893,8 @@
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
       "evidence_refs": [
-        "E-R03-001"
+        "E-R03-001",
+        "E-R03-002"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2907,23 +2908,26 @@
         "frontend:.github/workflows/build.yaml",
         "frontend:package-lock.json",
         "frontend:e2e/baseline.spec.ts",
-        "frontend:docs/security/dependency-scanning.md"
+        "frontend:docs/security/dependency-scanning.md",
+        "frontend:scripts/eslint-project-service.test.mjs"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "First engineering dependency/parser baseline complete: full 1365-test regression, strict Python audit, zero production JavaScript advisories and three real-API browser journeys pass. Remediate 25 low/moderate development-tool package findings (three underlying advisories), then assess authorization/private-data boundaries. Independent assessment and R-01/DEC-07 signoff remain open.",
+      "next_action": "R03-S05 development-tool advisories resolved: unused Jest removed, real Node tests enforced, scoped matcher replacement compatibility-tested; full npm audit zero findings, 13 unit tests plus lint/types/build and 3 browser checks pass. Next review privacy/authorization, CI/action and secret/image controls plus ESLint lifecycle support; independent assessment and R-01/DEC-07 remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "pending",
           "evidence_refs": [
-            "E-R03-001"
+            "E-R03-001",
+            "E-R03-002"
           ]
         },
         {
           "criterion": 2,
           "status": "pending",
           "evidence_refs": [
-            "E-R03-001"
+            "E-R03-001",
+            "E-R03-002"
           ]
         },
         {
@@ -5078,6 +5082,27 @@
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
         "docs/implementation/evidence/r-03-dependency-audit-2026-11-12.json",
         "docs/implementation/evidence/r-03-security-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R03-002",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-12",
+      "revision": "Frontend 2ef0ee6; Backend 332bb80 plus assessment/tracker documentation",
+      "environment": "Node 24.22.0/npm 11.19.1; clean local dependency installation and isolated browser smoke; public npm advisory service",
+      "commands": [
+        "npm ci --ignore-scripts --no-audit --no-fund: passed",
+        "npm test: 13 passed, zero skipped, after clean install; includes real parser project-service allowlist regression",
+        "npm run lint:baseline, npm run type-check, npm run build: passed",
+        "npm audit --package-lock-only --audit-level=low: zero vulnerabilities at all reported severities, no ignores",
+        "Browser smoke: 3 passed in 9.8s",
+        "Production lock versions/integrities unchanged; workflow unit-test/audit gating, source-hash, tracker/coverage, whitespace and formatting checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-03-tooling-remediation-2026-11-12.md",
+        "docs/implementation/evidence/r-03-tooling-audit-2026-11-12.json",
+        "docs/implementation/evidence/r-03-tooling-source-2026-11-12.json"
       ]
     }
   ],

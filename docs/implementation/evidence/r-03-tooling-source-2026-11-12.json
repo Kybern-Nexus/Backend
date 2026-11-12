@@ -1,0 +1,13 @@
+{
+  "base_revisions": {
+    "Backend": "332bb80",
+    "Frontend": "d4bd1fd"
+  },
+  "frontend_sha256": {
+    "package.json": "9ddf293e68d59e406767f2e11a0085421d16037b516ca2ea1db8640c337f7c8d",
+    "package-lock.json": "a7c6baac873fce6689926a3f47c459aa80dd6f76300c478f39cbb748b3f262be",
+    ".github/workflows/build.yaml": "addbe906561291ef7def502a4cf6995f5e54f2f2aa44ad7259fb869d922a973f",
+    "scripts/eslint-project-service.test.mjs": "e5fc674213bc8b1df69e492762e2b23d04dbe3cc0327283e63afbfc078b57ce3",
+    "docs/security/dependency-scanning.md": "37f002e44f6008745fa1a3ce8acbd1924c84b7a01d41561234da4d53089cd5cf"
+  }
+}

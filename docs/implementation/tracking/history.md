@@ -426,3 +426,12 @@ production JavaScript audit are clean; 25 low/moderate development-tool entries
 1,365 passed in 447.71s; focused media/session: 22 passed; frontend build/types/
 lint and three smoke plus three real-API browser checks passed. R-02 deployed
 capacity gates remain open; R-03 does not claim independent security acceptance.
+
+2026-11-12 — R-03 development-tool remediation (E-R03-002). Removed unused Jest,
+made actual Node tests mandatory in CI, patched TypeScript ESLint and reviewed a
+parser-scoped minimatch replacement against its real project-service allowlist.
+Full npm audit now reports zero advisories; all 13 unit tests, clean install,
+lint/types/build and 3 browser smoke tests passed. Production package versions/
+integrities retained. CI also blocks low/moderate advisories. R03-S05 resolved;
+independent security/privacy/authorization, CI hardening and observed ESLint
+lifecycle review remain open. No backend runtime changes in this slice.

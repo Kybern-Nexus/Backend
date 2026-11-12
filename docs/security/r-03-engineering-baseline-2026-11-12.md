@@ -12,13 +12,13 @@ release dependencies remain open; R-02's deployed capacity/SLO gates are retaine
 | R03-S01: Pillow 12.3.0 has 40 reported advisory records | Fixed: Pillow 13.0.0; all existing dependency hashes regenerated, only targeted package versions changed | Public uploads now pass JPEG/PNG/WebP directly to `Image.open`; unsupported TIFF metadata is never parsed. A parser tripwire regression verifies this, beyond rejecting a file after parsing. Not every advisory is necessarily reachable through this application's accepted formats. |
 | R03-S02: oauthlib 4.0.0 and pyasn1 0.6.4 | Fixed: oauthlib 4.0.1, pyasn1 0.6.5 | Five advisory records removed; runtime and development locks stay consistent. OAuth provider acceptance remains separate from package remediation. |
 | R03-S03: follow-redirects 1.16.1 via Axios | Fixed: follow-redirects 1.16.3, Axios 1.21.1 | GHSA-mrwp-f3q8-3g9p no longer reported; application exploitability was not established. Production JavaScript dependency scan is clean. |
-| R03-S04: dependency audits did not gate build/publication | Fixed in both repository workflows | Read-only, secret-free dependency audit job; build requires verify and security. Python audit is strict and fails on any advisory/skip; JavaScript high/critical advisories block the gate, with all severities retained in reports. Scanner failures fail the jobs. |
-| R03-S05: low/moderate JavaScript development-tool findings | Open, engineering/Codex remediation backlog | 25 affected package entries, covering three underlying advisories: GHSA-gcqx-w48m-w2h4 (deepmerge), GHSA-3g3m-2fjr-6pw4 (glob), GHSA-g3hv-75wg-m249 (minimatch). Compatibility-test patched tooling or reviewed replacements next, before closing R-03. Do not use forced major overrides or blanket exceptions. |
+| R03-S04: dependency audits did not gate build/publication | Fixed in both repository workflows | Read-only, secret-free dependency audit job; build requires verify and security. Python audit is strict and fails on any advisory/skip; JavaScript now also blocks low and moderate advisories following E-R03-002; all severities are retained in reports. Scanner failures fail the jobs. |
+| R03-S05: low/moderate JavaScript development-tool findings | Resolved by E-R03-002 | Initial 25 affected entries represented three advisories: GHSA-gcqx-w48m-w2h4 (deepmerge), GHSA-3g3m-2fjr-6pw4 (glob), GHSA-g3hv-75wg-m249 (minimatch). Unused Jest was removed; TypeScript ESLint was patched, with a parser-scoped matcher replacement verified through its real project-service API. The full dependency tree now audits clean without ignoring advisories. |
 
-The 25 affected entries are transitive reports, not 25 distinct vulnerabilities.
+The initial 25 affected entries were transitive reports, not 25 distinct vulnerabilities.
 They are confined to the development tree in this scan: `npm audit --omit=dev`
 reports zero findings. Development dependencies still execute during CI/builds;
-the runtime result does not dismiss the open tooling findings. Lower-severity
+the earlier runtime result did not dismiss the tooling findings; E-R03-002 records their remediation. Lower-severity
 tracking follows the readiness contract; it is not an accepted security waiver.
 
 ## Repeatable audits
@@ -43,7 +43,7 @@ application traces, chat, customer records or provider credentials.
 
 ## Still required
 
-Complete the lower-severity tooling remediation; review authentication, MFA,
+With the tracked tooling advisories remediated, review authentication, MFA,
 CSRF, authorization/tenant boundaries, financial authority, model context,
 search/public/cache/telemetry disclosure and webhook/replay controls against
 the candidate and control/test map. Secret/history and container/base-image
@@ -75,3 +75,17 @@ results cannot establish application security or future advisory status.
   ESLint/Prettier, backend installed-package compatibility, tracker/coverage,
   source hashes and whitespace checks passed. Actual hosted CI execution is
   still subject to GitHub runner/service availability after push.
+
+## Development tooling follow-up (E-R03-002)
+
+R03-S05 is resolved. Unused Jest was removed, actual Node tests are required in
+CI, and the scoped TypeScript ESLint matcher replacement passed its real
+project-service allowlist regression and clean-install/lint/types/build/browser
+checks. The **full** npm audit now reports zero advisories. The CI threshold also
+blocks low and moderate findings. See
+`../implementation/evidence/r-03-tooling-remediation-2026-11-12.md` for exact
+scope, reproduction and override removal conditions. The initial scan above is
+historical evidence, not the current open-advisory count. Review the observed
+ESLint 9 lifecycle deprecation with the supported Next toolchain before release;
+a zero advisory count does not settle vendor support. Independent security and
+privacy/authorization acceptance remain open.

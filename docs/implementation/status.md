@@ -816,7 +816,7 @@ Repositories: backend, frontend. Requirements: SEC-*, AUTH-*, TST-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: First engineering dependency/parser baseline complete: full 1365-test regression, strict Python audit, zero production JavaScript advisories and three real-API browser journeys pass. Remediate 25 low/moderate development-tool package findings (three underlying advisories), then assess authorization/private-data boundaries. Independent assessment and R-01/DEC-07 signoff remain open.
+Next action: R03-S05 development-tool advisories resolved: unused Jest removed, real Node tests enforced, scoped matcher replacement compatibility-tested; full npm audit zero findings, 13 unit tests plus lint/types/build and 3 browser checks pass. Next review privacy/authorization, CI/action and secret/image controls plus ESLint lifecycle support; independent assessment and R-01/DEC-07 remain open.
 
 Acceptance:
 
@@ -828,8 +828,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md
-Evidence: E-R03-001
+Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md, frontend:scripts/eslint-project-service.test.mjs
+Evidence: E-R03-001, E-R03-002
 
 ### R-04
 

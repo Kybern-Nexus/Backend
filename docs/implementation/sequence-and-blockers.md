@@ -355,6 +355,6 @@ The independent R-03 engineering slice now audits exact dependency locks, applie
 available targeted Python/JavaScript fixes, restricts image formats before
 parsing, and gates both repository builds on dependency scans. See the
 [engineering security register](../security/r-03-engineering-baseline-2026-11-12.md)
-for findings, scope and the open low/moderate development-tool backlog. Independent
+for findings, scope and the development-tool advisory backlog resolved by E-R03-002. Independent
 assessment, candidate-wide privacy/authorization review, secret/image checks and
 production security/operations authority remain separate launch work.
