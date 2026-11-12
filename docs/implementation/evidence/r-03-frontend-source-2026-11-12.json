@@ -1,0 +1,13 @@
+{
+  "backend_base_revision": "b8f4c72",
+  "frontend_base_revision": "2ef0ee6",
+  "sha256": {
+    "app/api/locations/route.ts": "8bf07cae2d2ab8caafa0b61afe2f972d1340a216aed3afd01f350423b04d3baa",
+    "lib/server/backend.ts": "f17236104c62349a033160b8252e81455462577077e0a683776ef51f884ed97f",
+    "lib/backend-url.ts": "ac660e1e83fc5bd6a07e1ce0c5fad229f209aad3bcbc5fb918948725d04b0eab",
+    "lib/session-transport.ts": "a365b88201da52d98f5c8e42b974097acd4734b0ca77efa191da73cd917aae81",
+    "scripts/backend-url.test.mjs": "ac9da1ecac6bf5b24a654a5f5723adda69d16642a90fe974b9e7e76ecb7ddb49",
+    "scripts/session-transport.test.mjs": "46255f2f8d66933a4ab416805cea99d663e3bd749e88db15673b4c950c1491b6"
+  },
+  "frontend_revision": "cd3b459"
+}

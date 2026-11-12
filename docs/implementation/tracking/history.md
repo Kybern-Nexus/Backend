@@ -474,3 +474,10 @@ expected failures; public-cache control passes. Full backend/broker: 1,400 passe
 in 422.23s; focused SDK/cache: 29 passed in 1.22s; real-API cookie browser:
 1 passed in 14.9s. No migration/config/frontend changes. Actual collector/CDN,
 remaining SSR/export/provider/CI and independent security acceptance stay open.
+
+2026-11-12 — R-03 frontend server boundaries (E-R03-007). Normalized API path
+scope, fixed session/configuration errors and private locations fallback. 31 unit
+checks, clean lint, typecheck/build and two real-API cookie/SSR browser checks
+pass. No backend application or schema changes. See
+`docs/security/r-03-frontend-boundaries-2026-11-12.md`. Provider/CDN/collector,
+CI/lifecycle and independent security acceptance remain open.

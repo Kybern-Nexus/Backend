@@ -2898,7 +2898,8 @@
         "E-R03-003",
         "E-R03-004",
         "E-R03-005",
-        "E-R03-006"
+        "E-R03-006",
+        "E-R03-007"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2927,10 +2928,17 @@
         "api/infrastructure/diagnostics.py",
         "api/infrastructure/identity/boundary.py",
         "verification/test_diagnostic_security.py",
-        "docs/security/r-03-diagnostic-cache-boundaries-2026-11-12.md"
+        "docs/security/r-03-diagnostic-cache-boundaries-2026-11-12.md",
+        "docs/security/r-03-frontend-boundaries-2026-11-12.md",
+        "frontend:app/api/locations/route.ts",
+        "frontend:lib/server/backend.ts",
+        "frontend:lib/backend-url.ts",
+        "frontend:lib/session-transport.ts",
+        "frontend:scripts/backend-url.test.mjs",
+        "frontend:scripts/session-transport.test.mjs"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Diagnostic/cache engineering slice passed: R03-S09 reserved-field export and malformed-event handling fixed; R03-S10 preserves Vary and makes new-cookie responses private without disabling public caching. Full 1400-test regression, 29 focused checks and real-API cookie browser pass. Next assess frontend SSR/export and remaining provider payloads plus CI/action/secret/image/lifecycle controls; actual collector/CDN and independent assessment remain open under R-01/DEC-07.",
+      "next_action": "Frontend server-boundary slice passed: normalized API URL scope, fixed configuration/session errors and private locations fallback; 31 unit checks, lint/type/build and two real-API cookie/SSR browser checks pass. Next review remaining provider payloads and CI/action/secret/image/lifecycle controls. Actual collector/CDN and independent assessment remain open under R-01/DEC-07.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2941,7 +2949,8 @@
             "E-R03-003",
             "E-R03-004",
             "E-R03-005",
-            "E-R03-006"
+            "E-R03-006",
+            "E-R03-007"
           ]
         },
         {
@@ -2953,7 +2962,8 @@
             "E-R03-003",
             "E-R03-004",
             "E-R03-005",
-            "E-R03-006"
+            "E-R03-006",
+            "E-R03-007"
           ]
         },
         {
@@ -2963,7 +2973,8 @@
             "E-R03-003",
             "E-R03-004",
             "E-R03-005",
-            "E-R03-006"
+            "E-R03-006",
+            "E-R03-007"
           ]
         }
       ],
@@ -5210,6 +5221,25 @@
       "report_paths": [
         "docs/security/r-03-diagnostic-cache-boundaries-2026-11-12.md",
         "docs/implementation/evidence/r-03-diagnostic-cache-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R03-007",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend b8f4c72 documentation; Frontend cd3b459 (base 2ef0ee6), exact source hashes attached",
+      "environment": "Node 24.22.0 unit/build and isolated real PostgreSQL/API Chromium browser; no live provider or CDN acceptance",
+      "commands": [
+        "npm test: 31 passed, zero failed",
+        "npm run type-check; npm run build: passed",
+        "npm run lint:baseline: clean; changed-file Prettier and whitespace: passed",
+        "Real-API cookie/logout and merchant SSR browser: 2 passed in 17.4s",
+        "Original extracted URL helper dot-traversal reproduction: confirmed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-frontend-boundaries-2026-11-12.md",
+        "docs/implementation/evidence/r-03-frontend-source-2026-11-12.json"
       ]
     }
   ],

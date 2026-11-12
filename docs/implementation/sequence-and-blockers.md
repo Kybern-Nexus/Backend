@@ -398,3 +398,10 @@ ASGI and real-API cookie browser checks pass. See the
 [diagnostic/cache assessment](../security/r-03-diagnostic-cache-boundaries-2026-11-12.md).
 Frontend SSR/export and remaining provider/CI controls plus deployed collector/
 CDN and independent acceptance remain open; R-03 stays in progress.
+
+2026-11-12 — R-03 frontend server boundaries (E-R03-007). Normalized API path
+scope, fixed session/configuration errors and private locations fallback. 31 unit
+checks, clean lint, typecheck/build and two real-API cookie/SSR browser checks
+pass. No backend application or schema changes. See
+`docs/security/r-03-frontend-boundaries-2026-11-12.md`. Provider/CDN/collector,
+CI/lifecycle and independent security acceptance remain open.

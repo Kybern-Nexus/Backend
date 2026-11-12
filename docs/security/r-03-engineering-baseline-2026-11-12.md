@@ -125,3 +125,13 @@ existing variation is preserved and cookie-free public caching remains available
 Full backend/broker, focused SDK/cache and real-API cookie/browser checks pass.
 See `r-03-diagnostic-cache-boundaries-2026-11-12.md` for exact scope. Deployed
 collector/CDN, other payload/SSR/export and independent acceptance remain open.
+
+## Frontend server-boundary follow-up (E-R03-007)
+
+R03-S11 is resolved locally: URL namespace validation now follows normalization
+and checks decoded paths. Configuration/session exceptions use fixed messages;
+locations catches session failure and preserves a private response policy. 31
+unit checks and two real-API cookie/SSR browser checks pass, with clean lint,
+typecheck/build. See `r-03-frontend-boundaries-2026-11-12.md` for the reproduced
+helper weakness and limits; no external route exploit or deployed CDN acceptance
+is claimed. R-03 remains in progress.
