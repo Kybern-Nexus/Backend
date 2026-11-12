@@ -2790,7 +2790,7 @@
         "verification/test_outbox_query_plans.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Large-backlog lane query scans resolved with frozen partial-index migration; private 50k plans, live isolated migration round trip and 1352-test regression pass. Next validate sustained end-to-end queue saturation and shared-resource costs. Keep production workload/SLO, managed/provider/CDN/device and independent operations gates open; R-01 remains open.",
+      "next_action": "Controlled consumer backlog/recovery validated with six paced bursts and critical progress; retain production workload/SLO, dispatcher throughput, actual broker saturation, shared-resource, managed/provider/CDN/device and independent operations gates. R-01/DEC-07 remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2807,7 +2807,8 @@
             "E-R02-010",
             "E-R02-011",
             "E-R02-012",
-            "E-R02-013"
+            "E-R02-013",
+            "E-R02-014"
           ]
         },
         {
@@ -2826,7 +2827,8 @@
             "E-R02-010",
             "E-R02-011",
             "E-R02-012",
-            "E-R02-013"
+            "E-R02-013",
+            "E-R02-014"
           ]
         },
         {
@@ -2845,7 +2847,8 @@
             "E-R02-010",
             "E-R02-011",
             "E-R02-012",
-            "E-R02-013"
+            "E-R02-013",
+            "E-R02-014"
           ]
         }
       ],
@@ -4990,6 +4993,23 @@
         "docs/implementation/evidence/r-02-outbox-query-plans-2026-11-12.json",
         "docs/implementation/evidence/r-02-outbox-migration-proof-2026-11-12.json",
         "docs/implementation/evidence/r-02-outbox-query-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R02-014",
+      "task_id": "R-02",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend 4e7482e plus hashed verification-only backpressure test",
+      "environment": "Isolated PostgreSQL/RabbitMQ and two lane-specific Celery workers; owned notification-row stall, scoped confirmed publications; no provider calls",
+      "commands": [
+        "New backpressure scenario plus complete broker-delivery module: 14 passed in 85.14s",
+        "Ruff/import/format, source hashes, tracker, release coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-02-queue-backpressure-2026-11-12.md",
+        "docs/implementation/evidence/r-02-queue-backpressure-2026-11-12.json",
+        "docs/implementation/evidence/r-02-queue-backpressure-source-2026-11-12.json"
       ]
     }
   ],

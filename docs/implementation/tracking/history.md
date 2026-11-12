@@ -398,3 +398,11 @@ Concurrent migration upgrade/downgrade/restore passed on backend_verify; all fiv
 indexes valid/ready. Full backend/broker regression: 1,352 passed in 409.41s.
 No production migration performed. R-02 stays in_progress for end-to-end
 saturation, representative SLO/hardware and external/operational acceptance.
+
+2026-11-12 — R-02 controlled consumer backpressure (E-R02-014). Six paced
+notification bursts behind an owned database lock built a 60-message ready
+backlog while all six critical jobs completed (0.221–0.276s observed). All 68
+owned events completed once; drain after release took 2.723s. New scenario plus
+complete broker-delivery regression: 14 passed in 85.14s. No worker runtime
+changes or provider calls. This is not dispatcher/broker saturation or production
+SLO certification; R-02 and R-01/DEC-07 acceptance gates remain open.

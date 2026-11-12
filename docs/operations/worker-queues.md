@@ -123,3 +123,15 @@ For a verification-only downgrade/upgrade round trip:
 ```
 
 The second helper refuses other databases/hosts, newer migration heads or an unexpected starting revision. It removes/restores only this index revision, verifies five ready/valid indexes, and retains the current head. It is not a production migration command. Run it separately from other database suites. Use the existing `TEST_DB_*` settings if your local verification ports differ; this change does not alter host ports.
+
+## Controlled consumer backlog check
+
+`verification/test_queue_backpressure.py` exercises two real workers with six
+paced notification bursts while an owned notification row remains locked. It
+requires critical completion throughout the stall, then releases the lock and
+checks complete drain and exactly one execution/receipt for every owned event.
+The normal isolated broker verification runner includes it. Set
+`QUEUE_BACKPRESSURE_REPORT=/tmp/queue-backpressure.json` to retain aggregate
+measurements. The fixture cleans its own workers, rows and randomly named queues.
+Run database/broker verification sequentially. This check does not benchmark
+broker saturation or dispatcher throughput; see the R-02 evidence for limits.

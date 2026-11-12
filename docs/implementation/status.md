@@ -793,7 +793,7 @@ Repositories: backend, frontend. Requirements: TST-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Large-backlog lane query scans resolved with frozen partial-index migration; private 50k plans, live isolated migration round trip and 1352-test regression pass. Next validate sustained end-to-end queue saturation and shared-resource costs. Keep production workload/SLO, managed/provider/CDN/device and independent operations gates open; R-01 remains open.
+Next action: Controlled consumer backlog/recovery validated with six paced bursts and critical progress; retain production workload/SLO, dispatcher throughput, actual broker saturation, shared-resource, managed/provider/CDN/device and independent operations gates. R-01/DEC-07 remain open.
 
 Acceptance:
 

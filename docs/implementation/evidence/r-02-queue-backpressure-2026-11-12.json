@@ -1,0 +1,21 @@
+{
+  "scenario": "six-paced-bursts-with-owned-notification-row-lock",
+  "notification_events": 61,
+  "critical_events": 6,
+  "warmup_events": 1,
+  "arrival_seconds": 3.429,
+  "notification_ready_peak": 60,
+  "critical_completion_seconds": [
+    0.251,
+    0.226,
+    0.276,
+    0.273,
+    0.227,
+    0.221
+  ],
+  "completion_poll_seconds": 0.2,
+  "drain_seconds": 2.723,
+  "elapsed_seconds": 6.436,
+  "all_completed_once": true,
+  "limitations": "Controlled consumer stall; scoped direct confirmed publication. Does not measure dispatcher throughput, broker saturation or production SLOs."
+}
