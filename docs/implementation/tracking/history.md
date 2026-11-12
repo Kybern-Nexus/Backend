@@ -481,3 +481,12 @@ checks, clean lint, typecheck/build and two real-API cookie/SSR browser checks
 pass. No backend application or schema changes. See
 `docs/security/r-03-frontend-boundaries-2026-11-12.md`. Provider/CDN/collector,
 CI/lifecycle and independent security acceptance remain open.
+
+2026-11-12 — R-03 workflow actions (E-R03-008). Fixed R03-S12 mutable
+upstream action references in both pipelines; official commit resolutions,
+YAML-aware check with hashed parser, weekly Dependabot and bounded job runtimes.
+46 focused CI/model/SMTP/push checks pass, nine database cases explicitly excluded;
+actionlint and fresh parser install pass. No application behavior changed.
+Secret/history/image/lifecycle, actual GitHub/branch/environment acceptance,
+remaining provider payloads and independent review stay open. See
+`docs/security/r-03-workflow-actions-2026-11-12.md`.

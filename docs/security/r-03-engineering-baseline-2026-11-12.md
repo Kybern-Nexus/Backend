@@ -20,6 +20,8 @@ release dependencies remain open; R-02's deployed capacity/SLO gates are retaine
 | R03-S09: reserved diagnostic metadata bypass | Fixed; E-R03-006 | Middleware provenance and server-owned correlation prevent arbitrary log records from exporting private request/route canaries; malformed event types no longer break OTLP handling. |
 | R03-S10: response-cache boundary variation/cookie policy | Fixed; E-R03-006 | Existing Vary/wildcard fields are preserved; new-cookie responses are private/no-store; cookie-free public caching remains available. Deployment cache acceptance remains separate. |
 
+| R03-S12: mutable upstream workflow actions | Fixed; E-R03-008 | Full commit references, YAML-aware check, hashed parser and weekly Dependabot. Local actionlint/CI regressions pass; hosted run, downloaded tools and repository protections remain separate. |
+
 The initial 25 affected entries were transitive reports, not 25 distinct vulnerabilities.
 They are confined to the development tree in this scan: `npm audit --omit=dev`
 reports zero findings. Development dependencies still execute during CI/builds;
@@ -135,3 +137,11 @@ unit checks and two real-API cookie/SSR browser checks pass, with clean lint,
 typecheck/build. See `r-03-frontend-boundaries-2026-11-12.md` for the reproduced
 helper weakness and limits; no external route exploit or deployed CDN acceptance
 is claimed. R-03 remains in progress.
+
+## Workflow action and provider transport follow-up (E-R03-008)
+
+Both workflows pin official action commits and reject mutable references through
+a YAML parser. 46 focused CI/Gemini/SMTP/encrypted-push checks pass, with nine
+DB cases explicitly excluded; actionlint and clean parser installation pass.
+See `r-03-workflow-actions-2026-11-12.md` for exact scope and remaining controls.
+No live provider, image/secret scan or independent assessment is claimed.

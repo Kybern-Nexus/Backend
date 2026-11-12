@@ -1,0 +1,31 @@
+{
+  "backend_base_revision": "ccf91cc",
+  "frontend_base_revision": "cd3b459",
+  "upstream_action_resolutions": {
+    "JorgeLNJunior/render-deploy@v1.4.4": "2b145ca262c3625c8f556cf17c17c12d4e7dc269",
+    "SonarSource/sonarqube-scan-action@v4": "689fb39b34b9aa95ebc5f8f119343ddd51542402",
+    "actions/checkout@v4": "11d5960a326750d5838078e36cf38b85af677262",
+    "actions/setup-node@v4": "49933ea5288caeca8642d1e84afbd3f7d6820020",
+    "actions/setup-python@v5": "a26af69be951a213d495a4c3e4e4022e16d87065",
+    "actions/upload-artifact@v4": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+    "docker/build-push-action@v6": "10e90e3645eae34f1e60eeb005ba3a3d33f178e8",
+    "docker/login-action@v3": "c94ce9fb468520275223c153574b00df6fe4bcc9",
+    "docker/metadata-action@v5": "c299e40c65443455700f0fdfc63efafe5b349051",
+    "docker/scout-action@v1": "4bbf17a9da65a7b5497361bb407e88cc9548f69c",
+    "docker/setup-buildx-action@v3": "8d2750c68a42422c14e847fe6c8ac0403b4cbd6f",
+    "docker/setup-qemu-action@v3": "c7c53464625b32c7a7e944ae62b3e17d2b600130"
+  },
+  "sha256": {
+    "Backend:.github/workflows/build.yaml": "ebda1ca7cb8fe85f65ef0f63c946ca369e663176e5aa89d18c6b9e156d8fbb4c",
+    "Backend:.github/dependabot.yml": "09d2f3a29ac07e8f7ee065457da072e7f69d44ec0e9595124801d50aa5888fb2",
+    "Backend:scripts/check_ci_actions.py": "0c21bbfcb36c60509ff3865f206672b83cbaacb9cee4e4f6ba22f9ac7e41b13d",
+    "Backend:requirements-ci.txt": "763633a2568ddbdc34dd7e20e4387d935d5270fe45175cdc2cfe09052414973b",
+    "Backend:verification/test_ci_security.py": "f8e49f438865760269d38e85482110b9a49db7b3b3ff02c1bef48e06da1fd9a1",
+    "Frontend:.github/workflows/build.yaml": "43554cf61b3974df903ec02a0ad220bdaa3ddb39a2ef1dd319392fef2f81e60d",
+    "Frontend:.github/dependabot.yml": "09d2f3a29ac07e8f7ee065457da072e7f69d44ec0e9595124801d50aa5888fb2",
+    "Frontend:scripts/check_ci_actions.py": "0c21bbfcb36c60509ff3865f206672b83cbaacb9cee4e4f6ba22f9ac7e41b13d",
+    "Frontend:requirements-ci.txt": "763633a2568ddbdc34dd7e20e4387d935d5270fe45175cdc2cfe09052414973b",
+    "Frontend:docs/security/workflow-actions.md": "7cd92dd2e778ee90727eba23f979ba26f370dbeed3a42ee0e34423593fd58761"
+  },
+  "frontend_revision": "152773a"
+}

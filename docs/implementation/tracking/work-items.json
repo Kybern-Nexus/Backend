@@ -2899,7 +2899,8 @@
         "E-R03-004",
         "E-R03-005",
         "E-R03-006",
-        "E-R03-007"
+        "E-R03-007",
+        "E-R03-008"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2935,10 +2936,21 @@
         "frontend:lib/backend-url.ts",
         "frontend:lib/session-transport.ts",
         "frontend:scripts/backend-url.test.mjs",
-        "frontend:scripts/session-transport.test.mjs"
+        "frontend:scripts/session-transport.test.mjs",
+        "docs/security/r-03-workflow-actions-2026-11-12.md",
+        ".github/workflows/build.yaml",
+        ".github/dependabot.yml",
+        "scripts/check_ci_actions.py",
+        "requirements-ci.txt",
+        "verification/test_ci_security.py",
+        "frontend:.github/workflows/build.yaml",
+        "frontend:.github/dependabot.yml",
+        "frontend:scripts/check_ci_actions.py",
+        "frontend:requirements-ci.txt",
+        "frontend:docs/security/workflow-actions.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Frontend server-boundary slice passed: normalized API URL scope, fixed configuration/session errors and private locations fallback; 31 unit checks, lint/type/build and two real-API cookie/SSR browser checks pass. Next review remaining provider payloads and CI/action/secret/image/lifecycle controls. Actual collector/CDN and independent assessment remain open under R-01/DEC-07.",
+      "next_action": "Workflow action supply-chain slice passed: twelve upstream action/version references pinned to verified commits, YAML-aware immutable-reference check, hash-locked parser and weekly Dependabot updates; 46 focused CI/provider checks and actionlint pass. Next review secret/history scanning, image vulnerability gates, lifecycle and remaining provider payloads. Actual GitHub run, branch/environment protection, deployed collector/CDN and independent assessment remain open under R-01/DEC-07.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2950,7 +2962,8 @@
             "E-R03-004",
             "E-R03-005",
             "E-R03-006",
-            "E-R03-007"
+            "E-R03-007",
+            "E-R03-008"
           ]
         },
         {
@@ -2963,7 +2976,8 @@
             "E-R03-004",
             "E-R03-005",
             "E-R03-006",
-            "E-R03-007"
+            "E-R03-007",
+            "E-R03-008"
           ]
         },
         {
@@ -2974,7 +2988,8 @@
             "E-R03-004",
             "E-R03-005",
             "E-R03-006",
-            "E-R03-007"
+            "E-R03-007",
+            "E-R03-008"
           ]
         }
       ],
@@ -5240,6 +5255,26 @@
       "report_paths": [
         "docs/security/r-03-frontend-boundaries-2026-11-12.md",
         "docs/implementation/evidence/r-03-frontend-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R03-008",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend ccf91cc plus hashed CI/tooling/tests; Frontend 152773a (base cd3b459), exact source hashes attached",
+      "environment": "Local YAML/actionlint and isolated synthetic transport tests; no GitHub-hosted publication/deployment or live provider acceptance",
+      "commands": [
+        "Focused CI/Gemini/SMTP/Web Push: 46 passed, 9 database cases deselected in 2.54s",
+        "Frontend YAML permission/publication assertions: passed; checker copies identical",
+        "Original workflow immutable-reference check: expected rejection; final workflows pass",
+        "Official checksum-verified actionlint 1.7.12 on both workflows: passed, shellcheck/pyflakes disabled",
+        "Fresh hash-locked CI parser install and both workflow checks: passed",
+        "Changed-source Ruff/format, docs Prettier, whitespace and tracker/coverage checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-workflow-actions-2026-11-12.md",
+        "docs/implementation/evidence/r-03-workflow-source-2026-11-12.json"
       ]
     }
   ],
