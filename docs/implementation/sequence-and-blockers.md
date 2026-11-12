@@ -358,3 +358,13 @@ parsing, and gates both repository builds on dependency scans. See the
 for findings, scope and the development-tool advisory backlog resolved by E-R03-002. Independent
 assessment, candidate-wide privacy/authorization review, secret/image checks and
 production security/operations authority remain separate launch work.
+
+## R-03 catalog boundary slice (2026-11-12)
+
+E-R03-003 fixes the pre-ownership private resource existence signal and adds
+signed-session acceptance for public catalog/store/SEO, private merchant reads,
+CSRF-valid foreign writes and untrusted search-source rehydration. Full backend,
+focused privacy and real-API merchant inventory checks passed. See the
+[catalog security assessment](../security/r-03-catalog-boundaries-2026-11-12.md).
+Other domain/privacy boundaries and independent security acceptance stay open;
+this does not complete R-03 or change deployed/provider/operations gates.

@@ -2894,7 +2894,8 @@
       ],
       "evidence_refs": [
         "E-R03-001",
-        "E-R03-002"
+        "E-R03-002",
+        "E-R03-003"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2909,17 +2910,21 @@
         "frontend:package-lock.json",
         "frontend:e2e/baseline.spec.ts",
         "frontend:docs/security/dependency-scanning.md",
-        "frontend:scripts/eslint-project-service.test.mjs"
+        "frontend:scripts/eslint-project-service.test.mjs",
+        "api/modules/catalog/service.py",
+        "verification/test_public_catalog_security.py",
+        "docs/security/r-03-catalog-boundaries-2026-11-12.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "R03-S05 development-tool advisories resolved: unused Jest removed, real Node tests enforced, scoped matcher replacement compatibility-tested; full npm audit zero findings, 13 unit tests plus lint/types/build and 3 browser checks pass. Next review privacy/authorization, CI/action and secret/image controls plus ESLint lifecycle support; independent assessment and R-01/DEC-07 remain open.",
+      "next_action": "Catalog privacy/authorization slice passed: owner-scoped product/variant lookup fixes R03-S06 existence signal; real signed-session canaries, valid-CSRF foreign mutation denials and poisoned-search rehydration pass. Full 1376-test regression, final 61 checks and merchant inventory browser pass. Next assess conversation/model, financial/support, telemetry and SSR/cache boundaries plus CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "pending",
           "evidence_refs": [
             "E-R03-001",
-            "E-R03-002"
+            "E-R03-002",
+            "E-R03-003"
           ]
         },
         {
@@ -2927,13 +2932,16 @@
           "status": "pending",
           "evidence_refs": [
             "E-R03-001",
-            "E-R03-002"
+            "E-R03-002",
+            "E-R03-003"
           ]
         },
         {
           "criterion": 3,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-R03-003"
+          ]
         }
       ],
       "scenarios": []
@@ -5103,6 +5111,25 @@
         "docs/implementation/evidence/r-03-tooling-remediation-2026-11-12.md",
         "docs/implementation/evidence/r-03-tooling-audit-2026-11-12.json",
         "docs/implementation/evidence/r-03-tooling-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R03-003",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend b016150 plus hashed catalog scope fix and privacy tests; unchanged Frontend 2ef0ee6",
+      "environment": "Real isolated PostgreSQL, signed persisted session cookies, mounted ASGI middleware/routes and local broker regression; synthetic search-source injection, no providers; separate real-API browser inventory journey",
+      "commands": [
+        "scripts/run_local_broker_verification.py: 1376 passed in 444.50s",
+        "Final privacy/catalog/browser-session/search-media regression: 61 passed in 6.89s",
+        "Isolated old-function draft existence comparison: two expected call failures, no setup/teardown errors; proof succeeded, no application source rewrite",
+        "Real-API merchant inventory/exact stock/floor/retry browser: 1 passed in 28.7s",
+        "New test Ruff/format, source hashes, tracker, release-coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-catalog-boundaries-2026-11-12.md",
+        "docs/implementation/evidence/r-03-catalog-source-2026-11-12.json"
       ]
     }
   ],

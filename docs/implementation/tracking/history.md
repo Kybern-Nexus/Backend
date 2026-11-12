@@ -435,3 +435,13 @@ lint/types/build and 3 browser smoke tests passed. Production package versions/
 integrities retained. CI also blocks low/moderate advisories. R03-S05 resolved;
 independent security/privacy/authorization, CI hardening and observed ESLint
 lifecycle review remain open. No backend runtime changes in this slice.
+
+2026-11-12 — R-03 catalog authorization/privacy (E-R03-003). Fixed R03-S06:
+private product/variant lookups are store-scoped before existence denial. Real
+session-cookie tests cover public/private canaries, other-merchant empty listing,
+CSRF-valid foreign write rejection, equal draft/missing denials and poisoned
+search rehydration. The old functions fail both draft-existence regressions.
+Full backend/broker: 1,376 passed in 444.50s; final focused: 61 passed in 6.89s;
+real-API merchant inventory browser: 1 passed in 28.7s. No migration/frontend
+changes. Wider financial/conversation/telemetry/cache, CI/lifecycle and independent
+security acceptance remain open; R-03 remains in progress.

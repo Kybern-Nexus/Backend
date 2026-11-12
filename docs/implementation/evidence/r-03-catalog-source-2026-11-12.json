@@ -1,0 +1,7 @@
+{
+  "base_revision": "b016150",
+  "sha256": {
+    "api/modules/catalog/service.py": "0d8a68db9f955fa1a7a8acf386fa509d178ab1b1c34e50147a54f6812051ec13",
+    "verification/test_public_catalog_security.py": "c20893495ff047b4728c71f7c6ee8fd824037854ddbb393ce1034100d6e1548e"
+  }
+}

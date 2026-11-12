@@ -38,20 +38,25 @@ def owned_store(db, user, store_id=None):
 
 
 def owned_product(db, user, ident):
-    product = db.get(Product, ident)
-    if not product:
-        reject("Product not found", 404)
-    owned_store(db, user, product.store_id)
-    return db.execute(
+    store = owned_store(db, user)
+    product = db.execute(
         select(Product)
-        .where(Product.id == ident)
+        .where(Product.id == ident, Product.store_id == store.id)
         .with_for_update()
         .execution_options(populate_existing=True)
-    ).scalar_one()
+    ).scalar_one_or_none()
+    if product is None:
+        reject("Product not found", 404)
+    return product
 
 
 def owned_variant(db, user, ident):
-    variant = db.get(Variant, ident)
+    store = owned_store(db, user)
+    variant = db.execute(
+        select(Variant)
+        .join(Product, Product.id == Variant.product_id)
+        .where(Variant.id == ident, Product.store_id == store.id)
+    ).scalar_one_or_none()
     if not variant:
         reject("Variant not found", 404)
     product = owned_product(db, user, variant.product_id)

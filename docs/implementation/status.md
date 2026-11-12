@@ -816,7 +816,7 @@ Repositories: backend, frontend. Requirements: SEC-*, AUTH-*, TST-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: R03-S05 development-tool advisories resolved: unused Jest removed, real Node tests enforced, scoped matcher replacement compatibility-tested; full npm audit zero findings, 13 unit tests plus lint/types/build and 3 browser checks pass. Next review privacy/authorization, CI/action and secret/image controls plus ESLint lifecycle support; independent assessment and R-01/DEC-07 remain open.
+Next action: Catalog privacy/authorization slice passed: owner-scoped product/variant lookup fixes R03-S06 existence signal; real signed-session canaries, valid-CSRF foreign mutation denials and poisoned-search rehydration pass. Full 1376-test regression, final 61 checks and merchant inventory browser pass. Next assess conversation/model, financial/support, telemetry and SSR/cache boundaries plus CI/secret/image/lifecycle controls; independent assessment and R-01/DEC-07 remain open.
 
 Acceptance:
 
@@ -828,8 +828,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md, frontend:scripts/eslint-project-service.test.mjs
-Evidence: E-R03-001, E-R03-002
+Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md, frontend:scripts/eslint-project-service.test.mjs, api/modules/catalog/service.py, verification/test_public_catalog_security.py, docs/security/r-03-catalog-boundaries-2026-11-12.md
+Evidence: E-R03-001, E-R03-002, E-R03-003
 
 ### R-04
 
