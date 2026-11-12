@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-11-12",
-  "current_focus": "R-02",
+  "current_focus": "R-03",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -2870,9 +2870,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex (engineering implementer)",
       "depends_on": [
         "R-01"
       ],
@@ -2892,20 +2892,39 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
+      "evidence_refs": [
+        "E-R03-001"
+      ],
+      "implementation_refs": [
+        "docs/security/r-03-engineering-baseline-2026-11-12.md",
+        "requirements-security.in",
+        "requirements-security.txt",
+        ".github/workflows/build.yaml",
+        "requirements.txt",
+        "requirements-dev.txt",
+        "api/modules/media/service.py",
+        "verification/test_search_media.py",
+        "frontend:.github/workflows/build.yaml",
+        "frontend:package-lock.json",
+        "frontend:e2e/baseline.spec.ts",
+        "frontend:docs/security/dependency-scanning.md"
+      ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Complete scoped security baseline and independent assessment of release candidate.",
+      "next_action": "First engineering dependency/parser baseline complete: full 1365-test regression, strict Python audit, zero production JavaScript advisories and three real-API browser journeys pass. Remediate 25 low/moderate development-tool package findings (three underlying advisories), then assess authorization/private-data boundaries. Independent assessment and R-01/DEC-07 signoff remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-R03-001"
+          ]
         },
         {
           "criterion": 2,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-R03-001"
+          ]
         },
         {
           "criterion": 3,
@@ -5037,6 +5056,28 @@
         "docs/implementation/evidence/r-02-database-pool-2026-11-12.md",
         "docs/implementation/evidence/r-02-database-pool-source-2026-11-12.json",
         "docs/operations/database-capacity.md"
+      ]
+    },
+    {
+      "id": "E-R03-001",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-12",
+      "revision": "Backend 290db4a plus hashed dependency/CI/parser changes; Frontend d4bd1fd",
+      "environment": "Python 3.14.8; Node 24.22.0/npm 11.19.1; isolated PostgreSQL/RabbitMQ/browser real-API accounts and local managed media; public package advisories",
+      "commands": [
+        "pip-audit 2.10.1 installed from its hashed tooling lock: strict scan of 112 runtime/development packages, zero advisories/skips",
+        "npm audit --package-lock-only --audit-level=high: passed; production audit zero findings; all-tree report retains 25 low/moderate affected development-tool entries",
+        "scripts/run_local_broker_verification.py: 1365 passed in 447.71s",
+        "Initial media/session regression: 22 passed in 6.27s",
+        "Frontend type-check, production build and lint:baseline passed on Node 24.22.0",
+        "Browser smoke: 3 passed in 9.7s; real-API session, registration/reset and managed-logo journeys: 3 passed in 44.6s",
+        "Workflow build gates/permissions/artifact review, exact lock/installed compatibility, source hashes, targeted frontend lint/format, tracker/coverage and whitespace checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-engineering-baseline-2026-11-12.md",
+        "docs/implementation/evidence/r-03-dependency-audit-2026-11-12.json",
+        "docs/implementation/evidence/r-03-security-source-2026-11-12.json"
       ]
     }
   ],

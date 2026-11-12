@@ -409,3 +409,17 @@ def test_upload_envelope_is_bounded_before_multipart_parsing(monkeypatch):
             content=iter([b"x" * 35000, b"x" * 35000]),
         )
         assert chunked.status_code == 413
+
+
+def test_disallowed_tiff_parser_is_never_invoked(monkeypatch):
+    from PIL import TiffImagePlugin
+
+    raw = raster("TIFF")
+
+    def forbidden_parser(*args, **kwargs):
+        raise AssertionError("Untrusted disallowed format reached its parser")
+
+    monkeypatch.setattr(TiffImagePlugin.TiffImageFile, "_open", forbidden_parser)
+    with pytest.raises(HTTPException) as error:
+        media.transform(raw)
+    assert error.value.status_code == 422

@@ -1,0 +1,123 @@
+{
+  "recorded_at": "2026-11-12",
+  "scope": "known dependency advisories; not application exploitability or independent assessment",
+  "python": {
+    "scanner": "pip-audit 2.10.1 on Python 3.14.8",
+    "before_runtime_packages": 105,
+    "before_affected": [
+      {
+        "package": "oauthlib",
+        "version": "4.0.0",
+        "advisories": [
+          "CVE-2026-49272"
+        ]
+      },
+      {
+        "package": "pillow",
+        "version": "12.3.0",
+        "advisories": [
+          "PYSEC-2026-4327",
+          "PYSEC-2026-4328",
+          "PYSEC-2026-4326",
+          "PYSEC-2026-4339",
+          "PYSEC-2026-4340",
+          "PYSEC-2026-4343",
+          "PYSEC-2026-4334",
+          "PYSEC-2026-4337",
+          "PYSEC-2026-4341",
+          "PYSEC-2026-4330",
+          "PYSEC-2026-4338",
+          "PYSEC-2026-4335",
+          "PYSEC-2026-4336",
+          "PYSEC-2026-4331",
+          "PYSEC-2026-4332",
+          "PYSEC-2026-4329",
+          "PYSEC-2026-4333",
+          "PYSEC-2026-4342",
+          "PYSEC-2026-4363",
+          "CVE-2026-112895",
+          "CVE-2026-112400",
+          "CVE-2026-112897",
+          "CVE-2026-112395",
+          "CVE-2026-112404",
+          "CVE-2026-112899",
+          "CVE-2026-112900",
+          "CVE-2026-112893",
+          "CVE-2026-112891",
+          "CVE-2026-112390",
+          "CVE-2026-112401",
+          "CVE-2026-112391",
+          "CVE-2026-112894",
+          "CVE-2026-112406",
+          "CVE-2026-112399",
+          "CVE-2026-112892",
+          "CVE-2026-112393",
+          "CVE-2026-96638",
+          "CVE-2026-96640",
+          "CVE-2026-96778",
+          "GHSA-78g4-xqwv-q3g8"
+        ]
+      },
+      {
+        "package": "pyasn1",
+        "version": "0.6.4",
+        "advisories": [
+          "CVE-2026-119196",
+          "CVE-2026-119194",
+          "CVE-2026-119197",
+          "CVE-2026-119195"
+        ]
+      }
+    ],
+    "after_runtime_and_development_packages": 112,
+    "after_advisories": 0,
+    "skipped_packages": 0
+  },
+  "javascript": {
+    "scanner": "npm audit 11.19.1 on Node 24.22.0",
+    "before": {
+      "info": 0,
+      "low": 3,
+      "moderate": 23,
+      "high": 2,
+      "critical": 0,
+      "total": 28
+    },
+    "after_all_dependencies": {
+      "info": 0,
+      "low": 3,
+      "moderate": 22,
+      "high": 0,
+      "critical": 0,
+      "total": 25
+    },
+    "after_production_dependencies": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "open_primary_advisories": [
+      {
+        "package": "deepmerge",
+        "url": "https://github.com/advisories/GHSA-gcqx-w48m-w2h4",
+        "severity": "low",
+        "range": ">=4.2.0 <=4.3.1"
+      },
+      {
+        "package": "glob",
+        "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+        "severity": "moderate",
+        "range": ">=9.0.0 <=14.0.1"
+      },
+      {
+        "package": "minimatch",
+        "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+        "severity": "moderate",
+        "range": ">=7.0.0 <11.0.1"
+      }
+    ]
+  }
+}

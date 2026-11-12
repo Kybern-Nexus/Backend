@@ -21,7 +21,7 @@ def transform(raw):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(BytesIO(raw)) as source:
+            with Image.open(BytesIO(raw), formats=("JPEG", "PNG", "WEBP")) as source:
                 if (
                     source.format not in ("JPEG", "PNG", "WEBP")
                     or getattr(source, "n_frames", 1) != 1

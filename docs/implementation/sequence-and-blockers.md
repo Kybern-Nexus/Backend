@@ -347,3 +347,14 @@ provider/CDN/device acceptance and independent operational ownership remain open
 R-01 and DEC-07 dependencies are unchanged. R-03 security assessment and R-04
 restore/incident rehearsals retain their own acceptance criteria; local R-02
 checks do not satisfy those gates automatically.
+
+## R-03 engineering assessment started (2026-11-12)
+
+R-02's remaining deployed workload/SLO and external acceptance gates stay open.
+The independent R-03 engineering slice now audits exact dependency locks, applies
+available targeted Python/JavaScript fixes, restricts image formats before
+parsing, and gates both repository builds on dependency scans. See the
+[engineering security register](../security/r-03-engineering-baseline-2026-11-12.md)
+for findings, scope and the open low/moderate development-tool backlog. Independent
+assessment, candidate-wide privacy/authorization review, secret/image checks and
+production security/operations authority remain separate launch work.

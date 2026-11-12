@@ -1,0 +1,24 @@
+{
+  "base_revisions": {
+    "Backend": "290db4a",
+    "Frontend": "a7531b4"
+  },
+  "sha256": {
+    "Backend/.github/workflows/build.yaml": "6908628f4ed727166d578dccf28f8e5c51dec0fa922f9545ff278989e62730e0",
+    "Backend/.gitignore": "229282326beaa7b89868ea4b94fd2f9b7119456b901f385b2c7766c2ff9a883c",
+    "Backend/api/modules/media/service.py": "0195545473309eaffaa6ce2b8e6516065c659bdeb6ce586dc1ea788ee5a16efe",
+    "Backend/verification/test_search_media.py": "880aacccf1f5cffbc0007fe4c4fa36dfff30e34c3a913f1451567961400cb353",
+    "Backend/requirements.in": "0c601a0b2bcd92a343dbff6343af068ce3e8a75b4cf519e886d9b3fa6735ce12",
+    "Backend/requirements.txt": "784dc0439145021260c2611b3ed0ce4e46c49039a2f5de598759c01a67663f4c",
+    "Backend/requirements-dev.in": "d88b4578443ce84d665de7e727329ba1a3423d03eca35a5445c196c70182ce37",
+    "Backend/requirements-dev.txt": "1138e37602c314886b85e5cb6f0bff6a01775eda2e5146b8d5066ac917ed883b",
+    "Backend/requirements-security.in": "7f1156955bde3d3a09c6fc0f6af0c620558f349c03def666de3ba9df3b75d602",
+    "Backend/requirements-security.txt": "87c5ce50fe68903052306fadcaadadc7d5d4dfe74afae08ae3640bb58c438ffb",
+    "Frontend/.github/workflows/build.yaml": "2852d72833dcf72f60ef1ef260c62a09453d1e7b92187d7e7e7e3e160f8cf274",
+    "Frontend/.gitignore": "31b05ccc0afa098c494c947dae994a9d4371b139313584bc4c35bd5620ca79d7",
+    "Frontend/package.json": "50b6e4a9917917e289176987cd57d35aee5eb33585cbc1e6ae20f19195ae642e",
+    "Frontend/package-lock.json": "6cdf44ce0a41f181b99e2ef1463e071471518e62f761a0fd2c53440a5c2e8519",
+    "Frontend/e2e/baseline.spec.ts": "dbf098906d453b2fff07965bf35d85c3ba60445b2f3d5836b0710bc711bc27e2",
+    "Frontend/docs/security/dependency-scanning.md": "7c50339658d8e74d25cba812cdf44edba0e8933451a2d47a6e4bd36607964998"
+  }
+}

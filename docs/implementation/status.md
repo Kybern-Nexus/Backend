@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-12. Plan: 0.3.0. Current focus: **R-02 — Capacity, failure and sustained-load verification**.
+Snapshot updated: 2026-11-12. Plan: 0.3.0. Current focus: **R-03 — Security assessment and remediation**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -20,8 +20,8 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 3 |
-| in_progress | 2 |
+| planned | 2 |
+| in_progress | 3 |
 | blocked | 0 |
 | implemented | 13 |
 | verified | 14 |
@@ -112,7 +112,7 @@ G-01–G-08 have accountable, current evidence before production launch.
 | --- | --- | --- | --- |
 | [R-01 — Critical browser/integration and invariant acceptance](#r-01) | in_progress | engineering | Needs E-07; Resolve DEC-01, DEC-03 |
 | [R-02 — Capacity, failure and sustained-load verification](#r-02) | in_progress | Codex (engineering implementer) | Needs R-01; Resolve DEC-07 |
-| [R-03 — Security assessment and remediation](#r-03) | planned | Unassigned (engineering) | Needs R-01; Resolve DEC-07 |
+| [R-03 — Security assessment and remediation](#r-03) | in_progress | Codex (engineering implementer) | Needs R-01; Resolve DEC-07 |
 | [R-04 — Restore, migration/rollback and incident rehearsals](#r-04) | planned | Unassigned (engineering) | Needs R-01; Resolve DEC-07 |
 | [R-05 — Launch evidence review and release decision](#r-05) | planned | Unassigned (engineering) | Needs R-02, R-03, R-04; Resolve DEC-01, DEC-03, DEC-07, DEC-08 |
 
@@ -816,7 +816,7 @@ Repositories: backend, frontend. Requirements: SEC-*, AUTH-*, TST-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Complete scoped security baseline and independent assessment of release candidate.
+Next action: First engineering dependency/parser baseline complete: full 1365-test regression, strict Python audit, zero production JavaScript advisories and three real-API browser journeys pass. Remediate 25 low/moderate development-tool package findings (three underlying advisories), then assess authorization/private-data boundaries. Independent assessment and R-01/DEC-07 signoff remain open.
 
 Acceptance:
 
@@ -828,8 +828,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md
+Evidence: E-R03-001
 
 ### R-04
 

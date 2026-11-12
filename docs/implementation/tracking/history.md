@@ -415,3 +415,14 @@ recovery passed. Full backend/broker regression: 1,364 passed in 597.93s; final
 focused pool/settings checks: 40 passed in 2.29s. All existing host ports retained;
 no migration needed. Corrected R-02's top-level E-R02-014/source links as well.
 Production capacity/SLO and R-01/DEC-07 gates remain open.
+
+2026-11-12 — R-03 engineering dependency/parser baseline (E-R03-001). Fixed
+45 reported Python advisory records with targeted Pillow/oauthlib/pyasn1 updates,
+and the JavaScript redirect dependency via Axios/follow-redirects. Restricted
+image formats before parsing and added a TIFF parser tripwire. Both CI builds
+now require explicit dependency audits. Python's 112-package strict audit and
+production JavaScript audit are clean; 25 low/moderate development-tool entries
+(three underlying advisories) remain an owned R-03 backlog. Full backend/broker:
+1,365 passed in 447.71s; focused media/session: 22 passed; frontend build/types/
+lint and three smoke plus three real-API browser checks passed. R-02 deployed
+capacity gates remain open; R-03 does not claim independent security acceptance.

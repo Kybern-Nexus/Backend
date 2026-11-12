@@ -87,3 +87,7 @@ var/public-media/
 
 # Locally generated Web Push credentials
 .env.push
+
+# Isolated security tooling and local advisory reports (CI retains artifacts).
+.venv-security/
+/dependency-audit.json
