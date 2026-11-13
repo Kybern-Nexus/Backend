@@ -425,3 +425,14 @@ pass. Cached unlabelled image is correctly blocked; no candidate approval.
 GitHub retained copies, revocation, candidate remediation, lifecycle/provider
 and independent/repository/CD acceptance remain open. See
 `docs/security/r-03-secret-image-review-2026-11-13.md`.
+
+2026-11-13 — R-03 runtime image remediation (E-R03-010). Digest-pinned patched
+Alpine 3.24 and removal of unused installers/system database tooling give two
+locally clean Linux amd64 candidates. Backend standard Docker build, frontend
+container compilation/staged runtime assembly, real image DB/migration/startup,
+and two actual-container browser journeys (23.2s) pass; 44 CI/scanner checks pass.
+Temporary VFS disk pressure was cleaned up; dedicated build capacity is required.
+App dependency locks, UI/API/schema/Compose ports unchanged. Hosted full frontend
+Dockerfile/push/deploy, arm64, remaining lifecycle/provider/protection/revocation
+and independent acceptance remain open. See
+`docs/security/r-03-runtime-images-2026-11-13.md`.

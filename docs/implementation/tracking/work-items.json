@@ -2901,7 +2901,8 @@
         "E-R03-006",
         "E-R03-007",
         "E-R03-008",
-        "E-R03-009"
+        "E-R03-009",
+        "E-R03-010"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2964,10 +2965,19 @@
         "frontend:docs/security/workflow-actions.md",
         "docs/security/r-03-secret-image-review-2026-11-13.md",
         "docs/security/credential-removal-2026-11-13.md",
-        "docs/security/secret-image-controls.md"
+        "docs/security/secret-image-controls.md",
+        "Dockerfile",
+        ".github/workflows/build.yaml",
+        ".github/dependabot.yml",
+        "docs/operations/runtime-images.md",
+        "frontend:Dockerfile",
+        "frontend:.github/workflows/build.yaml",
+        "frontend:.github/dependabot.yml",
+        "frontend:docs/security/runtime-images.md",
+        "docs/security/r-03-runtime-images-2026-11-13.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Secret/history and image gates implemented and tested (44 focused checks, real secret canary, clean sanitized histories). Owner-authorized removal rewrote all 13 backend branches; engineers must resynchronize. GitHub retained refs/cache and credential revocation remain unconfirmed. Next rebuild and remediate exact candidate images (cached diagnostic image blocked), review runtime/action lifecycle and remaining provider payloads, verify repository/CD protections and complete independent assessment under R-01/DEC-07.",
+      "next_action": "Repair and verify the local development worker control-queue/bootstrap timeout before broader job validation. Rebuilt Linux amd64 API/frontend candidates are locally clean at all severities and real container PostgreSQL/migration/startup plus two browser journeys pass; these do not certify worker execution. Remaining action/build-tool lifecycle/provider boundaries, hosted full image/push/deploy and arm64 acceptance, branch/CD protection, retained-history cleanup/revocation and independent assessment stay open under R-01/DEC-07.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2981,7 +2991,8 @@
             "E-R03-006",
             "E-R03-007",
             "E-R03-008",
-            "E-R03-009"
+            "E-R03-009",
+            "E-R03-010"
           ]
         },
         {
@@ -2996,7 +3007,8 @@
             "E-R03-006",
             "E-R03-007",
             "E-R03-008",
-            "E-R03-009"
+            "E-R03-009",
+            "E-R03-010"
           ]
         },
         {
@@ -3009,7 +3021,8 @@
             "E-R03-006",
             "E-R03-007",
             "E-R03-008",
-            "E-R03-009"
+            "E-R03-009",
+            "E-R03-010"
           ]
         }
       ],
@@ -5319,6 +5332,27 @@
         "docs/implementation/evidence/r-03-credential-removal-2026-11-13.json",
         "docs/implementation/evidence/r-03-github-history-cleanup-handoff-2026-11-13.json",
         "docs/implementation/evidence/r-03-history-revision-map-2026-11-13.json"
+      ]
+    },
+    {
+      "id": "E-R03-010",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-13",
+      "revision": "Backend runtime c322b83 and Frontend runtime b65d9ec; CI/docs source hashes attached; frontend CI 6d4dc97",
+      "environment": "Local Linux amd64 Docker/VFS; isolated PostgreSQL/Redis and two actual runtime containers; frontend compiled inside its pinned Alpine base then runtime assembled in stages; no hosted/deployment acceptance",
+      "commands": [
+        "Fresh backend standard build and hardened backend standard build: passed",
+        "Frontend pinned base npm ci/build/typecheck plus production runtime assembly: passed; hosted full Dockerfile acceptance remains open",
+        "Pinned image vulnerability policy: both clean at all severities; raw baseline findings retained as aggregate evidence",
+        "Native/non-root/no-installer probes and actual PostgreSQL SELECT/schema plus existing-schema alembic upgrade head: passed",
+        "Real candidate-container cookie/logout and merchant SSR browser: 2 passed in 23.2s",
+        "Focused CI/scanner checks: 44 passed in 0.21s; actionlint/style, source hashes, secret and tracker/coverage checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-runtime-images-2026-11-13.md",
+        "docs/implementation/evidence/r-03-runtime-image-source-2026-11-13.json",
+        "docs/implementation/evidence/r-03-runtime-image-results-2026-11-13.json"
       ]
     }
   ],

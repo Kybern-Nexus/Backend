@@ -1,0 +1,47 @@
+{
+  "backend_image_revision": "c322b83cba609a44437fe2b7885e3fd0ae411b13",
+  "frontend_image_revision": "b65d9ecd528fefa971fd7461a280cf8f4fca8321",
+  "frontend_ci_revision": "6d4dc97",
+  "files": [
+    {
+      "repository": "Backend",
+      "path": "Dockerfile",
+      "sha256": "d88a56915c9c024fcca866104d62ee747d8e478c858f58d92617a891c53a7e01"
+    },
+    {
+      "repository": "Backend",
+      "path": ".github/workflows/build.yaml",
+      "sha256": "12a402835b821bae97f7abcc741dcd4a00adc849f62d98ce093749c2148fa1bc"
+    },
+    {
+      "repository": "Backend",
+      "path": ".github/dependabot.yml",
+      "sha256": "e756036188689c2d4566b331cd82c362022423d53242a90e9ac83c54059b8b90"
+    },
+    {
+      "repository": "Backend",
+      "path": "docs/operations/runtime-images.md",
+      "sha256": "3fa3dcdbdb71bf0701f336e273ce2144f934b7e5384327ecd1978c316e4b9398"
+    },
+    {
+      "repository": "Frontend",
+      "path": "Dockerfile",
+      "sha256": "c22aef217c286bc648a5cd3616aeb57e2451427e0cc20ef2f7bb3ab5a175c2c4"
+    },
+    {
+      "repository": "Frontend",
+      "path": ".github/workflows/build.yaml",
+      "sha256": "785a530e9a394518a5ca628ca825772df1dc367ed237c78d3febd96a15048282"
+    },
+    {
+      "repository": "Frontend",
+      "path": ".github/dependabot.yml",
+      "sha256": "c69e3c574e42639c407e3230865b85a9ae81eaefaac03dcdb5cb71bd0e8fe017"
+    },
+    {
+      "repository": "Frontend",
+      "path": "docs/security/runtime-images.md",
+      "sha256": "887992351879ec83bc1507c23831eca947c4b2cce7feb56093976581481cb91d"
+    }
+  ]
+}

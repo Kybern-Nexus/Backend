@@ -22,7 +22,8 @@ release dependencies remain open; R-02's deployed capacity/SLO gates are retaine
 | R03-S11: normalized frontend API scope and error boundary | Fixed; E-R03-007 | Normalized/decoded target checks, fixed configuration/session errors and private location fallback; real SSR/cookie browser checks pass. |
 | R03-S12: mutable upstream workflow actions | Fixed; E-R03-008 | Full commit references, YAML-aware check, hashed parser and weekly Dependabot. Local actionlint/CI regressions pass; hosted run, downloaded tools and repository protections remain separate. |
 | R03-S13: obsolete credentials in backend Git history | Writable branches/cloud objects scrubbed; external cleanup pending; E-R03-009 | Authorized 13-branch atomic rewrite and zero-match object/history checks. Exact false positives only; GitHub retained copies and account-level revocation remain unconfirmed. |
-| R03-S14: image reports did not block deployment | Gate implemented; candidate clearance pending; E-R03-009 | Digest-specific scan rejects HIGH/CRITICAL/UNKNOWN and end-of-life OS. Existing cached image correctly blocks; current candidate must be rebuilt/remediated. Publication still precedes scan. |
+| R03-S14: image reports did not block deployment | Local rebuilt candidates clean; hosted clearance pending; E-R03-009/E-R03-010 | Digest-specific scan rejects HIGH/CRITICAL/UNKNOWN and end-of-life OS. Existing cached image correctly blocks; rebuilt Linux amd64 candidates pass locally. Hosted/arm64 acceptance remains open; publication still precedes scan. |
+| R03-S15: oversized runtime dependency/tooling surface and vulnerable base inventory | Fixed locally; E-R03-010 | Patched digest-pinned Alpine runtimes omit the builder compiler, unused system libpq and runtime installers. Both images scan clean; native DB/startup and browser checks pass. Hosted/other-architecture/independent acceptance remain open. |
 
 The initial 25 affected entries were transitive reports, not 25 distinct vulnerabilities.
 They are confined to the development tree in this scan: `npm audit --omit=dev`
@@ -159,3 +160,12 @@ cached image is blocked and does not certify a candidate. See
 `r-03-secret-image-review-2026-11-13.md` and
 `credential-removal-2026-11-13.md` for explicit remaining account/GitHub/candidate
 and independent acceptance work. R-03 is still in progress.
+
+## Rebuilt runtime follow-up (E-R03-010)
+
+Both Linux amd64 local candidates have zero reported image findings. Digest-pinned
+patched bases and unused-tool removal retain the app dependency locks. Native
+runtime/real DB/migration checks and two actual-container browser journeys pass;
+44 CI/scanner checks pass. See `r-03-runtime-images-2026-11-13.md` for exact IDs,
+frontend staged-build scope, VFS capacity limits and remaining hosted/arm64/
+provider/independent gates. No launch clearance is implied.

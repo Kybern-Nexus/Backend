@@ -1,0 +1,89 @@
+{
+  "date": "2026-11-13",
+  "architecture": "linux/amd64",
+  "backend": {
+    "source_revision": "c322b83cba609a44437fe2b7885e3fd0ae411b13",
+    "image_id": "sha256:aa53e0c93abd1d9b33d77044dc3432bfcd224e6a03f06146bf9098ca3190ae13",
+    "bytes": 318217366,
+    "scan": {
+      "scanner": "trivy",
+      "scope": "container image vulnerabilities",
+      "severities": {},
+      "end_of_life_os": false,
+      "status": "clean"
+    }
+  },
+  "frontend": {
+    "source_revision": "b65d9ecd528fefa971fd7461a280cf8f4fca8321",
+    "image_id": "sha256:841da89aa1c63e11f631e033d5b0abce683144cc10499f6f9f8c742b45592983",
+    "bytes": 366449761,
+    "scan": {
+      "scanner": "trivy",
+      "scope": "container image vulnerabilities",
+      "severities": {},
+      "end_of_life_os": false,
+      "status": "clean"
+    },
+    "assembly": {
+      "source_revision": "b65d9ec",
+      "production_dockerfile_sha256": "c22aef217c286bc648a5cd3616aeb57e2451427e0cc20ef2f7bb3ab5a175c2c4",
+      "runtime_assembly_sha256": "d5500e0f1429405cfe3e80b3a2b0ad3f3743bca01f626ff3a09342000495752a",
+      "method": "Pinned production base; production npm ci/build commands in bind-mounted scratch; identical runtime stage with prebuilt COPY source"
+    }
+  },
+  "binary_archive": {
+    "sha256": "2955e8737ccd07e4a08029a619f6d5cd495c959e406fe149dd9688599a79560c",
+    "bytes": 285797225,
+    "tags": [
+      "martsplaza-r03-backend:hardened",
+      "martsplaza-r03-frontend:hardened"
+    ]
+  },
+  "musl_wheel_review": {
+    "python": "3.14",
+    "platforms": [
+      "musllinux_1_2_x86_64",
+      "musllinux_1_1_x86_64"
+    ],
+    "checked": 105,
+    "without_compatible_wheel": [
+      "http-ece"
+    ]
+  },
+  "scanner_lock_sha256": "df58739432e1644a473d4a9b43169627b537a07fb062ca4990d1017407e5b762",
+  "browser": {
+    "passed": 2,
+    "seconds": 23.2,
+    "targets": "Both actual candidate containers; existing cookie/logout and merchant SSR journeys",
+    "temporary_output": "private /tmp; no screenshots or traces"
+  },
+  "migration": "alembic upgrade head against existing isolated backend_verify schema; no new migration",
+  "source_application_changes": false,
+  "deployed_or_hosted_acceptance": false,
+  "backend_before": {
+    "source_revision": "d4deff91195ffbdf49c1eee7ca7d173678c267c6",
+    "image_id": "sha256:da02b246086b872faac6b5b9afee8c8cc0ebe1fc89d77e98f87df164e8bb1a3c",
+    "bytes": 408393455,
+    "severities": {
+      "HIGH": 121,
+      "LOW": 125,
+      "MEDIUM": 150,
+      "UNKNOWN": 58,
+      "CRITICAL": 3
+    }
+  },
+  "development_worker_followup": {
+    "status": "open",
+    "symptom": "RabbitMQ pidbox/control queue creation timeouts and restarts",
+    "amqp_connection_and_task_queue_declarations": "passed",
+    "critical_queue_at_inspection": {
+      "ready": 0,
+      "unacknowledged": 0,
+      "consumers": 0
+    },
+    "data_preserving_vhost_recovery_exit": 0,
+    "full_worker_recovery_verified": false,
+    "temporary_diagnostic_hooks_removed": true,
+    "application_durable_queues_or_stores_deleted": false
+  }
+}
