@@ -55,14 +55,37 @@ or disable certificate verification. No application/provider credentials belong
 in build arguments. Stop on failed or incomplete scans; do not hide unfixed CVEs.
 Current Linux amd64 candidates were checked; arm64 runtime acceptance is pending.
 
-## Development recovery follow-up from this validation
+## Development recovery validation
 
-The local worker was observed restarting after RabbitMQ pidbox/control queue
-creation timeouts. Broker connections and durable task-queue declarations worked;
-the critical task queue was empty, with no consumers. Observability readiness
-recovered after disk cleanup. An official data-preserving virtual-host recovery
-command completed, but full worker recovery was not verified. This is an open
-follow-up, not evidence that background job execution passed. No application durable task
-queues or message stores were deleted. Temporary diagnostic hooks were removed.
-Check virtual-host/control-queue readiness and worker lifecycle before launch;
-a broker process ping alone does not establish application queue readiness.
+The E-R03-010 worker follow-up is resolved locally by E-R03-011. A graceful
+restart of the existing RabbitMQ node retained its volume and restored protocol
+readiness. The worker answered its targeted control ping, had an active critical
+consumer, and stayed healthy across the recorded observation. Thirteen isolated
+broker regressions passed. See
+`../security/r-03-worker-recovery-2026-11-13.md` for exact scope and limits.
+
+For a similar development incident:
+
+1. Check free bytes on the actual Docker/stateful volume filesystem and restore
+   safe headroom. Clear only understood disposable build data; retain database
+   and broker volumes. Avoid starting another build while capacity is low.
+2. Check application worker control readiness and consumers. Broker process ping
+   and virtual-host running state alone do not prove queue/control readiness.
+3. If store/control operations remain stuck after capacity recovery, coordinate
+   a data-preserving local broker restart. For this Compose development stack:
+
+   ```sh
+   docker compose --env-file .env.compose -f compose.dev.yaml restart rabbitmq
+   ```
+
+4. Confirm broker readiness and worker reconnect/control ping, then verify real
+   durable job delivery, duplicate fencing and redelivery in the isolated test
+   vhost. The existing `scripts/run_local_broker_verification.py` prepares that
+   namespace and runs the full isolated suite. Never point verification at
+   application/customer databases or broker namespaces.
+5. Observe stable health and restart counts; do not declare recovery from one
+   process ping. Confirm other development services and observability readiness.
+
+This is a development recovery procedure. Managed production brokers require
+their provider's maintenance/failover process and the separately agreed recovery
+objectives. Never remove queues or message stores to make a readiness check pass.

@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-11-13",
+  "source_revision": "acb9505",
+  "recovery": "Graceful restart of the existing local RabbitMQ container; original volume retained",
+  "worker_readiness": {
+    "control_ping": "pong",
+    "critical_consumers": 1,
+    "temporary_probe_absent": true
+  },
+  "stability": {
+    "observed_seconds": 174.9,
+    "additional_restarts": 0,
+    "health": "healthy",
+    "restart_count": 11
+  },
+  "broker_regression": {
+    "passed": 13,
+    "seconds": 51.08,
+    "selection": "verification/test_broker_delivery.py",
+    "database": "backend_verify",
+    "redis_database": 15,
+    "broker_vhost": "martsplaza_verify",
+    "task_queue_type": "quorum",
+    "queue_names": "unique verify.tasks./verify.dead. prefixes",
+    "live_providers": false
+  },
+  "application_code_changes": false,
+  "durable_application_queues_or_volumes_deleted": false,
+  "production_or_managed_broker_acceptance": false
+}

@@ -512,3 +512,13 @@ App dependency locks, UI/API/schema/Compose ports unchanged. Hosted full fronten
 Dockerfile/push/deploy, arm64, remaining lifecycle/provider/protection/revocation
 and independent acceptance remain open. See
 `docs/security/r-03-runtime-images-2026-11-13.md`.
+
+2026-11-13 — R-03 local worker recovery (E-R03-011). Data-preserving restart of
+the existing RabbitMQ node restored worker control readiness and an active
+critical consumer. Health/restart count stayed stable over 174.9s; temporary
+instrumentation absent. Thirteen isolated real broker regressions passed in
+51.08s, including offline publication, duplicate fencing, restart/redelivery,
+dead letters and lane/publisher isolation. No application code/ports/credentials,
+volumes or durable task data changed. This resolves E-R03-010's local operational
+follow-up; hardened-image worker, managed failover, lifecycle/provider/protection
+and independent launch acceptance remain separate.

@@ -1,0 +1,25 @@
+{
+  "base_revision": "acb9505",
+  "files": [
+    {
+      "path": "api/infrastructure/worker.py",
+      "sha256": "266a421367b24ca31b06a250d22d424a3d1a3185d6eff4149fcd070b6b9023e4"
+    },
+    {
+      "path": "api/infrastructure/jobs/topology.py",
+      "sha256": "c950ca05525aaea4c60d770995c2dbe17ffa7a5d2f4e67c0c034be6df71ea45d"
+    },
+    {
+      "path": "verification/test_broker_delivery.py",
+      "sha256": "88baa2b971211986307798c9d522b7b90b2aff6f05964ac3564b5a3cf2581a32"
+    },
+    {
+      "path": "verification/isolation.py",
+      "sha256": "52a56d77366bf08bda683af7449e478665d7ee31e8a86faf6919072ef302f946"
+    },
+    {
+      "path": "docs/operations/runtime-images.md",
+      "sha256": "ee08afeab106491637887cdbd1e888ccf0cb1c51234d5045ff7561d8f800d258"
+    }
+  ]
+}

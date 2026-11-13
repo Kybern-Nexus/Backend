@@ -2902,7 +2902,8 @@
         "E-R03-007",
         "E-R03-008",
         "E-R03-009",
-        "E-R03-010"
+        "E-R03-010",
+        "E-R03-011"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2974,10 +2975,12 @@
         "frontend:.github/workflows/build.yaml",
         "frontend:.github/dependabot.yml",
         "frontend:docs/security/runtime-images.md",
-        "docs/security/r-03-runtime-images-2026-11-13.md"
+        "docs/security/r-03-runtime-images-2026-11-13.md",
+        "docs/security/r-03-worker-recovery-2026-11-13.md",
+        "docs/operations/runtime-images.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Repair and verify the local development worker control-queue/bootstrap timeout before broader job validation. Rebuilt Linux amd64 API/frontend candidates are locally clean at all severities and real container PostgreSQL/migration/startup plus two browser journeys pass; these do not certify worker execution. Remaining action/build-tool lifecycle/provider boundaries, hosted full image/push/deploy and arm64 acceptance, branch/CD protection, retained-history cleanup/revocation and independent assessment stay open under R-01/DEC-07.",
+      "next_action": "Local development worker recovery is verified: targeted control ping, critical consumer, stable restart count and 13 isolated broker regressions pass after data-preserving RabbitMQ node restart. Continue action/build-tool lifecycle/provider boundaries, hosted complete image/push/deploy and arm64 acceptance, branch/CD protection, retained-history cleanup/revocation and independent assessment under R-01/DEC-07. Local protocol/source-worker checks do not certify hardened-image worker or managed-production failover.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2992,7 +2995,8 @@
             "E-R03-007",
             "E-R03-008",
             "E-R03-009",
-            "E-R03-010"
+            "E-R03-010",
+            "E-R03-011"
           ]
         },
         {
@@ -3008,7 +3012,8 @@
             "E-R03-007",
             "E-R03-008",
             "E-R03-009",
-            "E-R03-010"
+            "E-R03-010",
+            "E-R03-011"
           ]
         },
         {
@@ -3022,7 +3027,8 @@
             "E-R03-007",
             "E-R03-008",
             "E-R03-009",
-            "E-R03-010"
+            "E-R03-010",
+            "E-R03-011"
           ]
         }
       ],
@@ -5353,6 +5359,25 @@
         "docs/security/r-03-runtime-images-2026-11-13.md",
         "docs/implementation/evidence/r-03-runtime-image-source-2026-11-13.json",
         "docs/implementation/evidence/r-03-runtime-image-results-2026-11-13.json"
+      ]
+    },
+    {
+      "id": "E-R03-011",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-13",
+      "revision": "Backend acb9505, unchanged worker/topology/broker tests; exact source hashes attached",
+      "environment": "Existing local Docker broker/worker with persistent volumes retained; separate real PostgreSQL/Redis/RabbitMQ verification namespaces; no live providers or production failover acceptance",
+      "commands": [
+        "Graceful existing RabbitMQ node restart; targeted worker control ping and active critical consumer: passed",
+        "Stable healthy worker observation: 174.9s, zero additional restarts; temporary diagnostic hook absent",
+        "verification/test_broker_delivery.py with integration/broker opt-in and isolated quorum queues: 13 passed in 51.08s",
+        "Tracker/coverage, source hashes, docs whitespace and redacted complete-history secret checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-worker-recovery-2026-11-13.md",
+        "docs/implementation/evidence/r-03-worker-recovery-2026-11-13.json",
+        "docs/implementation/evidence/r-03-worker-recovery-source-2026-11-13.json"
       ]
     }
   ],

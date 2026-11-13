@@ -169,3 +169,11 @@ runtime/real DB/migration checks and two actual-container browser journeys pass;
 44 CI/scanner checks pass. See `r-03-runtime-images-2026-11-13.md` for exact IDs,
 frontend staged-build scope, VFS capacity limits and remaining hosted/arm64/
 provider/independent gates. No launch clearance is implied.
+
+## Local worker recovery follow-up (E-R03-011)
+
+The E-R03-010 local worker issue is resolved: broker node restart retained its
+volume; control ping, critical consumer and stable health pass. Thirteen isolated
+broker checks pass, with no live providers or application code changes. See
+`r-03-worker-recovery-2026-11-13.md` for scope; this is not hardened-image worker,
+managed failover or independent launch acceptance.
