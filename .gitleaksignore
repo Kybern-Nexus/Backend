@@ -1,0 +1,87 @@
+# Exact reviewed false positives only; no credential or path-wide exclusions.
+# Reviewed SHA-256 source digest, not a credential.
+53329f48a393796f644e9e26f830135c36150682:docs/implementation/evidence/r-03-financial-source-2026-11-12.json:generic-api-key:8
+# Reviewed SHA-256 source digest, not a credential.
+235c6eb3e494b0ae631452d0cafc486ebbed8efb:docs/implementation/evidence/r-01-guest-source-snapshot-2026-11-08.json:generic-api-key:52
+# Reviewed SHA-256 source digest, not a credential.
+fbb9a5a4e128a62bf50fdb28e25a226414839eec:docs/implementation/evidence/e-04-completion-source-snapshot.json:generic-api-key:14
+# Reviewed SHA-256 source digest, not a credential.
+fbb9a5a4e128a62bf50fdb28e25a226414839eec:docs/implementation/evidence/e-04-completion-source-snapshot.json:generic-api-key:20
+# Reviewed SHA-256 source digest, not a credential.
+fbb9a5a4e128a62bf50fdb28e25a226414839eec:docs/implementation/evidence/e-04-completion-source-snapshot.json:generic-api-key:29
+# Reviewed SHA-256 source digest, not a credential.
+fbb9a5a4e128a62bf50fdb28e25a226414839eec:docs/implementation/evidence/e-04-actions-source-snapshot.json:generic-api-key:13
+# Reviewed SHA-256 source digest, not a credential.
+fbb9a5a4e128a62bf50fdb28e25a226414839eec:docs/implementation/evidence/e-04-actions-source-snapshot.json:generic-api-key:18
+# Reviewed SHA-256 source digest, not a credential.
+fbb9a5a4e128a62bf50fdb28e25a226414839eec:docs/implementation/evidence/e-04-actions-source-snapshot.json:generic-api-key:20
+# Reviewed SHA-256 source digest, not a credential.
+fbb9a5a4e128a62bf50fdb28e25a226414839eec:docs/implementation/evidence/e-04-access-source-snapshot.json:generic-api-key:13
+# Reviewed SHA-256 source digest, not a credential.
+fbb9a5a4e128a62bf50fdb28e25a226414839eec:docs/implementation/evidence/e-04-access-source-snapshot.json:generic-api-key:18
+# Reviewed SHA-256 source digest, not a credential.
+fbb9a5a4e128a62bf50fdb28e25a226414839eec:docs/implementation/evidence/e-04-access-source-snapshot.json:generic-api-key:20
+# Reviewed SHA-256 source digest, not a credential.
+3e1f6c2b4b2ac8749e34d3ecd0979bc5968bdd89:docs/implementation/evidence/c-01-fulfilment-source-snapshot.json:generic-api-key:26
+# Reviewed SHA-256 source digest, not a credential.
+3e1f6c2b4b2ac8749e34d3ecd0979bc5968bdd89:docs/implementation/evidence/c-01-guest-source-snapshot.json:generic-api-key:23
+# Reviewed SHA-256 source digest, not a credential.
+3e1f6c2b4b2ac8749e34d3ecd0979bc5968bdd89:docs/implementation/evidence/c-01-validation-source-snapshot.json:generic-api-key:26
+# Reviewed SHA-256 source digest, not a credential.
+41e43d5677efe063d8ea2e37b4f24c45dfd7f239:docs/implementation/evidence/review-ui-source-snapshot-2026-10-24.json:generic-api-key:29
+# Reviewed SHA-256 source digest, not a credential.
+41e43d5677efe063d8ea2e37b4f24c45dfd7f239:docs/implementation/evidence/review-ui-source-snapshot-2026-10-24.json:generic-api-key:69
+# Reviewed SHA-256 source digest, not a credential.
+41e43d5677efe063d8ea2e37b4f24c45dfd7f239:docs/implementation/evidence/review-ui-source-snapshot-2026-10-24.json:generic-api-key:70
+# Reviewed SHA-256 source digest, not a credential.
+41e43d5677efe063d8ea2e37b4f24c45dfd7f239:docs/implementation/evidence/review-ui-source-snapshot-2026-10-24.json:generic-api-key:101
+# Reviewed SHA-256 source digest, not a credential.
+41e43d5677efe063d8ea2e37b4f24c45dfd7f239:docs/implementation/evidence/review-ui-source-snapshot-2026-10-24.json:generic-api-key:105
+# Reviewed SHA-256 source digest, not a credential.
+08f01e783e73cada5f06569c77fd8b5a497a1802:docs/implementation/evidence/review-ui-work-source-snapshot.json:generic-api-key:19
+# Reviewed SHA-256 source digest, not a credential.
+08f01e783e73cada5f06569c77fd8b5a497a1802:docs/implementation/evidence/review-ui-work-source-snapshot.json:generic-api-key:36
+# Reviewed SHA-256 source digest, not a credential.
+9163d17ebef33ea7e17254d3049ee8fd6cb31d52:docs/implementation/evidence/d-01-auth-followup-source-snapshot.json:generic-api-key:10
+# Reviewed SHA-256 source digest, not a credential.
+9163d17ebef33ea7e17254d3049ee8fd6cb31d52:docs/implementation/evidence/d-01-auth-followup-source-snapshot.json:generic-api-key:12
+# Reviewed SHA-256 source digest, not a credential.
+9163d17ebef33ea7e17254d3049ee8fd6cb31d52:docs/implementation/evidence/d-01-auth-followup-source-snapshot.json:generic-api-key:21
+# Reviewed HTTP response headers constant, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:api/infrastructure/identity/oauth.py:generic-api-key:152
+# Reviewed SHA-256 source digest, not a credential.
+f7363c47568d72caf135104f7a492b6962e263b1:docs/implementation/evidence/f-02-source-snapshot.json:generic-api-key:10
+# Reviewed HTTP response headers constant, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:api/infrastructure/identity/http.py:generic-api-key:26
+# Reviewed HTTP response headers constant, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:api/infrastructure/identity/http.py:generic-api-key:102
+# Reviewed SHA-256 source digest, not a credential.
+f7363c47568d72caf135104f7a492b6962e263b1:docs/implementation/evidence/f-03-source-snapshot.json:generic-api-key:18
+# Reviewed SHA-256 source digest, not a credential.
+f7363c47568d72caf135104f7a492b6962e263b1:docs/implementation/evidence/f-06-source-snapshot.json:generic-api-key:15
+# Reviewed SHA-256 source digest, not a credential.
+f7363c47568d72caf135104f7a492b6962e263b1:docs/implementation/evidence/f-05-source-snapshot.json:generic-api-key:25
+# Reviewed SHA-256 source digest, not a credential.
+f7363c47568d72caf135104f7a492b6962e263b1:docs/implementation/evidence/f-05-source-snapshot.json:generic-api-key:67
+# Reviewed SHA-256 source digest, not a credential.
+f7363c47568d72caf135104f7a492b6962e263b1:docs/implementation/evidence/f-04-source-snapshot.json:generic-api-key:23
+# Reviewed SHA-256 source digest, not a credential.
+f7363c47568d72caf135104f7a492b6962e263b1:docs/implementation/evidence/f-04-source-snapshot.json:generic-api-key:59
+# Synthetic local observability redaction canary.
+f7363c47568d72caf135104f7a492b6962e263b1:scripts/verify_local_observability.py:generic-api-key:136
+# Reviewed SHA-256 source digest, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:16
+# Reviewed SHA-256 source digest, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:28
+# Reviewed SHA-256 source digest, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:33
+# Reviewed SHA-256 source digest, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:37
+# Reviewed SHA-256 source digest, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:38
+# Reviewed SHA-256 source digest, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:66
+# Reviewed SHA-256 source digest, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:74
+# Reviewed SHA-256 source digest, not a credential.
+ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:75

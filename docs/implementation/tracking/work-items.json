@@ -2900,7 +2900,8 @@
         "E-R03-005",
         "E-R03-006",
         "E-R03-007",
-        "E-R03-008"
+        "E-R03-008",
+        "E-R03-009"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -2947,10 +2948,26 @@
         "frontend:.github/dependabot.yml",
         "frontend:scripts/check_ci_actions.py",
         "frontend:requirements-ci.txt",
-        "frontend:docs/security/workflow-actions.md"
+        "frontend:docs/security/workflow-actions.md",
+        ".github/workflows/build.yaml",
+        ".gitleaksignore",
+        "scripts/security_scan.py",
+        "scripts/security-tools.json",
+        "scripts/verify_security_canary.py",
+        "verification/test_security_scanners.py",
+        "verification/test_ci_security.py",
+        "frontend:.github/workflows/build.yaml",
+        "frontend:scripts/security_scan.py",
+        "frontend:scripts/security-tools.json",
+        "frontend:scripts/verify_security_canary.py",
+        "frontend:docs/security/secret-image-controls.md",
+        "frontend:docs/security/workflow-actions.md",
+        "docs/security/r-03-secret-image-review-2026-11-13.md",
+        "docs/security/credential-removal-2026-11-13.md",
+        "docs/security/secret-image-controls.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Workflow action supply-chain slice passed: twelve upstream action/version references pinned to verified commits, YAML-aware immutable-reference check, hash-locked parser and weekly Dependabot updates; 46 focused CI/provider checks and actionlint pass. Next review secret/history scanning, image vulnerability gates, lifecycle and remaining provider payloads. Actual GitHub run, branch/environment protection, deployed collector/CDN and independent assessment remain open under R-01/DEC-07.",
+      "next_action": "Secret/history and image gates implemented and tested (44 focused checks, real secret canary, clean sanitized histories). Owner-authorized removal rewrote all 13 backend branches; engineers must resynchronize. GitHub retained refs/cache and credential revocation remain unconfirmed. Next rebuild and remediate exact candidate images (cached diagnostic image blocked), review runtime/action lifecycle and remaining provider payloads, verify repository/CD protections and complete independent assessment under R-01/DEC-07.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2963,7 +2980,8 @@
             "E-R03-005",
             "E-R03-006",
             "E-R03-007",
-            "E-R03-008"
+            "E-R03-008",
+            "E-R03-009"
           ]
         },
         {
@@ -2977,7 +2995,8 @@
             "E-R03-005",
             "E-R03-006",
             "E-R03-007",
-            "E-R03-008"
+            "E-R03-008",
+            "E-R03-009"
           ]
         },
         {
@@ -2989,7 +3008,8 @@
             "E-R03-005",
             "E-R03-006",
             "E-R03-007",
-            "E-R03-008"
+            "E-R03-008",
+            "E-R03-009"
           ]
         }
       ],
@@ -5275,6 +5295,30 @@
       "report_paths": [
         "docs/security/r-03-workflow-actions-2026-11-12.md",
         "docs/implementation/evidence/r-03-workflow-source-2026-11-12.json"
+      ]
+    },
+    {
+      "id": "E-R03-009",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-13",
+      "revision": "Sanitized Backend base 26a9429 (pre-cleanup cf75d33), hashed CI/scanner sources; Frontend bd21e88",
+      "environment": "Private complete Git-history scans, isolated rewrite and verified atomic remote update; synthetic real scanner controls and existing cached Docker image negative gate; no candidate image/live provider clearance",
+      "commands": [
+        "Authorized scrub: all 13 remote branch heads verified; 5768 mirror and 5798 local objects have zero obsolete-value matches",
+        "Focused CI/scanner checks: 44 passed in 0.21s",
+        "Pinned Gitleaks clean/leaking/removed-from-tip canary: passed without secret output",
+        "Sanitized backend and frontend complete-history scans: zero unresolved findings; exact non-secret exclusions only",
+        "Existing unlabelled cached backend image: deployment gate correctly blocks HIGH150/CRITICAL8/UNKNOWN59; candidate image not certified",
+        "Five frontend workflow policy assertions, actionlint 1.7.12, immutable action checks, changed-source style and tracker/coverage checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/r-03-secret-image-review-2026-11-13.md",
+        "docs/implementation/evidence/r-03-secret-image-source-2026-11-13.json",
+        "docs/security/credential-removal-2026-11-13.md",
+        "docs/implementation/evidence/r-03-credential-removal-2026-11-13.json",
+        "docs/implementation/evidence/r-03-github-history-cleanup-handoff-2026-11-13.json",
+        "docs/implementation/evidence/r-03-history-revision-map-2026-11-13.json"
       ]
     }
   ],

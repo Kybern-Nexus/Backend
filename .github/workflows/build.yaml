@@ -93,6 +93,28 @@ jobs:
           path: dependency-audit.json
           retention-days: 14
 
+  secret-scan:
+    name: Complete Git history secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install checksum-locked Gitleaks
+        run: python3 scripts/security_scan.py install gitleaks --directory "$RUNNER_TEMP/security-tools"
+      - name: Verify clean and leaking synthetic history controls
+        run: python3 scripts/verify_security_canary.py --tool "$RUNNER_TEMP/security-tools/gitleaks"
+      - name: Scan every reachable commit
+        run: python3 scripts/security_scan.py secrets --tool "$RUNNER_TEMP/security-tools/gitleaks" --report secret-scan-summary.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: secret-scan-summary
+          path: secret-scan-summary.json
+          retention-days: 14
+
   sonarqube:
     name: SonarQube Scan
     runs-on: ubuntu-latest
@@ -113,7 +135,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    needs: [verify, security]
+    needs: [verify, security, secret-scan]
     permissions:
       contents: read
     steps:
@@ -162,13 +184,18 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Image security report
-        if: github.event_name == 'push'
-        uses: docker/scout-action@4bbf17a9da65a7b5497361bb407e88cc9548f69c # v1
+      - name: Install checksum-locked Trivy
+        run: python3 scripts/security_scan.py install trivy --directory "$RUNNER_TEMP/security-tools"
+      - name: Block deployment on image vulnerabilities
+        env:
+          SCAN_IMAGE: ${{ github.event_name == 'pull_request' && format('ifeoluwashola/martsplaza-backend:{0}', env.SHA) || format('ifeoluwashola/martsplaza-backend@{0}', steps.build-and-push.outputs.digest) }}
+        run: python3 scripts/security_scan.py image --tool "$RUNNER_TEMP/security-tools/trivy" --image "$SCAN_IMAGE" --cache-dir "$RUNNER_TEMP/trivy-cache" --report image-scan-summary.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
         with:
-          command: quickview,recommendations
-          image: ifeoluwashola/martsplaza-backend:${{ env.SHA }}
-          write-comment: false
+          name: image-scan-summary
+          path: image-scan-summary.json
+          retention-days: 14
 
   deploy:
     runs-on: ubuntu-latest

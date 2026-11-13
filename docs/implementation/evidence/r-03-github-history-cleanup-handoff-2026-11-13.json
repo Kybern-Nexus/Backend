@@ -1,0 +1,108 @@
+{
+  "repository": "Kybern-Nexus/Backend",
+  "rewrite_date": "2026-11-13",
+  "first_changed_commit_metadata": [
+    "a1b15882504b28aa9d7ccfab871628f8bea083c9",
+    "0693cc3080ee45f8e8cf350c0e65833cbc9560aa"
+  ],
+  "affected_pull_refs_at_rewrite": [
+    "refs/pull/1/head",
+    "refs/pull/10/head",
+    "refs/pull/11/head",
+    "refs/pull/12/head",
+    "refs/pull/13/head",
+    "refs/pull/14/head",
+    "refs/pull/15/head",
+    "refs/pull/16/head",
+    "refs/pull/17/head",
+    "refs/pull/18/head",
+    "refs/pull/19/head",
+    "refs/pull/2/head",
+    "refs/pull/20/head",
+    "refs/pull/21/head",
+    "refs/pull/22/head",
+    "refs/pull/23/head",
+    "refs/pull/24/head",
+    "refs/pull/25/head",
+    "refs/pull/26/head",
+    "refs/pull/26/merge",
+    "refs/pull/27/head",
+    "refs/pull/27/merge",
+    "refs/pull/28/head",
+    "refs/pull/28/merge",
+    "refs/pull/29/head",
+    "refs/pull/29/merge",
+    "refs/pull/3/head",
+    "refs/pull/30/head",
+    "refs/pull/30/merge",
+    "refs/pull/31/head",
+    "refs/pull/31/merge",
+    "refs/pull/32/head",
+    "refs/pull/32/merge",
+    "refs/pull/33/head",
+    "refs/pull/33/merge",
+    "refs/pull/4/head",
+    "refs/pull/5/head",
+    "refs/pull/6/head",
+    "refs/pull/7/head",
+    "refs/pull/8/head",
+    "refs/pull/9/head"
+  ],
+  "rewritten_branch_heads": {
+    "refs/heads/dependabot/github_actions/development/SonarSource/sonarqube-scan-action-8.4.1": {
+      "old": "57ef1d13967d6b2fe95d486f81d70d3477cb57ab",
+      "new": "f4704dcc2765d5b42c18b861600008ff36f8e729"
+    },
+    "refs/heads/dependabot/github_actions/development/actions/checkout-7.0.1": {
+      "old": "ecba894ae9f0c0b240ba8ef2b4fdc66380215462",
+      "new": "d8eefae6e61cc86fec9fc553c38a575490bb6871"
+    },
+    "refs/heads/dependabot/github_actions/development/actions/setup-python-7.1.0": {
+      "old": "93229abf4a785963569745a2dea54e2bd6abae13",
+      "new": "457a267a039dbf37fbaa6a6102e3deb8c04e8138"
+    },
+    "refs/heads/dependabot/github_actions/development/actions/upload-artifact-7.0.2": {
+      "old": "9a42df946fff65b00f31b67be923799bddd68cf2",
+      "new": "fb307f6ab17edcaf1441fe6689cc48cf0f33898f"
+    },
+    "refs/heads/dependabot/github_actions/development/docker/build-push-action-7.4.0": {
+      "old": "8f830cf3538f64451fd3b1555aa31f3e5bcaac7a",
+      "new": "8241988cde0412dfdba4044a99615c6691831483"
+    },
+    "refs/heads/dependabot/github_actions/development/docker/login-action-4.8.0": {
+      "old": "35a5c305750dc4ef41cc8acaf1ead5e49a97ea8e",
+      "new": "f83280d4d2c6d6ff591c99d7c3605b4320ce69cb"
+    },
+    "refs/heads/dependabot/github_actions/development/docker/scout-action-1.29.0": {
+      "old": "aed6725be141985a7b27a3952f791b4f32245747",
+      "new": "bc0a2d1f7e2c1177b1a3b89e1d54d455c12356d8"
+    },
+    "refs/heads/dependabot/github_actions/development/docker/setup-qemu-action-4.4.0": {
+      "old": "b7025ca89b181dfdb7de5479cd274c16a0f04f97",
+      "new": "51ea2dcd1671fa89e25b034cfb9142a78efc9415"
+    },
+    "refs/heads/development": {
+      "old": "cf75d338ad64de19ddf135de4be504f8a51fbddd",
+      "new": "26a9429f6edc0d71caa9139b86dae2e417aa5903"
+    },
+    "refs/heads/ezra/store-microservice": {
+      "old": "b6a0d5a2544f0dee74b867b4784d439c176de3e9",
+      "new": "1217113b006572c184955c2e52aa6da41998ed84"
+    },
+    "refs/heads/feat/cart-order-management": {
+      "old": "19fc9b1ae6235499ebbbbbb83061404354a15352",
+      "new": "f3e850d6f72c0c1bb2f8423299e68c32f910fe1e"
+    },
+    "refs/heads/feat/order-management": {
+      "old": "8dfebfd52370c219e8a7e108c523ff08b151e969",
+      "new": "a5e4c131699d29ac6b52dc7be8afe35c6eeaf5b8"
+    },
+    "refs/heads/main": {
+      "old": "bda66099dabeba459f546678c5895c5e4433b9c2",
+      "new": "6a8f677eb727c73f4229fa8830b84a325504f9b3"
+    }
+  },
+  "github_support_cleanup_status": "not completed",
+  "credential_revocation_status": "not confirmed",
+  "credential_values": "intentionally omitted"
+}

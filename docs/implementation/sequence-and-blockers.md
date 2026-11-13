@@ -414,3 +414,14 @@ actionlint and fresh parser install pass. No application behavior changed.
 Secret/history/image/lifecycle, actual GitHub/branch/environment acceptance,
 remaining provider payloads and independent review stay open. See
 `docs/security/r-03-workflow-actions-2026-11-12.md`.
+
+2026-11-13 — R-03 secret/history and image gates (E-R03-009). Owner-authorized
+scrub removed three obsolete values from all 13 backend branches and the local
+stash; exact leases, all-object checks and clean post-scrub scans verified.
+Development tip source unchanged; engineers must resynchronize. Added complete
+history/canary and digest-specific deployment vulnerability gates with pinned
+tools/private summaries. 44 focused checks, actual canary and YAML/actionlint
+pass. Cached unlabelled image is correctly blocked; no candidate approval.
+GitHub retained copies, revocation, candidate remediation, lifecycle/provider
+and independent/repository/CD acceptance remain open. See
+`docs/security/r-03-secret-image-review-2026-11-13.md`.

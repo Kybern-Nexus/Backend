@@ -19,8 +19,10 @@ release dependencies remain open; R-02's deployed capacity/SLO gates are retaine
 | R03-S08: support-case denial-body existence signal | Fixed; E-R03-005 | Generic case and staff-access guards now share the denial message. Real signed-session bank canaries and actual staff MFA/assignment checks verify the reviewed boundary. No unauthorized bank or complaint-content access was demonstrated. |
 | R03-S09: reserved diagnostic metadata bypass | Fixed; E-R03-006 | Middleware provenance and server-owned correlation prevent arbitrary log records from exporting private request/route canaries; malformed event types no longer break OTLP handling. |
 | R03-S10: response-cache boundary variation/cookie policy | Fixed; E-R03-006 | Existing Vary/wildcard fields are preserved; new-cookie responses are private/no-store; cookie-free public caching remains available. Deployment cache acceptance remains separate. |
-
+| R03-S11: normalized frontend API scope and error boundary | Fixed; E-R03-007 | Normalized/decoded target checks, fixed configuration/session errors and private location fallback; real SSR/cookie browser checks pass. |
 | R03-S12: mutable upstream workflow actions | Fixed; E-R03-008 | Full commit references, YAML-aware check, hashed parser and weekly Dependabot. Local actionlint/CI regressions pass; hosted run, downloaded tools and repository protections remain separate. |
+| R03-S13: obsolete credentials in backend Git history | Writable branches/cloud objects scrubbed; external cleanup pending; E-R03-009 | Authorized 13-branch atomic rewrite and zero-match object/history checks. Exact false positives only; GitHub retained copies and account-level revocation remain unconfirmed. |
+| R03-S14: image reports did not block deployment | Gate implemented; candidate clearance pending; E-R03-009 | Digest-specific scan rejects HIGH/CRITICAL/UNKNOWN and end-of-life OS. Existing cached image correctly blocks; current candidate must be rebuilt/remediated. Publication still precedes scan. |
 
 The initial 25 affected entries were transitive reports, not 25 distinct vulnerabilities.
 They are confined to the development tree in this scan: `npm audit --omit=dev`
@@ -145,3 +147,15 @@ a YAML parser. 46 focused CI/Gemini/SMTP/encrypted-push checks pass, with nine
 DB cases explicitly excluded; actionlint and clean parser installation pass.
 See `r-03-workflow-actions-2026-11-12.md` for exact scope and remaining controls.
 No live provider, image/secret scan or independent assessment is claimed.
+
+## Secret history and image follow-up (E-R03-009)
+
+Owner-authorized credential removal rewrote all 13 backend branches and local
+history; engineers must resynchronize. Reviewed non-secret fingerprints are the
+only suppressions. Complete-history scans and actual synthetic canary pass;
+44 focused checks and actionlint pass. Image vulnerabilities now block deployment,
+including unfixed HIGH/CRITICAL and UNKNOWN/end-of-life results. The unlabelled
+cached image is blocked and does not certify a candidate. See
+`r-03-secret-image-review-2026-11-13.md` and
+`credential-removal-2026-11-13.md` for explicit remaining account/GitHub/candidate
+and independent acceptance work. R-03 is still in progress.

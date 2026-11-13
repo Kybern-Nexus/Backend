@@ -76,3 +76,41 @@ def test_publication_requires_verification_and_secrets_remain_push_only():
 )
 def test_yaml_variants_cannot_hide_mutable_or_invalid_references(source):
     assert violations(source)
+
+
+def test_full_history_secret_gate_is_required_and_uses_no_provider_secrets():
+    jobs = workflow()["jobs"]
+    assert "secret-scan" in jobs["build"]["needs"]
+    job = jobs["secret-scan"]
+    assert "secrets." not in str(job)
+    checkout = next(
+        s for s in job["steps"] if s.get("uses", "").startswith("actions/checkout@")
+    )
+    assert checkout["with"]["fetch-depth"] == 0
+    assert any("verify_security_canary.py" in s.get("run", "") for s in job["steps"])
+    assert any("security_scan.py secrets" in s.get("run", "") for s in job["steps"])
+    assert all(not s.get("continue-on-error", False) for s in job["steps"])
+
+
+def test_image_scan_cannot_be_skipped_before_deployment_and_uses_push_digest():
+    steps = workflow()["jobs"]["build"]["steps"]
+    build = next(i for i, s in enumerate(steps) if s.get("id") == "build-and-push")
+    scan = next(
+        i for i, s in enumerate(steps) if "security_scan.py image" in s.get("run", "")
+    )
+    assert scan > build
+    assert "if" not in steps[scan] and not steps[scan].get("continue-on-error", False)
+    assert "steps.build-and-push.outputs.digest" in steps[scan]["env"]["SCAN_IMAGE"]
+    assert "github.event_name == 'pull_request'" in steps[scan]["env"]["SCAN_IMAGE"]
+    assert any("security_scan.py install trivy" in s.get("run", "") for s in steps)
+
+
+def test_scan_artifacts_are_only_allowlisted_summaries():
+    for name in ["build", "secret-scan"]:
+        for step in workflow()["jobs"][name]["steps"]:
+            if step.get("uses", "").startswith("actions/upload-artifact@"):
+                assert step["with"]["path"] in [
+                    "secret-scan-summary.json",
+                    "image-scan-summary.json",
+                ]
+                assert step["with"]["retention-days"] == 14
