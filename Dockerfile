@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Supported musl wheels are available for all compiled application dependencies.
-FROM python:3.14.8-alpine3.24@sha256:f6a589d43c42b9e7f7dc67a12d37132491f362859a5d750607710cc56da3bc72 AS base
+FROM python:3.14.9-alpine3.24@sha256:dbeb11d16bb95c3a7e3c25c842cb9f20cbc8c18f8be0461a4a0dcc861ad386a0 AS base
 
 # Apply supported-distribution security fixes without baking a local proxy CA in.
 RUN --mount=type=secret,id=proxy_ca \
