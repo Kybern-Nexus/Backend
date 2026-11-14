@@ -567,3 +567,12 @@ and independent launch acceptance remain separate.
 - No account adoption, verification jobs, orders or financial actions follow.
 - Owner registered a temporary callback and demonstrated API reachability;
   cloud-origin requests remain blocked. Actual provider delivery is still pending.
+
+## 2026-11-14 — actual signed callback confirmed; capture evidence boundary
+
+- Owner reported verified intake and canonical worker verification for the fresh
+  signed escrow-created event. Discovery history remains review-only.
+- E-C02-008 adds strict read-only seller escrow/buyer transaction evidence checks.
+  136 focused/stock coordination checks and 583 broader regressions pass.
+- Durable application binding, financial execution and policy/UI acceptance remain
+  incomplete. C-02 stays implemented; DEC-01 remains open.

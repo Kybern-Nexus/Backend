@@ -86,7 +86,7 @@
         "E-C02-004",
         "E-C02-005"
       ],
-      "next_action": "Staging session and Test Bank collection pass (E-C02-005). Register HTTPS callback, confirm webhook account scope and application binding. Obtain written acceptance for receipt timers, item/quantity minimums/isolation, exact commission/waiver/reversals, delivery settlement and bank refunds/withdrawals. Merchant ID is not an API-authentication or checkout prerequisite."
+      "next_action": "Owner confirmed signed staging intake/canonical worker verification. Continue durable order/payment mapping and confirm receipt timers, item/quantity minimums/isolation, commission/waiver/reversals, delivery and bank refund/withdrawal capabilities with Payluk. No financial-policy acceptance inferred from callback success."
     },
     {
       "id": "DEC-02",
@@ -1440,7 +1440,8 @@
         "E-C02-004",
         "E-C02-005",
         "E-C02-006",
-        "E-C02-007"
+        "E-C02-007",
+        "E-C02-008"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1498,10 +1499,13 @@
         "docs/commerce/payluk-checkout-activation-blocker.md",
         "docs/implementation/evidence/payluk-test-collection-2026-11-14.json",
         "scripts/report_payluk_webhook_discovery.py",
-        "docs/commerce/payluk-webhook-discovery.md"
+        "docs/commerce/payluk-webhook-discovery.md",
+        "api/infrastructure/payluk_capture.py",
+        "verification/test_payluk_capture.py",
+        "docs/commerce/payluk-capture-binding.md"
       ],
-      "blocker": "Staging collection now passes (E-C02-005). Actual callback delivery/account scope, application order-to-escrow/payment binding, approved consent UI and DEC-01 financial-policy acceptance remain pending. Application financial execution remains disabled.",
-      "next_action": "Owner pulls/rebuilds local API and enables exclusive test discovery mode; deliver a new signed Payluk event to the registered temporary callback and inspect encrypted review intake. Confirm discovered account scope, then finish application order/payment binding and financial-policy acceptance.",
+      "blocker": "Real signed escrow-created callback and canonical worker verification confirmed by owner (E-C02-008). Read-only two-party capture evidence validation implemented. Durable application order/quote/customer-to-escrow binding, safe dispatch/budget/recovery, financial-policy acceptance and approved consent/checkout UI remain incomplete. No application financial execution enabled.",
+      "next_action": "Persist backend-owned attempt/customer/escrow/quote mapping, implement idempotent session dispatch and budgeted capture collection, then connect exact verified evidence to existing stock/ledger coordinator under accepted financial policies. Validate failures and compensation before enabling application payments.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5512,6 +5516,23 @@
       "report_paths": [
         "docs/implementation/evidence/payluk-webhook-discovery-2026-11-14.json",
         "docs/commerce/payluk-webhook-discovery.md"
+      ]
+    },
+    {
+      "id": "E-C02-008",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base 94c37bf plus source hashes in capture-boundary report",
+      "environment": "Owner-reported real signed staging callback; isolated PostgreSQL and synthetic capture-validation responses for code tests",
+      "commands": [
+        "Owner-provided local query: one verified/verified intake and one preserved discovery review record",
+        "136 capture/API/intake/reconciliation/payment-stock coordination checks passed",
+        "583 nonintegration/nonbroker regression checks passed; 1046 deselected"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-capture-boundary-2026-11-14.json",
+        "docs/commerce/payluk-capture-binding.md"
       ]
     }
   ],

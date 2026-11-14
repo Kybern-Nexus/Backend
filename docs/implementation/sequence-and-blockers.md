@@ -455,3 +455,9 @@ and independent launch acceptance remain separate.
 collection and independent funded-escrow read pass. Application binding, real signed
 callback delivery, browser acceptance and DEC-01 financial contract remain pending.
 Merchant ID is not required for API authentication or checkout.
+
+2026-11-14 — E-C02-008: owner confirms real signed escrow-created intake and
+canonical worker verification. Read-only capture validation now checks separate
+buyer/seller scopes, escrow token, checkout reference, exact money and funding time.
+Next: durable backend-owned order/attempt binding and safe dispatch/recovery bridge.
+No application financial execution or DEC-01 acceptance inferred.

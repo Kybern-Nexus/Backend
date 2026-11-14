@@ -5,8 +5,9 @@ Status: 2026-11-14. MartsPlaza is a product of **Kybern Nexus Limited**.
 **Checkout activation is resolved.** A ₦1,000 simulated Test Bank collection
 succeeded and an independent merchant API read confirmed `OPENED / ONGOING`.
 No real money moved. See the [updated evidence and historical blocker](payluk-checkout-activation-blocker.md).
-Application payment binding, real callback delivery and financial-policy acceptance
-remain incomplete; checkout is not enabled for MartsPlaza orders.
+The owner has now confirmed actual signed escrow-created intake and canonical
+worker verification on the local backend. Application payment binding and financial-
+policy acceptance remain incomplete; checkout is not enabled for MartsPlaza orders.
 
 ## What is working
 
@@ -28,9 +29,10 @@ remain incomplete; checkout is not enabled for MartsPlaza orders.
   be enabled in production. Checkout, stock confirmation, release, refunds and
   withdrawals are not enabled by any of this work.
 
-The actual provider has **not yet delivered a callback** to this environment.
-Callback tests use synthetic signed requests against the real application and
-PostgreSQL. The publishable key has now been exercised through the official
+The owner reported **verified signed callback intake and canonical worker
+verification** on the local backend after registering the temporary tunnel URL.
+See [capture/binding progress](payluk-capture-binding.md). Cloud-side callback tests
+use synthetic signed requests against the real application and PostgreSQL. The publishable key has now been exercised through the official
 SDK/session endpoint. After activation, session creation and a simulated test
 payment succeeded. No real funds movement has occurred.
 Application mapping tests use simulated provider responses; the real Payluk
@@ -128,22 +130,18 @@ product requirement. No fallback financial behavior is silently enabled.
 
 ## What you need to obtain or configure
 
-1. Confirm the numeric **merchant ID** and merchant API/super-admin scope for
-   Kybern Nexus Limited. The read checks work, but we must bind callbacks to the
-   correct account; do not substitute a customer ID or guess the value.
-2. Arrange a stable public HTTPS **test callback URL** reaching our API. The
-   endpoint path is `/api/v1/integrations/payluk/staging/webhook`. A localhost URL
-   on your laptop cannot receive provider callbacks. We have not registered a
-   callback or created a tunnel automatically. Route directly to the API and
-   preserve its raw body/signature header; do not assume the frontend's browser
-   API proxy forwards provider callbacks unchanged.
-3. Configure the callback in Payluk's **test** business settings, then request a
-   real sandbox delivery/replay once our environment is configured and reachable.
-   Keep test and live callback URLs/secrets separate.
-4. Obtain Test Bank access and the supported sandbox/KYC test identities. Use
-   synthetic accounts and simulated funds, not real BVNs or bank credentials.
-5. Get written answers to the compatibility/fee questions above. We can continue
-   provider-independent engineering while these are pending.
+1. Signed test discovery identified merchant scope, and the owner configured it
+   in the local API/worker/dispatcher. Do not substitute the wallet/customer ID.
+2. The owner registered a temporary HTTPS test callback and confirmed signed intake
+   and canonical verification. Keep that tunnel running for further test events;
+   use a stable managed endpoint for release. Preserve raw body/signature headers.
+3. Payluk's dashboard screenshot labels its webhook history as **live-mode** only;
+   local intake provides the test-delivery evidence. Keep test/live endpoints and
+   secrets separate; do not switch to real money to populate the dashboard logs.
+4. Test Bank collection passed with synthetic accounts and simulated funds; do not
+   submit real BVNs or bank credentials to repeat those tests.
+5. Obtain written answers to the compatibility/fee questions above while we finish
+   durable application binding, approved consent/checkout UI and recovery.
 
 Never place the secret key, encryption key ring or profile-binding key in
 frontend variables, screenshots, Git or browser requests. The publishable key is
@@ -188,8 +186,8 @@ production operational acceptance still need completion before launch.
 
 ## What comes next
 
-1. Obtain checkout activation, confirmed account scope and reachable test
-   callbacks; exercise the implemented canonical worker against real deliveries.
+1. Complete durable backend order/attempt/customer/escrow mapping and budgeted
+   evidence collection; callback verification already passed on the owner's backend.
 2. Connect approved profile consent and eligible onboarding screens.
 3. Choose the escrow-to-item structure after resolving the partner questions.
 4. Exercise Checkout SDK + Test Bank, then exact payment/stock/ledger binding.

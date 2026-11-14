@@ -1,0 +1,39 @@
+{
+  "recorded_at": "2026-11-14",
+  "base_revision": "94c37bf",
+  "result": "passed",
+  "owner_reported_provider_delivery": {
+    "source": "Owner-provided local aggregate query in chat",
+    "intake": "verified",
+    "verification": "verified",
+    "count": 1,
+    "event": "escrow.created",
+    "limitation": "Escrow creation verified; not an order capture or direct cloud database observation."
+  },
+  "checks": {
+    "capture_api_persistence_reconciliation_stock_coordination": {
+      "passed": 136,
+      "seconds": 15.38
+    },
+    "nonintegration_nonbroker_regression": {
+      "passed": 583,
+      "deselected": 1046,
+      "seconds": 16.16
+    }
+  },
+  "limitations": [
+    "Read-only evidence collector; no durable order-to-escrow binding or automatic financial mutation.",
+    "No actual provider request or additional payment made in this code-validation slice.",
+    "Financial-policy acceptance and approved UI wiring remain incomplete."
+  ],
+  "source_hashes": [
+    {
+      "path": "api/infrastructure/payluk_capture.py",
+      "sha256": "fb67ba07c1f56a102d37146a36e203612e33c073630565ad9731780551e8750a"
+    },
+    {
+      "path": "verification/test_payluk_capture.py",
+      "sha256": "c8b2eb58a6c957b82250c1c27679e268c493d300c88be96d7d9f3d7550e33840"
+    }
+  ]
+}

@@ -83,8 +83,9 @@ bytes using constant-time comparison, then requires the expected merchant and
 envelopes are rejected. Private payloads are excluded from object representations.
 Unknown signed events can be routed for safe handling without implying success.
 The verifier is now used by the default-disabled staging callback route below.
-Actual provider delivery, canonical lookup and commerce normalization remain
-pending; no browser callback or signature alone may confirm payment.
+The owner confirmed actual signed escrow-created intake and canonical worker
+verification on the local backend (E-C02-008). Application commerce binding remains
+incomplete; no browser callback or signature alone may confirm payment.
 
 ## PostgreSQL-backed staging integration
 
