@@ -59,8 +59,11 @@ from api.modules.notifications.events import (
     accept_event as notification_source,
 )
 from api.modules.notifications.runner import accept_event as notification_email
+from api.infrastructure.payluk_reconciliation import accept_event as payluk_verify
 
 handlers = {
+    "payluk.verify": payluk_verify,
+    "payluk.recover": payluk_verify,
     **{kind: notification_source for kind in SOURCE_EVENTS},
     "notifications.email": notification_email,
     "notifications.push": notification_email,
@@ -118,6 +121,8 @@ def execute(self, event_id):
             asyncio.run(process_refund(SessionLocal,event_id))
             from api.modules.notifications.runner import process_event as process_notification
             asyncio.run(process_notification(SessionLocal, event_id))
+            from api.infrastructure.payluk_reconciliation import process_event as process_payluk
+            asyncio.run(process_payluk(SessionLocal, event_id))
         return result
     except Exception:
         # Broker rejection/DLQ plus visibility-timeout recovery remains possible;

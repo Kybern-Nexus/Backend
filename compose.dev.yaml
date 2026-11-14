@@ -38,6 +38,22 @@ x-pricepal-model-env: &pricepal-model-env
   PRICEPAL_MODEL_STORE_PER_MINUTE: ${MP_PRICEPAL_MODEL_STORE_PER_MINUTE:-30}
   PRICEPAL_MODEL_INPUT_MICROUSD_PER_MILLION: ${MP_PRICEPAL_MODEL_INPUT_MICROUSD_PER_MILLION:-250000}
   PRICEPAL_MODEL_OUTPUT_MICROUSD_PER_MILLION: ${MP_PRICEPAL_MODEL_OUTPUT_MICROUSD_PER_MILLION:-1500000}
+x-payluk-staging-env: &payluk-staging-env
+  PAYLUK_API_BASE_URL: ${MP_PAYLUK_API_BASE_URL:-https://staging.api.payluk.ng}
+  PAYLUK_CHECKOUT_BASE_URL: ${MP_PAYLUK_CHECKOUT_BASE_URL:-https://staging.live.payluk.ng}
+  PAYLUK_SECRET_KEY: ${MP_PAYLUK_SECRET_KEY:-}
+  PAYLUK_PUBLIC_KEY: ${MP_PAYLUK_PUBLIC_KEY:-}
+  PAYLUK_MERCHANT_ID: ${MP_PAYLUK_MERCHANT_ID:-0}
+  PAYLUK_STAGING_ONBOARDING_ENABLED: ${MP_PAYLUK_STAGING_ONBOARDING_ENABLED:-false}
+  PAYLUK_STAGING_WEBHOOK_ENABLED: ${MP_PAYLUK_STAGING_WEBHOOK_ENABLED:-false}
+  PAYLUK_PROFILE_BINDING_KEY: ${MP_PAYLUK_PROFILE_BINDING_KEY:-}
+  PAYLUK_ENCRYPTION_KEYS: ${MP_PAYLUK_ENCRYPTION_KEYS:-}
+  PAYLUK_ACTIVE_KEY_ID: ${MP_PAYLUK_ACTIVE_KEY_ID:-v1}
+  PAYLUK_STAGING_RECONCILIATION_ENABLED: ${MP_PAYLUK_STAGING_RECONCILIATION_ENABLED:-false}
+  PAYLUK_VERIFICATION_MAX_ATTEMPTS: ${MP_PAYLUK_VERIFICATION_MAX_ATTEMPTS:-6}
+  PAYLUK_VERIFICATION_TIMEOUT_SECONDS: ${MP_PAYLUK_VERIFICATION_TIMEOUT_SECONDS:-20}
+  PAYLUK_VERIFICATION_LEASE_SECONDS: ${MP_PAYLUK_VERIFICATION_LEASE_SECONDS:-60}
+  PAYLUK_API_MIN_INTERVAL_SECONDS: ${MP_PAYLUK_API_MIN_INTERVAL_SECONDS:-6}
 services:
   mailpit:
     image: axllent/mailpit:v1.27.10@sha256:b1f1be18af530d939a11ee8820b379e0c88eeec204d904bfad68862adced3a5a
@@ -335,7 +351,7 @@ services:
       SUPPORT_MFA_ENCRYPTION_KEYS: ${MP_SUPPORT_MFA_ENCRYPTION_KEYS:-}
       SUPPORT_MFA_ACTIVE_KEY_ID: ${MP_SUPPORT_MFA_ACTIVE_KEY_ID:-v1}
       SUPPORT_MFA_TTL_SECONDS: ${MP_SUPPORT_MFA_TTL_SECONDS:-900}
-      <<: [*pricepal-model-env, *commerce-env, *job-lane-env]
+      <<: [*pricepal-model-env, *commerce-env, *job-lane-env, *payluk-staging-env]
     ports:
     - 127.0.0.1:${MP_API_PORT:-8000}:8000
     depends_on:
@@ -447,7 +463,7 @@ services:
       WEB_PUSH_ALLOWED_HOSTS: '${MP_WEB_PUSH_ALLOWED_HOSTS:-["fcm.googleapis.com","updates.push.services.mozilla.com","web.push.apple.com"]}'
       CONVERSATION_ENCRYPTION_KEYS: ${MP_CONVERSATION_ENCRYPTION_KEYS:-}
       CONVERSATION_ACTIVE_KEY_ID: ${MP_CONVERSATION_ACTIVE_KEY_ID:-v1}
-      <<: [*pricepal-model-env, *commerce-env, *job-lane-env]
+      <<: [*pricepal-model-env, *commerce-env, *job-lane-env, *payluk-staging-env]
     command:
     - venv/bin/celery
     - -A
@@ -728,7 +744,7 @@ services:
     build:
       context: .
     environment:
-      <<: [*pricepal-model-env, *commerce-env, *job-lane-env]
+      <<: [*pricepal-model-env, *commerce-env, *job-lane-env, *payluk-staging-env]
       OTEL_SERVICE_NAME: martsplaza-dispatcher
       TELEMETRY_ENABLED: ${MP_TELEMETRY_ENABLED:-true}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${MP_OTEL_ENDPOINT:-http://collector:4318}

@@ -1,0 +1,94 @@
+{
+  "recorded_at": "2026-11-13",
+  "base_revision": "95c88da",
+  "environment": "isolated backend_verify PostgreSQL and disposable migration database; provider responses/signatures simulated for application integration",
+  "feature_defaults": {
+    "staging_onboarding": false,
+    "staging_webhook": false,
+    "financial_execution": false
+  },
+  "checks": [
+    {
+      "command": "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_payluk_persistence.py verification/test_payluk_staging.py verification/test_payluk_customers.py verification/test_payluk_webhooks.py verification/test_isolation.py verification/test_settings.py -q --tb=short",
+      "passed": 126,
+      "seconds": 4.72
+    },
+    {
+      "command": ".venv/bin/python -m pytest verification -q -m \"not integration and not broker\" --tb=short -o faulthandler_timeout=20",
+      "passed": 498,
+      "deselected": 1034,
+      "seconds": 18.86,
+      "execution_note": "Initial restricted broad run stalled at the existing notification HTTP boundary test and was stopped. That test passed individually and the bounded full rerun passed with networking permission; no existing assertion changed."
+    },
+    {
+      "command": ".venv/bin/python scripts/verify_payluk_migration.py",
+      "result": "passed",
+      "assertions": [
+        "fresh full upgrade",
+        "empty downgrade/upgrade",
+        "profile encryption column/indexes",
+        "populated downgrade refused without losing the saved notification"
+      ]
+    },
+    {
+      "command": "docker compose --env-file .env.compose -f compose.dev.yaml config --quiet",
+      "result": "passed"
+    }
+  ],
+  "security_properties": [
+    "actor/user ownership and account scope",
+    "active verified-email profile with consent version",
+    "encrypted consented profile snapshot",
+    "committed one-create fence, independent-session visibility and concurrent-call proof",
+    "uncertain-create lookup without repeat POST",
+    "profile/role drift and provider-customer uniqueness review",
+    "raw-byte HMAC authentication with tenant/environment binding",
+    "encrypted durable acknowledgement only after commit",
+    "concurrent deduplication, changed-payload quarantine, separate reversals, unknown-event ignore",
+    "bound ciphertext and key rotation retention",
+    "bounded JSON body and safe unavailable errors"
+  ],
+  "provider_observations": {
+    "merchant_balance_read": "HTTP/envelope 200; returned wallet id, balances, currency and dates, but no numeric merchantId",
+    "real_customer_fixture_creation": "previous E-C02-003, unchanged",
+    "real_webhook_delivery": "not exercised",
+    "sdk_publishable_key": "not exercised",
+    "test_bank_funding": "not exercised"
+  },
+  "remaining": [
+    "confirmed merchantId and public test callback setup",
+    "approved browser consent/profile onboarding",
+    "canonical lookup and durable worker/outbox reconciliation",
+    "escrow structure and provider settlement policy acceptance",
+    "Test Bank/SDK collection and exact commerce binding",
+    "release/refund/withdrawal and provider statement acceptance",
+    "retention, pending inbox monitoring and coordinated replay/rotation operational acceptance",
+    "separate production configuration and release acceptance"
+  ],
+  "source_sha256": {
+    "api/infrastructure/payluk.py": "0c4722c7896da10460ad4e3695156c3e610ce3433f24f07d1e1cd58fbfe4ea5d",
+    "api/infrastructure/payluk_customers.py": "d451f57d3a90c73e46315a45a789d3b6efb46aeb85a5b9e0477ef87959c153f1",
+    "api/infrastructure/payluk_webhooks.py": "61891ab97c5dbdad96cfcdde4f6a2d75a30e4304baa7bc1f922782a661401c6c",
+    "api/infrastructure/payluk_crypto.py": "218eef6655ffdcd56f99744581c909f6dc8a397667b3acd98468b2c84b7b7920",
+    "api/infrastructure/payluk_models.py": "515efa76d6d7d19cc741989a9c4265ad1aac74bf152f5138ba0df4bac1a5e289",
+    "api/infrastructure/payluk_persistence.py": "8057e0a193369ccc2f2183c8d1041bc07c31f795741a3dd791c014f4a757ffdf",
+    "api/infrastructure/payluk_http.py": "ecd340279f958862e06cbcbef2b860ed0cf4c87ce2029da2dc1a12d87f0102f6",
+    "api/infrastructure/settings.py": "8b45774adefd2a16fbd8e0d849dee8eb7237408ebf30b743126142755562a11d",
+    "api/v1/app/router/routers.py": "6741bbdec49b8a0f01f5151ca7fe81958ce6dccc306cbb5d98f69514297f5428",
+    "api/v1/database/registry.py": "b56ec09f3bb025967dd83a97b08526027dd60b301f7cbef4055242e0fd2c72d1",
+    "api/v1/database/migrations/env.py": "99defacdd196cff15c2c8c2322b44ccae1a3e0b6f2f4cd3b282d78368c99dede",
+    "api/v1/database/migrations/versions/c02d20261113a_payluk_staging_intake.py": "39db724621dc7b49e43847dabf17d6f95db2b1c5733a6ae1a4fd43226e78e0ac",
+    "scripts/verify_payluk_migration.py": "2b878420eb8cd2be32ca8c389b8db0ff68deab04bcf50e541648f105b462eef4",
+    "verification/test_payluk_persistence.py": "2c1bce8f6a54210fc1c4e7c2f82adbc7fae20519e59ad4281ff56313af65237e",
+    "verification/test_settings.py": "2c424e4caabea83caab0bd9257166d592fe332fe831b23e23c6ba66ac1eb3afb",
+    "verification/isolation.py": "cd9d0fc725195f33fbc839c1cd675e2cf3cb10265507ba9281792db3f9dbaac1",
+    "compose.dev.yaml": "0ef656041d55a00606c190d755e5c23eb3bfa214ca59152517934651d24faa93",
+    ".env.compose.example": "1bdec93192fbad03eaf91ac6cb04a71572c5e2c2c7ee2b2e6c50fe421c26c1ba",
+    "docs/commerce/payluk-owner-briefing.md": "a5d9dd757ddf1ca964ca06b038b4c64ab4335f12e97081e58fe4ac81e60d10bd",
+    "docs/commerce/payluk-staging.md": "17ea901046e5b667c585e34f607cae236db1f69add16d68bc59f2d8400737b74"
+  },
+  "secret_checks": {
+    "reachable_git_history_findings": 0,
+    "changed_nonignored_source_findings": 0
+  }
+}

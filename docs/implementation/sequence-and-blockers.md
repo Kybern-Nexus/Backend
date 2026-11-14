@@ -446,3 +446,12 @@ dead letters and lane/publisher isolation. No application code/ports/credentials
 volumes or durable task data changed. This resolves E-R03-010's local operational
 follow-up; hardened-image worker, managed failover, lifecycle/provider/protection
 and independent launch acceptance remain separate.
+
+2026-11-13 — Payluk staging reopened (E-C02-003). Merchant read access and synthetic buyer/seller onboarding/lookup/verification passed; repeated runs reuse mappings. Strict customer adapter, private fenced lab journal and HMAC verifier have 90 focused passing checks. Next: PostgreSQL-owned provider identity and durable authenticated intake/canonical lookup, followed by sandbox collection. Timer, commission/waiver/reversal, item and quantity isolation, NGN 1000 minimum, delivery and bank refund gaps remain explicit provider blockers. No financial execution enabled; R-03 launch work remains open.
+
+2026-11-13 — E-C02-004 adds PostgreSQL ownership/consent/create fences and encrypted durable staging callback intake. 126 focused and 498 nonintegration checks pass, as do fresh migration/rollback guards and Compose validation. Both flags and financial execution stay off. Next: canonical lookup and durable worker reconciliation, then approved consent UI and sandbox collection after merchant/callback setup and partner policy acceptance. See docs/commerce/payluk-owner-briefing.md.
+
+2026-11-14 — E-C02-005: checkout activation resolved; actual staging Test Bank
+collection and independent funded-escrow read pass. Application binding, real signed
+callback delivery, browser acceptance and DEC-01 financial contract remain pending.
+Merchant ID is not required for API authentication or checkout.

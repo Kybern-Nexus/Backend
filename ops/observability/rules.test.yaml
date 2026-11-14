@@ -3,6 +3,53 @@ evaluation_interval: 1m
 tests:
   - interval: 1m
     input_series:
+      - series: 'martsplaza_payluk_collection_up{job="collector"}'
+        values: '0+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PaylukDiagnosticsUnavailable
+        exp_alerts:
+          - exp_labels: {severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Payluk diagnostics cannot read their bounded snapshot
+              runbook: docs/commerce/payluk-staging.md#operations-and-recovery
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_payluk_records{operation="verification",outcome="review",job="collector"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PaylukReviewRequired
+        exp_alerts:
+          - exp_labels: {operation: verification, outcome: review, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Payluk verification needs operator review
+              runbook: docs/commerce/payluk-staging.md#operations-and-recovery
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_payluk_oldest_seconds{operation="verification",outcome="queued",job="collector"}'
+        values: '600+0x10'
+      - series: 'martsplaza_payluk_collection_up{job="collector"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PaylukVerificationDelayed
+        exp_alerts:
+          - exp_labels: {operation: verification, outcome: queued, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Payluk canonical reads are not progressing
+              runbook: docs/commerce/payluk-staging.md#operations-and-recovery
+  - interval: 1m
+    input_series:
+      - series: martsplaza_payluk_collection_interval_seconds
+        values: '15+0x10'
+    alert_rule_test:
+      - {eval_time: 6m, alertname: PaylukDiagnosticsUnavailable, exp_alerts: []}
+      - {eval_time: 6m, alertname: PaylukDiagnosticsStale, exp_alerts: []}
+      - {eval_time: 6m, alertname: PaylukReviewRequired, exp_alerts: []}
+      - {eval_time: 6m, alertname: PaylukVerificationDelayed, exp_alerts: []}
+  - interval: 1m
+    input_series:
       - series: 'up{job="collector"}'
         values: '0+0x10'
       - series: 'martsplaza_outbox_oldest_due_seconds{job="collector"}'

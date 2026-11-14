@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-12. Plan: 0.3.0. Current focus: **R-03 — Security assessment and remediation**.
+Snapshot updated: 2026-11-14. Plan: 0.3.0. Current focus: **C-02 — Reservation and stock/payment race protocol**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs R-01; Resolve DEC-07.
+Needs C-01; Resolve DEC-01, DEC-12.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -122,7 +122,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 
 | Decision | State / owner | Required resolution | Directly gates |
 | --- | --- | --- | --- |
-| DEC-01 — Financial partner custody, stock/payment protocol and operation capabilities | open / Unassigned (product/provider/legal) | Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. Product owner prefers Payluk, pending capability/contract/sandbox validation. Review wallet versus bank refunds, withdrawal minimums, independent item holds/releases, receipt-based three-day timers and fee/commission reversal behavior. Confirm Payluk checkout funding/processor route before assuming a separate direct Paystack integration. No requirements relaxed and no provider activated. | C-02, T-01, T-03, T-04, T-05, R-01, R-05 |
+| DEC-01 — Financial partner custody, stock/payment protocol and operation capabilities | open / Unassigned (product/provider/legal) | Staging session and Test Bank collection pass (E-C02-005). Register HTTPS callback, confirm webhook account scope and application binding. Obtain written acceptance for receipt timers, item/quantity minimums/isolation, exact commission/waiver/reversals, delivery settlement and bank refunds/withdrawals. Merchant ID is not an API-authentication or checkout prerequisite. | C-02, T-01, T-03, T-04, T-05, R-01, R-05 |
 | DEC-02 — Exact catalog money and quantity representation | resolved / Codex (engineering implementer) | NGN integer kobo (BIGINT, bounded to exact browser JSON integer range), NUMERIC(24,6) quantities/conversions capped at 10^12, no float/truncated conversion, rational half-up asking-line and ceiling private-floor rounding. Product price basis is explicit and custom measures require merchant facts. Financial allocations are separated into open DEC-12. | D-02, C-01, C-02, T-01, T-05 |
 | DEC-03 — Akure launch delivery and handover/return evidence | open / Unassigned (product/provider) | Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. GIGL preferred. Public BASIC/CLASS plans and prepaid-wallet model documented; no fixed Akure tariff verified. Confirm intra-Akure merchant pickup (Akure omitted from published pickup-city list), actual quotes/fees, API wallet debit timing, return costs and receipt evidence. Coordinate prepaid-carrier cash flow with Payluk escrow; Akure launch scope unchanged. | T-02, R-01, R-05 |
 | DEC-04 — Conversation model adapter and evaluation | resolved / Codex (engineering selection delegated by user) | Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md. | P-02 |
@@ -471,7 +471,7 @@ Repositories: backend, frontend. Requirements: ORD-*, PAY-*, CAT-08.
 
 Scenarios: PP-23, PP-24, PP-25, PP-26.
 
-Next action: Resume provider adapter and signed sandbox protocol acceptance after account verification. Continue independently to T-01 ledger/allocation, keeping real settlement and fulfilment gated. See E-C02-002 for local concurrency, recovery, migration and browser evidence.
+Next action: Configure a public HTTPS test callback and validate signed provider events; connect approved consent and checkout UI to backend-owned quote/order mapping, then verify captured-payment/stock recovery. Confirm commission/waiver/refunds, item/quantity minimums and receipt-controlled release with Payluk.
 
 Acceptance:
 
@@ -483,8 +483,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/commerce/reservation_models.py, api/modules/commerce/reservations.py, api/v1/database/migrations/versions/c02a20261026a_stock_reservations.py, api/infrastructure/jobs/pump.py, api/infrastructure/settings.py, api/infrastructure/telemetry.py, verification/test_stock_reservations.py, scripts/verify_stock_reservation_migration.py, docs/commerce/stock-reservation-foundation.md, docs/implementation/evidence/c-02-reservation-foundation.md, api/modules/commerce/payment_models.py, api/modules/commerce/payments.py, api/modules/commerce/orders.py, api/v1/database/migrations/versions/c02b20261026b_payment_stock_coordination.py, api/v1/database/migrations/versions/c02c20261026c_payment_reconciliation_indexes.py, verification/test_payment_stock_coordination.py, scripts/verify_payment_coordination_migration.py, docs/commerce/payment-stock-coordination.md, docs/implementation/evidence/c-02-local-completion.md
-Evidence: E-C02-001, E-C02-002
+Implementation references: api/modules/commerce/reservation_models.py, api/modules/commerce/reservations.py, api/v1/database/migrations/versions/c02a20261026a_stock_reservations.py, api/infrastructure/jobs/pump.py, api/infrastructure/settings.py, api/infrastructure/telemetry.py, verification/test_stock_reservations.py, scripts/verify_stock_reservation_migration.py, docs/commerce/stock-reservation-foundation.md, docs/implementation/evidence/c-02-reservation-foundation.md, api/modules/commerce/payment_models.py, api/modules/commerce/payments.py, api/modules/commerce/orders.py, api/v1/database/migrations/versions/c02b20261026b_payment_stock_coordination.py, api/v1/database/migrations/versions/c02c20261026c_payment_reconciliation_indexes.py, verification/test_payment_stock_coordination.py, scripts/verify_payment_coordination_migration.py, docs/commerce/payment-stock-coordination.md, docs/implementation/evidence/c-02-local-completion.md, api/infrastructure/payluk.py, api/infrastructure/payluk_customers.py, api/infrastructure/payluk_webhooks.py, scripts/check_payluk_staging.py, scripts/verify_payluk_customers.py, verification/test_payluk_staging.py, verification/test_payluk_customers.py, verification/test_payluk_webhooks.py, verification/isolation.py, verification/test_isolation.py, docs/commerce/payluk-staging.md, api/infrastructure/payluk_crypto.py, api/infrastructure/payluk_models.py, api/infrastructure/payluk_persistence.py, api/infrastructure/payluk_http.py, api/v1/app/router/routers.py, api/v1/database/registry.py, api/v1/database/migrations/env.py, api/v1/database/migrations/versions/c02d20261113a_payluk_staging_intake.py, scripts/verify_payluk_migration.py, verification/test_payluk_persistence.py, verification/test_settings.py, compose.dev.yaml, .env.compose.example, docs/commerce/payluk-owner-briefing.md, docs/configuration/reference.md, api/infrastructure/payluk_api.py, api/infrastructure/payluk_checkout.py, api/infrastructure/payluk_execution_models.py, api/infrastructure/payluk_json.py, api/infrastructure/payluk_monitoring.py, api/infrastructure/payluk_reconciliation.py, api/v1/database/migrations/versions/c02e20261113b_payluk_reconciliation.py, docs/commerce/payluk-checkout-activation-blocker.md, docs/implementation/evidence/payluk-test-collection-2026-11-14.json
+Evidence: E-C02-001, E-C02-002, E-C02-003, E-C02-004, E-C02-005, E-C02-006
 
 ### T-01
 

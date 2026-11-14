@@ -1,4 +1,34 @@
 groups:
+  - name: payluk-staging-health
+    rules:
+      - alert: PaylukDiagnosticsUnavailable
+        expr: max(martsplaza_payluk_collection_up) == 0
+        for: 2m
+        labels: {severity: warning, owner: engineering}
+        annotations:
+          summary: Payluk diagnostics cannot read their bounded snapshot
+          runbook: docs/commerce/payluk-staging.md#operations-and-recovery
+      - alert: PaylukDiagnosticsStale
+        expr: (min(martsplaza_payluk_collection_age_seconds) > clamp_min(3 * max(martsplaza_payluk_collection_interval_seconds), 60)) and (max(martsplaza_payluk_collection_up) == 1)
+        for: 2m
+        labels: {severity: warning, owner: engineering}
+        annotations:
+          summary: Payluk snapshots have stopped advancing
+          runbook: docs/commerce/payluk-staging.md#operations-and-recovery
+      - alert: PaylukReviewRequired
+        expr: max by (operation, outcome) (martsplaza_payluk_records{outcome=~"review|dead"}) > 0
+        for: 5m
+        labels: {severity: warning, owner: engineering}
+        annotations:
+          summary: Payluk verification needs operator review
+          runbook: docs/commerce/payluk-staging.md#operations-and-recovery
+      - alert: PaylukVerificationDelayed
+        expr: (max by (operation, outcome) (martsplaza_payluk_oldest_seconds{operation="verification",outcome=~"queued|retry|running|expired_lease"}) > 300) and on() (max(martsplaza_payluk_collection_up) == 1)
+        for: 5m
+        labels: {severity: warning, owner: engineering}
+        annotations:
+          summary: Payluk canonical reads are not progressing
+          runbook: docs/commerce/payluk-staging.md#operations-and-recovery
   - name: financial-workflow-health
     rules:
       - alert: FinancialDiagnosticsUnavailable

@@ -7,6 +7,12 @@ __pycache__/
 # Credentials and local generated artifacts
 .env
 .env.*
+*.env
+var/private/
+**/*.db
+**/*.db-journal
+**/*.db-wal
+**/*.db-shm
 !.env.example
 !.env.development.example
 !.env.sample

@@ -1,0 +1,210 @@
+{
+  "recorded_at": "2026-11-14",
+  "base_revision": "95c88da",
+  "result": "passed",
+  "checks": {
+    "focused_payluk_settings_isolation": {
+      "passed": 167,
+      "seconds": 9.28
+    },
+    "nonintegration_nonbroker_regression": {
+      "passed": 530,
+      "deselected": 1043,
+      "seconds": 20.41
+    },
+    "migration": "Fresh upgrade through c02e, empty downgrade/re-upgrade and both populated provenance rollback guards passed in disposable database.",
+    "changed_source_secret_scan": {
+      "tool": "gitleaks v8.30.1",
+      "findings": 0
+    },
+    "tracker": "32 tasks / 14 decisions / 119 requirements; valid and acyclic",
+    "release_coverage": "62 scenarios/invariants; no acceptance inferred"
+  },
+  "limitations": [
+    "No production build, deployment or live-money operation in this validation.",
+    "No real public webhook delivered; callback URL not registered.",
+    "Payluk collection evidence is separate E-C02-005; application financial execution remains disabled."
+  ],
+  "source_hashes": [
+    {
+      "path": ".dockerignore",
+      "sha256": "e0081348fbfad0c8ba46e9e208b4cbc9b228168611d18911f09bb803399ba2d0"
+    },
+    {
+      "path": ".env.compose.example",
+      "sha256": "0ff7ab00b4f8d7d46ffcde10b05a646cf24ea5b6165acb06ce1163dd527f5a25"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "7839a10d93e9f2706ef0520a5c1349caf671476a725e1b87566ffd12d5437a4b"
+    },
+    {
+      "path": "api/infrastructure/jobs/pump.py",
+      "sha256": "a16cf157d287fd542d37c3d55337a279fa5ffe4581ce6a8782f2c0c96d0e9bf1"
+    },
+    {
+      "path": "api/infrastructure/payluk.py",
+      "sha256": "b168fa2b34d6b088d246bc474a59f6310b9cc714b399651bb4264d7510414c3a"
+    },
+    {
+      "path": "api/infrastructure/payluk_api.py",
+      "sha256": "aeb8df0453e5b55efdc72198080e67366650422f9574038ade3c0d9c4994dc17"
+    },
+    {
+      "path": "api/infrastructure/payluk_checkout.py",
+      "sha256": "8c50aa243cdb94b3fc18e68c9be3c035864414803b4cdb4511ace55b9b6b12a6"
+    },
+    {
+      "path": "api/infrastructure/payluk_crypto.py",
+      "sha256": "218eef6655ffdcd56f99744581c909f6dc8a397667b3acd98468b2c84b7b7920"
+    },
+    {
+      "path": "api/infrastructure/payluk_customers.py",
+      "sha256": "d451f57d3a90c73e46315a45a789d3b6efb46aeb85a5b9e0477ef87959c153f1"
+    },
+    {
+      "path": "api/infrastructure/payluk_execution_models.py",
+      "sha256": "39a29d7ec593111c0368508e760fd055c0fb201fe72ba9f3127176f250948a59"
+    },
+    {
+      "path": "api/infrastructure/payluk_http.py",
+      "sha256": "ecd340279f958862e06cbcbef2b860ed0cf4c87ce2029da2dc1a12d87f0102f6"
+    },
+    {
+      "path": "api/infrastructure/payluk_json.py",
+      "sha256": "600c13cd10143eaf1544ef16751bf827b49cd6395770176f2c9f67aa9e1a28ba"
+    },
+    {
+      "path": "api/infrastructure/payluk_models.py",
+      "sha256": "a9fa6183cd50d748a3a8cf50f2d0af014fa1ea07d3b519dc7b12747585376475"
+    },
+    {
+      "path": "api/infrastructure/payluk_monitoring.py",
+      "sha256": "ff75937873e6eac0b29536acd1ff11af9275cbeaa714279ea9b133c6d3ea108f"
+    },
+    {
+      "path": "api/infrastructure/payluk_persistence.py",
+      "sha256": "cf797627efd9dc40ade0373640c76d2398523cfa09906d19d8c0cfbc4d213dc2"
+    },
+    {
+      "path": "api/infrastructure/payluk_reconciliation.py",
+      "sha256": "0240b884de84aaada982ba32f3b4408b06e6caf562c120ac62dffc1f4ffa0d7b"
+    },
+    {
+      "path": "api/infrastructure/payluk_webhooks.py",
+      "sha256": "881ae754c0c1ccf1bb2e14754a3f0af7ac343738215481a20cac7b0bb1ccf421"
+    },
+    {
+      "path": "api/infrastructure/settings.py",
+      "sha256": "3a5064401e35f0fd72ce21612522f02f0bff1569846600280145bce2bf60982c"
+    },
+    {
+      "path": "api/infrastructure/telemetry.py",
+      "sha256": "9535814c859493dc17d185ccee0f6a614b6d249a96c2952a75eecb7353c28504"
+    },
+    {
+      "path": "api/infrastructure/worker.py",
+      "sha256": "40991db9c70a47fa3b8aee995237c5e7511ee87a5984b53972efd3dc6f17219a"
+    },
+    {
+      "path": "api/v1/app/router/routers.py",
+      "sha256": "6741bbdec49b8a0f01f5151ca7fe81958ce6dccc306cbb5d98f69514297f5428"
+    },
+    {
+      "path": "api/v1/database/migrations/env.py",
+      "sha256": "b40477a0e8d0275aac3bfb12286d147987af7680964137f415e35cb869acc68d"
+    },
+    {
+      "path": "api/v1/database/migrations/versions/c02d20261113a_payluk_staging_intake.py",
+      "sha256": "39db724621dc7b49e43847dabf17d6f95db2b1c5733a6ae1a4fd43226e78e0ac"
+    },
+    {
+      "path": "api/v1/database/migrations/versions/c02e20261113b_payluk_reconciliation.py",
+      "sha256": "7f3eb7704f32b21f60994571c7a9ce3be31e18802d0b1b04841c94f6c29d8f07"
+    },
+    {
+      "path": "api/v1/database/registry.py",
+      "sha256": "13ae117c27b0c169d696774a4417cdda7dec840f87df72f666c695fdf471e930"
+    },
+    {
+      "path": "compose.dev.yaml",
+      "sha256": "2a1eea5601870a1b97df4645d400f851c3d724562467224ba54ba64c43e53fe4"
+    },
+    {
+      "path": "ops/observability/dashboards/payluk.json",
+      "sha256": "81fab74920a6279fc7bc2f94b835fc3950e09835b8f686806ac87ac36ae9af90"
+    },
+    {
+      "path": "ops/observability/rules.test.yaml",
+      "sha256": "33f11fc7d58320b96c9b22ab27b7917ef41c555cafb5d1d0d657549426f118f0"
+    },
+    {
+      "path": "ops/observability/rules.yaml",
+      "sha256": "db774c2f7a599f71c7260ea1951cdf5b7ff3e986c439217abc14f1bb986ea9ca"
+    },
+    {
+      "path": "scripts/check_payluk_staging.py",
+      "sha256": "5ac955bf4eac0a48b6aa7948f5a7409981cdd9a3c7e1aee3af2e07fbd2e3eecd"
+    },
+    {
+      "path": "scripts/probe_payluk_escrow.py",
+      "sha256": "ed6d5864115b637bd7b1af07b51490061d75ea24dc636232dafadbd4e6f5f933"
+    },
+    {
+      "path": "scripts/verify_payluk_checkout.py",
+      "sha256": "8177e2b366210679305b606b0f1a21a16f5119d6acc95ecf77991d89d37d5204"
+    },
+    {
+      "path": "scripts/verify_payluk_customers.py",
+      "sha256": "fa0c116872a792830bb82835fe0d923eae016399bb29bd26f375230ffc6f32bd"
+    },
+    {
+      "path": "scripts/verify_payluk_migration.py",
+      "sha256": "209b1a3beb1e306f8f2a6a81fe86bfb3d0cdac48454360d13441a0d08c8eacba"
+    },
+    {
+      "path": "verification/isolation.py",
+      "sha256": "c6e15b12b887695b5d71f0a443be9c2f0b189af191f5f32811520fcac20c821f"
+    },
+    {
+      "path": "verification/test_isolation.py",
+      "sha256": "f57aa425e91258e17459ee18d51a00061c5b1e698ddc5fdfce9e3055dda557b3"
+    },
+    {
+      "path": "verification/test_payluk_api.py",
+      "sha256": "b69ca4cbcaf9113b7909880cddf447d498c298b9dba6e528fa03b96b821cec67"
+    },
+    {
+      "path": "verification/test_payluk_checkout.py",
+      "sha256": "37cb5d22b47e594085ce93d6d6dda5509b20fe4e7926a62133a66aa5b7152cc0"
+    },
+    {
+      "path": "verification/test_payluk_customers.py",
+      "sha256": "97b3d0de514fc1d73019069aa43bd6ddb62ed3740ba28ffe0e044747f9f862cf"
+    },
+    {
+      "path": "verification/test_payluk_monitoring.py",
+      "sha256": "214fd1e492ca3c14152c65352427a9c0bf805e2916f504723119729d804a5b32"
+    },
+    {
+      "path": "verification/test_payluk_persistence.py",
+      "sha256": "2c1bce8f6a54210fc1c4e7c2f82adbc7fae20519e59ad4281ff56313af65237e"
+    },
+    {
+      "path": "verification/test_payluk_reconciliation.py",
+      "sha256": "e3fe71107d6805352b0caff36326ec96e6b9ae7cd3ab7d19f164c824afa4af96"
+    },
+    {
+      "path": "verification/test_payluk_staging.py",
+      "sha256": "365dfd8bf2e1fa3c6ee6424ae13b7ba8d2b14e848a4f6bf5800df2cfeceb6617"
+    },
+    {
+      "path": "verification/test_payluk_webhooks.py",
+      "sha256": "cde4cd18930429a3b865307711eaad37cf722ad48f94405c46f4c62d3fca1480"
+    },
+    {
+      "path": "verification/test_settings.py",
+      "sha256": "2c424e4caabea83caab0bd9257166d592fe332fe831b23e23c6ba66ac1eb3afb"
+    }
+  ]
+}

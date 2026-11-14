@@ -1,0 +1,82 @@
+{
+  "recorded_at": "2026-11-14",
+  "environment": "Payluk staging only; synthetic buyer/seller and one pre-existing unfunded escrow",
+  "result": "passed",
+  "observations": {
+    "checkout_session": "created",
+    "checkout_summary_http": 200,
+    "provider": "payluk-test-bank",
+    "virtual_account_initialization_http": 200,
+    "simulated_account_prefix_verified": true,
+    "amount_minor": 100000,
+    "simulated_transfer_http": 200,
+    "checkout_verify_http": 200,
+    "payment_id_present": true,
+    "canonical_state": "OPENED",
+    "canonical_status": "ONGOING",
+    "canonical_merchant_id_present": false,
+    "canonical_environment_present": false
+  },
+  "submission_control": "One transfer; SQLite FULL synchronous durable claim committed before POST; no automatic transfer retries. Raw response retained only in ignored owner-only fixture journal.",
+  "limitations": [
+    "No real funds moved.",
+    "No public callback URL configured or actual webhook delivered.",
+    "No application order, stock or ledger marked paid.",
+    "Browser checkout wait timed out after TLS trust was restored; HTTP provider flow passed, browser acceptance pending.",
+    "Commission, waiver, item/quantity refunds and receipt-release contract remain open."
+  ],
+  "source_hashes": [
+    {
+      "path": "api/infrastructure/payluk.py",
+      "sha256": "b168fa2b34d6b088d246bc474a59f6310b9cc714b399651bb4264d7510414c3a"
+    },
+    {
+      "path": "api/infrastructure/payluk_api.py",
+      "sha256": "aeb8df0453e5b55efdc72198080e67366650422f9574038ade3c0d9c4994dc17"
+    },
+    {
+      "path": "api/infrastructure/payluk_checkout.py",
+      "sha256": "8c50aa243cdb94b3fc18e68c9be3c035864414803b4cdb4511ace55b9b6b12a6"
+    },
+    {
+      "path": "api/infrastructure/payluk_crypto.py",
+      "sha256": "218eef6655ffdcd56f99744581c909f6dc8a397667b3acd98468b2c84b7b7920"
+    },
+    {
+      "path": "api/infrastructure/payluk_customers.py",
+      "sha256": "d451f57d3a90c73e46315a45a789d3b6efb46aeb85a5b9e0477ef87959c153f1"
+    },
+    {
+      "path": "api/infrastructure/payluk_execution_models.py",
+      "sha256": "39a29d7ec593111c0368508e760fd055c0fb201fe72ba9f3127176f250948a59"
+    },
+    {
+      "path": "api/infrastructure/payluk_http.py",
+      "sha256": "ecd340279f958862e06cbcbef2b860ed0cf4c87ce2029da2dc1a12d87f0102f6"
+    },
+    {
+      "path": "api/infrastructure/payluk_json.py",
+      "sha256": "600c13cd10143eaf1544ef16751bf827b49cd6395770176f2c9f67aa9e1a28ba"
+    },
+    {
+      "path": "api/infrastructure/payluk_models.py",
+      "sha256": "a9fa6183cd50d748a3a8cf50f2d0af014fa1ea07d3b519dc7b12747585376475"
+    },
+    {
+      "path": "api/infrastructure/payluk_monitoring.py",
+      "sha256": "ff75937873e6eac0b29536acd1ff11af9275cbeaa714279ea9b133c6d3ea108f"
+    },
+    {
+      "path": "api/infrastructure/payluk_persistence.py",
+      "sha256": "cf797627efd9dc40ade0373640c76d2398523cfa09906d19d8c0cfbc4d213dc2"
+    },
+    {
+      "path": "api/infrastructure/payluk_reconciliation.py",
+      "sha256": "0240b884de84aaada982ba32f3b4408b06e6caf562c120ac62dffc1f4ffa0d7b"
+    },
+    {
+      "path": "api/infrastructure/payluk_webhooks.py",
+      "sha256": "881ae754c0c1ccf1bb2e14754a3f0af7ac343738215481a20cac7b0bb1ccf421"
+    }
+  ]
+}

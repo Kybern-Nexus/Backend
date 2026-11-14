@@ -41,6 +41,15 @@ certificate content/hostname, not configuration construction.
 
 ## Adapter scope
 
+Payluk staging now has separate server-only settings for test credentials,
+merchant scope, customer profile binding, encrypted notification storage and
+explicit feature flags. Both flags default off; enabled staging integrations
+are rejected under `ENVIRONMENT=production`. Compose forwards `MP_PAYLUK_*` values
+to API, worker and dispatcher only. No secret or encrypted profile is browser configuration.
+See [Payluk setup and owner briefing](../commerce/payluk-owner-briefing.md) and
+[staging runbook](../commerce/payluk-staging.md). This does not activate checkout,
+settlement, refunds, withdrawals or a provider event consumer.
+
 `api/infrastructure/clients.py` constructs Redis clients outside cart policy.
 Existing Paystack, SMTP and S3 utility modules are compatibility adapters now
 consuming validated configuration. Their current public methods are preserved.

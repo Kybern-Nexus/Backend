@@ -79,6 +79,43 @@ def test_missing_configuration_is_safe(config):
     assert config["DB_PASSWORD"] not in str(error.value)
 
 
+def payluk_values():
+    import base64
+
+    return {
+        "PAYLUK_MERCHANT_ID": 42,
+        "PAYLUK_SECRET_KEY": "sk_test_synthetic",
+        "PAYLUK_PUBLIC_KEY": "pk_test_synthetic",
+        "PAYLUK_STAGING_WEBHOOK_ENABLED": True,
+        "PAYLUK_ENCRYPTION_KEYS": json.dumps({"v1": base64.b64encode(b"1" * 32).decode()}),
+    }
+
+
+def test_payluk_staging_keys_are_private_and_disabled_by_default(config):
+    defaults = Settings(**config)
+    assert not defaults.PAYLUK_STAGING_WEBHOOK_ENABLED
+    assert not defaults.PAYLUK_STAGING_ONBOARDING_ENABLED
+    configured = Settings(**(config | payluk_values()))
+    assert "sk_test_synthetic" not in configured.model_dump_json()
+    assert "sk_test_synthetic" not in repr(configured)
+    assert "PAYLUK" not in json.dumps(configured.public_browser_config())
+
+
+@pytest.mark.parametrize("override", [
+    {"ENVIRONMENT": "production"}, {"PAYLUK_MERCHANT_ID": 0},
+    {"PAYLUK_MERCHANT_ID": 9223372036854775808},
+    {"PAYLUK_API_BASE_URL": "https://api.payluk.ng"},
+    {"PAYLUK_SECRET_KEY": "sk_live_synthetic"},
+    {"PAYLUK_ENCRYPTION_KEYS": "{}"},
+    {"PAYLUK_ENCRYPTION_KEYS": '{"v1":"invalid"}'},
+    {"PAYLUK_ACTIVE_KEY_ID": "missing"},
+    {"PAYLUK_STAGING_ONBOARDING_ENABLED": True, "PAYLUK_PROFILE_BINDING_KEY": "short"},
+])
+def test_enabled_payluk_rejects_incomplete_or_production_configuration(config, override):
+    with pytest.raises(ValidationError):
+        Settings(**(config | payluk_values() | override))
+
+
 def test_malformed_secret_url_does_not_leak(config):
     secret = "rediss://private-user:private-password@localhost:invalid"
     with pytest.raises(RuntimeError) as error:

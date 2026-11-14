@@ -102,6 +102,8 @@ def main():
                             telemetry._runtime,
                             timeout_ms=settings.FINANCE_METRICS_QUERY_TIMEOUT_MS,
                         )
+                        from api.infrastructure.payluk_monitoring import refresh as refresh_payluk
+                        refresh_payluk(SessionLocal, telemetry._runtime, settings)
                     next_metrics = (
                         time.monotonic() + settings.OTEL_METRIC_INTERVAL_SECONDS
                     )
@@ -127,6 +129,8 @@ def main():
                         time.monotonic() + settings.COMMERCE_RETENTION_INTERVAL_SECONDS
                     )
                 if time.monotonic() >= next_reservation_sweep:
+                    from api.infrastructure.payluk_reconciliation import sweep as sweep_payluk
+                    sweep_payluk(SessionLocal, settings)
                     from api.modules.commerce.reservations import expire_due
 
                     with SessionLocal.begin() as db:

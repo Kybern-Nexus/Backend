@@ -1,0 +1,47 @@
+{
+  "recorded_at": "2026-11-13",
+  "base_revision": "95c88da",
+  "scope": "staging discovery and synthetic customer onboarding; no financial operation",
+  "observed_checks": {
+    "merchant_balance_get": "passed",
+    "merchant_customers_get": "passed",
+    "synthetic_buyer_create_lookup_verify": "passed",
+    "synthetic_seller_create_lookup_verify": "passed",
+    "repeat_mapping_lookup_no_creates": "passed"
+  },
+  "local_checks": {
+    "focused_tests": 90,
+    "passed": 90,
+    "provider_webhook_delivery": "not exercised",
+    "webhook_signature_contract": "synthetic tests only"
+  },
+  "payment_execution_enabled": false,
+  "application_identity_mapping": "pending PostgreSQL integration",
+  "outstanding_contracts": [
+    "receipt-based release timer",
+    "commission base and waitlist waiver",
+    "partial commission reversal",
+    "independent item and quantity refunds",
+    "standard escrow minimum NGN 1000",
+    "delivery settlement and refunds",
+    "bank refund and withdrawal eligibility"
+  ],
+  "source_sha256": {
+    "api/infrastructure/payluk.py": "0c4722c7896da10460ad4e3695156c3e610ce3433f24f07d1e1cd58fbfe4ea5d",
+    "api/infrastructure/payluk_customers.py": "d451f57d3a90c73e46315a45a789d3b6efb46aeb85a5b9e0477ef87959c153f1",
+    "api/infrastructure/payluk_webhooks.py": "61891ab97c5dbdad96cfcdde4f6a2d75a30e4304baa7bc1f922782a661401c6c",
+    "scripts/check_payluk_staging.py": "5ac955bf4eac0a48b6aa7948f5a7409981cdd9a3c7e1aee3af2e07fbd2e3eecd",
+    "scripts/verify_payluk_customers.py": "3dfa24968676b37109bea9ebbfb2c615579644e082e01aef864d1751164e40b2",
+    "verification/test_payluk_staging.py": "365dfd8bf2e1fa3c6ee6424ae13b7ba8d2b14e848a4f6bf5800df2cfeceb6617",
+    "verification/test_payluk_customers.py": "a24d7be4e90773c0597d5319944d6139495225e10426edc33dc6ca1f54740f96",
+    "verification/test_payluk_webhooks.py": "cde4cd18930429a3b865307711eaad37cf722ad48f94405c46f4c62d3fca1480",
+    "verification/isolation.py": "0a4c8d036ab5045da18cc5c4487e256e763c9767df4f003423ac9aef183faaa6",
+    "verification/test_isolation.py": "f57aa425e91258e17459ee18d51a00061c5b1e698ddc5fdfce9e3055dda557b3",
+    ".gitignore": "7839a10d93e9f2706ef0520a5c1349caf671476a725e1b87566ffd12d5437a4b",
+    "docs/commerce/payluk-staging.md": "1e4521c1b9cd6780425ec8f0e85675a476483211d72b100180ef848a437d737d"
+  },
+  "secret_checks": {
+    "reachable_git_history_findings": 0,
+    "changed_nonignored_source_findings": 0
+  }
+}

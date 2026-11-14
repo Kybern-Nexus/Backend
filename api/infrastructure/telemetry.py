@@ -190,6 +190,9 @@ class Runtime:
         self.finance_work = {}
         self.finance_collection_ok = None
         self.finance_updated_at = None
+        self.payluk_work = {}
+        self.payluk_collection_ok = None
+        self.payluk_updated_at = None
 
         from opentelemetry.metrics import Observation
 
@@ -415,6 +418,24 @@ class Runtime:
                 )
             ],
         )
+        from api.infrastructure.payluk_monitoring import BUCKETS as PAYLUK_BUCKETS
+        for name, unit, index in [("records", "{record}", 0), ("oldest", "s", 1)]:
+            meter.create_observable_gauge(
+                "martsplaza.payluk." + name, unit=unit,
+                callbacks=[lambda options, offset=index: [
+                    Observation(self.payluk_work[key][offset], {"operation": key[0], "outcome": key[1]})
+                    for key in PAYLUK_BUCKETS if key in self.payluk_work
+                ]],
+            )
+        meter.create_observable_gauge("martsplaza.payluk.collection_up", callbacks=[
+            lambda options: [Observation(int(self.payluk_collection_ok))] if self.payluk_collection_ok is not None else []
+        ])
+        meter.create_observable_gauge("martsplaza.payluk.collection_age", unit="s", callbacks=[
+            lambda options: [Observation(max(0, perf_counter() - self.payluk_updated_at))] if self.payluk_updated_at is not None else []
+        ])
+        meter.create_observable_gauge("martsplaza.payluk.collection_interval", unit="s", callbacks=[
+            lambda options: [Observation(settings.OTEL_METRIC_INTERVAL_SECONDS)]
+        ])
         self.tracer = self.traces.get_tracer("martsplaza.foundation", "1.0")
         self.logger = self.logs.get_logger("martsplaza.diagnostics", "1.0")
 
@@ -517,6 +538,8 @@ def span(operation, *, parent=None, kind=SpanKind.INTERNAL):
         "finance.case.decide",
         "payout.statement",
         "finance.collect",
+        "payluk.verify",
+        "payluk.collect",
         "commerce.promotion.write",
         "fulfilment.write",
         "dialogue.model",

@@ -91,3 +91,6 @@ var/public-media/
 # Isolated security tooling and local advisory reports (CI retains artifacts).
 .venv-security/
 /dependency-audit.json
+
+# Private Payluk staging fixture state, including SQLite recovery sidecars.
+/var/private/payluk/

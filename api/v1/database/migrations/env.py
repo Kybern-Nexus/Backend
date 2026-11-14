@@ -1,6 +1,8 @@
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from api.v1.database.db import Base
+from api.infrastructure.payluk_models import PaylukCustomerBinding, PaylukWebhookIntake  # noqa: F401
+from api.infrastructure.payluk_execution_models import PaylukVerification, PaylukAPIBudget  # noqa: F401
 
 # Import all models here so Alembic can detect them
 from api.v1.app.user.models.user_model import User

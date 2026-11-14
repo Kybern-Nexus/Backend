@@ -522,3 +522,40 @@ dead letters and lane/publisher isolation. No application code/ports/credentials
 volumes or durable task data changed. This resolves E-R03-010's local operational
 follow-up; hardened-image worker, managed failover, lifecycle/provider/protection
 and independent launch acceptance remain separate.
+
+## 2026-11-13 — Payluk staging discovery reopened
+
+- Owner supplied test keys; private ignored configuration created with mode 0600.
+- Merchant balance and customer-list read probes returned HTTP/envelope 200.
+- Added a staging-only bounded read probe, safe CLI and 16 passing checks covering credential redaction, origin/key restrictions, redirects, malformed responses and transport failures.
+- See docs/commerce/payluk-staging.md for scope and the transactional implementation sequence. No customer or financial resource created; browser checkout, financial execution, DEC-01 and launch acceptance remain open.
+
+## 2026-11-13 — Payluk synthetic onboarding and authentication (E-C02-003)
+
+- Created and verified staging buyer/seller fixtures; repeat runs reuse mappings without creates. Private durable lab journal fences uncertain POSTs and account scope. Application PostgreSQL customer mapping remains pending.
+- Added strict customer contract adapter and raw-byte HMAC-SHA512 staging verifier; no public callback route or settlement activation. 90 focused provider/isolation/settings checks passed.
+- Recorded provider gaps for receipt timers, commission base/waiver/reversals, item/quantity isolation, the standard escrow minimum, delivery settlement and bank refunds. No requirements relaxed or acceptance criterion closed.
+- Current focus returns to C-02 external integration following the owner's active Payluk account and test keys. R-03 retains its unfinished launch work.
+
+## 2026-11-13 — PostgreSQL Payluk identity and durable intake (E-C02-004)
+
+- Added encrypted, account/user-owned customer mappings with consent provenance, committed create fencing, uncertain-create reconciliation and review for ownership/profile/permission conflicts.
+- Added default-disabled staging callback intake: raw HMAC verification, account/environment scope, encrypted commit-before-ack storage, concurrent deduplication, conflict review and separate reversals. No financial consumer or money/stock mutation enabled.
+- 126 focused checks and 498 nonintegration/nonbroker regression checks pass; fresh migration, empty roundtrip, populated rollback guard and Compose config pass. Initial restricted regression stalled; unchanged notification tests and the complete bounded rerun passed with networking permission.
+- Wrote the owner briefing with configuration, required merchant ID/callback/Test Bank setup and partner compatibility/fee questions. Actual callbacks, canonical processing, SDK payment and production acceptance remain pending. No task acceptance criterion closed.
+
+## 2026-11-14 — Payluk staging collection passes
+
+- E-C02-005 records successful checkout activation, simulated ₦1,000 collection,
+  checkout verification and independent `OPENED / ONGOING` merchant API read.
+- No real funds moved; no actual callback was delivered or MartsPlaza order marked paid.
+  Browser wait timed out; HTTP-flow evidence does not claim browser acceptance.
+- C-02 stays implemented with provider/application acceptance incomplete; DEC-01
+  remains open. Merchant ID is an additional webhook scope check, not API authentication.
+
+## 2026-11-14 — Payluk pre-push validation
+
+- E-C02-006: 167 focused checks and 530 nonintegration/nonbroker regressions pass;
+  disposable migration upgrade/roundtrip and both populated rollback guards pass.
+- Changed-source secret scan has zero findings. Keys and fixture journals stay ignored.
+- No callback delivery, production deployment or application payment acceptance inferred.

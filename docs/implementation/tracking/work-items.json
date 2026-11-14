@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-12",
-  "current_focus": "R-03",
+  "last_updated": "2026-11-14",
+  "current_focus": "C-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -81,8 +81,12 @@
       "owner_role": "product/provider/legal",
       "owner": null,
       "resolution": null,
-      "evidence_refs": [],
-      "next_action": "Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. Product owner prefers Payluk, pending capability/contract/sandbox validation. Review wallet versus bank refunds, withdrawal minimums, independent item holds/releases, receipt-based three-day timers and fee/commission reversal behavior. Confirm Payluk checkout funding/processor route before assuming a separate direct Paystack integration. No requirements relaxed and no provider activated."
+      "evidence_refs": [
+        "E-C02-003",
+        "E-C02-004",
+        "E-C02-005"
+      ],
+      "next_action": "Staging session and Test Bank collection pass (E-C02-005). Register HTTPS callback, confirm webhook account scope and application binding. Obtain written acceptance for receipt timers, item/quantity minimums/isolation, exact commission/waiver/reversals, delivery settlement and bank refunds/withdrawals. Merchant ID is not an API-authentication or checkout prerequisite."
     },
     {
       "id": "DEC-02",
@@ -1431,7 +1435,11 @@
       ],
       "evidence_refs": [
         "E-C02-001",
-        "E-C02-002"
+        "E-C02-002",
+        "E-C02-003",
+        "E-C02-004",
+        "E-C02-005",
+        "E-C02-006"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1452,10 +1460,45 @@
         "verification/test_payment_stock_coordination.py",
         "scripts/verify_payment_coordination_migration.py",
         "docs/commerce/payment-stock-coordination.md",
-        "docs/implementation/evidence/c-02-local-completion.md"
+        "docs/implementation/evidence/c-02-local-completion.md",
+        "api/infrastructure/payluk.py",
+        "api/infrastructure/payluk_customers.py",
+        "api/infrastructure/payluk_webhooks.py",
+        "scripts/check_payluk_staging.py",
+        "scripts/verify_payluk_customers.py",
+        "verification/test_payluk_staging.py",
+        "verification/test_payluk_customers.py",
+        "verification/test_payluk_webhooks.py",
+        "verification/isolation.py",
+        "verification/test_isolation.py",
+        "docs/commerce/payluk-staging.md",
+        "api/infrastructure/payluk_crypto.py",
+        "api/infrastructure/payluk_models.py",
+        "api/infrastructure/payluk_persistence.py",
+        "api/infrastructure/payluk_http.py",
+        "api/v1/app/router/routers.py",
+        "api/v1/database/registry.py",
+        "api/v1/database/migrations/env.py",
+        "api/v1/database/migrations/versions/c02d20261113a_payluk_staging_intake.py",
+        "scripts/verify_payluk_migration.py",
+        "verification/test_payluk_persistence.py",
+        "verification/test_settings.py",
+        "compose.dev.yaml",
+        ".env.compose.example",
+        "docs/commerce/payluk-owner-briefing.md",
+        "docs/configuration/reference.md",
+        "api/infrastructure/payluk_api.py",
+        "api/infrastructure/payluk_checkout.py",
+        "api/infrastructure/payluk_execution_models.py",
+        "api/infrastructure/payluk_json.py",
+        "api/infrastructure/payluk_monitoring.py",
+        "api/infrastructure/payluk_reconciliation.py",
+        "api/v1/database/migrations/versions/c02e20261113b_payluk_reconciliation.py",
+        "docs/commerce/payluk-checkout-activation-blocker.md",
+        "docs/implementation/evidence/payluk-test-collection-2026-11-14.json"
       ],
-      "blocker": "Only user-deferred external acceptance remains: Payluk capability/protocol verification, real adapter/signatures and sandbox evidence, confirmed fees/taxes/custody/refunds under DEC-01/DEC-12 and C-01 live acceptance. No public funding or callback bypass is enabled. All provider-independent C-02 implementation is complete.",
-      "next_action": "Resume provider adapter and signed sandbox protocol acceptance after account verification. Continue independently to T-01 ledger/allocation, keeping real settlement and fulfilment gated. See E-C02-002 for local concurrency, recovery, migration and browser evidence.",
+      "blocker": "Staging collection now passes (E-C02-005). Actual callback delivery/account scope, application order-to-escrow/payment binding, approved consent UI and DEC-01 financial-policy acceptance remain pending. Application financial execution remains disabled.",
+      "next_action": "Configure a public HTTPS test callback and validate signed provider events; connect approved consent and checkout UI to backend-owned quote/order mapping, then verify captured-payment/stock recovery. Confirm commission/waiver/refunds, item/quantity minimums and receipt-controlled release with Payluk.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5378,6 +5421,78 @@
         "docs/security/r-03-worker-recovery-2026-11-13.md",
         "docs/implementation/evidence/r-03-worker-recovery-2026-11-13.json",
         "docs/implementation/evidence/r-03-worker-recovery-source-2026-11-13.json"
+      ]
+    },
+    {
+      "id": "E-C02-003",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-13",
+      "revision": "Backend base 95c88da plus source hashes in attached staging evidence",
+      "environment": "Payluk staging, synthetic example.invalid customers; private fixture journal; isolated mocked contract/security checks",
+      "commands": [
+        "scripts/check_payluk_staging.py --env-file <private ignored file>: passed",
+        "scripts/verify_payluk_customers.py --env-file <private ignored file> --create-fixtures: synthetic buyer and seller verified",
+        "scripts/verify_payluk_customers.py --env-file <private ignored file>: mappings reused, no creates",
+        "Focused Payluk, isolation and settings checks: 90 passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-staging.md",
+        "docs/implementation/evidence/payluk-staging-onboarding-2026-11-13.json"
+      ]
+    },
+    {
+      "id": "E-C02-004",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-13",
+      "revision": "Backend base 95c88da plus source hashes in attached PostgreSQL intake evidence",
+      "environment": "Real isolated PostgreSQL and disposable migration DB; signed synthetic HTTP callbacks and simulated provider responses; actual provider intake not enabled",
+      "commands": [
+        "Focused Payluk/isolation/settings checks: 126 passed in 4.72s",
+        "Nonintegration/nonbroker regression: 498 passed, 1034 deselected in 18.86s",
+        "Fresh migration, empty roundtrip and populated rollback guard: passed",
+        "Compose config validation: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-owner-briefing.md",
+        "docs/commerce/payluk-staging.md",
+        "docs/implementation/evidence/payluk-postgres-intake-2026-11-13.json"
+      ]
+    },
+    {
+      "id": "E-C02-005",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base 95c88da plus source hashes in collection report",
+      "environment": "Actual Payluk staging; synthetic existing escrow; Test Bank funds only",
+      "commands": [
+        "scripts/verify_payluk_checkout.py --env-file <private ignored file> --retry-after-activation: session_created",
+        "Published checkout summary/initialization and one durably fenced Test Bank transfer: HTTP 200",
+        "Published checkout verification: HTTP 200 with payment ID; independent merchant API read: OPENED/ONGOING"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-test-collection-2026-11-14.json",
+        "docs/commerce/payluk-checkout-activation-blocker.md"
+      ]
+    },
+    {
+      "id": "E-C02-006",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base 95c88da plus exact source hashes in attached validation report",
+      "environment": "Isolated PostgreSQL / synthetic settings; disposable migration database; provider calls mocked in tests",
+      "commands": [
+        "167 focused Payluk/settings/isolation checks passed",
+        "530 nonintegration/nonbroker regression checks passed; 1043 deselected",
+        "Fresh migration/empty roundtrip/both populated rollback guards passed",
+        "Changed-source gitleaks v8.30.1: zero findings",
+        "Tracker and release coverage checks passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-prepush-validation-2026-11-14.json"
       ]
     }
   ],

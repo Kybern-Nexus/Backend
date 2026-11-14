@@ -22,12 +22,15 @@ def test_developer_credentials_not_inherited():
             "DB_NAME": "production",
             "DB_PASSWORD": "private",
             "PAYSTACK_SECRET_KEY": "private",
+            "PAYLUK_SECRET_KEY": "private",
+            "PAYLUK_PUBLIC_KEY": "private",
             "R2_SECRET_ACCESS_KEY": "private",
         }
     )
     assert env["DB_NAME"] == "backend_verify"
     assert "private" not in env.values()
     assert env["ENVIRONMENT"] == "test"
+    assert env["PAYLUK_SECRET_KEY"] == env["PAYLUK_PUBLIC_KEY"] == ""
 
 
 def test_clock_can_cross_deadline_without_sleep(controlled_clock):

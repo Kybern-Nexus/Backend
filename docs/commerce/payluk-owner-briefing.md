@@ -1,0 +1,217 @@
+# Payluk integration: owner briefing
+
+Status: 2026-11-14. MartsPlaza is a product of **Kybern Nexus Limited**.
+
+**Checkout activation is resolved.** A ₦1,000 simulated Test Bank collection
+succeeded and an independent merchant API read confirmed `OPENED / ONGOING`.
+No real money moved. See the [updated evidence and historical blocker](payluk-checkout-activation-blocker.md).
+Application payment binding, real callback delivery and financial-policy acceptance
+remain incomplete; checkout is not enabled for MartsPlaza orders.
+
+## What is working
+
+- The supplied test secret successfully reads the Payluk merchant balance and
+  merchant customer list.
+- A synthetic buyer and seller were created in staging, retrieved and checked
+  against their profiles. Repeated runs reuse the same records without creating
+  duplicates. This does not mean real MartsPlaza accounts have been uploaded.
+- The backend has PostgreSQL customer ownership, consent provenance, encrypted
+  profile snapshots, a durable create fence and reconciliation states. It checks
+  the authenticated actor, verified email, active account, profile and provider
+  permissions. A changed profile goes to review. The public consent/onboarding
+  UI has not been connected.
+- A staging callback endpoint authenticates the raw-body HMAC-SHA512 signature,
+  checks merchant/environment, encrypts and commits the notification before
+  returning 202. Duplicate deliveries are recorded once; conflicting data goes
+  to review. Unknown events are retained as ignored.
+- Both application integration flags default to off. The staging route cannot
+  be enabled in production. Checkout, stock confirmation, release, refunds and
+  withdrawals are not enabled by any of this work.
+
+The actual provider has **not yet delivered a callback** to this environment.
+Callback tests use synthetic signed requests against the real application and
+PostgreSQL. The publishable key has now been exercised through the official
+SDK/session endpoint. After activation, session creation and a simulated test
+payment succeeded. No real funds movement has occurred.
+Application mapping tests use simulated provider responses; the real Payluk
+customer fixtures remain separate from application users.
+
+The read-only reconciliation worker, leases/recovery, shared read budget,
+canonical snapshots, monitoring/dashboard/alerts and SDK session transport are
+now implemented. They do not constitute an accepted payment/release adapter.
+
+The real ₦1,000 escrow probe returned ₦15 total fee. That is a quote, not proof
+of a provider-only rate or commission split. The 2% illustration below remains
+an illustration from the docs, not our account's confirmed fee schedule.
+
+## What Payluk does in the intended design
+
+1. MartsPlaza creates the buyer/seller as customers under its Payluk merchant
+   account, after appropriate profile-sharing consent.
+   Buyers will need a mobile number at this stage; lightweight email/social
+   registration alone does not currently provide a complete Payluk profile.
+2. A backend-owned order/quote creates the accepted escrow structure.
+3. Payluk Checkout collects buyer payment into partner custody, using a temporary
+   virtual account. Staging testing uses the Payluk Test Bank.
+4. An authenticated notification triggers canonical server-side verification.
+   Only that verified result can enter our existing payment/stock/ledger flow.
+5. Receipt, disputes, refunds and releases follow the agreed platform rules once
+   Payluk's contract has been confirmed to support them.
+
+We are **not** adding another direct Paystack checkout to this flow. Payluk may
+use payment rails internally; the API docs do not guarantee which processor.
+`pay-escrow-buy` spends an existing buyer wallet balance and is not a substitute
+for collecting a new buyer payment. A browser SDK success callback, wallet
+balance change or signed webhook alone is not authoritative payment proof.
+
+## Commercial rules that stay in place
+
+- MartsPlaza commission is 3% of each item's agreed negotiated price **before a
+  merchant promotion**, excluding delivery.
+- Eligible waitlist merchants have zero MartsPlaza commission for 30 days from
+  first qualifying store activation. Provider charges are not automatically
+  waived. Payment-time snapshots lock the agreed commission.
+- Commission reverses proportionally on refunded quantities. Buyers receive the
+  amount actually paid, with the agreed fault-based delivery/return rules.
+- Sellers bear provider fees. Seller-fault refunds do not silently deduct
+  non-refundable provider fees from the buyer.
+
+**Do not set a global 3% Payluk commission and assume this implements our policy.**
+Payluk describes an account-level rate, while our waiver differs per merchant and
+our commission base can differ from the discounted escrow amount. For example,
+a ₦9,000 negotiated price with a ₦1,000 promotion still earns ₦270 commission,
+not ₦240. We need an accepted way to represent that exactly.
+
+## Illustrative money breakdown, not an accepted provider quote
+
+Suppose merchandise is ₦10,000, there is no promotion/waiver, the courier quote is
+₦1,000, and the only provider charge is the documented 2% of merchandise:
+
+| Allocation | Amount |
+| --- | ---: |
+| Buyer pays | ₦11,000 |
+| MartsPlaza 3% commission | ₦300 |
+| Illustrative Payluk 2% charge | ₦200 |
+| Seller receives before any other confirmed charges | ₦9,500 |
+| Delivery allocation | ₦1,000 |
+
+This is **not** the final settlement amount: collection, withdrawal, VAT,
+non-refundable fees, caps and any additional partner charges need confirmation.
+Always use the provider's returned quote and agreed fee contract. Delivery is
+not MartsPlaza commission. Payluk's documentation credits delivery to the merchant
+wallet at escrow completion; it does not prove automatic payment to GIGL, or how
+we fund a delivery booking before receipt. That working-capital/settlement path
+still needs a decision and provider confirmation.
+Payluk's API expresses amounts in naira, including decimal kobo; our ledger uses
+integer kobo. The financial adapter must make that conversion exactly and must
+not assume a gateway's minor-unit convention applies to Payluk.
+
+## Questions Payluk needs to answer
+
+| Area | Our requirement / question |
+| --- | --- |
+| Receipt and seller claims | Can seller claims be disabled or controlled so release follows verified delivery/pickup and our three-day dispute window? Docs currently describe claims one day after a delivery window. |
+| Independent items | Can one item be held/disputed/refunded while unrelated items in the same store order release normally? Include partial quantities and split outcomes. |
+| Minimum amount | Standard escrows currently document a ₦1,000 minimum. How do we support cheaper items and small custom food quantities without compromising item-level protection? |
+| Commission | Can each escrow represent our exact pre-promotion commission and individual merchant waiver, rather than only a global rate? |
+| Commission reversals | Can our merchant commission reverse proportionally on partial/full refunds? Docs say split resolutions retain the escrow fee and charge commission once. Separate our reversible commission from non-refundable provider charges. |
+| Delivery | Additional fees are standard-escrow-only and settle at completion. How are per-item delivery refunds and courier payment before receipt supported? What applies to milestones? |
+| Bank refunds | Docs describe buyer-wallet refunds. Can refunds reach the buyer's bank account, with what KYC, minimums, fees and completion evidence? |
+| Merchant KYC and withdrawals | What must each seller submit? Can KYC be completed without forcing our buyers to undergo seller-level onboarding? Confirm withdrawal minimums, partial withdrawals and verified bank ownership. |
+| All fees | Provide the business fee schedule for collection, escrow, settlement, withdrawal, disputes, refunds and VAT, including who pays each and whether it is refundable. |
+| Custody and operating roles | Confirm the contracting/custody entity, safeguarding, marketplace responsibilities and what MartsPlaza may control. A provider wallet alone does not settle our regulatory responsibilities. |
+| Reliability | Confirm create idempotency, lookup/reference guarantees, webhook replay, event identity, rate limits and statement export. Docs differ between 10 and 60 requests/minute. |
+
+These are open compatibility questions, not evidence that every capability is
+impossible. We will evaluate supported alternatives with you before changing a
+product requirement. No fallback financial behavior is silently enabled.
+
+## What you need to obtain or configure
+
+1. Confirm the numeric **merchant ID** and merchant API/super-admin scope for
+   Kybern Nexus Limited. The read checks work, but we must bind callbacks to the
+   correct account; do not substitute a customer ID or guess the value.
+2. Arrange a stable public HTTPS **test callback URL** reaching our API. The
+   endpoint path is `/api/v1/integrations/payluk/staging/webhook`. A localhost URL
+   on your laptop cannot receive provider callbacks. We have not registered a
+   callback or created a tunnel automatically. Route directly to the API and
+   preserve its raw body/signature header; do not assume the frontend's browser
+   API proxy forwards provider callbacks unchanged.
+3. Configure the callback in Payluk's **test** business settings, then request a
+   real sandbox delivery/replay once our environment is configured and reachable.
+   Keep test and live callback URLs/secrets separate.
+4. Obtain Test Bank access and the supported sandbox/KYC test identities. Use
+   synthetic accounts and simulated funds, not real BVNs or bank credentials.
+5. Get written answers to the compatibility/fee questions above. We can continue
+   provider-independent engineering while these are pending.
+
+Never place the secret key, encryption key ring or profile-binding key in
+frontend variables, screenshots, Git or browser requests. The publishable key is
+intended for the SDK, but has not yet been wired into our browser checkout.
+
+## Application settings
+
+Compose uses `MP_` prefixes in ignored `.env.compose`; direct Python execution
+uses the unprefixed names below. The fixture CLI reads unprefixed test keys from
+the separate ignored `payluk.staging.env`. These files are not interchangeable
+automatically. Copy private values locally into the correct configuration.
+
+| Setting | Purpose |
+| --- | --- |
+| `PAYLUK_API_BASE_URL` | Staging origin, `https://staging.api.payluk.ng` |
+| `PAYLUK_CHECKOUT_BASE_URL` | Separate publishable-key checkout host, `https://staging.live.payluk.ng` |
+| `PAYLUK_SECRET_KEY`, `PAYLUK_PUBLIC_KEY` | The supplied test credentials |
+| `PAYLUK_MERCHANT_ID` | Confirmed numeric account scope |
+| `PAYLUK_PROFILE_BINDING_KEY` | Dedicated random secret, at least 32 characters; do not casually rotate existing profile fingerprints |
+| `PAYLUK_ENCRYPTION_KEYS` | JSON map of key IDs to base64-encoded random 32-byte AES keys; keep old keys while encrypted records need them |
+| `PAYLUK_ACTIVE_KEY_ID` | Key used for new encrypted profiles/notifications; defaults to `v1` |
+| `PAYLUK_STAGING_ONBOARDING_ENABLED` | Enables the internal staging mapping service; defaults off and does not add a public consent UI |
+| `PAYLUK_STAGING_WEBHOOK_ENABLED` | Enables durable staging notification intake; defaults off and does not enable payment execution |
+| `PAYLUK_STAGING_RECONCILIATION_ENABLED` | Enables read-only canonical verification jobs/recovery; defaults off and does not enable financial execution |
+
+The callback answers 202 only after commit, 401 for untrusted notifications, 413
+for an oversized body, 415 for non-JSON content, and 503 when it cannot save the
+notification. Disabled staging intake answers 404. Saved `pending` records can
+enter the separately enabled canonical lookup worker; no financial consumer is
+active. Conflicts use
+`review`; unknown event names use `ignored`.
+Back up the encryption key ring separately from the database and retain old
+keys while their records are needed. Coordinate API-secret rotation with Payluk's
+callback retry/replay behavior; API signing keys and storage-encryption keys
+serve different purposes.
+
+Apply the normal Alembic upgrade before enabling these features. The new revision
+is now `c02e20261113b` after the intake foundation `c02d20261113a`. Populated
+provenance blocks downgrade. Key
+retention/rotation, personal-data retention, audited replay and
+production operational acceptance still need completion before launch.
+
+## What comes next
+
+1. Obtain checkout activation, confirmed account scope and reachable test
+   callbacks; exercise the implemented canonical worker against real deliveries.
+2. Connect approved profile consent and eligible onboarding screens.
+3. Choose the escrow-to-item structure after resolving the partner questions.
+4. Exercise Checkout SDK + Test Bank, then exact payment/stock/ledger binding.
+5. Validate release, disputes, partial refunds, delivery settlements, merchant
+   KYC/withdrawals and statements end to end.
+6. Perform a separate production configuration and release review. The current
+   staging gate deliberately cannot be turned into production merely by swapping
+   keys. GIGL onboarding/quotes and Akure delivery validation remain separate work.
+
+The read-only connector and operational foundation are implemented. Browser
+consent and accepted financial adapters still require engineering and validation;
+payment execution remains gated by the partner contract and staging evidence.
+
+## Official references
+
+- [Developer portal](https://www.payluk.ng/developers)
+- [Authentication and merchant permissions](https://docs.payluk.ng/authentication)
+- [Checkout SDK](https://docs.payluk.ng/sdk/introduction)
+- [Fees and settlement](https://docs.payluk.ng/concepts/fees-and-settlement)
+- [Webhooks](https://docs.payluk.ng/concepts/webhooks)
+- [Standard escrow creation](https://docs.payluk.ng/api-reference/escrow/create-escrow)
+- [Payluk Test Bank](https://docs.payluk.ng/guides/payluk-test-bank)
+
+Implementation details, private fixture commands and earlier staging evidence:
+[Payluk staging runbook](payluk-staging.md).

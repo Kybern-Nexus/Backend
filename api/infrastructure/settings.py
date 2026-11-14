@@ -120,6 +120,21 @@ class Settings(BaseSettings):
     WEB_PUSH_ACTIVE_KEY_ID: str = "v1"
     WEB_PUSH_ALLOWED_HOSTS: list[str] = ["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"]
     CONVERSATION_ENCRYPTION_KEYS: SecretStr = SecretStr("")
+    PAYLUK_API_BASE_URL: str = "https://staging.api.payluk.ng"
+    PAYLUK_CHECKOUT_BASE_URL: str = "https://staging.live.payluk.ng"
+    PAYLUK_SECRET_KEY: SecretStr = SecretStr("")
+    PAYLUK_PUBLIC_KEY: SecretStr = SecretStr("")
+    PAYLUK_MERCHANT_ID: int = Field(default=0, ge=0, le=9223372036854775807)
+    PAYLUK_STAGING_ONBOARDING_ENABLED: bool = False
+    PAYLUK_STAGING_WEBHOOK_ENABLED: bool = False
+    PAYLUK_STAGING_RECONCILIATION_ENABLED: bool = False
+    PAYLUK_VERIFICATION_MAX_ATTEMPTS: int = Field(default=6, ge=1, le=20)
+    PAYLUK_VERIFICATION_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
+    PAYLUK_VERIFICATION_LEASE_SECONDS: int = Field(default=60, ge=45, le=300)
+    PAYLUK_API_MIN_INTERVAL_SECONDS: int = Field(default=6, ge=6, le=3600)
+    PAYLUK_PROFILE_BINDING_KEY: SecretStr = SecretStr("")
+    PAYLUK_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
+    PAYLUK_ACTIVE_KEY_ID: str = Field(default="v1", pattern=r"^[a-zA-Z0-9_-]{1,32}$")
     PRICEPAL_MODEL_PROVIDER: Literal["disabled", "gemini"] = "gemini"
     PRICEPAL_MODEL_CHAT_ENABLED: bool = False
     PRICEPAL_MODEL_NAME: str = Field(
@@ -216,6 +231,26 @@ class Settings(BaseSettings):
                     "Media endpoints must be origins without paths or query"
                 )
         return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def payluk_staging_configuration(self):
+        if self.PAYLUK_STAGING_ONBOARDING_ENABLED or self.PAYLUK_STAGING_WEBHOOK_ENABLED or self.PAYLUK_STAGING_RECONCILIATION_ENABLED:
+            from api.infrastructure.payluk import StagingConfig
+
+            if self.ENVIRONMENT == "production" or self.PAYLUK_MERCHANT_ID <= 0:
+                raise ValueError("Payluk staging requires a nonproduction environment and merchant scope")
+            StagingConfig(
+                self.PAYLUK_SECRET_KEY.get_secret_value(),
+                self.PAYLUK_PUBLIC_KEY.get_secret_value(),
+                self.PAYLUK_API_BASE_URL,
+                self.PAYLUK_CHECKOUT_BASE_URL,
+            )
+            if self.PAYLUK_STAGING_ONBOARDING_ENABLED and len(self.PAYLUK_PROFILE_BINDING_KEY.get_secret_value()) < 32:
+                raise ValueError("Payluk profile binding key is required")
+            from api.infrastructure.payluk_crypto import keyring
+
+            keyring(self)
+        return self
 
     @model_validator(mode="after")
     def distinct_job_queues(self):
