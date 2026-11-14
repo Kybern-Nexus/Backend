@@ -62,7 +62,10 @@ from api.modules.notifications.runner import accept_event as notification_email
 from api.infrastructure.payluk_reconciliation import accept_event as payluk_verify
 from api.infrastructure.payluk_capture_workflow import accept_event as payluk_capture
 
+from api.infrastructure.payluk_application import accept_event as payluk_apply
+
 handlers = {
+    "payluk.capture.apply": payluk_apply,
     "payluk.capture": payluk_capture,
     "payluk.capture.discover": payluk_capture,
     "payluk.verify": payluk_verify,

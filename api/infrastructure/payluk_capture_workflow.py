@@ -199,6 +199,8 @@ async def step_capture(factory,buyer_id,attempt_id,*,config,adapter=None,now=Non
                         encoded=evidence_json(evidence);row.evidence_digest=hashlib.sha256(encoded.encode()).hexdigest();row.verified_at=finished
                         row.encrypted_evidence=seal(encoded.encode(),evidence_aad(row),config)
                         row.state='verified';row.reason=None;jobs.cancel_deadline(db,row.recovery_id)
+                        from api.infrastructure.payluk_application import queue_application
+                        queue_application(db,row,config=config,now=finished)
                         return {'state':'verified'}
                 row.state='pending';row.next_at=finished+timedelta(seconds=config.PAYLUK_API_MIN_INTERVAL_SECONDS);wake(db,row,row.next_at)
             except (ValueError,TypeError,KeyError,HTTPException):review(db,row,'canonical_mismatch',finished)

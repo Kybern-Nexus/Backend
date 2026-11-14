@@ -44,3 +44,18 @@ class PaylukCaptureRead(Base):
     fetched_at=Column(DateTime(timezone=True),nullable=False)
     __table_args__=(UniqueConstraint('attempt_id','generation','phase',name='uq_payluk_capture_read'),
         CheckConstraint("phase IN ('escrow','payment')",name='ck_payluk_capture_read_phase'))
+
+
+class PaylukCaptureApplication(Base):
+    """One retained application decision per immutable bound attempt."""
+    __tablename__ = 'payluk_capture_applications'
+    attempt_id = Column(UUID(as_uuid=True), ForeignKey('payluk_capture_checkpoints.attempt_id', ondelete='RESTRICT'), primary_key=True)
+    generation = Column(UUID(as_uuid=True), nullable=False)
+    evidence_digest = Column(String(64), nullable=False)
+    credential_scope = Column(String(64), nullable=False)
+    state = Column(String(16), nullable=False)
+    reason = Column(String(40))
+    event_id = Column(UUID(as_uuid=True), ForeignKey('outbox_events.id', ondelete='RESTRICT'), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)
+    __table_args__ = (CheckConstraint("state IN ('queued','applied','recovery','review')", name='ck_payluk_application_state'),)

@@ -14,7 +14,7 @@ from api.infrastructure.jobs.models import utcnow, OutboxEvent, InboxReceipt, Pe
 from verification.test_payluk_order_bindings import case, scenario, prepared, buyer_cart, chat, catalog, identity, work, bind
 from verification.test_telemetry import signals
 from api.infrastructure.payluk_api import CanonicalRecord, PaylukAPIUnavailable
-from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint as Checkpoint, PaylukCaptureRead as Read
+from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint as Checkpoint, PaylukCaptureRead as Read, PaylukCaptureApplication as Application
 from api.infrastructure.payluk_capture_workflow import start_capture, step_capture, load_capture_evidence, process_event, accept_event, sweep_captures, discover
 from api.infrastructure.payluk_execution_models import PaylukAPIBudget
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
@@ -38,6 +38,7 @@ def capture(case,request):
     finally:
         with ctx[0].begin() as db:
             events=list(db.scalars(select(OutboxEvent.id).where(OutboxEvent.refs['attempt_id'].astext==str(attempt),OutboxEvent.event_type.like('payluk.capture%'))))
+            db.execute(delete(Application).where(Application.attempt_id==attempt))
             db.execute(delete(Read).where(Read.attempt_id==attempt))
             db.execute(delete(Checkpoint).where(Checkpoint.attempt_id==attempt))
             db.execute(delete(PersistedDeadline).where(PersistedDeadline.refs['attempt_id'].astext==str(attempt),PersistedDeadline.event_type.like('payluk.capture%')))

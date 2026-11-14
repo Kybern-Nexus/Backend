@@ -76,3 +76,114 @@ def test_unavailable_custody_never_allocates(capture, state, status):
         with pytest.raises(CaptureNeedsReview):
             apply_capture(db, capture[0][2], capture[1], config=cfg, now=at)
         assert db.get(PaymentAttempt, capture[1]).state == 'created'
+
+
+def test_durable_command_applies_atomically_and_replays(capture):
+    from api.infrastructure.payluk_application import queue_application, accept_event, EVENT
+    from api.infrastructure.payluk_capture_models import PaylukCaptureApplication as Application
+    from api.infrastructure.jobs.models import OutboxEvent
+    from api.infrastructure.jobs import service as jobs
+    cfg, at = verified(capture)
+    with capture[0][0].begin() as db:
+        cp = db.get(Checkpoint, capture[1], with_for_update=True)
+        row = queue_application(db, cp, config=cfg, now=at)
+        event_id = row.event_id
+        assert queue_application(db, cp, config=cfg, now=at).event_id == event_id
+        assert db.get(OutboxEvent, event_id).refs == {'attempt_id': str(capture[1])}
+    handler = lambda db, event: accept_event(db, event, config=cfg, now=at)
+    for _ in range(2):
+        jobs.consume(capture[0][0], event_id, {EVENT: handler}, now=at)
+    with capture[0][0]() as db:
+        assert db.get(Application, capture[1]).state == 'applied'
+        assert db.get(PaymentAttempt, capture[1]).state == 'confirmed'
+
+
+def test_stale_worker_delivery_records_review(capture):
+    from api.infrastructure.payluk_application import queue_application, accept_event
+    from api.infrastructure.payluk_capture_models import PaylukCaptureApplication as Application
+    from api.infrastructure.jobs.models import OutboxEvent
+    cfg, at = verified(capture)
+    with capture[0][0].begin() as db:
+        row = queue_application(db, db.get(Checkpoint, capture[1]), config=cfg, now=at)
+        accept_event(db, db.get(OutboxEvent, row.event_id), config=cfg, now=at + timedelta(minutes=20))
+        assert row.state == 'review'
+        assert db.get(PaymentAttempt, capture[1]).state == 'created'
+
+
+def test_verification_queues_application_only_when_enabled(capture):
+    from api.infrastructure.payluk_capture_models import PaylukCaptureApplication as Application
+    active = (*capture[:3], capture[3].model_copy(update={'PAYLUK_STAGING_APPLY_ENABLED': True}), capture[4])
+    api = API(active)
+    assert step(active, api)['state'] == 'pending'
+    assert step(active, api)['state'] == 'verified'
+    with capture[0][0]() as db:
+        assert db.get(Application, capture[1]).state == 'queued'
+        assert db.get(PaymentAttempt, capture[1]).state == 'created'
+
+
+def test_worker_ledger_failure_keeps_command_retryable(capture, monkeypatch):
+    from api.modules.commerce import ledger
+    from api.infrastructure.payluk_application import queue_application, accept_event, EVENT
+    from api.infrastructure.payluk_capture_models import PaylukCaptureApplication as Application
+    from api.infrastructure.jobs.models import OutboxEvent, InboxReceipt
+    from api.infrastructure.jobs import service as jobs
+    cfg, at = verified(capture)
+    with capture[0][0].begin() as db:
+        row = queue_application(db, db.get(Checkpoint, capture[1]), config=cfg, now=at)
+        event_id = row.event_id
+    original = ledger.record_result
+    def fail(*args, **kwargs):
+        raise RuntimeError('synthetic ledger failure')
+    monkeypatch.setattr(ledger, 'record_result', fail)
+    handler = lambda db, event: accept_event(db, event, config=cfg, now=at)
+    assert jobs.consume(capture[0][0], event_id, {EVENT: handler}, now=at) == 'pending'
+    with capture[0][0]() as db:
+        assert db.get(Application, capture[1]).state == 'queued'
+        assert db.get(PaymentAttempt, capture[1]).state == 'created'
+        assert db.get(InboxReceipt, event_id) is None
+        retry_at = db.get(OutboxEvent, event_id).available_at
+    monkeypatch.setattr(ledger, 'record_result', original)
+    assert jobs.consume(capture[0][0], event_id, {EVENT: handler}, now=retry_at) == 'completed'
+    with capture[0][0]() as db:
+        assert db.get(Application, capture[1]).state == 'applied'
+
+
+def test_application_evidence_blocks_populated_downgrade(capture):
+    import importlib
+    from sqlalchemy.exc import DBAPIError
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from api.infrastructure.payluk_application import queue_application
+    cfg, at = verified(capture)
+    with capture[0][0].begin() as db:
+        queue_application(db, db.get(Checkpoint, capture[1]), config=cfg, now=at)
+        migration = importlib.import_module('api.v1.database.migrations.versions.c02j20261114e_payluk_application')
+        with pytest.raises(DBAPIError, match='decisions must be retained'):
+            with db.begin_nested():
+                with Operations.context(MigrationContext.configure(db.connection())):
+                    migration.downgrade()
+
+
+def test_disabled_worker_does_not_consume_application(capture):
+    from api.infrastructure.payluk_application import queue_application, accept_event, EVENT
+    from api.infrastructure.payluk_capture_models import PaylukCaptureApplication as Application
+    from api.infrastructure.jobs.models import InboxReceipt
+    from api.infrastructure.jobs import service as jobs
+    cfg, at = verified(capture)
+    with capture[0][0].begin() as db:
+        event_id = queue_application(db, db.get(Checkpoint, capture[1]), config=cfg, now=at).event_id
+    handler = lambda db, event: accept_event(db, event, config=capture[3], now=at)
+    assert jobs.consume(capture[0][0], event_id, {EVENT: handler}, now=at) == 'pending'
+    with capture[0][0]() as db:
+        assert db.get(Application, capture[1]).state == 'queued'
+        assert db.get(InboxReceipt, event_id) is None
+
+
+def test_application_metrics_are_scoped_and_bounded(capture):
+    from api.infrastructure.payluk_application import queue_application
+    from api.infrastructure.payluk_monitoring import snapshot
+    cfg, at = verified(capture)
+    with capture[0][0].begin() as db:
+        queue_application(db, db.get(Checkpoint, capture[1]), config=cfg, now=at)
+        assert snapshot(db, cfg.PAYLUK_MERCHANT_ID, now=at)['application', 'queued'][0] == 1
+        assert snapshot(db, cfg.PAYLUK_MERCHANT_ID + 1, now=at)['application', 'queued'][0] == 0

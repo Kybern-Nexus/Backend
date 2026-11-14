@@ -12,13 +12,14 @@ from api.infrastructure.payluk_execution_models import PaylukVerification
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_session_models import PaylukSessionDispatch
 from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
-from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint
+from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint, PaylukCaptureApplication
 
 BUCKETS = (("intake", "pending"), ("intake", "review"), ("intake", "ignored")) + tuple(
     ("verification", state) for state in ("queued", "running", "retry", "review", "dead", "expired_lease")
 ) + tuple(("session", state) for state in ("submitting", "created", "unknown", "rejected", "review", "expired_claim")) + tuple(
     ("escrow", state) for state in ("submitting", "received", "verifying", "bound", "unknown", "review", "expired_claim", "expired_read")) + tuple(
-    ("capture", state) for state in ("pending", "reading", "verified", "review", "expired_lease"))
+    ("capture", state) for state in ("pending", "reading", "verified", "review", "expired_lease")) + tuple(
+    ("application", state) for state in ("queued", "applied", "recovery", "review"))
 
 
 def snapshot(db, merchant_id, *, now=None, lease_seconds=60):
@@ -30,6 +31,7 @@ def snapshot(db, merchant_id, *, now=None, lease_seconds=60):
         ("session", PaylukSessionDispatch, PaylukSessionDispatch.__table__.join(PaylukOrderBinding.__table__, PaylukSessionDispatch.attempt_id == PaylukOrderBinding.attempt_id), PaylukSessionDispatch.submitted_at, PaylukOrderBinding),
         ("escrow", PaylukEscrowDispatch, PaylukEscrowDispatch.__table__, PaylukEscrowDispatch.submitted_at, PaylukEscrowDispatch),
         ("capture", PaylukCaptureCheckpoint, PaylukCaptureCheckpoint.__table__.join(PaylukOrderBinding.__table__, PaylukCaptureCheckpoint.attempt_id==PaylukOrderBinding.attempt_id), PaylukCaptureCheckpoint.created_at, PaylukOrderBinding),
+        ("application", PaylukCaptureApplication, PaylukCaptureApplication.__table__.join(PaylukOrderBinding.__table__, PaylukCaptureApplication.attempt_id==PaylukOrderBinding.attempt_id), PaylukCaptureApplication.updated_at, PaylukOrderBinding),
     ]:
         states = [state for op, state in BUCKETS if op == operation]
         expressions = []

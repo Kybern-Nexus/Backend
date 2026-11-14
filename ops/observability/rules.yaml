@@ -16,14 +16,14 @@ groups:
           summary: Payluk snapshots have stopped advancing
           runbook: docs/commerce/payluk-staging.md#operations-and-recovery
       - alert: PaylukReviewRequired
-        expr: max by (operation, outcome) (martsplaza_payluk_records{outcome=~"review|dead|unknown|rejected"}) > 0
+        expr: max by (operation, outcome) (martsplaza_payluk_records{outcome=~"review|dead|unknown|rejected|recovery"}) > 0
         for: 5m
         labels: {severity: warning, owner: engineering}
         annotations:
           summary: Payluk integration needs operator review
           runbook: docs/commerce/payluk-staging.md#operations-and-recovery
       - alert: PaylukVerificationDelayed
-        expr: (max by (operation, outcome) (martsplaza_payluk_oldest_seconds{operation=~"verification|session|escrow|capture",outcome=~"queued|retry|running|expired_lease|submitting|expired_claim|received|verifying|expired_read|pending|reading"}) > 300) and on() (max(martsplaza_payluk_collection_up) == 1)
+        expr: (max by (operation, outcome) (martsplaza_payluk_oldest_seconds{operation=~"verification|session|escrow|capture|application",outcome=~"queued|retry|running|expired_lease|submitting|expired_claim|received|verifying|expired_read|pending|reading"}) > 300) and on() (max(martsplaza_payluk_collection_up) == 1)
         for: 5m
         labels: {severity: warning, owner: engineering}
         annotations:

@@ -1446,7 +1446,8 @@
         "E-C02-010",
         "E-C02-011",
         "E-C02-012",
-        "E-C02-013"
+        "E-C02-013",
+        "E-C02-014"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1531,10 +1532,11 @@
         "docs/commerce/payluk-capture-checkpoints.md",
         "api/infrastructure/payluk_application.py",
         "verification/test_payluk_application.py",
-        "docs/commerce/payluk-capture-application.md"
+        "docs/commerce/payluk-capture-application.md",
+        "api/v1/database/migrations/versions/c02j20261114e_payluk_application.py"
       ],
-      "blocker": "Internal default-off staging capture application now invokes the transactional payment/stock/ledger coordinator (E-C02-013). Durable application audit/worker delivery, changed-account recovery and adapter-specific concurrency/compensation coverage remain incomplete, alongside provider financial/capacity acceptance, paid-delivery/multi-item/quantity semantics, reversal resolution and approved UI. No application payments enabled.",
-      "next_action": "Add durable audited application and transactional worker delivery, including last-unit races, late funding and changed-account recovery. Complete partner policy/capacity acceptance and approved checkout UI before enabling application payments.",
+      "blocker": "Default-off audited staging application now uses a retained decision plus transactional outbox/inbox worker delivery (E-C02-014). Adapter-specific concurrent last-unit/late-payment coverage, changed-account financial recovery, operational review/reversal tooling, provider policy/capacity acceptance, paid-delivery/multi-item/quantity semantics and approved UI remain incomplete. No application payments enabled.",
+      "next_action": "Validate adapter-specific concurrency and late-payment compensation; add changed-account financial recovery and operational audited review/reversal handling. Obtain partner policy/capacity acceptance and complete approved checkout UI before enabling buyer payments.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5647,6 +5649,24 @@
       "commands": [
         "86 focused application/capture/payment coordination/staging/isolation checks passed",
         "26 final configuration and isolation checks passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-capture-application.md"
+      ]
+    },
+    {
+      "id": "E-C02-014",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base 8de0e6b plus durable staging application worker",
+      "environment": "Real isolated PostgreSQL and disposable migration DB; synthetic replies; transactional consumer; Prometheus promtool",
+      "commands": [
+        "95 focused application/capture/payment/settings/monitoring checks passed",
+        "14 final application checks passed",
+        "585 broad nonintegration checks passed; 1155 deselected",
+        "Fresh migration/empty roundtrip and retained evidence downgrade guards passed",
+        "Prometheus full rule fixtures passed"
       ],
       "result": "passed",
       "report_paths": [
