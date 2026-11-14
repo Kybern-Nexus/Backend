@@ -23,7 +23,7 @@ tests:
         exp_alerts:
           - exp_labels: {operation: verification, outcome: review, severity: warning, owner: engineering}
             exp_annotations:
-              summary: Payluk verification needs operator review
+              summary: Payluk integration needs operator review
               runbook: docs/commerce/payluk-staging.md#operations-and-recovery
   - interval: 1m
     input_series:
@@ -37,7 +37,7 @@ tests:
         exp_alerts:
           - exp_labels: {operation: verification, outcome: queued, severity: warning, owner: engineering}
             exp_annotations:
-              summary: Payluk canonical reads are not progressing
+              summary: Payluk reads or checkout dispatch are not progressing
               runbook: docs/commerce/payluk-staging.md#operations-and-recovery
   - interval: 1m
     input_series:
@@ -438,3 +438,30 @@ tests:
       - eval_time: 4m
         alertname: OutboxDiagnosticsStale
         exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_payluk_records{operation="session",outcome="unknown",job="collector"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PaylukReviewRequired
+        exp_alerts:
+          - exp_labels: {operation: session, outcome: unknown, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Payluk integration needs operator review
+              runbook: docs/commerce/payluk-staging.md#operations-and-recovery
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_payluk_oldest_seconds{operation="session",outcome="submitting",job="collector"}'
+        values: '600+0x10'
+      - series: 'martsplaza_payluk_collection_up{job="collector"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PaylukVerificationDelayed
+        exp_alerts:
+          - exp_labels: {operation: session, outcome: submitting, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Payluk reads or checkout dispatch are not progressing
+              runbook: docs/commerce/payluk-staging.md#operations-and-recovery

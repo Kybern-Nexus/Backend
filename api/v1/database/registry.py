@@ -116,3 +116,5 @@ from api.modules.notifications.activity import register as register_notification
 register_notification_activity()
 
 from api.infrastructure.payluk_order_models import PaylukOrderBinding  # noqa: F401
+
+from api.infrastructure.payluk_session_models import PaylukSessionDispatch  # noqa: F401

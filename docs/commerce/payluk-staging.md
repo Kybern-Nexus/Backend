@@ -153,7 +153,7 @@ authoritative order refresh, never confirm payment.
   `PAYLUK_STAGING_RECONCILIATION_ENABLED` switch is separate from intake.
   Compose shares server configuration with API, worker and dispatcher; frontend
   and image build arguments receive no provider secret.
-- Apply migrations through `c02e20261113b` before enabling features. Production
+- Apply migrations through `c02g20261114b` before enabling features. Production
   is rejected by this staging implementation.
 - Verification `queued`, `running` and `retry` states are recoverable reads.
   `verified` means a canonical record was checked, not that an order was paid.
@@ -162,8 +162,8 @@ authoritative order refresh, never confirm payment.
 - Keep required old encryption keys. Retention and audited domain recheck need
   acceptance before production; encrypted evidence is not silently pruned.
 - Grafana's Payluk staging dashboard exposes finite-label counts/ages and
-  collection freshness. Alerts cover collection failure/staleness, review/dead
-  work and delayed reads. Disabled integration does not cause absent-data alerts.
+  collection freshness. Alerts cover collection failure/staleness, review/dead/unknown/rejected
+  work, delayed reads and stuck session submissions. Disabled integration does not cause absent-data alerts.
 - Server settings: `PAYLUK_VERIFICATION_MAX_ATTEMPTS` (6),
   `PAYLUK_VERIFICATION_TIMEOUT_SECONDS` (20),
   `PAYLUK_VERIFICATION_LEASE_SECONDS` (60),
@@ -226,3 +226,10 @@ The current merchant-account docs describe separate merchant commission and
 delivery earnings. This is promising, but is documentation evidence rather than
 proof that our exact fee base, waiver and reversal rules work. Staging tests and
 provider clarification must resolve differences before execution is enabled.
+
+## Checkout session submission records
+
+Internal durable session dispatch/recovery is implemented with encrypted opaque
+sessions and a committed one-POST fence. The sweeper quarantines stale claims as
+unknown, never resubmitting them. See [session dispatch scope and operations](payluk-session-dispatch.md).
+This is not an enabled browser checkout or payment/stock/ledger bridge.

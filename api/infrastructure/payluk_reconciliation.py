@@ -57,7 +57,8 @@ def sweep(factory, config, *, limit=25, now=None):
         return 0
     staging_config(config, "PAYLUK_STAGING_RECONCILIATION_ENABLED")
     now = now or utcnow()
-    count = 0
+    from api.infrastructure.payluk_sessions import recover_sessions
+    count = recover_sessions(factory, config, limit=limit, now=now)
     with factory.begin() as db:
         rows = list(db.scalars(select(PaylukWebhookIntake).where(
             PaylukWebhookIntake.environment == "test", PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID,

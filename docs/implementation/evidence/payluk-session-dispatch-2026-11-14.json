@@ -1,0 +1,71 @@
+{
+  "recorded_at": "2026-11-14",
+  "base_revision": "2234561",
+  "result": "passed",
+  "checks": {
+    "focused_postgres_sessions_bindings_capture_stock_settings": {
+      "passed": 239,
+      "seconds": 25.55
+    },
+    "nonintegration_nonbroker_regression": {
+      "passed": 583,
+      "deselected": 1090,
+      "seconds": 16.44
+    },
+    "telemetry_after_allowlist_fix": {
+      "passed": 15,
+      "seconds": 1.02
+    },
+    "migration": "Fresh upgrade through c02g and empty roundtrip passed in disposable database; populated session downgrade and binding deletion guard passed in focused PostgreSQL checks.",
+    "prometheus": "promtool: all 31 rules valid; full rule test fixture passed, including uncertain/stuck session cases."
+  },
+  "limitations": [
+    "Internal session dispatch only; no HTTP initiation/automatic dispatch worker enabled.",
+    "No provider request or payment performed for engineering validation.",
+    "Shared account initiation/capture budgeting and provider escrow-create fence remain pending.",
+    "Capture-to-payment/stock/ledger bridge, approved UI and partner financial-policy acceptance remain incomplete.",
+    "Only isolated verification/disposable databases migrated; application development database not deployed."
+  ],
+  "source_hashes": [
+    {
+      "path": "api/infrastructure/payluk_session_models.py",
+      "sha256": "86b7c3768819bf83ddd1cb2ec88645b002e90a313a98da060ee8edcdcad13c9a"
+    },
+    {
+      "path": "api/infrastructure/payluk_sessions.py",
+      "sha256": "e32c9ef6231134e2f622c8bea6bdad6b1278b350910da8410e0ddb6d4aa95a87"
+    },
+    {
+      "path": "api/infrastructure/payluk_checkout.py",
+      "sha256": "e9e0e8237c8e96ff2340dd94f15d5b77c1e3be79c24138b9fbf9f3ad1277e3c8"
+    },
+    {
+      "path": "api/infrastructure/payluk_monitoring.py",
+      "sha256": "39d509b33fecc52c51233cf4ef16f47e9857d9ac6ad3edafc81ead60e183bb38"
+    },
+    {
+      "path": "api/infrastructure/payluk_reconciliation.py",
+      "sha256": "c888924e92a4d165ac2ae4be5e6b9714fd656c47fefbbc1cf9b5269a05d8a1b5"
+    },
+    {
+      "path": "api/infrastructure/telemetry.py",
+      "sha256": "64784034c30045b4d6559d8567d6f6eb63635806debad72bbffd2d4dedd8f37a"
+    },
+    {
+      "path": "api/v1/database/migrations/versions/c02g20261114b_payluk_session_dispatch.py",
+      "sha256": "0c10df0f152af285346c0b4ac40b557122d4f186c22178c730284ff951dcd673"
+    },
+    {
+      "path": "verification/test_payluk_sessions.py",
+      "sha256": "1afe2644dca80530d8fd5ff43a6d1658a4613952a7fc1f17ab82a1de7f054562"
+    },
+    {
+      "path": "ops/observability/rules.yaml",
+      "sha256": "e16993b4e9b8ca1753851c4fc29606d47aa92d5c7b4862e5ef47ffa116140246"
+    },
+    {
+      "path": "ops/observability/rules.test.yaml",
+      "sha256": "58ea9124e1e4aff49029cf0a46b0310cb0c930c293adf40f618611a93c59f109"
+    }
+  ]
+}

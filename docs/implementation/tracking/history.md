@@ -586,3 +586,16 @@ and independent launch acceptance remain separate.
 - 140 focused checks and 583 regressions pass; fresh c02f upgrade/roundtrip and
   populated downgrade/FK deletion guards pass. No provider operation or application
   financial mutation performed; dispatch/budgeted coordinator bridge remains next.
+
+## 2026-11-14 — durable checkout-session submission and recovery
+
+- E-C02-010 adds committed one-POST session claims, encrypted results, concurrency
+  fencing and unknown/review recovery; no automatic retry after uncertainty.
+- Session metrics/alerts and private workflow spans/durations are implemented.
+  Finite-operation metrics also now include Payluk verify/collect operations.
+- 239 focused checks, 583 regressions, 15 telemetry checks, fresh c02g migration/
+  rollback guards and Prometheus rules/fixtures pass. No provider request, payment
+  or application database deployment performed.
+- No buyer initiation endpoint or automatic dispatch worker enabled; escrow-create
+  fencing, shared-budget capture/coordinator bridge, audited resolution and policy/
+  UI acceptance remain incomplete. C-02 remains implemented, not verified.

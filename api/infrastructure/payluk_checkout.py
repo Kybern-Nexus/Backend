@@ -21,19 +21,23 @@ class CheckoutSession:
     session: str = field(repr=False)
 
 
+def return_origin_scope(return_origin):
+    origin = urlsplit(return_origin)
+    if (
+        not origin.hostname or origin.username or origin.password
+        or origin.path not in {"", "/"} or origin.query or origin.fragment
+        or not (origin.scheme == "https" or origin.scheme == "http" and origin.hostname in {"localhost", "127.0.0.1", "::1"})
+    ):
+        raise ValueError("Invalid checkout return origin")
+    return (origin.scheme, origin.hostname, origin.port or (443 if origin.scheme == "https" else 80))
+
+
 class StagingCheckout:
     def __init__(self, config, *, return_origin, transport=None):
         # StagingConfig has validated the key/environment. Never reuse the
         # merchant API client: its Authorization header contains the secret key.
         self.public_key = config.public_key
-        origin = urlsplit(return_origin)
-        if (
-            not origin.hostname or origin.username or origin.password
-            or origin.path not in {"", "/"} or origin.query or origin.fragment
-            or not (origin.scheme == "https" or origin.scheme == "http" and origin.hostname in {"localhost", "127.0.0.1", "::1"})
-        ):
-            raise ValueError("Invalid checkout return origin")
-        self.return_origin = (origin.scheme, origin.hostname, origin.port or (443 if origin.scheme == "https" else 80))
+        self.return_origin = return_origin_scope(return_origin)
         self.client = httpx.AsyncClient(
             base_url=config.checkout_base_url.rstrip("/"), follow_redirects=False,
             timeout=httpx.Timeout(20, connect=5), transport=transport,

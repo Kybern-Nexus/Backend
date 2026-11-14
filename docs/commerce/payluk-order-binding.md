@@ -36,8 +36,9 @@ attempt or customer mapping; populated provenance blocks migration downgrade.
   partial-quantity refund capabilities still require partner acceptance.
 - Single-line binding support does not prove partial-quantity refunds or release
   controls work. Those capabilities remain gated for every order.
-- Shared account request budgeting, provider create/session dispatch fences,
-  crash recovery and conversion into the payment coordinator remain incomplete.
+- Checkout-session submission fences and uncertainty recovery are now implemented
+  internally (E-C02-010). Shared account request budgeting, provider escrow-create
+  fences and conversion into the payment coordinator remain incomplete.
 - No application order is marked paid, no stock or ledger is changed, and no
   receipt/dispute/refund/withdrawal policy is relaxed by adding this table.
 
@@ -57,7 +58,8 @@ additional provider operation was performed for these tests.
 
 ## Next
 
-Implement durable create/session dispatch and budgeted capture collection using
+Continue from [internal session dispatch/recovery](payluk-session-dispatch.md) to
+safe escrow creation and budgeted capture collection using
 this stored context, then the verified-evidence-to-payment/stock/ledger bridge.
 Complete provider financial-policy acceptance and approved consent/checkout UI
 before enabling application payments. C-02 remains implemented, not verified.

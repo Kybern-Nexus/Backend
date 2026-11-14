@@ -1442,7 +1442,8 @@
         "E-C02-006",
         "E-C02-007",
         "E-C02-008",
-        "E-C02-009"
+        "E-C02-009",
+        "E-C02-010"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1508,10 +1509,15 @@
         "api/infrastructure/payluk_order_bindings.py",
         "api/v1/database/migrations/versions/c02f20261114a_payluk_order_bindings.py",
         "verification/test_payluk_order_bindings.py",
-        "docs/commerce/payluk-order-binding.md"
+        "docs/commerce/payluk-order-binding.md",
+        "api/infrastructure/payluk_sessions.py",
+        "api/infrastructure/payluk_session_models.py",
+        "api/v1/database/migrations/versions/c02g20261114b_payluk_session_dispatch.py",
+        "verification/test_payluk_sessions.py",
+        "docs/commerce/payluk-session-dispatch.md"
       ],
-      "blocker": "Signed staging intake/canonical worker verified. Durable single-line order/attempt/customer/quote/escrow mapping and capture validation now implemented (E-C02-009). Multi-item/partial-quantity partner semantics, create/session dispatch fences, budgeted capture/recovery, coordinator bridge, financial-policy acceptance and approved consent/checkout UI remain incomplete. No application financial execution enabled.",
-      "next_action": "Build durable provider create/session dispatch and shared-budget capture collection using stored binding; connect verified observations to payment/stock/ledger coordinator with recovery tests. Resolve multi-escrow/item/quantity, fees/waiver/refund/receipt-release acceptance before application payments are enabled.",
+      "blocker": "Signed staging intake/verification, durable single-line order binding, capture validation and internal one-POST session dispatch/recovery are implemented (E-C02-010). Provider escrow-create fencing, shared API budgeting for initiation/capture, coordinator bridge, audited session resolution, multi-item/quantity financial semantics, partner policy acceptance and approved UI remain incomplete. No application payments enabled.",
+      "next_action": "Implement provider escrow-create fencing and shared-budget capture orchestration, then the verified-observation-to-payment/stock/ledger bridge with uncertainty/refund recovery. Complete audited resolution, multi-item/quantity/commission/waiver/receipt-release partner acceptance and approved consent/checkout UI before enabling application payments.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5556,6 +5562,25 @@
       "report_paths": [
         "docs/implementation/evidence/payluk-order-binding-2026-11-14.json",
         "docs/commerce/payluk-order-binding.md"
+      ]
+    },
+    {
+      "id": "E-C02-010",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base 2234561 plus source hashes in session-dispatch report",
+      "environment": "Real isolated PostgreSQL, disposable migration DB, in-memory telemetry SDK and existing Prometheus promtool; synthetic provider responses",
+      "commands": [
+        "239 focused session/binding/capture/stock/settings checks passed",
+        "583 nonintegration/nonbroker regressions passed; 1090 deselected",
+        "15 telemetry SDK checks passed after finite-operation metrics fix",
+        "Fresh c02g migration/empty roundtrip and populated session downgrade/FK guard passed",
+        "Promtool: 31 valid rules and full fixtures passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-session-dispatch-2026-11-14.json",
+        "docs/commerce/payluk-session-dispatch.md"
       ]
     }
   ],

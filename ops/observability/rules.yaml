@@ -16,18 +16,18 @@ groups:
           summary: Payluk snapshots have stopped advancing
           runbook: docs/commerce/payluk-staging.md#operations-and-recovery
       - alert: PaylukReviewRequired
-        expr: max by (operation, outcome) (martsplaza_payluk_records{outcome=~"review|dead"}) > 0
+        expr: max by (operation, outcome) (martsplaza_payluk_records{outcome=~"review|dead|unknown|rejected"}) > 0
         for: 5m
         labels: {severity: warning, owner: engineering}
         annotations:
-          summary: Payluk verification needs operator review
+          summary: Payluk integration needs operator review
           runbook: docs/commerce/payluk-staging.md#operations-and-recovery
       - alert: PaylukVerificationDelayed
-        expr: (max by (operation, outcome) (martsplaza_payluk_oldest_seconds{operation="verification",outcome=~"queued|retry|running|expired_lease"}) > 300) and on() (max(martsplaza_payluk_collection_up) == 1)
+        expr: (max by (operation, outcome) (martsplaza_payluk_oldest_seconds{operation=~"verification|session",outcome=~"queued|retry|running|expired_lease|submitting|expired_claim"}) > 300) and on() (max(martsplaza_payluk_collection_up) == 1)
         for: 5m
         labels: {severity: warning, owner: engineering}
         annotations:
-          summary: Payluk canonical reads are not progressing
+          summary: Payluk reads or checkout dispatch are not progressing
           runbook: docs/commerce/payluk-staging.md#operations-and-recovery
   - name: financial-workflow-health
     rules:
