@@ -576,3 +576,13 @@ and independent launch acceptance remain separate.
   136 focused/stock coordination checks and 583 broader regressions pass.
 - Durable application binding, financial execution and policy/UI acceptance remain
   incomplete. C-02 stays implemented; DEC-01 remains open.
+
+## 2026-11-14 — durable staging order/escrow provenance
+
+- E-C02-009 adds encrypted backend-owned attempt/customer/quote/escrow bindings
+  with unique escrow ownership, replay checks, concurrency and retention guards.
+- Only single-line orders with explicit zero tax allocations are supported by
+  this internal boundary; multi-item pooling remains rejected.
+- 140 focused checks and 583 regressions pass; fresh c02f upgrade/roundtrip and
+  populated downgrade/FK deletion guards pass. No provider operation or application
+  financial mutation performed; dispatch/budgeted coordinator bridge remains next.

@@ -1441,7 +1441,8 @@
         "E-C02-005",
         "E-C02-006",
         "E-C02-007",
-        "E-C02-008"
+        "E-C02-008",
+        "E-C02-009"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1502,10 +1503,15 @@
         "docs/commerce/payluk-webhook-discovery.md",
         "api/infrastructure/payluk_capture.py",
         "verification/test_payluk_capture.py",
-        "docs/commerce/payluk-capture-binding.md"
+        "docs/commerce/payluk-capture-binding.md",
+        "api/infrastructure/payluk_order_models.py",
+        "api/infrastructure/payluk_order_bindings.py",
+        "api/v1/database/migrations/versions/c02f20261114a_payluk_order_bindings.py",
+        "verification/test_payluk_order_bindings.py",
+        "docs/commerce/payluk-order-binding.md"
       ],
-      "blocker": "Real signed escrow-created callback and canonical worker verification confirmed by owner (E-C02-008). Read-only two-party capture evidence validation implemented. Durable application order/quote/customer-to-escrow binding, safe dispatch/budget/recovery, financial-policy acceptance and approved consent/checkout UI remain incomplete. No application financial execution enabled.",
-      "next_action": "Persist backend-owned attempt/customer/escrow/quote mapping, implement idempotent session dispatch and budgeted capture collection, then connect exact verified evidence to existing stock/ledger coordinator under accepted financial policies. Validate failures and compensation before enabling application payments.",
+      "blocker": "Signed staging intake/canonical worker verified. Durable single-line order/attempt/customer/quote/escrow mapping and capture validation now implemented (E-C02-009). Multi-item/partial-quantity partner semantics, create/session dispatch fences, budgeted capture/recovery, coordinator bridge, financial-policy acceptance and approved consent/checkout UI remain incomplete. No application financial execution enabled.",
+      "next_action": "Build durable provider create/session dispatch and shared-budget capture collection using stored binding; connect verified observations to payment/stock/ledger coordinator with recovery tests. Resolve multi-escrow/item/quantity, fees/waiver/refund/receipt-release acceptance before application payments are enabled.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5533,6 +5539,23 @@
       "report_paths": [
         "docs/implementation/evidence/payluk-capture-boundary-2026-11-14.json",
         "docs/commerce/payluk-capture-binding.md"
+      ]
+    },
+    {
+      "id": "E-C02-009",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base 091d72a plus source hashes in order-binding evidence",
+      "environment": "Isolated PostgreSQL and disposable migration database; synthetic canonical provider responses, no provider calls",
+      "commands": [
+        "140 focused PostgreSQL/order-binding/capture/stock-coordination checks passed",
+        "583 nonintegration/nonbroker regressions passed; 1072 deselected",
+        "Fresh migration through c02f and empty roundtrip passed; populated binding rollback/deletion guard passed in PostgreSQL checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-order-binding-2026-11-14.json",
+        "docs/commerce/payluk-order-binding.md"
       ]
     }
   ],

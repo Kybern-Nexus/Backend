@@ -114,3 +114,5 @@ from api.modules.notifications.models import EmailDelivery, PushDelivery, Recove
 # Atomic append-only domain notification bridge, shared by API and workers.
 from api.modules.notifications.activity import register as register_notification_activity
 register_notification_activity()
+
+from api.infrastructure.payluk_order_models import PaylukOrderBinding  # noqa: F401

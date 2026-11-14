@@ -1,3 +1,4 @@
+from api.infrastructure.payluk_order_models import PaylukOrderBinding  # noqa: F401
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from api.v1.database.db import Base

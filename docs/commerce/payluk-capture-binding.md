@@ -44,9 +44,10 @@ financial policy flag has been enabled by introducing this module.
 
 ## Remaining application bridge
 
-- Persist a unique attempt/order/customer-to-escrow binding, with credential scope,
-  quote provenance and encrypted opaque references. Never accept this context from
-  a browser or map an event by amount alone.
+- Durable single-line attempt/order/customer-to-escrow binding is now implemented
+  with credential scope, quote provenance and encrypted references (E-C02-009).
+  See [scope and limitations](payluk-order-binding.md). It is not an HTTP route;
+  multi-line/item isolation still needs accepted partner semantics.
 - Implement the quote/escrow/session dispatch fence and shared account API budget
   for collection reads, including timeout and crash recovery.
 - Revalidate durable ownership, quote identity and exact fees/taxes before converting

@@ -461,3 +461,8 @@ canonical worker verification. Read-only capture validation now checks separate
 buyer/seller scopes, escrow token, checkout reference, exact money and funding time.
 Next: durable backend-owned order/attempt binding and safe dispatch/recovery bridge.
 No application financial execution or DEC-01 acceptance inferred.
+
+2026-11-14 — E-C02-009: durable encrypted single-line order/attempt/customer/quote/
+escrow provenance now implemented. Multi-line pooling rejected. Next: durable
+create/session dispatch, shared-budget capture collection and stock/ledger bridge.
+C-02 and financial-policy acceptance remain incomplete.

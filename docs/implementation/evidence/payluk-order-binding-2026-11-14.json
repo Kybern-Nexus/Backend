@@ -1,0 +1,41 @@
+{
+  "recorded_at": "2026-11-14",
+  "base_revision": "091d72a",
+  "result": "passed",
+  "checks": {
+    "focused_postgres_capture_stock_coordination": {
+      "passed": 140,
+      "seconds": 45.62
+    },
+    "nonintegration_nonbroker_regression": {
+      "passed": 583,
+      "deselected": 1072,
+      "seconds": 21.74
+    },
+    "migrations": "Fresh upgrade through c02f, empty roundtrip and prior two provenance guards passed in disposable DB; new populated binding downgrade and FK deletion guards passed in PostgreSQL tests."
+  },
+  "limitations": [
+    "Internal single-line/explicit-zero-tax staging binding only; multi-line pooling rejected.",
+    "No HTTP initiation, automatic worker capture, application payment/stock/ledger mutation or additional provider request.",
+    "Only backend_verify and disposable migration database were upgraded; no application database deployment.",
+    "Financial contract, item/quantity refunds and approved UI remain pending."
+  ],
+  "source_hashes": [
+    {
+      "path": "api/infrastructure/payluk_order_models.py",
+      "sha256": "5d290a26c63bb16268eb3a8d1d36c373dbfa26d88bd63129a1a105761037980d"
+    },
+    {
+      "path": "api/infrastructure/payluk_order_bindings.py",
+      "sha256": "cb9e5111e6e534ee1034c19c5d65cc94114f53ef07675e9ccff8a1d48bb0dc91"
+    },
+    {
+      "path": "api/v1/database/migrations/versions/c02f20261114a_payluk_order_bindings.py",
+      "sha256": "4e712b72c95bdc380ea8906f9e5731992c6e13e5f5474140743192c36f7ebc4f"
+    },
+    {
+      "path": "verification/test_payluk_order_bindings.py",
+      "sha256": "62b5ef6e8bcd547783bb96179f4dcde981dfebf2ec713b4b17c4a56d4c05491b"
+    }
+  ]
+}
