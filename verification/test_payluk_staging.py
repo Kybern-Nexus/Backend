@@ -69,3 +69,10 @@ def test_transport_failure_does_not_echo_credentials_or_exception():
     result = probe_staging(config(), transport=httpx.MockTransport(handle))
     assert not result["read_access_verified"]
     assert "sensitive" not in json.dumps(result)
+
+
+def test_financial_application_requires_capture_and_defaults_off():
+    from api.infrastructure.settings import Settings
+    assert not Settings().PAYLUK_STAGING_APPLY_ENABLED
+    with pytest.raises(ValueError, match='application requires capture'):
+        Settings(PAYLUK_STAGING_APPLY_ENABLED=True)

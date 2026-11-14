@@ -129,6 +129,7 @@ class Settings(BaseSettings):
     PAYLUK_STAGING_WEBHOOK_ENABLED: bool = False
     PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED: bool = False
     PAYLUK_STAGING_RECONCILIATION_ENABLED: bool = False
+    PAYLUK_STAGING_APPLY_ENABLED: bool = False
     PAYLUK_STAGING_CAPTURE_ENABLED: bool = False
     PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS: int = Field(default=120, ge=30, le=600)
     PAYLUK_VERIFICATION_MAX_ATTEMPTS: int = Field(default=6, ge=1, le=20)
@@ -237,6 +238,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def payluk_staging_configuration(self):
+        if self.PAYLUK_STAGING_APPLY_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
+            raise ValueError("Payluk staging application requires capture verification")
         operational = self.PAYLUK_STAGING_ONBOARDING_ENABLED or self.PAYLUK_STAGING_WEBHOOK_ENABLED or self.PAYLUK_STAGING_RECONCILIATION_ENABLED or self.PAYLUK_STAGING_CAPTURE_ENABLED
         if self.PAYLUK_STAGING_CAPTURE_ENABLED and (
             not self.PAYLUK_STAGING_RECONCILIATION_ENABLED

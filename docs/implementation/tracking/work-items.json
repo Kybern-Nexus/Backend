@@ -1445,7 +1445,8 @@
         "E-C02-009",
         "E-C02-010",
         "E-C02-011",
-        "E-C02-012"
+        "E-C02-012",
+        "E-C02-013"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1527,10 +1528,13 @@
         "api/infrastructure/payluk_capture_models.py",
         "api/v1/database/migrations/versions/c02i20261114d_payluk_capture_checkpoints.py",
         "verification/test_payluk_capture_workflow.py",
-        "docs/commerce/payluk-capture-checkpoints.md"
+        "docs/commerce/payluk-capture-checkpoints.md",
+        "api/infrastructure/payluk_application.py",
+        "verification/test_payluk_application.py",
+        "docs/commerce/payluk-capture-application.md"
       ],
-      "blocker": "Durable two-phase budgeted capture checkpoints and signed-source outbox/worker discovery now implemented behind a separate default-off flag (E-C02-012). Evidence is retained encrypted and freshness/charge/context checked, but is not yet applied to payment/stock/ledger. Financial application/coordinator bridge, audited review/reversal resolution, paid-delivery/multi-item/quantity semantics, partner policy/capacity and approved UI remain incomplete. No application payments enabled.",
-      "next_action": "Build explicit staging financial application of fresh verified capture evidence through the trusted payment/stock/ledger coordinator, with idempotency, last-unit/late capture/compensation tests and policy gates. Complete audited review/reversal resolution, provider financial/capacity acceptance and approved consent/checkout UI before application payment enablement.",
+      "blocker": "Internal default-off staging capture application now invokes the transactional payment/stock/ledger coordinator (E-C02-013). Durable application audit/worker delivery, changed-account recovery and adapter-specific concurrency/compensation coverage remain incomplete, alongside provider financial/capacity acceptance, paid-delivery/multi-item/quantity semantics, reversal resolution and approved UI. No application payments enabled.",
+      "next_action": "Add durable audited application and transactional worker delivery, including last-unit races, late funding and changed-account recovery. Complete partner policy/capacity acceptance and approved checkout UI before enabling application payments.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5632,6 +5636,21 @@
       "report_paths": [
         "docs/implementation/evidence/payluk-capture-checkpoints-2026-11-14.json",
         "docs/commerce/payluk-capture-checkpoints.md"
+      ]
+    },
+    {
+      "id": "E-C02-013",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base 5789fa3 plus staging application boundary",
+      "environment": "Real isolated PostgreSQL; synthetic canonical replies only",
+      "commands": [
+        "86 focused application/capture/payment coordination/staging/isolation checks passed",
+        "26 final configuration and isolation checks passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-capture-application.md"
       ]
     }
   ],
