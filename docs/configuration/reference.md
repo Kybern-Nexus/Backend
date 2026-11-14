@@ -109,3 +109,9 @@ Payluk `PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED` defaults to false and is
 nonproduction-only, exclusive with operational flags. It authenticates signed test
 account scope into encrypted review-only intake. See
 [temporary callback setup](../commerce/payluk-webhook-discovery.md).
+
+Payluk `PAYLUK_STAGING_CAPTURE_ENABLED` defaults to false and requires staging
+reconciliation plus a feasible `PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS` (default
+120, bounded 30–600). This enables durable read/evidence work only, not payment
+application. Compose uses the corresponding `MP_` names. See
+[capture workflow](../commerce/payluk-capture-checkpoints.md).

@@ -85,6 +85,8 @@ def isolated_environment(source):
         "PAYLUK_STAGING_WEBHOOK_ENABLED": "false",
         "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED": "false",
         "PAYLUK_STAGING_RECONCILIATION_ENABLED": "false",
+        "PAYLUK_STAGING_CAPTURE_ENABLED": "false",
+        "PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS": "120",
         "PAYLUK_PROFILE_BINDING_KEY": "",
         "PAYLUK_ENCRYPTION_KEYS": "{}",
         "PAYLUK_ACTIVE_KEY_ID": "v1",

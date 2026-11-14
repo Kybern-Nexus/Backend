@@ -231,3 +231,15 @@ def test_payluk_discovery_allows_unknown_scope_but_requires_private_test_config(
     for changes in [dict(PAYLUK_STAGING_WEBHOOK_ENABLED=True),dict(PAYLUK_STAGING_RECONCILIATION_ENABLED=True),dict(PAYLUK_STAGING_ONBOARDING_ENABLED=True),dict(PAYLUK_SECRET_KEY="sk_live_synthetic"),dict(PAYLUK_ENCRYPTION_KEYS="{}"),dict(ENVIRONMENT="production")]:
         with pytest.raises(ValidationError):
             Settings(**(values | changes))
+
+
+def test_capture_requires_reconciliation_and_feasible_snapshot_window(config):
+    import base64
+    values=config | dict(PAYLUK_MERCHANT_ID=42,PAYLUK_SECRET_KEY='sk_test_synthetic',PAYLUK_PUBLIC_KEY='pk_test_synthetic',
+        PAYLUK_ENCRYPTION_KEYS=json.dumps({'v1':base64.b64encode(b'1'*32).decode()}),PAYLUK_PROFILE_BINDING_KEY='synthetic-capture-profile-binding-key-only',PAYLUK_STAGING_CAPTURE_ENABLED=True)
+    with pytest.raises(ValidationError):Settings(**values)
+    values['PAYLUK_STAGING_RECONCILIATION_ENABLED']=True
+    assert Settings(**values).PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS==120
+    with pytest.raises(ValidationError):Settings(**(values | {'PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS':30}))
+    with pytest.raises(ValidationError):Settings(**(values | {'PAYLUK_VERIFICATION_MAX_ATTEMPTS':1}))
+    with pytest.raises(ValidationError):Settings(**(values | {'PAYLUK_PROFILE_BINDING_KEY':''}))

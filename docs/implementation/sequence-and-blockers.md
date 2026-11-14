@@ -478,3 +478,8 @@ replace internal IDs in checkout descriptions; committed responses correlate
 orders. Next: durable budgeted capture checkpoints and stock/ledger bridge.
 Paid delivery, multi-item/quantity, financial-policy and approved UI acceptance
 remain pending; no application payment enablement inferred.
+
+2026-11-14 — E-C02-012: signed-source discovery and durable two-read capture
+checkpoints implemented behind default-off capture gate. No stock/ledger mutation.
+Next: explicit financial application through the trusted coordinator and recovery
+checks; audited resolution, provider policy/capacity and approved UI remain gated.

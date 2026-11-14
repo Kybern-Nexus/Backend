@@ -24,6 +24,8 @@ def test_developer_credentials_not_inherited():
             "PAYSTACK_SECRET_KEY": "private",
             "PAYLUK_SECRET_KEY": "private",
             "PAYLUK_PUBLIC_KEY": "private",
+            "PAYLUK_STAGING_CAPTURE_ENABLED": "true",
+            "PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS": "600",
             "R2_SECRET_ACCESS_KEY": "private",
         }
     )
@@ -31,6 +33,8 @@ def test_developer_credentials_not_inherited():
     assert "private" not in env.values()
     assert env["ENVIRONMENT"] == "test"
     assert env["PAYLUK_SECRET_KEY"] == env["PAYLUK_PUBLIC_KEY"] == ""
+    assert env["PAYLUK_STAGING_CAPTURE_ENABLED"] == "false"
+    assert env["PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS"] == "120"
 
 
 def test_clock_can_cross_deadline_without_sleep(controlled_clock):

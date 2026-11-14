@@ -129,6 +129,8 @@ class Settings(BaseSettings):
     PAYLUK_STAGING_WEBHOOK_ENABLED: bool = False
     PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED: bool = False
     PAYLUK_STAGING_RECONCILIATION_ENABLED: bool = False
+    PAYLUK_STAGING_CAPTURE_ENABLED: bool = False
+    PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS: int = Field(default=120, ge=30, le=600)
     PAYLUK_VERIFICATION_MAX_ATTEMPTS: int = Field(default=6, ge=1, le=20)
     PAYLUK_VERIFICATION_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
     PAYLUK_VERIFICATION_LEASE_SECONDS: int = Field(default=60, ge=45, le=300)
@@ -235,7 +237,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def payluk_staging_configuration(self):
-        operational = self.PAYLUK_STAGING_ONBOARDING_ENABLED or self.PAYLUK_STAGING_WEBHOOK_ENABLED or self.PAYLUK_STAGING_RECONCILIATION_ENABLED
+        operational = self.PAYLUK_STAGING_ONBOARDING_ENABLED or self.PAYLUK_STAGING_WEBHOOK_ENABLED or self.PAYLUK_STAGING_RECONCILIATION_ENABLED or self.PAYLUK_STAGING_CAPTURE_ENABLED
+        if self.PAYLUK_STAGING_CAPTURE_ENABLED and (
+            not self.PAYLUK_STAGING_RECONCILIATION_ENABLED
+            or self.PAYLUK_VERIFICATION_MAX_ATTEMPTS < 2
+            or self.PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS < self.PAYLUK_API_MIN_INTERVAL_SECONDS+2*self.PAYLUK_VERIFICATION_TIMEOUT_SECONDS
+        ):
+            raise ValueError("Payluk capture requires reconciliation, at least two reads and a feasible snapshot freshness window")
         discovery = self.PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED
         if discovery and operational:
             raise ValueError("Payluk discovery must run without operational integration flags")
@@ -250,7 +258,7 @@ class Settings(BaseSettings):
                 self.PAYLUK_API_BASE_URL,
                 self.PAYLUK_CHECKOUT_BASE_URL,
             )
-            if self.PAYLUK_STAGING_ONBOARDING_ENABLED and len(self.PAYLUK_PROFILE_BINDING_KEY.get_secret_value()) < 32:
+            if (self.PAYLUK_STAGING_ONBOARDING_ENABLED or self.PAYLUK_STAGING_CAPTURE_ENABLED) and len(self.PAYLUK_PROFILE_BINDING_KEY.get_secret_value()) < 32:
                 raise ValueError("Payluk profile binding key is required")
             from api.infrastructure.payluk_crypto import keyring
 

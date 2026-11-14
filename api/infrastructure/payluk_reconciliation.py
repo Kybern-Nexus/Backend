@@ -61,6 +61,8 @@ def sweep(factory, config, *, limit=25, now=None):
     count = recover_sessions(factory, config, limit=limit, now=now)
     from api.infrastructure.payluk_escrows import recover_escrows
     count += recover_escrows(factory, config, limit=limit, now=now)
+    from api.infrastructure.payluk_capture_workflow import sweep_captures
+    count += sweep_captures(factory, config, limit=limit, now=now)
     with factory.begin() as db:
         rows = list(db.scalars(select(PaylukWebhookIntake).where(
             PaylukWebhookIntake.environment == "test", PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID,
@@ -226,6 +228,8 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
             row.encrypted_canonical = seal(normalized.encode(), aad, config)
             row.state, row.reason, intake.state = "verified", None, "verified"
             jobs.cancel_deadline(db, row.recovery_id)
+            if config.PAYLUK_STAGING_CAPTURE_ENABLED and intake.event=="payment.escrow.success":
+                jobs.enqueue(db,"payluk.capture.discover",{"intake_id":intake.id})
         elif outcome == "review":
             row.state, row.reason, intake.state = "review", "canonical_mismatch", "review"
             jobs.cancel_deadline(db, row.recovery_id)

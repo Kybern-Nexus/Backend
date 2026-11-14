@@ -1,0 +1,103 @@
+{
+  "recorded_at": "2026-11-14",
+  "base_revision": "d55ecb9",
+  "result": "passed",
+  "checks": {
+    "focused_pg_capture_budget_source_workflow_stock_settings": {
+      "passed": 291,
+      "seconds": 53.23
+    },
+    "nonintegration_nonbroker_regression": {
+      "passed": 584,
+      "deselected": 1141,
+      "seconds": 16.93
+    },
+    "real_broker_worker_regression": {
+      "passed": 18,
+      "seconds": 78.81,
+      "environment": "Fresh disposable postgres:16 backend_verify on loopback ephemeral port; dedicated RabbitMQ verification vhost and unique verify.* queues; capture flag off in broker subprocesses. Disposable container removal verified."
+    },
+    "signed_source_pipeline": "Synthetic raw-body HMAC notification -> real PostgreSQL canonical verification -> ID-only outbox discovery -> committed job consumption -> two budgeted API reads -> encrypted verified capture evidence. Provider responses mocked; order/payment state unchanged, no receipts created.",
+    "migration": "Fresh c02i upgrade/empty roundtrip passed; populated checkpoint downgrade/binding deletion guards passed in PostgreSQL checks.",
+    "prometheus": "31 rules valid; full fixtures passed including capture review and stuck capture work.",
+    "final_capture_configuration_workflow_checks": {
+      "passed": 72,
+      "seconds": 9.94,
+      "scope": "After adding minimum-two-read/profile-key startup constraints; workflow/settings/isolation rechecked."
+    }
+  },
+  "initial_broker_run": {
+    "passed": 15,
+    "failed": 3,
+    "observation": "Shared backend_verify contained unrelated older catalog.project rows; the first publication batch selected one instead of the newly emitted test event.",
+    "resolution": "Unchanged delivery assertions rerun against a fresh disposable database: all 18 passed. Original shared application/verification data were not cleared to obtain the pass."
+  },
+  "limitations": [
+    "No additional Payluk request, payment or application database deployment in this slice.",
+    "Separate PAYLUK_STAGING_CAPTURE_ENABLED flag defaults off; read/evidence processing only.",
+    "Verified evidence is not a TrustedObservation and cannot itself mark an order paid, allocate stock or create ledger entries.",
+    "Financial application/coordinator bridge, audited review/reversal resolution, approved UI, partner policy/capacity and broader item/delivery acceptance remain incomplete."
+  ],
+  "source_hashes": [
+    {
+      "path": "api/infrastructure/payluk_capture_workflow.py",
+      "sha256": "3faed48f74d0970ce863c9488ddd373cdcb69ff13a16e71e8ae44572969595e5"
+    },
+    {
+      "path": "api/infrastructure/payluk_capture_models.py",
+      "sha256": "416a1f54e7d7fd7ae2a61f44438b57d8f75ff6b59b83e0990bf03ca0afc5e55b"
+    },
+    {
+      "path": "api/infrastructure/payluk_capture.py",
+      "sha256": "c5f66ea71d44fef886f7e1190692ce1c738c39954b272e59c26dc7cbd4f9d9ee"
+    },
+    {
+      "path": "api/infrastructure/payluk_reconciliation.py",
+      "sha256": "88264c6927ed3606370cd1bd0070d89dd0171d9e55fa5352b9f0e23ef0d77f08"
+    },
+    {
+      "path": "api/infrastructure/worker.py",
+      "sha256": "581a7f388bced787d2166bd59c0ddce96aae80c88322029e18949ddb6711bfd4"
+    },
+    {
+      "path": "api/infrastructure/payluk_monitoring.py",
+      "sha256": "5784fa19ba121374eff9bd804ed6832323c8aa4589c28c945da6c4d19405c24a"
+    },
+    {
+      "path": "api/infrastructure/settings.py",
+      "sha256": "6387c35b1742935177338b027b0a96af6d378c72ea9ad64295b2c1d262375e89"
+    },
+    {
+      "path": "api/infrastructure/telemetry.py",
+      "sha256": "a0bbcfcb038e0069a99ce25605af910ff8cfb26b89553e58e86d6dbd3b335a6c"
+    },
+    {
+      "path": "api/v1/database/migrations/versions/c02i20261114d_payluk_capture_checkpoints.py",
+      "sha256": "1cba1efefe27db92b8f077d5d66747da96c7d39329d4b2c68e07c9676a31b817"
+    },
+    {
+      "path": "verification/test_payluk_capture_workflow.py",
+      "sha256": "042f8723c12f20d5934313e4f84292f6b821509f84240e49f73c0f922f51ffc7"
+    },
+    {
+      "path": "verification/test_settings.py",
+      "sha256": "2505173985a6f6a72c93edc6ed1b17f59f5b4e45c3414ae2945a35449ca69152"
+    },
+    {
+      "path": "verification/isolation.py",
+      "sha256": "09cc37ce0a039012da88e1da1e319e3d493565648ce719fc83c791eb41cb93e9"
+    },
+    {
+      "path": "compose.dev.yaml",
+      "sha256": "88d104eaf7ff62e67ae88db5cc658fff57c9b8f9701f88aed9f0414acf5f7008"
+    },
+    {
+      "path": "ops/observability/rules.yaml",
+      "sha256": "233cbc9114ba6fc4890d4d8ffa740454dbc4c38c5f609ce92712c797dfcc6319"
+    },
+    {
+      "path": "ops/observability/rules.test.yaml",
+      "sha256": "1be659b63ee3fa83693b8f7703ddd5f03c431ea0a89ebc8c39409b47b813443e"
+    }
+  ]
+}

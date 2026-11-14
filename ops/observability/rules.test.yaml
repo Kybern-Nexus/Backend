@@ -492,3 +492,29 @@ tests:
             exp_annotations:
               summary: Payluk reads or checkout dispatch are not progressing
               runbook: docs/commerce/payluk-staging.md#operations-and-recovery
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_payluk_records{operation="capture",outcome="review",job="collector"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PaylukReviewRequired
+        exp_alerts:
+          - exp_labels: {operation: capture, outcome: review, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Payluk integration needs operator review
+              runbook: docs/commerce/payluk-staging.md#operations-and-recovery
+  - interval: 1m
+    input_series:
+      - series: 'martsplaza_payluk_oldest_seconds{operation="capture",outcome="pending",job="collector"}'
+        values: '600+0x10'
+      - series: 'martsplaza_payluk_collection_up{job="collector"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PaylukVerificationDelayed
+        exp_alerts:
+          - exp_labels: {operation: capture, outcome: pending, severity: warning, owner: engineering}
+            exp_annotations:
+              summary: Payluk reads or checkout dispatch are not progressing
+              runbook: docs/commerce/payluk-staging.md#operations-and-recovery

@@ -67,6 +67,47 @@ FUNDED_STATES = {
 }
 
 
+def validate_escrow_snapshot(expected, escrow, *, now, allow_pending=False):
+    """Validate identity/terms first; None means genuinely not yet funded."""
+    try:
+        if not isinstance(expected,ExpectedCapture) or not isinstance(escrow,dict):raise CaptureNeedsReview()
+        if (
+            identifier(escrow.get("id")) != expected.escrow_id
+            or escrow.get("paymentToken") != expected.token
+            or escrow.get("isSeller") is not True
+            or escrow.get("whoPays") != "seller"
+            or escrow.get("settlementType") != "STANDARD"
+            or type(escrow.get("totalQuantity")) is not int or escrow["totalQuantity"] != 1
+            or not (allow_pending and escrow.get("status")=="PENDING" and escrow.get("state")=="AWAITING_PAYMENT"
+                    or escrow.get("status") in FUNDED_STATES and FUNDED_STATES[escrow["status"]]==escrow.get("state"))
+            or minor_units(escrow.get("amount")) != expected.merchandise_minor
+            or minor_units(escrow.get("additionalFee")) != expected.delivery_minor
+            or minor_units(escrow.get("fee")) != expected.seller_fee_minor
+        ):
+            raise CaptureNeedsReview()
+        # Some provider reads omit these fields. When present they must agree
+        # with the identities used for the authenticated read requests.
+        for data in [escrow]:
+            if "environment" in data and data["environment"] != "test":
+                raise CaptureNeedsReview()
+            if "merchantId" in data and (type(data["merchantId"]) is not int or data["merchantId"] != expected.merchant_id):
+                raise CaptureNeedsReview()
+        for key, value in [("sellerId", expected.seller_id), ("buyerId", expected.buyer_id)]:
+            if key in escrow and escrow[key] != value:
+                raise CaptureNeedsReview()
+        if allow_pending and escrow.get("status")=="PENDING":return None
+        paid = escrow.get("paidAt")
+        # Payluk's actual funded escrow represents this as Unix seconds string.
+        if not isinstance(paid, str) or not re.fullmatch(r"[0-9]{1,12}", paid):
+            raise CaptureNeedsReview()
+        funded_at = datetime.fromtimestamp(int(paid), timezone.utc)
+        if funded_at < expected.created_at.replace(microsecond=0) or funded_at > now + timedelta(seconds=30):
+            raise CaptureNeedsReview()
+        return funded_at
+    except (ValueError,TypeError,KeyError,OverflowError,OSError):
+        raise CaptureNeedsReview() from None
+
+
 def validate_capture(expected, escrow, transaction, *, now):
     """Validate fresh canonical reads made in the expected seller/buyer scopes.
 
@@ -80,30 +121,9 @@ def validate_capture(expected, escrow, transaction, *, now):
             raise CaptureNeedsReview()
         if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
             raise CaptureNeedsReview()
-        if (
-            identifier(escrow.get("id")) != expected.escrow_id
-            or escrow.get("paymentToken") != expected.token
-            or escrow.get("isSeller") is not True
-            or escrow.get("whoPays") != "seller"
-            or escrow.get("settlementType") != "STANDARD"
-            or type(escrow.get("totalQuantity")) is not int or escrow["totalQuantity"] != 1
-            or escrow.get("status") not in FUNDED_STATES
-            or FUNDED_STATES[escrow["status"]] != escrow.get("state")
-            or minor_units(escrow.get("amount")) != expected.merchandise_minor
-            or minor_units(escrow.get("additionalFee")) != expected.delivery_minor
-            or minor_units(escrow.get("fee")) != expected.seller_fee_minor
-        ):
-            raise CaptureNeedsReview()
-        # Some provider reads omit these fields. When present they must agree
-        # with the identities used for the authenticated read requests.
-        for data in [escrow, transaction]:
-            if "environment" in data and data["environment"] != "test":
-                raise CaptureNeedsReview()
-            if "merchantId" in data and (type(data["merchantId"]) is not int or data["merchantId"] != expected.merchant_id):
-                raise CaptureNeedsReview()
-        for key, value in [("sellerId", expected.seller_id), ("buyerId", expected.buyer_id)]:
-            if key in escrow and escrow[key] != value:
-                raise CaptureNeedsReview()
+        funded_at=validate_escrow_snapshot(expected,escrow,now=now)
+        if "environment" in transaction and transaction["environment"]!="test":raise CaptureNeedsReview()
+        if "merchantId" in transaction and (type(transaction["merchantId"]) is not int or transaction["merchantId"]!=expected.merchant_id):raise CaptureNeedsReview()
         details = transaction.get("escrowDetails")
         charge = identifier(transaction.get("id"))
         if (
@@ -118,13 +138,6 @@ def validate_capture(expected, escrow, transaction, *, now):
             or minor_units(transaction.get("amount")) != expected.merchandise_minor + expected.delivery_minor
             or minor_units(transaction.get("fee")) != 0
         ):
-            raise CaptureNeedsReview()
-        paid = escrow.get("paidAt")
-        # Payluk's actual funded escrow represents this as Unix seconds string.
-        if not isinstance(paid, str) or not re.fullmatch(r"[0-9]{1,12}", paid):
-            raise CaptureNeedsReview()
-        funded_at = datetime.fromtimestamp(int(paid), timezone.utc)
-        if funded_at < expected.created_at.replace(microsecond=0) or funded_at > now + timedelta(seconds=30):
             raise CaptureNeedsReview()
         return CaptureEvidence(expected.reference, charge, expected.escrow_id,
                                expected.merchandise_minor + expected.delivery_minor, funded_at)

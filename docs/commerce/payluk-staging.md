@@ -153,7 +153,7 @@ authoritative order refresh, never confirm payment.
   `PAYLUK_STAGING_RECONCILIATION_ENABLED` switch is separate from intake.
   Compose shares server configuration with API, worker and dispatcher; frontend
   and image build arguments receive no provider secret.
-- Apply migrations through `c02h20261114c` before enabling features. Production
+- Apply migrations through `c02i20261114d` before enabling features. Production
   is rejected by this staging implementation.
 - Verification `queued`, `running` and `retry` states are recoverable reads.
   `verified` means a canonical record was checked, not that an order was paid.
@@ -242,3 +242,11 @@ canonical binding and a shared account budget for SDK session initiation. See
 never repeats an uncertain POST; canonical GET recovery is bounded and safe to
 resume. New checkout labels use product/store names. These internal functions do
 not enable application payments or replace the pending capture/coordinator bridge.
+
+## Durable capture verification gate
+
+E-C02-012 adds two budgeted capture read phases and retained encrypted evidence,
+with atomic job/checkpoint transitions and read-only recovery. The separate
+`PAYLUK_STAGING_CAPTURE_ENABLED` gate defaults to false. Evidence is not an order
+payment, stock allocation or ledger entry. See
+[capture checkpoints and remaining acceptance](payluk-capture-checkpoints.md).

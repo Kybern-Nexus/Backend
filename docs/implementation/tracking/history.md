@@ -613,3 +613,16 @@ and independent launch acceptance remain separate.
 - Internal single-line zero-delivery/zero-tax scope only. Budgeted capture
   checkpoints/coordinator bridge, audited resolution, financial-policy and UI
   acceptance remain pending; C-02 stays implemented, not verified.
+
+## 2026-11-14 — durable budgeted capture read checkpoints
+
+- E-C02-012 adds a separate default-off capture flag, atomic source-discovery and
+  capture jobs, separate seller/buyer read phases, shared quota, generation/lease
+  recovery and encrypted retained evidence. Stale/tampered/conflicting inputs
+  require refresh/review; verified evidence never mutates orders, stock or ledger.
+- 291 focused checks and 584 regressions pass. A shared-DB broker run selected old
+  catalog work; unchanged broker assertions passed all 18 on fresh disposable PG.
+  Fresh c02i upgrade/roundtrip, populated retention guards and alert fixtures pass.
+- No additional provider operation/payment or application database deployment.
+  Financial application/coordinator bridge, audited resolution, policy/capacity
+  and approved UI acceptance remain pending. C-02 stays implemented, not verified.

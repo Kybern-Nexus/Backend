@@ -1444,7 +1444,8 @@
         "E-C02-008",
         "E-C02-009",
         "E-C02-010",
-        "E-C02-011"
+        "E-C02-011",
+        "E-C02-012"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1521,10 +1522,15 @@
         "api/infrastructure/payluk_escrow_models.py",
         "api/v1/database/migrations/versions/c02h20261114c_payluk_escrow_dispatch.py",
         "verification/test_payluk_escrows.py",
-        "docs/commerce/payluk-escrow-dispatch.md"
+        "docs/commerce/payluk-escrow-dispatch.md",
+        "api/infrastructure/payluk_capture_workflow.py",
+        "api/infrastructure/payluk_capture_models.py",
+        "api/v1/database/migrations/versions/c02i20261114d_payluk_capture_checkpoints.py",
+        "verification/test_payluk_capture_workflow.py",
+        "docs/commerce/payluk-capture-checkpoints.md"
       ],
-      "blocker": "Internal single-line zero-delivery/zero-tax escrow creation is now fenced, separately verified and bound under shared account budgeting; SDK session initiation shares the budget (E-C02-011). Readable labels use names; committed response IDs/tokens prove correlation. Durable multi-read capture/coordinator bridge, audited uncertainty resolution, paid-delivery/multi-item/quantity financial semantics, partner policy acceptance and approved UI remain incomplete. No application payments enabled.",
-      "next_action": "Build durable budgeted capture checkpoints using stored order/escrow provenance, then the verified-observation-to-payment/stock/ledger bridge and compensation tests. Complete audited resolution, paid-delivery/multi-item/quantity/commission/waiver/receipt-release partner acceptance and approved consent/checkout UI before enabling application payments.",
+      "blocker": "Durable two-phase budgeted capture checkpoints and signed-source outbox/worker discovery now implemented behind a separate default-off flag (E-C02-012). Evidence is retained encrypted and freshness/charge/context checked, but is not yet applied to payment/stock/ledger. Financial application/coordinator bridge, audited review/reversal resolution, paid-delivery/multi-item/quantity semantics, partner policy/capacity and approved UI remain incomplete. No application payments enabled.",
+      "next_action": "Build explicit staging financial application of fresh verified capture evidence through the trusted payment/stock/ledger coordinator, with idempotency, last-unit/late capture/compensation tests and policy gates. Complete audited review/reversal resolution, provider financial/capacity acceptance and approved consent/checkout UI before application payment enablement.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5606,6 +5612,26 @@
       "report_paths": [
         "docs/implementation/evidence/payluk-escrow-dispatch-2026-11-14.json",
         "docs/commerce/payluk-escrow-dispatch.md"
+      ]
+    },
+    {
+      "id": "E-C02-012",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base d55ecb9 plus source hashes in capture-checkpoint evidence",
+      "environment": "Real isolated PostgreSQL, fresh disposable migration/broker databases, RabbitMQ/Celery and in-memory telemetry; mocked provider replies",
+      "commands": [
+        "291 focused capture/source/budget/stock/settings checks passed",
+        "584 nonintegration/nonbroker regressions passed; 1141 deselected",
+        "18 real broker/worker checks passed on fresh disposable PostgreSQL; initial shared-DB interference documented",
+        "Fresh c02i migration/roundtrip and populated checkpoint guards passed",
+        "Promtool: 31 valid rules and full fixtures passed",
+        "Final workflow/configuration/isolation recheck: 72 passed after startup-constraint hardening"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-capture-checkpoints-2026-11-14.json",
+        "docs/commerce/payluk-capture-checkpoints.md"
       ]
     }
   ],

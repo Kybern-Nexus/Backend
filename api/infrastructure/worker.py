@@ -60,8 +60,11 @@ from api.modules.notifications.events import (
 )
 from api.modules.notifications.runner import accept_event as notification_email
 from api.infrastructure.payluk_reconciliation import accept_event as payluk_verify
+from api.infrastructure.payluk_capture_workflow import accept_event as payluk_capture
 
 handlers = {
+    "payluk.capture": payluk_capture,
+    "payluk.capture.discover": payluk_capture,
     "payluk.verify": payluk_verify,
     "payluk.recover": payluk_verify,
     **{kind: notification_source for kind in SOURCE_EVENTS},
@@ -123,6 +126,8 @@ def execute(self, event_id):
             asyncio.run(process_notification(SessionLocal, event_id))
             from api.infrastructure.payluk_reconciliation import process_event as process_payluk
             asyncio.run(process_payluk(SessionLocal, event_id))
+            from api.infrastructure.payluk_capture_workflow import process_event as process_capture
+            asyncio.run(process_capture(SessionLocal, event_id))
         return result
     except Exception:
         # Broker rejection/DLQ plus visibility-timeout recovery remains possible;

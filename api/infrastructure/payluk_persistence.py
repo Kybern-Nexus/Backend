@@ -43,7 +43,7 @@ def staging_config(config, flag):
         or (not discovery and (type(config.PAYLUK_MERCHANT_ID) is not int
         or not 0 < config.PAYLUK_MERCHANT_ID <= 9223372036854775807))
         or (discovery and any(getattr(config, name, False) for name in (
-            "PAYLUK_STAGING_ONBOARDING_ENABLED", "PAYLUK_STAGING_WEBHOOK_ENABLED", "PAYLUK_STAGING_RECONCILIATION_ENABLED")))
+            "PAYLUK_STAGING_ONBOARDING_ENABLED", "PAYLUK_STAGING_WEBHOOK_ENABLED", "PAYLUK_STAGING_RECONCILIATION_ENABLED", "PAYLUK_STAGING_CAPTURE_ENABLED")))
     ):
         raise ValueError("Payluk staging is unavailable")
     return StagingConfig(

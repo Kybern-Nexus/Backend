@@ -48,7 +48,7 @@ per shared account. Production capacity planning must confirm the actual account
 quota and requests per checkout with Payluk; staging validation is not a throughput
 benchmark or approval to lift throttles.
 
-Monitoring now uses four bounded read-only aggregate queries. Escrow/session/read
+Monitoring now uses five bounded read-only aggregate queries. Escrow/session/read
 states and ages use finite labels; IDs, descriptions, tokens and money are never
 metric dimensions. Existing review/delay rules include uncertain or stuck escrow
 work. `payluk.escrow` spans/durations exclude arguments, responses and raw errors.
@@ -68,9 +68,10 @@ work. `payluk.escrow` spans/durations exclude arguments, responses and raw error
 - An ambiguous create may have succeeded without returning its ID. No undocumented
   lookup-by-purpose/idempotency guarantee is invented. Audited operator resolution
   remains pending; never delete/reset a claim to force a retry.
-- Budgeted **capture** needs a durable multi-read checkpoint and conversion into
-  the payment/stock/ledger coordinator. The existing raw capture validator must
-  not be connected to a public route without that orchestration and acceptance.
+- Budgeted **capture checkpoints** are now implemented behind a separate
+  default-off gate (E-C02-012). See [capture workflow](payluk-capture-checkpoints.md).
+  Conversion into the payment/stock/ledger coordinator and financial-policy
+  acceptance remain incomplete; no public initiation endpoint is enabled.
 - Approved consent/onboarding/checkout UI, multi-item/partial-quantity semantics,
   commissions/waivers/refunds/receipt release and production readiness remain gated.
 
