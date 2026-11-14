@@ -220,3 +220,14 @@ def test_selected_model_without_key_is_safe_and_unavailable(config):
     settings = Settings(**(config | {"PRICEPAL_MODEL_PROVIDER":"gemini", "PRICEPAL_MODEL_API_KEY":""}))
     assert isinstance(configured_adapter(settings, None), Disabled)
     assert configured_limits(settings).model == 'gemini-3.1-flash-lite'
+
+
+def test_payluk_discovery_allows_unknown_scope_but_requires_private_test_config(config):
+    import base64, json
+    values=config | dict(PAYLUK_MERCHANT_ID=0, PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED=True,
+        PAYLUK_SECRET_KEY="sk_test_synthetic",PAYLUK_PUBLIC_KEY="pk_test_synthetic",
+        PAYLUK_ENCRYPTION_KEYS=json.dumps({"v1":base64.b64encode(b"1"*32).decode()}))
+    assert Settings(**values).PAYLUK_MERCHANT_ID == 0
+    for changes in [dict(PAYLUK_STAGING_WEBHOOK_ENABLED=True),dict(PAYLUK_STAGING_RECONCILIATION_ENABLED=True),dict(PAYLUK_STAGING_ONBOARDING_ENABLED=True),dict(PAYLUK_SECRET_KEY="sk_live_synthetic"),dict(PAYLUK_ENCRYPTION_KEYS="{}"),dict(ENVIRONMENT="production")]:
+        with pytest.raises(ValidationError):
+            Settings(**(values | changes))

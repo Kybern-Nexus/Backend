@@ -1,0 +1,32 @@
+{
+  "recorded_at": "2026-11-14",
+  "base_revision": "698825f",
+  "scope": "Test-only signed account-scope discovery into encrypted review inbox, never financial execution",
+  "checks": {
+    "focused": "178 passed in 6.16s; includes durable encrypted review-only HTTP intake, tampering/live rejection, scope no-adoption and replay quarantine",
+    "broader_regression": "538 passed, 1045 deselected in 21.14s before final replay regression",
+    "real_public_webhook": "Not yet received; local backend must pull/rebuild and enable the new flag"
+  },
+  "source_hashes": [
+    {
+      "path": "api/infrastructure/payluk_webhooks.py",
+      "sha256": "4a8b6fc5b7ad9b207446fa02ead4af6eadcd4e8d162a5228be60105ecfb796be"
+    },
+    {
+      "path": "api/infrastructure/payluk_http.py",
+      "sha256": "d72fbd3c83833e9a0cc90400401f59b96755df78df9f5008d8b3aaaa8d7f0183"
+    },
+    {
+      "path": "api/infrastructure/payluk_persistence.py",
+      "sha256": "b53941344e64a0a5455bf0371458db8c86223bea8e72a7790e303cfa3471c6f8"
+    },
+    {
+      "path": "api/infrastructure/settings.py",
+      "sha256": "a08b9484422a30adabc05931ad9adaefd71bcb1d23c6325c6af93e3ebfa7cc61"
+    },
+    {
+      "path": "scripts/report_payluk_webhook_discovery.py",
+      "sha256": "9d52c2f47241bc186e586320877f570d8c878513ee207c2f6644eada856bab64"
+    }
+  ]
+}

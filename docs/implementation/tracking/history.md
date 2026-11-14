@@ -559,3 +559,11 @@ and independent launch acceptance remain separate.
   disposable migration upgrade/roundtrip and both populated rollback guards pass.
 - Changed-source secret scan has zero findings. Keys and fixture journals stay ignored.
 - No callback delivery, production deployment or application payment acceptance inferred.
+
+## 2026-11-14 — signed test webhook discovery
+
+- E-C02-007 adds default-off, nonproduction, exclusive discovery mode: valid test
+  signatures may reveal merchant scope into encrypted review-only intake.
+- No account adoption, verification jobs, orders or financial actions follow.
+- Owner registered a temporary callback and demonstrated API reachability;
+  cloud-origin requests remain blocked. Actual provider delivery is still pending.

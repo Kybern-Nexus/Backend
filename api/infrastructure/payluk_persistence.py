@@ -18,7 +18,7 @@ from api.infrastructure.payluk_crypto import open_payload, seal
 from api.infrastructure.payluk_json import canonical
 from api.infrastructure.payluk_models import PaylukCustomerBinding, PaylukWebhookIntake
 from api.infrastructure.payluk_webhooks import (
-    InvalidPaylukWebhook, authenticate_staging_notification,
+    InvalidPaylukWebhook, authenticate_staging_notification, discover_staging_notification,
 )
 from api.v1.app.enums.enums import RoleType
 from api.v1.app.user.models.user_model import User
@@ -36,11 +36,14 @@ KNOWN_EVENTS = {
 
 
 def staging_config(config, flag):
+    discovery = flag == "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED"
     if (
         not getattr(config, flag, False)
         or config.ENVIRONMENT == "production"
-        or type(config.PAYLUK_MERCHANT_ID) is not int
-        or not 0 < config.PAYLUK_MERCHANT_ID <= 9223372036854775807
+        or (not discovery and (type(config.PAYLUK_MERCHANT_ID) is not int
+        or not 0 < config.PAYLUK_MERCHANT_ID <= 9223372036854775807))
+        or (discovery and any(getattr(config, name, False) for name in (
+            "PAYLUK_STAGING_ONBOARDING_ENABLED", "PAYLUK_STAGING_WEBHOOK_ENABLED", "PAYLUK_STAGING_RECONCILIATION_ENABLED")))
     ):
         raise ValueError("Payluk staging is unavailable")
     return StagingConfig(
@@ -200,10 +203,17 @@ def notification_keys(notification):
 
 
 def record_notification(factory, *, raw_body, signature, config):
-    provider = staging_config(config, "PAYLUK_STAGING_WEBHOOK_ENABLED")
-    notification = authenticate_staging_notification(
-        provider, raw_body, signature, merchant_id=config.PAYLUK_MERCHANT_ID,
-    )
+    discovery = getattr(config, "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED", False)
+    provider = staging_config(config, "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED" if discovery else "PAYLUK_STAGING_WEBHOOK_ENABLED")
+    if discovery:
+        notification = discover_staging_notification(provider, raw_body, signature)
+        # This scoped copy is used only for encrypted inbox storage; no settings
+        # mutation, customer adoption, job dispatch or financial action follows.
+        config = config.model_copy(update={"PAYLUK_MERCHANT_ID": notification.data["merchantId"]})
+    else:
+        notification = authenticate_staging_notification(
+            provider, raw_body, signature, merchant_id=config.PAYLUK_MERCHANT_ID,
+        )
     semantic, digest, known_stream = notification_keys(notification)
     with factory.begin() as db:
         # Serialize a semantic event across processes; transaction scoped, and
@@ -217,11 +227,13 @@ def record_notification(factory, *, raw_body, signature, config):
         ).with_for_update()))
         for row in existing:
             if row.payload_digest == digest:
+                if discovery:
+                    row.state = "review"
                 row.duplicates += 1
                 row.last_seen_at = utcnow()
                 return {"status": "recorded"}
         now = utcnow()
-        state = "review" if existing else "pending" if known_stream else "ignored"
+        state = "review" if discovery or existing else "pending" if known_stream else "ignored"
         for row in existing:
             row.state = "review"
         row = PaylukWebhookIntake(

@@ -21,7 +21,7 @@ from api.infrastructure.payluk_crypto import open_payload
 from api.infrastructure.payluk_customers import CustomerIdentity, PaylukUnavailable
 from api.infrastructure.payluk_models import PaylukCustomerBinding, PaylukWebhookIntake
 from api.infrastructure.payluk_persistence import (
-    customer_binding, onboard_customer, read_notification, record_notification,
+    customer_binding, intake_binding, onboard_customer, read_notification, record_notification,
 )
 from api.infrastructure.payluk_webhooks import InvalidPaylukWebhook
 from api.v1.app.enums.enums import RoleType
@@ -376,3 +376,54 @@ def test_callback_request_boundary_rejects_untrusted_requests_without_writes(acc
                                     "duplicate_signature": 401, "wrong_media": 415}[mode]
     with account[0]() as db:
         assert db.scalar(select(func.count()).select_from(PaylukWebhookIntake).where(PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID)) == 0
+
+
+def test_discovery_http_stores_encrypted_review_without_jobs_or_scope_adoption(account, monkeypatch):
+    from api.infrastructure.jobs.models import OutboxEvent
+    from api.infrastructure.payluk_execution_models import PaylukVerification
+    factory, _, original = account
+    config = original.model_copy(update={
+        "PAYLUK_MERCHANT_ID": 0,
+        "PAYLUK_STAGING_ONBOARDING_ENABLED": False,
+        "PAYLUK_STAGING_WEBHOOK_ENABLED": False,
+        "PAYLUK_STAGING_RECONCILIATION_ENABLED": False,
+        "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED": True,
+    })
+    raw = payload(original)
+    monkeypatch.setattr(payluk_http, "settings", config)
+    monkeypatch.setattr(payluk_http.database, "SessionLocal", factory)
+    with factory() as db:
+        before = db.scalar(select(func.count()).select_from(OutboxEvent))
+    client = TestClient(app)
+    headers={"Content-Type":"application/json", "x-payluk-signature":signature(config, raw)}
+    assert client.post("/api/v1/integrations/payluk/staging/webhook",content=raw,headers=headers).status_code == 202
+    assert client.post("/api/v1/integrations/payluk/staging/webhook",content=raw,headers=headers).status_code == 202
+    assert config.PAYLUK_MERCHANT_ID == 0
+    with factory() as db:
+        row = db.scalar(select(PaylukWebhookIntake).where(PaylukWebhookIntake.merchant_id==original.PAYLUK_MERCHANT_ID))
+        assert row.state == "review" and row.duplicates == 1
+        assert raw.decode() not in row.encrypted_payload
+        assert open_payload(row.encrypted_payload, intake_binding(row), config) == raw
+        assert db.scalar(select(func.count()).select_from(PaylukVerification).where(PaylukVerification.intake_id==row.id)) == 0
+        assert db.scalar(select(func.count()).select_from(OutboxEvent)) == before
+    rejected=client.post("/api/v1/integrations/payluk/staging/webhook",content=raw,headers={"Content-Type":"application/json","x-payluk-signature":"0"*128})
+    assert rejected.status_code == 401
+
+
+def test_discovery_cannot_be_combined_with_operational_intake(account):
+    from api.infrastructure.payluk_persistence import staging_config
+    with pytest.raises(ValueError):
+        staging_config(account[2].model_copy(update={"PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED":True}), "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED")
+
+
+def test_discovery_replay_quarantines_existing_pending_notification(account):
+    factory, _, original = account
+    raw = payload(original)
+    record_notification(factory,raw_body=raw,signature=signature(original,raw),config=original)
+    config=original.model_copy(update={"PAYLUK_MERCHANT_ID":0,"PAYLUK_STAGING_ONBOARDING_ENABLED":False,
+        "PAYLUK_STAGING_WEBHOOK_ENABLED":False,"PAYLUK_STAGING_RECONCILIATION_ENABLED":False,
+        "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED":True})
+    record_notification(factory,raw_body=raw,signature=signature(original,raw),config=config)
+    with factory() as db:
+        row=db.scalar(select(PaylukWebhookIntake).where(PaylukWebhookIntake.merchant_id==original.PAYLUK_MERCHANT_ID))
+        assert row.state == "review" and row.duplicates == 1

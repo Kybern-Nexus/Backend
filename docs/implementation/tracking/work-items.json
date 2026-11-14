@@ -1439,7 +1439,8 @@
         "E-C02-003",
         "E-C02-004",
         "E-C02-005",
-        "E-C02-006"
+        "E-C02-006",
+        "E-C02-007"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1495,10 +1496,12 @@
         "api/infrastructure/payluk_reconciliation.py",
         "api/v1/database/migrations/versions/c02e20261113b_payluk_reconciliation.py",
         "docs/commerce/payluk-checkout-activation-blocker.md",
-        "docs/implementation/evidence/payluk-test-collection-2026-11-14.json"
+        "docs/implementation/evidence/payluk-test-collection-2026-11-14.json",
+        "scripts/report_payluk_webhook_discovery.py",
+        "docs/commerce/payluk-webhook-discovery.md"
       ],
       "blocker": "Staging collection now passes (E-C02-005). Actual callback delivery/account scope, application order-to-escrow/payment binding, approved consent UI and DEC-01 financial-policy acceptance remain pending. Application financial execution remains disabled.",
-      "next_action": "Configure a public HTTPS test callback and validate signed provider events; connect approved consent and checkout UI to backend-owned quote/order mapping, then verify captured-payment/stock recovery. Confirm commission/waiver/refunds, item/quantity minimums and receipt-controlled release with Payluk.",
+      "next_action": "Owner pulls/rebuilds local API and enables exclusive test discovery mode; deliver a new signed Payluk event to the registered temporary callback and inspect encrypted review intake. Confirm discovered account scope, then finish application order/payment binding and financial-policy acceptance.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5493,6 +5496,22 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/payluk-prepush-validation-2026-11-14.json"
+      ]
+    },
+    {
+      "id": "E-C02-007",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base 698825f plus hashes in discovery report",
+      "environment": "Isolated PostgreSQL, signed synthetic HTTP callbacks and default-off staging configuration",
+      "commands": [
+        "178 focused Payluk/settings/isolation checks passed in 6.16s",
+        "538 nonintegration/nonbroker regression checks passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-webhook-discovery-2026-11-14.json",
+        "docs/commerce/payluk-webhook-discovery.md"
       ]
     }
   ],

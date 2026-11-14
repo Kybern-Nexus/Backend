@@ -18,7 +18,12 @@ HEADERS = {"Cache-Control": "no-store, private"}
 @router.post("/webhook")
 async def webhook(request: Request):
     try:
-        staging_config(settings, "PAYLUK_STAGING_WEBHOOK_ENABLED")
+        flag = (
+            "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED"
+            if settings.PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED
+            else "PAYLUK_STAGING_WEBHOOK_ENABLED"
+        )
+        staging_config(settings, flag)
     except ValueError:
         raise HTTPException(404, "Not available", headers=HEADERS) from None
     signatures = request.headers.getlist("x-payluk-signature")

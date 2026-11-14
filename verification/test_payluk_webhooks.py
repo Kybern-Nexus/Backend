@@ -54,3 +54,23 @@ def test_unknown_signed_event_is_authenticated_without_claiming_payment_success(
     }}).encode()
     result = authenticate_staging_notification(CONFIG, raw, signed(raw), merchant_id=42)
     assert not hasattr(result, "payment_confirmed")
+
+
+def test_discovery_authenticates_signed_scope_without_configuring_it():
+    from api.infrastructure.payluk_webhooks import discover_staging_notification
+    config = StagingConfig("sk_test_synthetic", "pk_test_synthetic")
+    raw = json.dumps({"event": "escrow.ongoing", "data": {"merchantId": 456, "environment": "test"}}).encode()
+    sig = hmac.new(config.secret_key.encode(), raw, hashlib.sha512).hexdigest()
+    assert discover_staging_notification(config, raw, sig).data["merchantId"] == 456
+    with pytest.raises(InvalidPaylukWebhook):
+        discover_staging_notification(config, raw.replace(b"456", b"457"), sig)
+
+
+@pytest.mark.parametrize("merchant,environment", [(True,"test"),(0,"test"),(-1,"test"),(2**63,"test"),("456","test"),(456,"live")])
+def test_discovery_rejects_invalid_account_scope_and_live_payloads(merchant, environment):
+    from api.infrastructure.payluk_webhooks import discover_staging_notification
+    config = StagingConfig("sk_test_synthetic", "pk_test_synthetic")
+    raw = json.dumps({"event": "escrow.ongoing", "data": {"merchantId": merchant, "environment": environment}}).encode()
+    sig = hmac.new(config.secret_key.encode(), raw, hashlib.sha512).hexdigest()
+    with pytest.raises(InvalidPaylukWebhook):
+        discover_staging_notification(config, raw, sig)

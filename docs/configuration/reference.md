@@ -104,3 +104,8 @@ overrides may pass them. Account budgets are five login/registration attempts or
 three email requests per minute. The coarse socket-peer budget is shared behind
 the BFF; configure trusted edge limits independently. See
 [browser-auth v0.3.0](../security/browser-auth-v0.3.0.md).
+
+Payluk `PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED` defaults to false and is
+nonproduction-only, exclusive with operational flags. It authenticates signed test
+account scope into encrypted review-only intake. See
+[temporary callback setup](../commerce/payluk-webhook-discovery.md).

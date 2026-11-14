@@ -83,6 +83,7 @@ def isolated_environment(source):
         "PAYLUK_MERCHANT_ID": "0",
         "PAYLUK_STAGING_ONBOARDING_ENABLED": "false",
         "PAYLUK_STAGING_WEBHOOK_ENABLED": "false",
+        "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED": "false",
         "PAYLUK_STAGING_RECONCILIATION_ENABLED": "false",
         "PAYLUK_PROFILE_BINDING_KEY": "",
         "PAYLUK_ENCRYPTION_KEYS": "{}",

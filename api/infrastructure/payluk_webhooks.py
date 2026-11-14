@@ -36,8 +36,8 @@ def _invalid_constant(value):
     raise InvalidPaylukWebhook()
 
 
-def authenticate_staging_notification(
-    config: StagingConfig, raw_body: bytes, signature: str, *, merchant_id: int,
+def _authenticate_staging_notification(
+    config: StagingConfig, raw_body: bytes, signature: str, *, merchant_id: int | None, discovery=False,
 ) -> AuthenticatedNotification:
     """Require raw-byte HMAC, matching staging environment and merchant scope.
 
@@ -51,8 +51,7 @@ def authenticate_staging_notification(
             or not 0 < len(raw_body) <= 65536
             or not isinstance(signature, str)
             or not re.fullmatch(r"[a-fA-F0-9]{128}", signature)
-            or type(merchant_id) is not int
-            or merchant_id <= 0
+            or (not discovery and (type(merchant_id) is not int or merchant_id <= 0))
         ):
             raise InvalidPaylukWebhook()
         expected = hmac.new(
@@ -71,7 +70,8 @@ def authenticate_staging_notification(
             not isinstance(data, dict)
             or data.get("environment") != "test"
             or type(data.get("merchantId")) is not int
-            or data["merchantId"] != merchant_id
+            or not 0 < data["merchantId"] <= 9223372036854775807
+            or (not discovery and data["merchantId"] != merchant_id)
             or not isinstance(event, str)
             or not re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){1,4}", event)
             or len(event) > 100
@@ -80,3 +80,16 @@ def authenticate_staging_notification(
         return AuthenticatedNotification(event, data, hashlib.sha256(raw_body).hexdigest())
     except (ValueError, TypeError, RecursionError):
         raise InvalidPaylukWebhook() from None
+
+
+def authenticate_staging_notification(config, raw_body, signature, *, merchant_id):
+    return _authenticate_staging_notification(config, raw_body, signature, merchant_id=merchant_id)
+
+
+def discover_staging_notification(config, raw_body, signature):
+    """Authenticate account identity for review only; never financial authority.
+
+    HMAC is checked before parsing any field. The signed account ID is retained
+    as evidence, never assigned to application configuration automatically.
+    """
+    return _authenticate_staging_notification(config, raw_body, signature, merchant_id=None, discovery=True)

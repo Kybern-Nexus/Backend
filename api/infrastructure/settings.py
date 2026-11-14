@@ -127,6 +127,7 @@ class Settings(BaseSettings):
     PAYLUK_MERCHANT_ID: int = Field(default=0, ge=0, le=9223372036854775807)
     PAYLUK_STAGING_ONBOARDING_ENABLED: bool = False
     PAYLUK_STAGING_WEBHOOK_ENABLED: bool = False
+    PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED: bool = False
     PAYLUK_STAGING_RECONCILIATION_ENABLED: bool = False
     PAYLUK_VERIFICATION_MAX_ATTEMPTS: int = Field(default=6, ge=1, le=20)
     PAYLUK_VERIFICATION_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
@@ -234,10 +235,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def payluk_staging_configuration(self):
-        if self.PAYLUK_STAGING_ONBOARDING_ENABLED or self.PAYLUK_STAGING_WEBHOOK_ENABLED or self.PAYLUK_STAGING_RECONCILIATION_ENABLED:
+        operational = self.PAYLUK_STAGING_ONBOARDING_ENABLED or self.PAYLUK_STAGING_WEBHOOK_ENABLED or self.PAYLUK_STAGING_RECONCILIATION_ENABLED
+        discovery = self.PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED
+        if discovery and operational:
+            raise ValueError("Payluk discovery must run without operational integration flags")
+        if operational or discovery:
             from api.infrastructure.payluk import StagingConfig
 
-            if self.ENVIRONMENT == "production" or self.PAYLUK_MERCHANT_ID <= 0:
+            if self.ENVIRONMENT == "production" or (operational and self.PAYLUK_MERCHANT_ID <= 0):
                 raise ValueError("Payluk staging requires a nonproduction environment and merchant scope")
             StagingConfig(
                 self.PAYLUK_SECRET_KEY.get_secret_value(),
