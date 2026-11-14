@@ -59,6 +59,8 @@ def sweep(factory, config, *, limit=25, now=None):
     now = now or utcnow()
     from api.infrastructure.payluk_sessions import recover_sessions
     count = recover_sessions(factory, config, limit=limit, now=now)
+    from api.infrastructure.payluk_escrows import recover_escrows
+    count += recover_escrows(factory, config, limit=limit, now=now)
     with factory.begin() as db:
         rows = list(db.scalars(select(PaylukWebhookIntake).where(
             PaylukWebhookIntake.environment == "test", PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID,

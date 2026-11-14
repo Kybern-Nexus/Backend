@@ -153,7 +153,7 @@ authoritative order refresh, never confirm payment.
   `PAYLUK_STAGING_RECONCILIATION_ENABLED` switch is separate from intake.
   Compose shares server configuration with API, worker and dispatcher; frontend
   and image build arguments receive no provider secret.
-- Apply migrations through `c02g20261114b` before enabling features. Production
+- Apply migrations through `c02h20261114c` before enabling features. Production
   is rejected by this staging implementation.
 - Verification `queued`, `running` and `retry` states are recoverable reads.
   `verified` means a canonical record was checked, not that an order was paid.
@@ -233,3 +233,12 @@ Internal durable session dispatch/recovery is implemented with encrypted opaque
 sessions and a committed one-POST fence. The sweeper quarantines stale claims as
 unknown, never resubmitting them. See [session dispatch scope and operations](payluk-session-dispatch.md).
 This is not an enabled browser checkout or payment/stock/ledger bridge.
+
+## Escrow create submission records
+
+E-C02-011 adds committed create claims, encrypted responses, separately budgeted
+canonical binding and a shared account budget for SDK session initiation. See
+[escrow creation and remaining gates](payluk-escrow-dispatch.md). Creation recovery
+never repeats an uncertain POST; canonical GET recovery is bounded and safe to
+resume. New checkout labels use product/store names. These internal functions do
+not enable application payments or replace the pending capture/coordinator bridge.

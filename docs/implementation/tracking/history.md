@@ -599,3 +599,17 @@ and independent launch acceptance remain separate.
 - No buyer initiation endpoint or automatic dispatch worker enabled; escrow-create
   fencing, shared-budget capture/coordinator bridge, audited resolution and policy/
   UI acceptance remain incomplete. C-02 remains implemented, not verified.
+
+## 2026-11-14 — fenced escrow creation and shared request budget
+
+- E-C02-011 adds committed create claims, encrypted responses, separately budgeted
+  canonical binding and shared budget support for SDK session initiation. Unknown
+  POST results never auto-retry; bounded GET verification may resume safely.
+- New provider labels use product/store names; new bindings require the exact
+  committed create response, not a matching display label or amount. Canonical
+  reads must honor the explicit requested delivery window.
+- 268 focused checks, broader regressions, fresh c02h migration/rollback guards
+  and Prometheus rule fixtures pass. No actual provider operation or payment.
+- Internal single-line zero-delivery/zero-tax scope only. Budgeted capture
+  checkpoints/coordinator bridge, audited resolution, financial-policy and UI
+  acceptance remain pending; C-02 stays implemented, not verified.

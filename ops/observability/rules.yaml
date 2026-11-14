@@ -23,7 +23,7 @@ groups:
           summary: Payluk integration needs operator review
           runbook: docs/commerce/payluk-staging.md#operations-and-recovery
       - alert: PaylukVerificationDelayed
-        expr: (max by (operation, outcome) (martsplaza_payluk_oldest_seconds{operation=~"verification|session",outcome=~"queued|retry|running|expired_lease|submitting|expired_claim"}) > 300) and on() (max(martsplaza_payluk_collection_up) == 1)
+        expr: (max by (operation, outcome) (martsplaza_payluk_oldest_seconds{operation=~"verification|session|escrow",outcome=~"queued|retry|running|expired_lease|submitting|expired_claim|received|verifying|expired_read"}) > 300) and on() (max(martsplaza_payluk_collection_up) == 1)
         for: 5m
         labels: {severity: warning, owner: engineering}
         annotations:

@@ -36,7 +36,7 @@ rows with SQL or generic job replay to force another POST.
 
 Session states and oldest ages join existing Payluk finite-label metrics. Counts
 are scoped to test merchant bindings; no buyer/order/reference/token/amount is a
-metric label. Monitoring uses three bounded aggregate queries in a read-only
+metric label. Monitoring uses four bounded aggregate queries in a read-only
 transaction with query timeouts. The existing review alert includes unknown and
 rejected sessions; the delayed-work alert covers stuck session submissions.
 `payluk.session` measures awaited workflow spans and durations without arguments
@@ -51,14 +51,16 @@ not proof of payment.
   enabling webhook reconciliation does not itself initiate sessions.
 - Only the previously implemented single-line, explicit-zero-tax binding scope
   is supported. Multi-item/quantity financial semantics remain unaccepted.
-- Provider escrow creation fences, shared account API budgeting for initiation
-  and capture, and capture verification/coordinator recovery remain incomplete.
+- Provider escrow creation fences and shared budgeting for create/canonical-bind/
+  session initiation are now implemented internally. Budgeted multi-read capture
+  checkpoints and capture/coordinator recovery remain incomplete. See
+  [escrow creation scope](payluk-escrow-dispatch.md).
 - Uncertain/rejected sessions currently need manual investigation; an audited
   operator resolution workflow is still pending. No unsupported provider session
   lookup or idempotency guarantee is invented.
 - No production operation, additional Payluk request or transfer was performed
   for this engineering validation. Synthetic adapters exercise real PostgreSQL.
-- Apply migration c02g after pulling/rebuilding your local development stack.
+- Apply migrations through c02h after pulling/rebuilding your local development stack.
   Only isolated verification and disposable databases were upgraded in the cloud.
   Populated dispatch provenance blocks downgrade and binding deletion.
 

@@ -123,3 +123,5 @@ from api.modules.commerce.after_sales_models import ReturnCompletion  # noqa: F4
 from api.modules.commerce.after_sales_models import RefundReview  # noqa: F401
 
 from api.infrastructure.payluk_session_models import PaylukSessionDispatch  # noqa: F401
+
+from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch  # noqa: F401

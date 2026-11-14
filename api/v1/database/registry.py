@@ -118,3 +118,5 @@ register_notification_activity()
 from api.infrastructure.payluk_order_models import PaylukOrderBinding  # noqa: F401
 
 from api.infrastructure.payluk_session_models import PaylukSessionDispatch  # noqa: F401
+
+from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch  # noqa: F401

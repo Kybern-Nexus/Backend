@@ -471,3 +471,10 @@ C-02 and financial-policy acceptance remain incomplete.
 finite-label monitoring implemented. Unknown claims never auto-repost. Next:
 escrow-create fence and shared-budget capture/coordinator bridge. No application
 payment enablement, multi-item financial acceptance or approved UI completion inferred.
+
+2026-11-14 — E-C02-011: internal escrow-create fencing, canonical binding and
+shared account budgeting for create/read/session initiation implemented. Names
+replace internal IDs in checkout descriptions; committed responses correlate
+orders. Next: durable budgeted capture checkpoints and stock/ledger bridge.
+Paid delivery, multi-item/quantity, financial-policy and approved UI acceptance
+remain pending; no application payment enablement inferred.

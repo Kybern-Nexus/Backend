@@ -20,6 +20,7 @@ from api.infrastructure.payluk_checkout import CheckoutUnavailable, CheckoutSess
 from api.infrastructure.payluk_sessions import dispatch_session, read_session, recover_sessions
 from api.infrastructure.payluk_session_models import PaylukSessionDispatch
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
+from api.infrastructure.payluk_execution_models import PaylukAPIBudget
 from api.modules.commerce.payment_models import PaymentAttempt
 from api.v1.app.user.models.user_model import User
 
@@ -29,9 +30,12 @@ pytestmark=pytest.mark.integration
 @pytest.fixture
 def bound(case):
     bind(case)
+    with case[0][0].begin() as db:db.execute(delete(PaylukAPIBudget).where(PaylukAPIBudget.merchant_id==case[3].PAYLUK_MERCHANT_ID))
     try:yield case
     finally:
-        with case[0][0].begin() as db:db.execute(delete(PaylukSessionDispatch).where(PaylukSessionDispatch.attempt_id==case[1]))
+        with case[0][0].begin() as db:
+            db.execute(delete(PaylukSessionDispatch).where(PaylukSessionDispatch.attempt_id==case[1]))
+            db.execute(delete(PaylukAPIBudget).where(PaylukAPIBudget.merchant_id==case[3].PAYLUK_MERCHANT_ID))
 
 
 class Adapter:
@@ -197,7 +201,7 @@ def test_bounded_monitoring_reports_uncertain_sessions_without_private_labels(bo
     with ctx[0]() as db:
         values=snapshot(db,cfg.PAYLUK_MERCHANT_ID)
         assert values['session','unknown'][0]==1
-        assert all(set(key)<=set(['intake','verification','session','pending','ignored','queued','running','retry','review','dead','expired_lease','submitting','created','unknown','rejected','expired_claim']) for key in values)
+        assert all(set(key)<=set(['intake','verification','session','pending','ignored','queued','running','retry','review','dead','expired_lease','submitting','created','unknown','rejected','expired_claim','escrow','received','verifying','bound','expired_read']) for key in values)
         assert snapshot(db,cfg.PAYLUK_MERCHANT_ID+1)['session','unknown'][0]==0
 
 

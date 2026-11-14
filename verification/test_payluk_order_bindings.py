@@ -21,7 +21,7 @@ from api.infrastructure.payluk_capture import CaptureNeedsReview
 from api.infrastructure.payluk_crypto import open_payload
 from api.infrastructure.payluk_models import PaylukCustomerBinding
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
-from api.infrastructure.payluk_order_bindings import bind_attempt, load_expected, aad
+from api.infrastructure.payluk_order_bindings import bind_attempt, load_expected, aad, escrow_purpose
 from api.infrastructure.payluk_persistence import profile_digest, user_profile
 from api.modules.commerce.payment_models import PaymentAttempt
 from api.modules.commerce.order_models import CheckoutOrder
@@ -47,20 +47,39 @@ def case(scenario):
                 consent_version='synthetic-v1',consent_at=utcnow(),customer_id=('b' if i==0 else 'c')*24,state='verified',verified_at=utcnow())
             db.add(row);ids.append(row.id)
     attempt=begin(ctx,order,quote(order).model_copy(update={'provider':'payluk'}))
-    with ctx[0]() as db:
-        a=db.get(PaymentAttempt,attempt);o=db.get(CheckoutOrder,a.order_id);line=o.snapshot['items'][0]
-        data=dict(id='a'*24,paymentToken='PY_synthetic',purpose='MartsPlaza payment '+a.reference,
-            isSeller=True,whoPays='seller',settlementType='STANDARD',totalQuantity=1,state='AWAITING_PAYMENT',status='PENDING',
-            amount=line['total_minor']//100,additionalFee=(o.snapshot['known_total_minor']-line['total_minor'])//100,fee=0)
-    try:yield ctx,attempt,CanonicalRecord(data),cfg,ids
+    try:
+        with ctx[0]() as db:
+            a=db.get(PaymentAttempt,attempt);o=db.get(CheckoutOrder,a.order_id);line=o.snapshot['items'][0]
+            data=dict(id='a'*24,paymentToken='PY_synthetic',purpose=escrow_purpose(o),
+                isSeller=True,whoPays='seller',settlementType='STANDARD',totalQuantity=1,maxDelivery=7,deliveryTimeline='days',state='AWAITING_PAYMENT',status='PENDING',
+                amount=line['total_minor']//100,additionalFee=(o.snapshot['known_total_minor']-line['total_minor'])//100,fee=0)
+        yield ctx,attempt,CanonicalRecord(data),cfg,ids
     finally:
         with ctx[0].begin() as db:
+            from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
+            db.execute(delete(PaylukEscrowDispatch).where(PaylukEscrowDispatch.attempt_id==attempt))
             db.execute(delete(PaylukOrderBinding).where(PaylukOrderBinding.attempt_id==attempt))
             db.execute(delete(PaylukCustomerBinding).where(PaylukCustomerBinding.id.in_(ids)))
 
 
 def bind(case,**changes):
     ctx,attempt,record,cfg,_=case
+    # Seed evidence of the earlier create phase, not a financial/HTTP bypass.
+    # Creation-orchestration tests use case directly and issue their own fence.
+    from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
+    from api.infrastructure.payluk_escrows import current, aad as create_aad
+    from api.infrastructure.payluk_crypto import seal
+    from api.infrastructure.payluk_json import canonical
+    from api.infrastructure.payluk_order_bindings import locked_attempt
+    with ctx[0].begin() as db:
+        locked_attempt(db,ctx[2],attempt)
+        if not db.get(PaylukEscrowDispatch,attempt):
+            _,_,_,scope,command=current(db,ctx[2],attempt,cfg,7)
+            row=PaylukEscrowDispatch(attempt_id=attempt,merchant_id=cfg.PAYLUK_MERCHANT_ID,environment='test',
+                credential_scope=scope,command_digest=command,claim_id=uuid4(),state='received',max_delivery_days=7,
+                read_attempts=0,submitted_at=utcnow(),updated_at=utcnow())
+            row.encrypted_response=seal(canonical(record.data).encode(),create_aad(row),cfg)
+            db.add(row)
     with ctx[0].begin() as db:
         return bind_attempt(db,changes.get('buyer',ctx[2]),attempt,changes.get('record',record),config=changes.get('config',cfg),now=changes.get('now'))
 
@@ -182,3 +201,32 @@ def test_replay_cannot_swap_a_different_escrow_onto_existing_attempt(case):
     changed=dict(record.data);changed.update(id='f'*24,paymentToken='PY_other')
     with pytest.raises(CaptureNeedsReview):bind(case,record=CanonicalRecord(changed))
     with ctx[0].begin() as db:assert load_expected(db,ctx[2],attempt,config=cfg)==expected
+
+
+def test_new_provider_purpose_uses_product_and_store_names_without_attempt_reference(case):
+    ctx,attempt,record,_,_=case
+    with ctx[0]() as db:
+        a=db.get(PaymentAttempt,attempt);o=db.get(CheckoutOrder,a.order_id)
+        label=escrow_purpose(o)
+        assert o.snapshot['items'][0]['product_name'][:60] in label
+        assert a.reference not in label and str(o.id) not in label
+        assert label==record.data['purpose'] and len(label)<=120
+
+
+def test_new_binding_requires_committed_create_response_not_just_matching_label_and_amount(case):
+    ctx,attempt,record,cfg,_=case
+    with ctx[0].begin() as db:
+        with pytest.raises(CaptureNeedsReview):bind_attempt(db,ctx[2],attempt,record,config=cfg)
+        assert db.get(PaylukOrderBinding,attempt) is None
+
+
+def test_same_product_label_cannot_bind_a_different_escrow_than_saved_create_response(case):
+    ctx,attempt,record,cfg,_=case
+    # Seed the correct committed create response, then remove only the test's
+    # binding to exercise the initial-binding boundary with another resource.
+    bind(case)
+    with ctx[0].begin() as db:db.execute(delete(PaylukOrderBinding).where(PaylukOrderBinding.attempt_id==attempt))
+    wrong=dict(record.data);wrong.update(id='f'*24,paymentToken='PY_other')
+    with ctx[0].begin() as db:
+        with pytest.raises(CaptureNeedsReview):bind_attempt(db,ctx[2],attempt,CanonicalRecord(wrong),config=cfg)
+        assert db.get(PaylukOrderBinding,attempt) is None

@@ -1,0 +1,82 @@
+{
+  "recorded_at": "2026-11-14",
+  "base_revision": "c2c9e79",
+  "result": "passed",
+  "checks": {
+    "focused_postgres_creation_budget_session_capture_stock_settings": {
+      "passed": 268,
+      "seconds": 35.07
+    },
+    "nonintegration_nonbroker_regression": {
+      "passed": 583,
+      "deselected": 1119,
+      "seconds": 17.24
+    },
+    "migration": "Fresh upgrade through c02h and empty roundtrip passed in disposable DB; populated create downgrade and attempt-deletion guards passed in focused PostgreSQL checks.",
+    "prometheus": "31 rules valid; full rule fixtures passed, including uncertain/stalled escrow states."
+  },
+  "limitations": [
+    "No actual Payluk request, payment or application database deployment in this slice.",
+    "Internal single-line, zero-delivery/zero-tax escrow creation; minimum merchandise 100000 kobo; explicit provider delivery-window argument.",
+    "No browser initiation endpoint or automatic dispatch worker enabled.",
+    "Durable budgeted capture checkpoints/coordinator bridge, audited unknown-result resolution, approved UI and partner financial-policy acceptance remain incomplete."
+  ],
+  "source_hashes": [
+    {
+      "path": "api/infrastructure/payluk_budget.py",
+      "sha256": "7bd4c006da5d02f63b457ecdb9f800b99ee8aee9bdc60022c6f964b64b0f7afa"
+    },
+    {
+      "path": "api/infrastructure/payluk_escrows.py",
+      "sha256": "0bed37d1cdaa2908b4e9c2cb23b8dc3a1a16daa2e0b2f4eb8cb8309466a7a948"
+    },
+    {
+      "path": "api/infrastructure/payluk_escrow_models.py",
+      "sha256": "3b425a7a26fdba91be0541b52b0bff95b63535f28b05aa99cd699293ee3eacee"
+    },
+    {
+      "path": "api/infrastructure/payluk_order_bindings.py",
+      "sha256": "0ae178d3fb76dce2395cd366af7b651372da3af897ace8e1bad4104d3413216d"
+    },
+    {
+      "path": "api/infrastructure/payluk_sessions.py",
+      "sha256": "3e90498609acba8d2d9bc2f230710e789d5114b8a09c4d0121c8f02c5f49d2eb"
+    },
+    {
+      "path": "api/infrastructure/payluk_reconciliation.py",
+      "sha256": "207610087f2e9567eac31eed2113e08606b4ea9afcd29a7d36974414354268fc"
+    },
+    {
+      "path": "api/infrastructure/payluk_monitoring.py",
+      "sha256": "da79a8639640a1fdc5275c3ccacf8d28b2cbab5abe3569d30502ad8f7884142a"
+    },
+    {
+      "path": "api/infrastructure/telemetry.py",
+      "sha256": "bd80a91033b8147c7279a80996ced151898c77f9d051137d52b751874c34a7ec"
+    },
+    {
+      "path": "api/v1/database/migrations/versions/c02h20261114c_payluk_escrow_dispatch.py",
+      "sha256": "c0ff7a086e662c9537d88389b832c69d45eef5783b87deab508649eb57a9f68e"
+    },
+    {
+      "path": "verification/test_payluk_escrows.py",
+      "sha256": "fabf4731c6820b525f0dda2691c422164e008772602800994bed1a64a957d1c7"
+    },
+    {
+      "path": "verification/test_payluk_order_bindings.py",
+      "sha256": "6f659bca7b3e85bd92501da8a71f4964da2c4b567794a13f4e9e75e2c381c86d"
+    },
+    {
+      "path": "verification/test_payluk_sessions.py",
+      "sha256": "2e36d67bbedd22e7318344a0c41bc0aa08ddc93a83883194801482344d00969d"
+    },
+    {
+      "path": "ops/observability/rules.yaml",
+      "sha256": "588212e47cec620bbb01741c4363ac4d3ae1851d2a6ebcccbe3465e503560b3a"
+    },
+    {
+      "path": "ops/observability/rules.test.yaml",
+      "sha256": "2ace71bebf4bc87707f2a0717b6f5bf5d3c832c929cfeabdf2fb72c769a678a4"
+    }
+  ]
+}

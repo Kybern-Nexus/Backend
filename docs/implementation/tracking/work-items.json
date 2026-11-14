@@ -86,7 +86,7 @@
         "E-C02-004",
         "E-C02-005"
       ],
-      "next_action": "Owner confirmed signed staging intake/canonical worker verification. Continue durable order/payment mapping and confirm receipt timers, item/quantity minimums/isolation, commission/waiver/reversals, delivery and bank refund/withdrawal capabilities with Payluk. No financial-policy acceptance inferred from callback success."
+      "next_action": "Confirm financial-policy compatibility (receipt timers, item/quantity/refunds, fees/waivers/reversals, delivery/bank payouts), and actual production API quota/capacity with Payluk. Internal create/bind/session fences and shared budgeting are implemented; capture/coordinator and approved UI acceptance remain pending. No financial-policy or production-capacity acceptance inferred from staging tests."
     },
     {
       "id": "DEC-02",
@@ -1443,7 +1443,8 @@
         "E-C02-007",
         "E-C02-008",
         "E-C02-009",
-        "E-C02-010"
+        "E-C02-010",
+        "E-C02-011"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1514,10 +1515,16 @@
         "api/infrastructure/payluk_session_models.py",
         "api/v1/database/migrations/versions/c02g20261114b_payluk_session_dispatch.py",
         "verification/test_payluk_sessions.py",
-        "docs/commerce/payluk-session-dispatch.md"
+        "docs/commerce/payluk-session-dispatch.md",
+        "api/infrastructure/payluk_budget.py",
+        "api/infrastructure/payluk_escrows.py",
+        "api/infrastructure/payluk_escrow_models.py",
+        "api/v1/database/migrations/versions/c02h20261114c_payluk_escrow_dispatch.py",
+        "verification/test_payluk_escrows.py",
+        "docs/commerce/payluk-escrow-dispatch.md"
       ],
-      "blocker": "Signed staging intake/verification, durable single-line order binding, capture validation and internal one-POST session dispatch/recovery are implemented (E-C02-010). Provider escrow-create fencing, shared API budgeting for initiation/capture, coordinator bridge, audited session resolution, multi-item/quantity financial semantics, partner policy acceptance and approved UI remain incomplete. No application payments enabled.",
-      "next_action": "Implement provider escrow-create fencing and shared-budget capture orchestration, then the verified-observation-to-payment/stock/ledger bridge with uncertainty/refund recovery. Complete audited resolution, multi-item/quantity/commission/waiver/receipt-release partner acceptance and approved consent/checkout UI before enabling application payments.",
+      "blocker": "Internal single-line zero-delivery/zero-tax escrow creation is now fenced, separately verified and bound under shared account budgeting; SDK session initiation shares the budget (E-C02-011). Readable labels use names; committed response IDs/tokens prove correlation. Durable multi-read capture/coordinator bridge, audited uncertainty resolution, paid-delivery/multi-item/quantity financial semantics, partner policy acceptance and approved UI remain incomplete. No application payments enabled.",
+      "next_action": "Build durable budgeted capture checkpoints using stored order/escrow provenance, then the verified-observation-to-payment/stock/ledger bridge and compensation tests. Complete audited resolution, paid-delivery/multi-item/quantity/commission/waiver/receipt-release partner acceptance and approved consent/checkout UI before enabling application payments.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5581,6 +5588,24 @@
       "report_paths": [
         "docs/implementation/evidence/payluk-session-dispatch-2026-11-14.json",
         "docs/commerce/payluk-session-dispatch.md"
+      ]
+    },
+    {
+      "id": "E-C02-011",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base c2c9e79 plus source hashes in escrow-dispatch evidence",
+      "environment": "Real isolated PostgreSQL and disposable migration DB; synthetic providers; existing Prometheus promtool",
+      "commands": [
+        "268 focused escrow/budget/session/binding/capture/stock/settings checks passed",
+        "583 nonintegration/nonbroker regression checks passed",
+        "Fresh c02h migration/roundtrip and populated create downgrade/FK guard passed",
+        "Promtool: 31 valid rules and full fixtures passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-escrow-dispatch-2026-11-14.json",
+        "docs/commerce/payluk-escrow-dispatch.md"
       ]
     }
   ],

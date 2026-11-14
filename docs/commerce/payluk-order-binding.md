@@ -13,8 +13,9 @@ reusing another account/key's mapping. No token is exposed in browser DTOs.
 `bind_attempt` obtains the buyer/order/payment locks, checks an existing Payluk
 attempt and verified customer ownership/profiles, and compares a canonical
 seller-scoped, unfunded escrow with exact quote amounts and its backend-generated
-purpose (`MartsPlaza payment <attempt reference>`). A repeat returns the same
-context; a different escrow or changed context is rejected. The caller must commit
+purpose (product/store names from the immutable snapshot). New bindings also
+require the matching committed create response and command digest (E-C02-011).
+A repeat returns the same context; a different escrow or changed context is rejected. The caller must commit
 before dispatching a checkout session. No provider request occurs in this method.
 
 `load_expected` reconstructs the capture validator's input from stored provenance
@@ -63,3 +64,6 @@ safe escrow creation and budgeted capture collection using
 this stored context, then the verified-evidence-to-payment/stock/ledger bridge.
 Complete provider financial-policy acceptance and approved consent/checkout UI
 before enabling application payments. C-02 remains implemented, not verified.
+
+New escrow creation is additionally restricted to zero delivery charge pending
+accepted additional-fee semantics; see [current creation limits](payluk-escrow-dispatch.md).

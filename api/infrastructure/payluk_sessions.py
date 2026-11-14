@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from api.infrastructure.jobs.models import utcnow
+from api.infrastructure import payluk_budget as budget
 from api.infrastructure.telemetry import observed_async
 from api.infrastructure.payluk_capture import CaptureNeedsReview
 from api.infrastructure.payluk_checkout import StagingCheckout, CheckoutUnavailable, CheckoutSession, return_origin_scope
@@ -78,13 +79,15 @@ async def dispatch_session(factory,buyer_id,attempt_id,*,config,adapter=None,now
             if old.state=='submitting' and old.submitted_at<=now-timedelta(seconds=config.PAYLUK_VERIFICATION_LEASE_SECONDS):
                 old.state,old.updated_at='unknown',now
             return {'state':old.state}
+        lease,due=budget.reserve(db,config,now=now)
+        if lease is None:return {'state':'deferred','not_before':due.isoformat()}
         claim=uuid4()
         db.add(PaylukSessionDispatch(attempt_id=attempt_id,claim_id=claim,command_digest=digest,state='submitting',
             submitted_at=now,updated_at=now,expires_at=attempt.expires_at))
     # Above transaction is committed before any external request is made.
     owned=adapter is None
     client=adapter or StagingCheckout(provider,return_origin=config.FRONTEND_URL.rstrip('/'))
-    state,session='unknown',None
+    state,session,cooldown='unknown',None,60
     try:
         candidate=await asyncio.wait_for(client.create_session(token=expected.token,buyer_id=expected.buyer_id,
             reference=expected.reference,redirect_url=config.FRONTEND_URL.rstrip('/')+'/orders'),
@@ -92,14 +95,17 @@ async def dispatch_session(factory,buyer_id,attempt_id,*,config,adapter=None,now
         if not isinstance(candidate,CheckoutSession) or not isinstance(candidate.session,str) or not 1<=len(candidate.session)<=16384:
             raise CheckoutUnavailable()
         session=candidate
-        state='created'
+        state,cooldown='created',0
     except CheckoutUnavailable as error:
         state='rejected' if error.code=='merchant_inactive' else 'unknown'
+        if state=='rejected':cooldown=0
     except Exception:
         # No exception body, request or session enters a public response/audit.
         state='unknown'
     finally:
-        if owned:await client.close()
+        try:budget.release(factory,config,lease,retry_after=cooldown)
+        finally:
+            if owned:await client.close()
     finished=utcnow()
     with factory.begin() as db:
         # Match the order -> attempt -> dispatch lock order used by new callers.

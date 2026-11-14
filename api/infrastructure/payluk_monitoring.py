@@ -11,10 +11,12 @@ from api.infrastructure.payluk_models import PaylukWebhookIntake
 from api.infrastructure.payluk_execution_models import PaylukVerification
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_session_models import PaylukSessionDispatch
+from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
 
 BUCKETS = (("intake", "pending"), ("intake", "review"), ("intake", "ignored")) + tuple(
     ("verification", state) for state in ("queued", "running", "retry", "review", "dead", "expired_lease")
-) + tuple(("session", state) for state in ("submitting", "created", "unknown", "rejected", "review", "expired_claim"))
+) + tuple(("session", state) for state in ("submitting", "created", "unknown", "rejected", "review", "expired_claim")) + tuple(
+    ("escrow", state) for state in ("submitting", "received", "verifying", "bound", "unknown", "review", "expired_claim", "expired_read"))
 
 
 def snapshot(db, merchant_id, *, now=None, lease_seconds=60):
@@ -24,12 +26,15 @@ def snapshot(db, merchant_id, *, now=None, lease_seconds=60):
         ("intake", PaylukWebhookIntake, PaylukWebhookIntake.__table__, PaylukWebhookIntake.created_at, PaylukWebhookIntake),
         ("verification", PaylukVerification, PaylukVerification.__table__.join(PaylukWebhookIntake.__table__, PaylukVerification.intake_id == PaylukWebhookIntake.id), PaylukVerification.updated_at, PaylukWebhookIntake),
         ("session", PaylukSessionDispatch, PaylukSessionDispatch.__table__.join(PaylukOrderBinding.__table__, PaylukSessionDispatch.attempt_id == PaylukOrderBinding.attempt_id), PaylukSessionDispatch.submitted_at, PaylukOrderBinding),
+        ("escrow", PaylukEscrowDispatch, PaylukEscrowDispatch.__table__, PaylukEscrowDispatch.submitted_at, PaylukEscrowDispatch),
     ]:
         states = [state for op, state in BUCKETS if op == operation]
         expressions = []
         for state in states:
             if state == "expired_lease":
                 condition = (model.state == "running") & (model.lease_until <= now)
+            elif state == "expired_read":
+                condition = (model.state == "verifying") & (model.read_until <= now)
             elif state == "expired_claim":
                 condition = (model.state == "submitting") & (model.submitted_at <= now - timedelta(seconds=lease_seconds))
             else:
