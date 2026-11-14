@@ -1447,7 +1447,8 @@
         "E-C02-011",
         "E-C02-012",
         "E-C02-013",
-        "E-C02-014"
+        "E-C02-014",
+        "E-C02-015"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1533,10 +1534,11 @@
         "api/infrastructure/payluk_application.py",
         "verification/test_payluk_application.py",
         "docs/commerce/payluk-capture-application.md",
-        "api/v1/database/migrations/versions/c02j20261114e_payluk_application.py"
+        "api/v1/database/migrations/versions/c02j20261114e_payluk_application.py",
+        "verification/test_payluk_payment_races.py"
       ],
-      "blocker": "Default-off audited staging application now uses a retained decision plus transactional outbox/inbox worker delivery (E-C02-014). Adapter-specific concurrent last-unit/late-payment coverage, changed-account financial recovery, operational review/reversal tooling, provider policy/capacity acceptance, paid-delivery/multi-item/quantity semantics and approved UI remain incomplete. No application payments enabled.",
-      "next_action": "Validate adapter-specific concurrency and late-payment compensation; add changed-account financial recovery and operational audited review/reversal handling. Obtain partner policy/capacity acceptance and complete approved checkout UI before enabling buyer payments.",
+      "blocker": "Default-off audited staging application and adapter-specific concurrent stock/duplicate delivery/late-funding recovery checks are complete (E-C02-015). Changed-account financial recovery, operational review/reversal tooling, provider financial/capacity acceptance, paid-delivery/multi-item/quantity semantics and approved checkout UI remain incomplete. No buyer payments enabled.",
+      "next_action": "Implement changed-account financial recovery and operational audited review/reversal handling. Obtain partner policy/capacity acceptance and complete approved checkout UI before enabling buyer payments.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5670,6 +5672,23 @@
       ],
       "result": "passed",
       "report_paths": [
+        "docs/commerce/payluk-capture-application.md"
+      ]
+    },
+    {
+      "id": "E-C02-015",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-14",
+      "revision": "Backend base 793ff31 plus source hashes in payment-race evidence",
+      "environment": "Real isolated PostgreSQL; synthetic provider replies; real transactional outbox consumer",
+      "commands": [
+        "73 focused Payluk race/application/capture/payment coordination checks passed",
+        "Five new adapter-specific concurrent delivery and payment timing cases passed",
+        "Tracker/release coverage and whitespace checks passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-payment-races-2026-11-14.json",
         "docs/commerce/payluk-capture-application.md"
       ]
     }

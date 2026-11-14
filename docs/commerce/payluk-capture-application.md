@@ -31,9 +31,7 @@ three unavailable-custody cases, and ledger-failure rollback. The focused captur
 payment coordination, staging and isolation suite passed 86 checks; subsequent
 configuration/isolation checks passed 26 checks.
 
-Still required: application-specific concurrent last-unit/late-funding coverage
-and recovery of
-recognized funding after account/profile changes. The current boundary requires
+Still required: recovery of recognized funding after account/profile changes. The current boundary requires
 current eligibility even on replay; it rejects unavailable profiles for review
 rather than bypassing ownership checks. Existing coordinator race/recovery tests
 are useful regression evidence, not completion of these adapter-specific cases.
@@ -75,6 +73,29 @@ in the network-restricted sandbox and was stopped; the bounded rerun with networ
 permission completed in 16.30 seconds. Worker delivery was tested through the real
 PostgreSQL transactional consumer, without claiming a fresh live-broker run.
 
-Still pending: adapter-specific simultaneous last-unit/late-payment scenarios,
-changed-account financial recovery, operational review/reversal tooling, provider
+Still pending: changed-account financial recovery, operational review/reversal tooling, provider
 policy acceptance and the other integration limitations listed above.
+
+## Payment races and late funding (E-C02-015)
+
+Five adapter-specific PostgreSQL cases now cover the Payluk checkpoint, retained
+application command, transactional consumer and commerce coordinator together:
+
+- Two distinct funded escrows for the final unit are delivered concurrently. One
+  order is paid and allocated; the other retains an open refund-required case.
+- Concurrent duplicate command delivery produces one receipt and one allocation.
+- Funding after the attempt deadline produces recovery without stock allocation.
+- Funding before the deadline, verified afterward, can complete while its order
+  remains payable; webhook/read delay does not change authoritative funding time.
+- The same timely funding resolves the overdue-payment uncertainty marker if the
+  reconciliation job has already run. Pending payments are intentionally not
+  expired by the unpaid-order expiry job.
+
+Every journal is sealed and balanced. The losing or late payment has a funding
+journal with its full amount in provider-unallocated accounting, no sale
+allocation and no assumed refund completion. This is a refund obligation, not a
+remote refund API call. Duplicate deliveries preserve the recovery decision.
+The competing orders share a buyer and product but have separate attempts,
+escrows, charge identifiers and commands. Both worker calls start at a barrier.
+No real provider operation was issued; replies and identities are synthetic.
+No application change or financial-policy relaxation was needed for these cases.

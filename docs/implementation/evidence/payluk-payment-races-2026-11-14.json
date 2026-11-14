@@ -1,0 +1,36 @@
+{
+  "task_id": "C-02",
+  "evidence_id": "E-C02-015",
+  "recorded_at": "2026-11-14",
+  "base_revision": "793ff31",
+  "environment": "Real isolated PostgreSQL backend_verify; synthetic Payluk canonical replies; real transactional outbox consumer; no live broker/provider claim",
+  "result": "passed",
+  "checks": [
+    {
+      "scope": "Final Payluk races, application, capture workflow and payment coordinator regression",
+      "passed": 73
+    },
+    {
+      "scope": "Five Payluk-specific race/timing cases",
+      "passed": 5
+    }
+  ],
+  "source_sha256": {
+    "verification/test_payluk_payment_races.py": "60adc16b555aa80b02b4ce3285c97e4e03b94f3ecd43c551d88ffdfd71c54310",
+    "api/infrastructure/payluk_application.py": "5fd96c2faec4b03d2aa140a689d864b0cee4e779f88e893ddbe1c255520a275d",
+    "api/modules/commerce/payments.py": "01cc5f0cb8f05e5956cd07d2db1542b37627e2182481786fc22c42e891c70be9"
+  },
+  "findings": [
+    "Two concurrent funded escrows for the final unit yield one allocation and one retained refund obligation",
+    "Duplicate concurrent delivery yields one receipt and allocation",
+    "Late funding is held in provider-unallocated accounting with balanced sealed journals",
+    "Timely funding verified late remains eligible; overdue uncertainty is resolved without treating elapsed time as late funding"
+  ],
+  "limits": [
+    "Synthetic provider replies and explicit zero-fee test quotes only",
+    "Concurrent distinct orders share a buyer; no live provider quota/capacity claim",
+    "No remote refund, release, payout or buyer-payment enablement",
+    "Changed-account recovery, operational reversal tooling, partner policies and checkout UI remain pending"
+  ],
+  "implementation_changes_required": false
+}
