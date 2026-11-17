@@ -9,7 +9,7 @@ from api.modules.media import service as media
 from . import reviews, moderation
 from .review_models import Review, ReviewPhoto, ReviewComment
 
-processing = BoundedSemaphore(1)
+processing = BoundedSemaphore(4)
 MAX_PHOTOS = 3
 
 
@@ -45,7 +45,7 @@ def upload(db, user, review_id, command, raw):
         >= MAX_PHOTOS
     ):
         raise HTTPException(409, "A review can have up to three photo follow-ups")
-    if not processing.acquire(blocking=False):
+    if not processing.acquire(blocking=True, timeout=5.0):
         raise HTTPException(429, "Image processor busy", headers={"Retry-After": "2"})
     photo_id = uuid4()
     written = False

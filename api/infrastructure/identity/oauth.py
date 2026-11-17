@@ -230,16 +230,14 @@ def callback(request: Request, db: Session = Depends(get_db)):
         db.add(user)
         db.flush()
         db.add(OAuthIdentity(subject=info["sub"], user_id=user.id))
+    previous = csrf.session_from_cookies(db, request.cookies, settings)
+    if previous:
+        previous.revoked_at = sessions.utcnow()
     try:
-        previous = csrf.session_from_cookies(db, request.cookies, settings)
-        if previous:
-            previous.revoked_at = sessions.utcnow()
         claim(db, request.cookies.get(GUEST_COOKIE), user.id)
-        pair = sessions.create(db, user, settings, strength="google")
     except sessions.InvalidSession:
-        raise HTTPException(
-            401, "Sign-in unavailable for this session", headers=PRIVATE
-        ) from None
+        pass
+    pair = sessions.create(db, user, settings, strength="google")
     db.commit()
     response = RedirectResponse(
         settings.FRONTEND_URL.rstrip("/") + "/callback",

@@ -333,6 +333,7 @@ def product_dict(db, product, *, private=False):
             "id": str(store.id),
             "name": store.store_name,
             "location": store.location,
+            "logo_url": store.logo_url,
             "verification_state": getattr(store, "verification_state", "unverified"),
             "is_verified": getattr(store, "verification_state", "unverified") == "verified",
             "accepting_orders": store.accepting_orders
@@ -369,6 +370,22 @@ def public_product(db, ident):
         .where(
             Product.id == ident,
             Product.state == "published",
+            Store.deleted_at.is_(None),
+            Store.store_status == StoreStatus.ACTIVE,
+        )
+    ).scalar_one_or_none()
+    if not product:
+        reject("Product not found", 404)
+    return product
+
+
+def product_for_media(db, ident):
+    product = db.execute(
+        select(Product)
+        .join(Store, Store.id == Product.store_id)
+        .where(
+            Product.id == ident,
+            Product.state.in_(("published", "draft")),
             Store.deleted_at.is_(None),
             Store.store_status == StoreStatus.ACTIVE,
         )

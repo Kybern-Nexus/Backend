@@ -77,13 +77,21 @@ def s3():
         endpoint_url=settings.MEDIA_S3_ENDPOINT or None,
         aws_access_key_id=settings.MEDIA_S3_ACCESS_KEY.get_secret_value() or None,
         aws_secret_access_key=settings.MEDIA_S3_SECRET_KEY.get_secret_value() or None,
+        region_name=getattr(settings, "MEDIA_S3_REGION", "auto") or "auto",
         verify=settings.SERVICE_CA_FILE or True,
-        config=Config(connect_timeout=3, read_timeout=5, retries={"max_attempts": 2}),
+        config=Config(
+            signature_version="s3v4",
+            connect_timeout=5,
+            read_timeout=10,
+            retries={"max_attempts": 3},
+        ),
     )
 
 
 def bucket(namespace):
     if namespace == "catalog":
+        if not settings.MEDIA_PUBLIC_BUCKET:
+            raise HTTPException(503, "Public media bucket is not configured")
         return settings.MEDIA_PUBLIC_BUCKET
     if (
         namespace == "reviews"
@@ -91,6 +99,8 @@ def bucket(namespace):
         and settings.MEDIA_REVIEW_PRIVATE_BUCKET != settings.MEDIA_PUBLIC_BUCKET
     ):
         return settings.MEDIA_REVIEW_PRIVATE_BUCKET
+    if namespace == "reviews" and settings.ENVIRONMENT != "production" and settings.MEDIA_PUBLIC_BUCKET:
+        return settings.MEDIA_PUBLIC_BUCKET
     raise HTTPException(
         503, "A separate private review-media bucket must be configured"
     )
@@ -117,14 +127,19 @@ def put(ident, variants, *, namespace="catalog"):
 
 def read(ident, width, *, namespace="catalog"):
     if settings.MEDIA_DRIVER == "s3":
-        return (
-            s3()
-            .get_object(
-                Bucket=bucket(namespace),
-                Key=key(ident, width, namespace=namespace),
-            )["Body"]
-            .read(settings.MEDIA_MAX_BYTES + 1)
-        )
+        try:
+            return (
+                s3()
+                .get_object(
+                    Bucket=bucket(namespace),
+                    Key=key(ident, width, namespace=namespace),
+                )["Body"]
+                .read(settings.MEDIA_MAX_BYTES + 1)
+            )
+        except Exception as e:
+            if hasattr(e, "response") and e.response.get("Error", {}).get("Code") in ("NoSuchKey", "404", "NotFound"):
+                raise FileNotFoundError(f"Key not found in S3: {ident}/{width}") from None
+            raise
     return local_path(ident, width, namespace=namespace).read_bytes()
 
 

@@ -133,11 +133,8 @@ def login(
         try:
             claim(db, request.cookies.get(GUEST_COOKIE), user.id)
         except sessions.InvalidSession:
-            raise HTTPException(
-                status_code=401,
-                detail="Guest session expired. Return to your cart or conversations to start a new guest session before signing in.",
-                headers=PRIVATE,
-            ) from None
+            # Stale or expired guest session; ignore and proceed with authenticated login
+            pass
         pair = sessions.create(db, user, settings)
         payload = user_payload(user)
         db.commit()
