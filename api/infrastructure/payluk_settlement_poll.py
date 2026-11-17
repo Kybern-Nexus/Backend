@@ -1,6 +1,9 @@
 """Durable read-only seller escrow monitoring after verified funding."""
 import asyncio
 import hashlib
+import json
+from decimal import Decimal
+from types import SimpleNamespace
 from datetime import timedelta, timezone
 from uuid import UUID, uuid4, uuid5
 from sqlalchemy import select
@@ -12,11 +15,11 @@ from api.infrastructure import payluk_budget as budget
 from fastapi import HTTPException
 from api.infrastructure.payluk_persistence import staging_config
 from api.infrastructure.payluk_api import StagingAPI, CanonicalRecord, PaylukAPIUnavailable
-from api.infrastructure.payluk_capture import validate_escrow_snapshot
+from api.infrastructure.payluk_capture import validate_escrow_snapshot, validate_capture
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint
 from api.infrastructure.payluk_order_models import PaylukOrderBinding as Binding
 from api.infrastructure.payluk_order_bindings import historical_expected, credential_scope, locked_historical_attempt
-from api.infrastructure.payluk_crypto import seal
+from api.infrastructure.payluk_crypto import seal, open_payload
 from api.infrastructure.payluk_json import canonical
 from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll as Poll
 from api.modules.commerce.order_models import CheckoutOrder
@@ -33,7 +36,8 @@ def enabled(config):
 
 
 def aad(row):
-    return f'payluk:settlement:v1:{row.attempt_id}:{row.credential_scope}:{row.context_digest}:{row.record_digest}:{row.observed_at.astimezone(timezone.utc).isoformat()}'
+    base = f'payluk:settlement:v1:{row.attempt_id}:{row.credential_scope}:{row.context_digest}:{row.record_digest}:{row.observed_at.astimezone(timezone.utc).isoformat()}'
+    return base + (':payment' if row.record_phase == 'payment' else '')
 
 
 def hold(db, row, reason, now):
@@ -59,7 +63,7 @@ def sweep(db, config, *, limit=25, now=None):
         .order_by(Binding.created_at, Binding.attempt_id).limit(limit))
     for binding in candidates:
         db.execute(insert(Poll).values(attempt_id=binding.attempt_id, credential_scope=scope,
-            context_digest=binding.context_digest, state='ready', attempts=0, next_at=now, created_at=now)
+            context_digest=binding.context_digest, state='ready', attempts=0, phase='escrow', record_phase='escrow', next_at=now, created_at=now)
             .on_conflict_do_nothing())
     rows = db.scalars(select(Poll).join(Binding).where(Binding.environment == 'test',
         Binding.merchant_id == config.PAYLUK_MERCHANT_ID, Poll.credential_scope == scope,
@@ -117,6 +121,10 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
         except (ValueError, HTTPException):
             hold(db, row, 'settlement_binding_changed', now)
             return 'review'
+        if row.phase == 'payment' and (not row.escrow_observed_at or
+            (now-row.escrow_observed_at).total_seconds() > config.PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS):
+            row.phase, row.reason = 'escrow', 'stale_settlement_pair'
+        phase = row.phase
         lease, due = budget.reserve(db, config, now=now)
         if lease is None:
             row.state, row.next_at = 'ready', due
@@ -131,7 +139,8 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
     record, cooldown = None, 0
     try:
         try:
-            record = await asyncio.wait_for(api.escrow(expected.token, customer_id=expected.seller_id), config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS)
+            call = api.escrow(expected.token, customer_id=expected.seller_id) if phase == 'escrow' else api.transaction(expected.reference, customer_id=expected.buyer_id)
+            record = await asyncio.wait_for(call, config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS)
         except PaylukAPIUnavailable as exc: cooldown = exc.retry_after
         except Exception: cooldown = 60
         finished = now if supplied else utcnow()
@@ -151,15 +160,45 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
                     raise ValueError()
                 if not isinstance(record, CanonicalRecord) or not isinstance(record.data, dict): raise ValueError()
                 raw = canonical(record.data).encode()
-                row.record_digest, row.observed_at = hashlib.sha256(raw).hexdigest(), finished
+                row.record_digest, row.observed_at, row.record_phase = hashlib.sha256(raw).hexdigest(), finished, phase
                 row.encrypted_record = seal(raw, aad(row), config)
-                validate_escrow_snapshot(expected, record.data, now=finished)
-                if record.data.get('status') != 'ONGOING': raise ValueError()
+                if phase == 'escrow':
+                    validate_escrow_snapshot(expected, record.data, now=finished)
+                    if record.data.get('status') != 'ONGOING': raise ValueError()
+                    row.escrow_record, row.escrow_digest, row.escrow_observed_at = row.encrypted_record, row.record_digest, finished
+                    row.phase = 'payment'
+                else:
+                    # Authenticate the paired seller read and compare the buyer
+                    # read to the original verified funding charge, not merely
+                    # a matching payment reference or escrow status.
+                    snapshot = SimpleNamespace(attempt_id=row.attempt_id, credential_scope=row.credential_scope,
+                        context_digest=row.context_digest, record_digest=row.escrow_digest,
+                        observed_at=row.escrow_observed_at, record_phase='escrow')
+                    saved = open_payload(row.escrow_record, aad(snapshot), config)
+                    if hashlib.sha256(saved).hexdigest() != row.escrow_digest: raise ValueError()
+                    escrow = json.loads(saved, parse_float=Decimal)
+                    evidence = validate_capture(expected, escrow, record.data, now=finished)
+                    from api.infrastructure.payluk_capture_workflow import scoped_snapshot
+                    checkpoint = db.get(PaylukCaptureCheckpoint, ident)
+                    if (not checkpoint or checkpoint.state != 'verified'
+                        or checkpoint.context_digest != row.context_digest
+                        or checkpoint.credential_scope != row.credential_scope): raise ValueError()
+                    original = scoped_snapshot(db, checkpoint, 'payment', config)
+                    if not original or evidence.charge_id != original[0].get('id'): raise ValueError()
+                    if (finished-row.escrow_observed_at).total_seconds() > config.PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS:
+                        # Retain the read but repeat a fresh pair. Never infer
+                        # finality from an expired or incomplete pair.
+                        row.phase, row.state, row.reason = 'escrow', 'ready', 'stale_settlement_pair'
+                        row.attempts = 0
+                        row.next_at = finished + timedelta(seconds=config.PAYLUK_API_MIN_INTERVAL_SECONDS)
+                        return 'ready'
+                    row.phase = 'escrow'
+
             except (ValueError, HTTPException):
                 hold(db, row, 'provider_settlement_review', finished)
                 return 'review'
             row.state, row.reason, row.attempts = 'ready', None, 0
-            row.next_at = finished + timedelta(seconds=config.PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS)
+            row.next_at = finished + timedelta(seconds=config.PAYLUK_API_MIN_INTERVAL_SECONDS if row.phase == 'payment' else config.PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS)
             return 'ready'
     finally:
         try: budget.release(factory, config, lease, retry_after=cooldown, now=now if supplied else None)

@@ -1,26 +1,26 @@
 # Payluk completion checklist
 
-Status: 17 November 2026. Buyer payments remain disabled. Test collection and
-signed webhook receipt are proven separately from synthetic application tests.
-A completed provider-backed MartsPlaza order financial lifecycle is not proven.
+The five agreed items are fixed. Progress within an item does not create a new
+numbered item. An unfinished item remains in progress; provider blockers are
+reported explicitly. Status: 17 November 2026. Buyer payments remain disabled.
 
-| Work | Status | Remaining acceptance |
-| --- | --- | --- |
-| Test API authentication, escrow/session creation, simulated collection | Implemented/tested | Connect consent/onboarding and approved buyer checkout; repeat against real bound application accounts |
-| Durable canonical funding reads and gated receipt/stock/ledger application | Implemented, synthetic application evidence | Provider-backed order funding and recovery acceptance |
-| Missing funding webhook discovery | Implemented | Owner-side dispatcher verification with the updated build; provider rate/capacity acceptance |
-| Signed adverse outcomes, indexed safety checks, assigned MFA staff review | Implemented, synthetic application evidence | Provider-backed adverse outcome acceptance |
-| Periodic canonical settlement-change monitoring | Escrow status implemented; transaction monitoring pending | Add independent buyer payment reversal reads; validate actual provider lifecycle and account capacity |
-| Bank refund verification and execution | Pending/provider-dependent | Buyer credit/bank correlation, exact net/fee/delivery amounts, duplicate-safe requests, unknown outcome recovery and partial-item/quantity policy |
-| Seller release, commission settlement and withdrawals | Pending/provider-dependent | Partner custody/release timing, merchant attribution, 3% pre-promotion commission/waiver, bank verification, failures/reversals and reconciliation |
-| Checkout launch | Pending | Approved UI with real contracts, complete provider-backed lifecycle, operational/security acceptance; then deliberate enablement |
+| Item | Agreed scope | Status | Acceptance / blocker |
+| --- | --- | --- | --- |
+| 1 | Settlement-change polling for already-verified payments | Complete — implementation and automated validation | Both polling paths and their shared safeguards passed the combined 100-check suite and final 25-case polling recheck, including original-charge correlation, adverse states, freshness, durable recovery, review fences and retained evidence. Actual provider lifecycle acceptance remains item 5. |
+| 2 | Bank refund verification and execution | Pending | Confirm buyer-credit/bank correlation, exact refund/fee/delivery amounts, partial-item/quantity semantics; implement duplicate-safe execution and unknown-outcome recovery. |
+| 3 | Seller release, commission collection and withdrawals | Pending | Receipt-controlled release, commission/waiver accounting and collection, merchant attribution/KYC, verified bank withdrawals, failure/reversal recovery and reconciliation. |
+| 4 | Provider confirmation of partial refunds, fees and custody/release rules | Pending — provider confirmation required | Accept explicit partner support for the agreed financial rules, including custody, item-level holds, receipt/dispute timing and account capacity. Do not silently change product requirements. |
+| 5 | Buyer checkout and full provider-backed lifecycle testing | Pending | Consent/onboarding and approved checkout UI with real contracts; exercise funding, duplicates, disputes, refunds, seller settlement and withdrawals against actual provider responses, with operational/security acceptance before enablement. |
+
+The established baseline includes test API authentication, escrow/session
+creation, a simulated Test Bank collection, signed webhook intake, durable
+canonical funding verification/application, missing-webhook discovery and
+assigned MFA review. Synthetic application tests are distinct from actual
+provider acceptance. Item 5 must prove a complete provider-backed MartsPlaza
+order lifecycle; neither a standalone test collection nor local test success
+satisfies that gate.
 
 Do not equate Payluk wallet credit with bank receipt, or a local staff review
 hold with a remote provider freeze. Staff cannot certify financial finality or
-move money. No provider write should be enabled merely to satisfy this checklist.
-
-Provider confirmations needed: item-level custody/disputes and partial refunds;
-refund transaction correlation and bank completion; net fee and delivery refund
-rules; commission split/collection; merchant withdrawals/KYC; release timing that
-preserves verified receipt plus MartsPlaza's dispute window. Resolve unsupported
-capabilities explicitly before changing agreed product behavior.
+move money. Implementation completion for item 1 does not enable payments or
+satisfy the provider-policy and live-lifecycle gates in items 4 and 5.

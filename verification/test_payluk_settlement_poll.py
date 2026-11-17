@@ -61,16 +61,20 @@ def run(polling, api=None, now=None):
 
 def test_healthy_repeated_poll_uses_durable_schedule(polling):
     capture, cfg, now = polling
-    assert run(polling) == 'ready'
+    api = API(capture)
+    assert run(polling, api) == 'ready'
     with capture[0][0]() as db:
         row = db.get(Poll, capture[1])
         event, due = row.event_id, row.next_at
-        assert row.encrypted_record and row.record_digest
-        assert (due-now).total_seconds() == cfg.PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS
-    assert asyncio.run(process_event(capture[0][0], event, config=cfg, adapter=API(capture), now=now)) == 'deferred'
-    assert run(polling, now=due) == 'ready'
+        assert row.encrypted_record and row.record_digest and row.phase == 'payment'
+        assert (due-now).total_seconds() == cfg.PAYLUK_API_MIN_INTERVAL_SECONDS
+    assert asyncio.run(process_event(capture[0][0], event, config=cfg, adapter=api, now=now)) == 'deferred'
+    assert run(polling, api, now=due) == 'ready'
     with capture[0][0]() as db:
-        assert db.get(Poll, capture[1]).event_id != event
+        row = db.get(Poll, capture[1])
+        assert row.event_id != event and row.phase == 'escrow' and row.record_phase == 'payment'
+        assert (row.next_at-due).total_seconds() == cfg.PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS
+    assert api.calls == ['escrow', 'payment']
 
 
 @pytest.mark.parametrize('status,state', [('REFUNDED','CLOSED'), ('SPLIT','CLOSED'), ('DISPUTED','OPENED'), ('CLAIMED','CLOSED')])
@@ -160,3 +164,100 @@ def test_shared_budget_defers_without_provider_io(polling):
     api = API(capture)
     assert run(polling, api) == 'deferred'
     assert api.calls == []
+
+
+@pytest.mark.parametrize('field,value', [
+    ('status','reversed'), ('status','failed'), ('id','f'*24),
+    ('reference','mp-'+'f'*32), ('amount',999), ('customerId','f'*24),
+    ('creditType','credit'), ('currency','USD'),
+])
+def test_buyer_transaction_change_is_reviewed_even_while_escrow_ongoing(polling, field, value):
+    capture, cfg, now = polling
+    api = API(capture)
+    assert run(polling, api) == 'ready'
+    with capture[0][0]() as db: due = db.get(Poll, capture[1]).next_at
+    api.transaction_data[field] = value
+    assert run(polling, api, now=due) == 'review'
+    with capture[0][0]() as db:
+        row = db.get(Poll, capture[1])
+        assert row.record_phase == 'payment' and row.encrypted_record
+        assert row.reason == 'provider_settlement_review'
+        assert db.scalar(select(FinanceCase.id).where(FinanceCase.target_id == capture[1]))
+        assert db.scalar(select(func.count()).select_from(PaymentReceipt).where(PaymentReceipt.attempt_id == capture[1])) == 0
+    assert api.calls == ['escrow', 'payment']
+
+
+def test_stale_pair_restarts_seller_read_before_buying_scope_read(polling):
+    capture, cfg, now = polling
+    api = API(capture)
+    assert run(polling, api) == 'ready'
+    late = now + timedelta(seconds=cfg.PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS + 1)
+    assert run(polling, api, now=late) == 'ready'
+    assert api.calls == ['escrow', 'escrow']
+
+
+def test_paired_seller_evidence_tampering_requires_review(polling):
+    capture, cfg, now = polling
+    assert run(polling) == 'ready'
+    with capture[0][0].begin() as db:
+        row = db.get(Poll, capture[1])
+        due = row.next_at
+        row.escrow_record = 'tampered-fixture'
+    assert run(polling, now=due) == 'review'
+
+
+def test_payment_evidence_cannot_be_discarded_by_schema_downgrade(polling):
+    import importlib
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy.exc import SQLAlchemyError
+    capture, cfg, now = polling
+    assert run(polling) == 'ready'
+    with capture[0][0]() as db: due = db.get(Poll, capture[1]).next_at
+    assert run(polling, now=due) == 'ready'
+    migration = importlib.import_module('api.v1.database.migrations.versions.c03h20261117h_payluk_payment_poll')
+    with capture[0][0].begin() as db:
+        with pytest.raises(SQLAlchemyError, match='Payment monitoring evidence must be retained'):
+            with db.begin_nested():
+                with Operations.context(MigrationContext.configure(db.connection())):
+                    migration.downgrade()
+        assert db.get(Poll, capture[1]).record_phase == 'payment'
+
+
+def test_changed_capture_anchor_cannot_certify_the_buyer_read(polling):
+    from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint
+    capture, cfg, now = polling
+    assert run(polling) == 'ready'
+    with capture[0][0].begin() as db:
+        due = db.get(Poll, capture[1]).next_at
+        db.get(PaylukCaptureCheckpoint, capture[1]).state = 'pending'
+    assert run(polling, now=due) == 'review'
+    with capture[0][0]() as db:
+        assert db.get(PaylukCaptureCheckpoint, capture[1]).state == 'pending'
+
+
+@pytest.mark.parametrize('status,expected_state', [('success','ready'), ('reversed','review')])
+def test_expiring_pair_does_not_hide_an_adverse_buyer_read(polling, monkeypatch, status, expected_state):
+    from api.infrastructure import payluk_settlement_poll as monitor
+    capture, cfg, now = polling
+    assert run(polling) == 'ready'
+    factory = capture[0][0]
+    with factory.begin() as db:
+        due = db.get(Poll, capture[1]).next_at
+        sweep(db, cfg, now=due)
+        event = db.get(Poll, capture[1]).event_id
+    jobs.consume(factory, event, {EVENT: accept_event}, now=due)
+    monkeypatch.setattr(monitor, 'utcnow', lambda: due)
+    class Slow(API):
+        async def read(self, phase, data):
+            result = await super().read(phase, data)
+            monkeypatch.setattr(monitor, 'utcnow', lambda: due + timedelta(seconds=cfg.PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS))
+            return result
+    api = Slow(capture)
+    api.transaction_data['status'] = status
+    assert asyncio.run(process_event(factory, event, config=cfg, adapter=api)) == expected_state
+    with factory() as db:
+        row = db.get(Poll, capture[1])
+        assert row.record_phase == 'payment'
+        if status == 'success': assert row.reason == 'stale_settlement_pair' and row.phase == 'escrow'
+        else: assert row.reason == 'provider_settlement_review'

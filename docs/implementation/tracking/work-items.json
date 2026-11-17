@@ -1455,7 +1455,8 @@
         "E-C02-019",
         "E-C02-020",
         "E-C02-021",
-        "E-C02-022"
+        "E-C02-022",
+        "E-C02-023"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1566,10 +1567,11 @@
         "api/infrastructure/payluk_settlement_poll_models.py",
         "api/v1/database/migrations/versions/c03g20261117g_payluk_settlement_poll.py",
         "verification/test_payluk_settlement_poll.py",
-        "docs/commerce/payluk-settlement-polling.md"
+        "docs/commerce/payluk-settlement-polling.md",
+        "api/v1/database/migrations/versions/c03h20261117h_payluk_payment_poll.py"
       ],
-      "blocker": "Opt-in durable canonical seller escrow monitoring now detects changes after capture verification, opens assigned review and fences further capture application (E-C02-022). Independent buyer payment reversal polling, bank-refund verification/execution, seller release/commission/withdrawals, provider contract acceptance and full checkout lifecycle acceptance remain incomplete. Buyer payments remain disabled.",
-      "next_action": "Add independent original buyer payment transaction reversal monitoring, then bank-refund and seller settlement execution against confirmed partner contracts. Keep completion checklist and after-push remaining-work reports current.",
+      "blocker": "Fixed checklist item 1, settlement-change polling, is complete for implementation and automated validation: seller escrow plus original buyer payment, shared budget, fresh paired evidence, original-charge checks, durable recovery and assigned review (E-C02-023). Items 2 bank refunds, 3 seller release/commission/withdrawals, 4 provider confirmation and 5 buyer checkout/full provider lifecycle acceptance remain incomplete. Buyer payments remain disabled.",
+      "next_action": "Proceed to fixed checklist item 2: bank refund verification and execution, exposing provider-contract blockers explicitly. Keep the original five-item checklist stable; do not record partial subtasks as completed items.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5865,6 +5867,23 @@
       "report_paths": [
         "docs/commerce/payluk-settlement-polling.md",
         "docs/commerce/payluk-completion-checklist.md"
+      ]
+    },
+    {
+      "id": "E-C02-023",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-17",
+      "revision": "Backend base 38803e6 plus complete settlement polling pair and original charge validation",
+      "environment": "Disposable migrated PostgreSQL; synthetic provider replies through durable worker consumption; no external provider writes",
+      "commands": [
+        "Combined 100-check workflow suite passed, covering both escrow and buyer transaction monitoring, charge substitution/reversals, scope/amount/currency changes, stale/tampered pairs, replay/recovery and shared budgets",
+        "Fresh c03h migration, empty roundtrip and populated payment-evidence downgrade rejection passed",
+        "Final 25-case settlement suite passed, including changed capture anchor and reversal precedence when a pair expires during IO"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-completion-checklist.md",
+        "docs/commerce/payluk-settlement-polling.md"
       ]
     }
   ],

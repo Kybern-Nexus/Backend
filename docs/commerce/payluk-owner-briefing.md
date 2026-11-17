@@ -27,7 +27,8 @@ See the [remaining integration checklist](payluk-completion-checklist.md) after
 each implementation push. Missing funding notifications can now be recovered
 from existing bindings using [bounded canonical polling](payluk-funding-discovery.md);
 [Escrow settlement monitoring](payluk-settlement-polling.md) is now available as
-an explicit opt-in. Independent payment transaction reversal polling remains pending.
+an explicit opt-in. It now checks both seller escrow status and the original buyer payment for
+reversals; combined item 1 validation is recorded in the completion checklist.
 
 ## What is working
 
