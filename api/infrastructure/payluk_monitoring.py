@@ -12,6 +12,7 @@ from api.infrastructure.payluk_execution_models import PaylukVerification
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_session_models import PaylukSessionDispatch
 from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
+from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint, PaylukCaptureApplication
 
 BUCKETS = (("intake", "pending"), ("intake", "review"), ("intake", "ignored")) + tuple(
@@ -19,7 +20,8 @@ BUCKETS = (("intake", "pending"), ("intake", "review"), ("intake", "ignored")) +
 ) + tuple(("session", state) for state in ("submitting", "created", "unknown", "rejected", "review", "expired_claim")) + tuple(
     ("escrow", state) for state in ("submitting", "received", "verifying", "bound", "unknown", "review", "expired_claim", "expired_read")) + tuple(
     ("capture", state) for state in ("pending", "reading", "verified", "review", "expired_lease")) + tuple(
-    ("application", state) for state in ("queued", "applied", "recovery", "review"))
+    ("application", state) for state in ("queued", "applied", "recovery", "review")) + tuple(
+    ("settlement_poll", state) for state in ("ready", "reading", "review", "expired_lease"))
 
 
 def snapshot(db, merchant_id, *, now=None, lease_seconds=60):
@@ -32,12 +34,13 @@ def snapshot(db, merchant_id, *, now=None, lease_seconds=60):
         ("escrow", PaylukEscrowDispatch, PaylukEscrowDispatch.__table__, PaylukEscrowDispatch.submitted_at, PaylukEscrowDispatch),
         ("capture", PaylukCaptureCheckpoint, PaylukCaptureCheckpoint.__table__.join(PaylukOrderBinding.__table__, PaylukCaptureCheckpoint.attempt_id==PaylukOrderBinding.attempt_id), PaylukCaptureCheckpoint.created_at, PaylukOrderBinding),
         ("application", PaylukCaptureApplication, PaylukCaptureApplication.__table__.join(PaylukOrderBinding.__table__, PaylukCaptureApplication.attempt_id==PaylukOrderBinding.attempt_id), PaylukCaptureApplication.updated_at, PaylukOrderBinding),
+        ("settlement_poll", PaylukSettlementPoll, PaylukSettlementPoll.__table__.join(PaylukOrderBinding.__table__, PaylukSettlementPoll.attempt_id==PaylukOrderBinding.attempt_id), PaylukSettlementPoll.created_at, PaylukOrderBinding),
     ]:
         states = [state for op, state in BUCKETS if op == operation]
         expressions = []
         for state in states:
             if state == "expired_lease":
-                condition = (model.state == ("reading" if operation=="capture" else "running")) & (model.lease_until <= now)
+                condition = (model.state == ("reading" if operation in {"capture", "settlement_poll"} else "running")) & (model.lease_until <= now)
             elif state == "expired_read":
                 condition = (model.state == "verifying") & (model.read_until <= now)
             elif state == "expired_claim":

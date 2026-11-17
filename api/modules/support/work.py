@@ -314,8 +314,8 @@ def read(db, user, session, ident, *, comments_page=1):
         )
         if case.target_kind == "settlement":
             models = []
-            evidence = [{"id": str(e.evidence_id), "kind": "payluk_verification",
-                "label": "Verified provider settlement · " + str(e.occurred_at)[:19]}
+            evidence = [{"id": str(e.evidence_id), "kind": e.evidence_kind,
+                "label": ("Provider settlement monitoring · " if e.evidence_kind == "payluk_poll" else "Verified provider settlement · ") + str(e.occurred_at)[:19]}
                 for e in db.scalars(select(FinanceCaseEvent).where(FinanceCaseEvent.case_id == case.id,
                     FinanceCaseEvent.action == "provider_observed").order_by(FinanceCaseEvent.occurred_at).limit(100))]
         for kind, model, field in models:

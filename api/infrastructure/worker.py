@@ -64,7 +64,10 @@ from api.infrastructure.payluk_capture_workflow import accept_event as payluk_ca
 
 from api.infrastructure.payluk_application import accept_event as payluk_apply
 
+from api.infrastructure.payluk_settlement_poll import accept_event as payluk_poll
+
 handlers = {
+    "payluk.settlement.poll": payluk_poll,
     "payluk.capture.apply": payluk_apply,
     "payluk.capture": payluk_capture,
     "payluk.capture.discover": payluk_capture,
@@ -131,6 +134,8 @@ def execute(self, event_id):
             asyncio.run(process_payluk(SessionLocal, event_id))
             from api.infrastructure.payluk_capture_workflow import process_event as process_capture
             asyncio.run(process_capture(SessionLocal, event_id))
+            from api.infrastructure.payluk_settlement_poll import process_event as process_settlement_poll
+            asyncio.run(process_settlement_poll(SessionLocal, event_id))
         return result
     except Exception:
         # Broker rejection/DLQ plus visibility-timeout recovery remains possible;

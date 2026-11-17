@@ -45,8 +45,7 @@ provider payloads, bank details, secrets or technical identifiers are displayed.
 
 ## Still pending
 
-This sweep reacts to retained verified provider outcomes. It does not discover a
-missing webhook through a recurring canonical polling schedule. Bank-credit
+The signed-outcome sweep is supplemented by opt-in [canonical escrow monitoring](payluk-settlement-polling.md). It catches escrow changes without another webhook; independent payment-transaction reversal polling is still pending. Bank-credit
 correlation, net refund amounts, partial/item-level semantics, release timing and
 provider policy acceptance remain pending. Staff cannot resolve a refund, clear
 a capture fence, retry a provider write or move money through these controls.

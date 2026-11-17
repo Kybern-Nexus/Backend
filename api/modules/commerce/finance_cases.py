@@ -32,7 +32,7 @@ class Decision(BaseModel):
     action: Literal["acknowledge", "request_evidence", "record_evidence", "keep_held"]
     evidence_id: UUID | None = None
     evidence_kind: Literal[
-        "provider_response", "provider_conflict", "statement_audit", "payluk_verification"
+        "provider_response", "provider_conflict", "statement_audit", "payluk_verification", "payluk_poll"
     ] = "provider_response"
 
 
@@ -146,14 +146,14 @@ def decide(
     )
     if now < row.created_at or (latest and now < latest):
         reject("Review cannot precede its history")
-    if command.evidence_kind == "payluk_verification" and row.target_kind != "settlement":
+    if command.evidence_kind in {"payluk_verification", "payluk_poll"} and row.target_kind != "settlement":
         reject("Evidence does not belong to this case", 404)
     if command.action == "record_evidence":
         if row.target_kind == "settlement":
-            valid = command.evidence_kind == "payluk_verification" and bool(db.scalar(
+            valid = command.evidence_kind in {"payluk_verification", "payluk_poll"} and bool(db.scalar(
                 select(FinanceCaseEvent.id).where(FinanceCaseEvent.case_id == row.id,
                     FinanceCaseEvent.action == "provider_observed",
-                    FinanceCaseEvent.evidence_kind == "payluk_verification",
+                    FinanceCaseEvent.evidence_kind == command.evidence_kind,
                     FinanceCaseEvent.evidence_id == command.evidence_id)))
         elif command.evidence_kind == "statement_audit":
             evidence = (

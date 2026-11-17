@@ -10,7 +10,7 @@ A completed provider-backed MartsPlaza order financial lifecycle is not proven.
 | Durable canonical funding reads and gated receipt/stock/ledger application | Implemented, synthetic application evidence | Provider-backed order funding and recovery acceptance |
 | Missing funding webhook discovery | Implemented | Owner-side dispatcher verification with the updated build; provider rate/capacity acceptance |
 | Signed adverse outcomes, indexed safety checks, assigned MFA staff review | Implemented, synthetic application evidence | Provider-backed adverse outcome acceptance |
-| Periodic canonical settlement-change monitoring | Pending | Separate budgeted reads for verified payments, retained source evidence, review holds and recovery |
+| Periodic canonical settlement-change monitoring | Escrow status implemented; transaction monitoring pending | Add independent buyer payment reversal reads; validate actual provider lifecycle and account capacity |
 | Bank refund verification and execution | Pending/provider-dependent | Buyer credit/bank correlation, exact net/fee/delivery amounts, duplicate-safe requests, unknown outcome recovery and partial-item/quantity policy |
 | Seller release, commission settlement and withdrawals | Pending/provider-dependent | Partner custody/release timing, merchant attribution, 3% pre-promotion commission/waiver, bank verification, failures/reversals and reconciliation |
 | Checkout launch | Pending | Approved UI with real contracts, complete provider-backed lifecycle, operational/security acceptance; then deliberate enablement |

@@ -76,6 +76,12 @@ def backfill_settlements(db, *, config, limit=100):
 
 
 def ensure_no_adverse_settlement(db, expected, *, config):
+    from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll as Poll
+    from api.infrastructure.payluk_order_models import PaylukOrderBinding as Binding
+    if db.scalar(select(Poll.attempt_id).join(Binding).where(
+        Binding.escrow_id == expected.escrow_id, Binding.environment == "test",
+        Binding.merchant_id == config.PAYLUK_MERCHANT_ID, Poll.state == "review").limit(1)):
+        raise CaptureNeedsReview()
     base = scoped_query(config)
     # Never silently skip encrypted history created before this projection.
     unknown = db.execute(base.where(PaylukVerification.settlement_projection_version.is_(None)).limit(1)).first()

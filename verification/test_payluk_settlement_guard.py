@@ -31,7 +31,7 @@ def run(monkeypatch, data, event='escrow.refunded', *, corrupt=False):
         return b'changed' if corrupt else raw
     monkeypatch.setattr(guard, 'open_payload', decrypt)
     matching = data.get("id") == EXPECTED.escrow_id or data.get("reference") == EXPECTED.reference
-    db = NS(execute=lambda query: NS(first=lambda: None, all=lambda: [(intake, verification)] if matching else []))
+    db = NS(scalar=lambda query: None, execute=lambda query: NS(first=lambda: None, all=lambda: [(intake, verification)] if matching else []))
     return guard.ensure_no_adverse_settlement(db, EXPECTED, config=NS(PAYLUK_MERCHANT_ID=42))
 
 
@@ -55,7 +55,7 @@ def test_digest_tampering_fails_closed(monkeypatch):
 
 
 def test_review_window_saturation_fails_closed():
-    db = NS(execute=lambda query: NS(first=lambda: None, all=lambda: [None] * (guard.REVIEW_LIMIT + 1)))
+    db = NS(scalar=lambda query: None, execute=lambda query: NS(first=lambda: None, all=lambda: [None] * (guard.REVIEW_LIMIT + 1)))
     with pytest.raises(CaptureNeedsReview):
         guard.ensure_no_adverse_settlement(db, EXPECTED, config=NS(PAYLUK_MERCHANT_ID=42))
 
@@ -73,6 +73,6 @@ def test_projection_keeps_event_conflicts_and_canonical_adversity(event, data, a
 
 
 def test_unprojected_history_blocks_capture():
-    db = NS(execute=lambda query: NS(first=lambda: object()))
+    db = NS(scalar=lambda query: None, execute=lambda query: NS(first=lambda: object()))
     with pytest.raises(CaptureNeedsReview):
         guard.ensure_no_adverse_settlement(db, EXPECTED, config=NS(PAYLUK_MERCHANT_ID=42))

@@ -124,3 +124,5 @@ from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch  # noqa
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint, PaylukCaptureRead, PaylukCaptureApplication  # noqa: F401
 
 from api.infrastructure.payluk_review_models import PaylukReverificationAudit  # noqa: F401
+
+from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll  # noqa: F401

@@ -1454,7 +1454,8 @@
         "E-C02-018",
         "E-C02-019",
         "E-C02-020",
-        "E-C02-021"
+        "E-C02-021",
+        "E-C02-022"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1560,10 +1561,15 @@
         "docs/commerce/payluk-settlement-review.md",
         "verification/test_payluk_capture_discovery.py",
         "docs/commerce/payluk-funding-discovery.md",
-        "docs/commerce/payluk-completion-checklist.md"
+        "docs/commerce/payluk-completion-checklist.md",
+        "api/infrastructure/payluk_settlement_poll.py",
+        "api/infrastructure/payluk_settlement_poll_models.py",
+        "api/v1/database/migrations/versions/c03g20261117g_payluk_settlement_poll.py",
+        "verification/test_payluk_settlement_poll.py",
+        "docs/commerce/payluk-settlement-polling.md"
       ],
-      "blocker": "Initial funding now recovers missing webhooks through bounded discovery of owned escrow bindings and budgeted canonical reads (E-C02-021). Already-verified settlement-change polling, bank refund verification/execution, seller release/commission/withdrawals, provider contract acceptance and approved checkout/full provider lifecycle acceptance remain incomplete. Buyer payments remain disabled.",
-      "next_action": "Implement periodic canonical settlement-change monitoring for verified payments, then bank-refund and seller settlement adapters against confirmed provider contracts. Maintain docs/commerce/payluk-completion-checklist.md and show remaining work after each push.",
+      "blocker": "Opt-in durable canonical seller escrow monitoring now detects changes after capture verification, opens assigned review and fences further capture application (E-C02-022). Independent buyer payment reversal polling, bank-refund verification/execution, seller release/commission/withdrawals, provider contract acceptance and full checkout lifecycle acceptance remain incomplete. Buyer payments remain disabled.",
+      "next_action": "Add independent original buyer payment transaction reversal monitoring, then bank-refund and seller settlement execution against confirmed partner contracts. Keep completion checklist and after-push remaining-work reports current.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5840,6 +5846,24 @@
       "result": "passed",
       "report_paths": [
         "docs/commerce/payluk-funding-discovery.md",
+        "docs/commerce/payluk-completion-checklist.md"
+      ]
+    },
+    {
+      "id": "E-C02-022",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-17",
+      "revision": "Backend base 9557d5f plus durable canonical escrow monitoring; frontend evidence wording only",
+      "environment": "Disposable migrated PostgreSQL, synthetic provider responses, actual durable inbox/outbox consumption; no external provider writes",
+      "commands": [
+        "89 escrow polling, capture, reconciliation and assigned support checks passed against fresh PostgreSQL",
+        "Fresh c03g upgrade, empty downgrade/upgrade and populated downgrade rejection passed",
+        "57 settings and settlement guard checks passed",
+        "Focused frontend ESLint passed (evidence action wording only)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-settlement-polling.md",
         "docs/commerce/payluk-completion-checklist.md"
       ]
     }

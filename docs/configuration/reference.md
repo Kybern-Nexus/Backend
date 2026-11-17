@@ -120,3 +120,9 @@ Payluk valid-unpaid polling uses `PAYLUK_CAPTURE_PENDING_INTERVAL_SECONDS`
 (default 300) and `PAYLUK_CAPTURE_PENDING_WINDOW_SECONDS` (default 86400), with
 matching `MP_` Compose variables. These do not raise the provider failure retry
 limit. See [funding discovery](../commerce/payluk-funding-discovery.md).
+
+Verified escrow monitoring is opt-in through
+`PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED`, with
+`PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS` (900) and
+`PAYLUK_SETTLEMENT_POLL_WINDOW_SECONDS` (2592000). Compose uses matching `MP_`
+names. See [settlement monitoring](../commerce/payluk-settlement-polling.md).

@@ -143,6 +143,9 @@ class Settings(BaseSettings):
     PAYLUK_REVIEW_MAX_REVERIFICATIONS: int = Field(default=3, ge=1, le=10)
     PAYLUK_STAGING_APPLY_ENABLED: bool = False
     PAYLUK_STAGING_CAPTURE_ENABLED: bool = False
+    PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED: bool = False
+    PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS: int = Field(default=900, ge=60, le=86400)
+    PAYLUK_SETTLEMENT_POLL_WINDOW_SECONDS: int = Field(default=2592000, ge=86400, le=7776000)
     PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS: int = Field(default=120, ge=30, le=600)
     PAYLUK_VERIFICATION_MAX_ATTEMPTS: int = Field(default=6, ge=1, le=20)
     PAYLUK_VERIFICATION_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
@@ -262,6 +265,8 @@ class Settings(BaseSettings):
             and not self.PAYLUK_STAGING_CAPTURE_ENABLED
         ):
             raise ValueError("Payluk staging application requires capture verification")
+        if self.PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
+            raise ValueError("Settlement polling requires staging capture verification")
         operational = (
             self.PAYLUK_STAGING_ONBOARDING_ENABLED
             or self.PAYLUK_STAGING_WEBHOOK_ENABLED

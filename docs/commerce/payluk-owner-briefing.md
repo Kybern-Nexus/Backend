@@ -26,7 +26,8 @@ refunds or establish bank refund completion.
 See the [remaining integration checklist](payluk-completion-checklist.md) after
 each implementation push. Missing funding notifications can now be recovered
 from existing bindings using [bounded canonical polling](payluk-funding-discovery.md);
-monitoring later settlement changes is still pending.
+[Escrow settlement monitoring](payluk-settlement-polling.md) is now available as
+an explicit opt-in. Independent payment transaction reversal polling remains pending.
 
 ## What is working
 
