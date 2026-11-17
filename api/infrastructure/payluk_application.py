@@ -33,6 +33,10 @@ def apply_capture(db, buyer_id, attempt_id, *, config, now=None):
     ).with_for_update().execution_options(populate_existing=True))
     if not checkpoint or not checkpoint.verified_at or checkpoint.verified_at > now:
         raise CaptureNeedsReview()
+    from api.infrastructure.payluk_order_bindings import historical_expected
+    from api.infrastructure.payluk_settlement_guard import ensure_no_adverse_settlement
+    expected = historical_expected(db, buyer_id, attempt_id, config=config)
+    ensure_no_adverse_settlement(db, expected, config=config)
     evidence = load_capture_evidence(db, buyer_id, attempt_id, config=config, now=now, historical=True)
     escrow, fetched_at = scoped_snapshot(db, checkpoint, 'escrow', config)
     if (escrow.get('state') != 'OPENED' or escrow.get('status') != 'ONGOING'

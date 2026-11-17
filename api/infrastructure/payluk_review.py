@@ -44,7 +44,9 @@ def request_reverification(db, attempt_id, *, command_id, expected_generation, o
         if previous.command_digest != digest or previous.credential_scope != credential_scope(config):
             raise CaptureNeedsReview()
         return previous
-    historical_expected(db, owner, attempt_id, config=config)
+    expected = historical_expected(db, owner, attempt_id, config=config)
+    from api.infrastructure.payluk_settlement_guard import ensure_no_adverse_settlement
+    ensure_no_adverse_settlement(db, expected, config=config)
     binding = db.get(PaylukOrderBinding, attempt_id)
     app = db.get(Application, attempt_id, with_for_update=True, populate_existing=True)
     captured = db.scalar(select(PaymentReceipt.id).where(PaymentReceipt.attempt_id == attempt_id,

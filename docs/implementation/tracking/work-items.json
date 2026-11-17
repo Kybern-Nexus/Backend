@@ -1450,7 +1450,8 @@
         "E-C02-014",
         "E-C02-015",
         "E-C02-016",
-        "E-C02-017"
+        "E-C02-017",
+        "E-C02-018"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1544,10 +1545,13 @@
         "api/v1/database/migrations/versions/c03d20261117d_payluk_reverification.py",
         "scripts/reverify_payluk_capture.py",
         "verification/test_payluk_review.py",
-        "docs/commerce/payluk-reverification.md"
+        "docs/commerce/payluk-reverification.md",
+        "api/infrastructure/payluk_settlement_guard.py",
+        "verification/test_payluk_settlement_guard.py",
+        "docs/commerce/payluk-settlement-safety.md"
       ],
-      "blocker": "Default-off trusted maintenance re-verification now retains immutable audit/evidence snapshots and requires fresh canonical reads before superseding an application review (E-C02-017). Assigned MFA staff review UI/API, provider-confirmed refund/reversal observation/execution, release/settlement, provider financial/capacity acceptance, paid-delivery/multi-item/quantity semantics and approved buyer checkout UI remain incomplete. Buyer payments remain disabled.",
-      "next_action": "Build canonical provider refund/reversal verification and controlled recovery resolution; connect review actions to assigned MFA staff controls. Complete provider policy/capacity and item/quantity/delivery acceptance plus buyer checkout UI before enabling payments.",
+      "blocker": "Staging capture application and maintenance re-verification now reject retained canonically verified adverse settlement evidence (E-C02-018). This bounded read-only fence is not ongoing settlement reconciliation or proof of a bank refund. Assigned MFA staff workflow, indexed settlement projections, actual refund/reversal recovery, release/settlement, provider policy/capacity acceptance and buyer checkout UI remain incomplete. Buyer payments remain disabled.",
+      "next_action": "Build indexed attempt-scoped settlement projections and assigned MFA staff review. Confirm buyer credit/bank refund correlation, net fees, partial/item/quantity/delivery semantics with Payluk before controlled refund/reversal recovery and checkout enablement.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5762,6 +5766,20 @@
       "report_paths": [
         "docs/implementation/evidence/payluk-reverification-2026-11-17.json",
         "docs/commerce/payluk-reverification.md"
+      ]
+    },
+    {
+      "id": "E-C02-018",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-17",
+      "revision": "Backend base 230e82e plus settlement safety fence",
+      "environment": "Disposable migrated PostgreSQL; synthetic encrypted canonical evidence; no provider writes",
+      "commands": [
+        "46 settlement guard, capture application and maintenance re-verification checks passed against a fresh migrated PostgreSQL database"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-settlement-safety.md"
       ]
     }
   ],

@@ -187,3 +187,44 @@ def test_application_metrics_are_scoped_and_bounded(capture):
         queue_application(db, db.get(Checkpoint, capture[1]), config=cfg, now=at)
         assert snapshot(db, cfg.PAYLUK_MERCHANT_ID, now=at)['application', 'queued'][0] == 1
         assert snapshot(db, cfg.PAYLUK_MERCHANT_ID + 1, now=at)['application', 'queued'][0] == 0
+
+
+@pytest.mark.parametrize('status,event', [
+    ('REFUNDED', 'escrow.refunded'), ('SPLIT', 'escrow.split'),
+    ('ONGOING', 'escrow.refunded'), ('reversed', 'payment.escrow.reversed'),
+])
+def test_verified_adverse_settlement_prevents_capture(capture, status, event):
+    import hashlib
+    import json
+    from uuid import uuid4
+    from api.infrastructure.payluk_crypto import seal
+    from api.infrastructure.payluk_models import PaylukWebhookIntake
+    from api.infrastructure.payluk_execution_models import PaylukVerification
+    from api.infrastructure.payluk_order_models import PaylukOrderBinding
+    cfg, at = verified(capture)
+    db = capture[0][0]()
+    try:
+        binding = db.get(PaylukOrderBinding, capture[1])
+        attempt = db.get(PaymentAttempt, capture[1])
+        data = {'id': binding.escrow_id, 'status': status} if event.startswith('escrow.') else {
+            'id': 'e' * 24, 'reference': attempt.reference, 'status': status}
+        raw = json.dumps(data).encode()
+        intake = PaylukWebhookIntake(id=uuid4(), merchant_id=cfg.PAYLUK_MERCHANT_ID,
+            environment='test', event=event, semantic_key=uuid4().hex.ljust(64, '0'),
+            payload_digest=hashlib.sha256(raw).hexdigest(), encrypted_payload='fixture-only', state='verified')
+        db.add(intake)
+        db.flush()
+        proof = PaylukVerification(id=uuid4(), intake_id=intake.id, state='verified',
+            canonical_digest=hashlib.sha256(raw).hexdigest())
+        proof.encrypted_canonical = seal(raw,
+            f'payluk:canonical:v1:{proof.id}:{intake.id}:{proof.canonical_digest}', cfg)
+        db.add(proof)
+        db.flush()
+        with pytest.raises(CaptureNeedsReview):
+            apply_capture(db, capture[0][2], capture[1], config=cfg, now=at)
+        assert db.get(PaymentAttempt, capture[1]).state == 'created'
+        assert db.scalar(select(func.count()).select_from(PaymentReceipt).where(
+            PaymentReceipt.attempt_id == capture[1])) == 0
+    finally:
+        db.rollback()
+        db.close()
