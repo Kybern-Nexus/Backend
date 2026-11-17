@@ -14,8 +14,9 @@ MartsPlaza buyer payments are not enabled.
 An audited staging maintenance re-verification command is now available. It
 preserves old evidence and cannot reopen settled/refund-required funding or mark
 a payment paid. See [the procedure and remaining limits](payluk-reverification.md).
-Staff-facing assigned review controls and actual provider refund/reversal, release
-and withdrawal integration remain pending.
+Assigned MFA settlement review is now implemented through the existing support
+work queue; see [the operator procedure](payluk-settlement-review.md). Actual
+provider refund/reversal, release and withdrawal integration remains pending.
 
 Indexed settlement safety checks now avoid scanning unrelated account history.
 After upgrading, run the [historical projection procedure](payluk-settlement-safety.md)

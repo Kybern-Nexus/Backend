@@ -19,6 +19,7 @@ from api.modules.commerce.payout_models import (
     PayoutConflict,
 )
 from api.modules.commerce.order_models import CheckoutOrder
+from api.modules.commerce.payment_models import PaymentAttempt
 from api.modules.engagement import moderation
 from api.modules.engagement.review_models import (
     Review,
@@ -51,8 +52,8 @@ def conflict(db, row, user_id):
         return True
     if row.review_id:
         return target.buyer_id == user_id
-    if target.target_kind == "release":
-        intent = db.get(ReleaseIntent, target.target_id)
+    if target.target_kind in {"release", "settlement"}:
+        intent = db.get(PaymentAttempt if target.target_kind == "settlement" else ReleaseIntent, target.target_id)
         order = db.get(CheckoutOrder, intent.order_id) if intent else None
         return not order or order.buyer_id == user_id
     return bool(
@@ -177,6 +178,10 @@ def listing(db, user, session, page=1):
         .correlate(FinanceCase)
         .exists()
     )
+    owned_settlement = (select(PaymentAttempt.id)
+        .join(CheckoutOrder, CheckoutOrder.id == PaymentAttempt.order_id)
+        .where(PaymentAttempt.id == FinanceCase.target_id, CheckoutOrder.buyer_id == user.id)
+        .correlate(FinanceCase).exists())
     base = (
         select(StaffWork, Store.store_name)
         .outerjoin(Review, Review.id == StaffWork.review_id)
@@ -188,6 +193,7 @@ def listing(db, user, session, page=1):
             Store.owner_id != user.id,
             or_(Review.id.is_(None), Review.buyer_id != user.id),
             ~owned_release,
+            ~owned_settlement,
             ~owned_payout,
         )
     )
@@ -294,7 +300,7 @@ def read(db, user, session, ident, *, comments_page=1):
     else:
         case = db.get(FinanceCase, row.finance_id)
         target = db.get(
-            ReleaseIntent if case.target_kind == "release" else PayoutRequest,
+            PaymentAttempt if case.target_kind == "settlement" else ReleaseIntent if case.target_kind == "release" else PayoutRequest,
             case.target_id,
         )
         evidence = []
@@ -306,6 +312,12 @@ def read(db, user, session, ident, *, comments_page=1):
                 ("provider_conflict", PayoutConflict, "payout_id"),
             ]
         )
+        if case.target_kind == "settlement":
+            models = []
+            evidence = [{"id": str(e.evidence_id), "kind": "payluk_verification",
+                "label": "Verified provider settlement · " + str(e.occurred_at)[:19]}
+                for e in db.scalars(select(FinanceCaseEvent).where(FinanceCaseEvent.case_id == case.id,
+                    FinanceCaseEvent.action == "provider_observed").order_by(FinanceCaseEvent.occurred_at).limit(100))]
         for kind, model, field in models:
             for e in db.scalars(
                 select(model).where(getattr(model, field) == case.target_id)
@@ -339,13 +351,17 @@ def read(db, user, session, ident, *, comments_page=1):
                             "label": "Matched statement audit",
                         }
                     )
+        if case.target_kind == "settlement":
+            result["settlement"] = {"checkout_total_minor": target.quote["payable_total_minor"],
+                "currency": "NGN", "bank_refund_verified": False, "refund_amount_minor": None}
         result.update(
             revision=case.revision,
             state=case.state,
             financial_hold=case.financial_hold,
             reason=case.reason,
             provider=case.provider,
-            target_reference=target.reference,
+            target_reference=(db.get(CheckoutOrder, target.order_id).reference
+                if case.target_kind == "settlement" else target.reference),
             evidence=evidence,
             history=[
                 {"action": e.action, "at": e.occurred_at}

@@ -64,6 +64,8 @@ def sweep(factory, config, *, limit=25, now=None):
     from api.infrastructure.payluk_capture_workflow import sweep_captures
     count += sweep_captures(factory, config, limit=limit, now=now)
     with factory.begin() as db:
+        from api.infrastructure.payluk_settlement_cases import sync as sync_settlements
+        count += sync_settlements(db, config=config, limit=min(limit, 100))
         rows = list(db.scalars(select(PaylukWebhookIntake).where(
             PaylukWebhookIntake.environment == "test", PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID,
             PaylukWebhookIntake.state == "pending",

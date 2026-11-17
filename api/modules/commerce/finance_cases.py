@@ -32,13 +32,13 @@ class Decision(BaseModel):
     action: Literal["acknowledge", "request_evidence", "record_evidence", "keep_held"]
     evidence_id: UUID | None = None
     evidence_kind: Literal[
-        "provider_response", "provider_conflict", "statement_audit"
+        "provider_response", "provider_conflict", "statement_audit", "payluk_verification"
     ] = "provider_response"
 
 
 @observed("finance.case.open")
 def open_case(db, kind, target_id, reason, *, financial_hold=False, now=None):
-    if kind not in {"release", "payout"}:
+    if kind not in {"release", "payout", "settlement"}:
         raise ValueError("Unknown financial target")
     now = now or utcnow()
     db.execute(
@@ -67,10 +67,11 @@ def open_case(db, kind, target_id, reason, *, financial_hold=False, now=None):
             )
             db.flush()
         return old
-    target = db.get(ReleaseIntent if kind == "release" else PayoutRequest, target_id)
+    from .payment_models import PaymentAttempt
+    target = db.get(PaymentAttempt if kind == "settlement" else ReleaseIntent if kind == "release" else PayoutRequest, target_id)
     if not target:
         reject("Financial work unavailable", 404)
-    if kind == "release":
+    if kind in {"release", "settlement"}:
         from .order_models import CheckoutOrder
 
         store_id = db.get(CheckoutOrder, target.order_id).store_id
@@ -145,8 +146,16 @@ def decide(
     )
     if now < row.created_at or (latest and now < latest):
         reject("Review cannot precede its history")
+    if command.evidence_kind == "payluk_verification" and row.target_kind != "settlement":
+        reject("Evidence does not belong to this case", 404)
     if command.action == "record_evidence":
-        if command.evidence_kind == "statement_audit":
+        if row.target_kind == "settlement":
+            valid = command.evidence_kind == "payluk_verification" and bool(db.scalar(
+                select(FinanceCaseEvent.id).where(FinanceCaseEvent.case_id == row.id,
+                    FinanceCaseEvent.action == "provider_observed",
+                    FinanceCaseEvent.evidence_kind == "payluk_verification",
+                    FinanceCaseEvent.evidence_id == command.evidence_id)))
+        elif command.evidence_kind == "statement_audit":
             evidence = (
                 db.get(PayoutStatementAudit, command.evidence_id)
                 if command.evidence_id
