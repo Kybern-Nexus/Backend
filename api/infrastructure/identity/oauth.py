@@ -18,7 +18,7 @@ from api.v1.app.user.models.anonymous_user import GUEST_COOKIE
 from api.v1.app.enums.enums import AuthProvider
 from .models import OAuthAttempt, OAuthIdentity
 from . import sessions, csrf
-from .guests import claim
+from .guests import claim_for_sign_in
 from .http import router, check_csrf, PRIVATE
 
 
@@ -148,6 +148,14 @@ def start(request: Request, response: Response, db: Session = Depends(get_db)):
     return {"authorization_url": url}
 
 
+def failure(reason):
+    """Fixed diagnostic codes only; never expose provider errors or credentials."""
+    return RedirectResponse(
+        settings.FRONTEND_URL.rstrip('/') + '/login?error=' + reason,
+        status_code=303, headers={**PRIVATE, 'X-Auth-Error': reason},
+    )
+
+
 @router.get("/google/callback")
 def callback(request: Request, db: Session = Depends(get_db)):
     state, code = (
@@ -156,37 +164,26 @@ def callback(request: Request, db: Session = Depends(get_db)):
     )
     browser = request.cookies.get(sessions.cookie_names(settings)["oauth"], "")
 
-    # If the user already has a valid session (e.g. browser refresh after callback completed):
-    existing_session = csrf.session_from_cookies(db, request.cookies, settings)
-    if existing_session and existing_session.user:
-        return RedirectResponse(
-            settings.FRONTEND_URL.rstrip("/") + "/callback",
-            status_code=303,
-            headers=PRIVATE,
-        )
-
-    if not state or len(state) > 128 or not code or len(code) > 4096 or not browser:
-        return RedirectResponse(
-            settings.FRONTEND_URL.rstrip("/") + "/login?error=invalid_oauth",
-            status_code=303,
-            headers=PRIVATE,
-        )
+    if not state or len(state) > 128 or not code or len(code) > 4096:
+        return failure('invalid_oauth')
     attempt = db.execute(
         select(OAuthAttempt)
         .where(OAuthAttempt.state_digest == sessions.digest(state))
         .with_for_update()
     ).scalar_one_or_none()
-    if (
-        not attempt
-        or attempt.consumed_at
-        or attempt.expires_at <= sessions.utcnow()
-        or not hmac.compare_digest(attempt.browser_digest, sessions.digest(browser))
-    ):
-        return RedirectResponse(
-            settings.FRONTEND_URL.rstrip("/") + "/login?error=invalid_oauth",
-            status_code=303,
-            headers=PRIVATE,
-        )
+    if not attempt or attempt.expires_at <= sessions.utcnow():
+        return failure('invalid_oauth')
+    existing_session = csrf.session_from_cookies(db, request.cookies, settings)
+    if attempt.consumed_at:
+        # A refresh may repeat a completed callback after its short-lived OAuth
+        # cookie was cleared. Only its exact issued session can acknowledge it.
+        if (attempt.completed_session_id and existing_session
+            and attempt.completed_session_id == existing_session.id
+            and (not browser or hmac.compare_digest(attempt.browser_digest, sessions.digest(browser)))):
+            return RedirectResponse(settings.FRONTEND_URL.rstrip('/') + '/callback', status_code=303, headers=PRIVATE)
+        return failure('invalid_oauth')
+    if not browser or not hmac.compare_digest(attempt.browser_digest, sessions.digest(browser)):
+        return failure('invalid_oauth')
     attempt.consumed_at = sessions.utcnow()
     db.commit()  # Consume before the external, single-use code exchange.
     try:
@@ -207,11 +204,9 @@ def callback(request: Request, db: Session = Depends(get_db)):
         elif isinstance(error, Warning) and hasattr(error, "new_scope"):
             reason = "google_scope_mismatch"
         diagnostic("auth." + reason)
-        return RedirectResponse(
-            f"{settings.FRONTEND_URL.rstrip('/')}/login?error={reason}",
-            status_code=303,
-            headers={**PRIVATE, "X-Auth-Error": reason},
-        )
+        return failure(reason)
+    if not isinstance(info, dict):
+        return failure("invalid_identity")
     nonce = info.get("nonce")
     if (
         not isinstance(nonce, str)
@@ -223,12 +218,12 @@ def callback(request: Request, db: Session = Depends(get_db)):
         or not 0 < len(info["sub"]) <= 255
         or not isinstance(info.get("email"), str)
     ):
-        return RedirectResponse(
-            f"{settings.FRONTEND_URL.rstrip('/')}/login?error=invalid_identity",
-            status_code=303,
-            headers=PRIVATE,
-        )
-    info["email"] = info["email"].lower()
+        return failure('invalid_identity')
+    from pydantic import EmailStr, TypeAdapter, ValidationError
+    try:
+        info['email'] = str(TypeAdapter(EmailStr).validate_python(info['email'])).lower()
+    except ValidationError:
+        return failure('invalid_identity')
     identity = db.get(OAuthIdentity, info["sub"])
     if identity:
         user = db.execute(
@@ -239,10 +234,8 @@ def callback(request: Request, db: Session = Depends(get_db)):
             select(User).where(User.email == info["email"]).with_for_update()
         ).scalar_one_or_none()
         if existing_user:
-            user = existing_user
-            if not user.email_verified:
-                user.email_verified = True
-            db.add(OAuthIdentity(subject=info["sub"], user_id=user.id))
+            # Matching email is not an authenticated account-link operation.
+            return failure('account_link_required')
         else:
             name = str(info.get("name") or "Customer").split(" ", 1)
             user = User(
@@ -259,10 +252,17 @@ def callback(request: Request, db: Session = Depends(get_db)):
     if previous:
         previous.revoked_at = sessions.utcnow()
     try:
-        claim(db, request.cookies.get(GUEST_COOKIE), user.id)
+        claim_for_sign_in(db, request.cookies.get(GUEST_COOKIE), user.id)
+        pair = sessions.create(db, user, settings, strength='google')
     except sessions.InvalidSession:
-        pass
-    pair = sessions.create(db, user, settings, strength="google")
+        db.rollback()
+        return failure('account_unavailable')
+    except HTTPException as error:
+        if error.status_code != 409:
+            raise
+        db.rollback()
+        return failure('guest_cart_conflict')
+    attempt.completed_session_id = pair.session_id
     db.commit()
     response = RedirectResponse(
         settings.FRONTEND_URL.rstrip("/") + "/callback",

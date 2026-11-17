@@ -1,4 +1,3 @@
-from threading import BoundedSemaphore
 import hashlib
 from uuid import UUID, uuid4
 from fastapi import (
@@ -23,7 +22,6 @@ from .models import MediaAsset, ProductPhoto
 from . import service
 
 router = APIRouter(prefix="/api/v1/media", tags=["Public catalog images"])
-processing = BoundedSemaphore(4)
 
 
 @router.post("/merchant/store-logo", status_code=201)
@@ -39,7 +37,7 @@ def store_logo(
     store = StoreManager(user).owned(db)
     if store.store_status != StoreStatus.ACTIVE:
         raise HTTPException(409, "Store is unavailable")
-    if not processing.acquire(blocking=True, timeout=5.0):
+    if not service.acquire_transform():
         raise HTTPException(429, "Image processor busy", headers={"Retry-After": "2"})
     try:
         variants = service.transform(file.file.read(settings.MEDIA_MAX_BYTES + 1))
@@ -50,7 +48,7 @@ def store_logo(
         db.commit()
         return {"id": str(asset.id), "url": store.logo_url}
     finally:
-        processing.release()
+        service.processing.release()
         file.file.close()
 
 
@@ -91,11 +89,11 @@ def upload(
     catalog.require_version(product, expected_version)
     service.seed_gallery(db, product)
     photos = service.trusted_gallery(db, product)
-    if len(photos) >= 10:
+    if len(photos) >= service.MAX_PRODUCT_PHOTOS:
         raise HTTPException(
             409, "A product can have up to ten photos. Remove one before uploading."
         )
-    if not processing.acquire(blocking=True, timeout=5.0):
+    if not service.acquire_transform():
         raise HTTPException(429, "Image processor busy", headers={"Retry-After": "2"})
     asset_id = uuid4()
     commit_attempted = False
@@ -132,14 +130,14 @@ def upload(
                 pass  # Orphan objects have no public DB authority.
         raise
     finally:
-        processing.release()
+        service.processing.release()
         file.file.close()
 
 
 class GalleryUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_version: int = Field(ge=1)
-    asset_ids: list[UUID] = Field(max_length=10)
+    asset_ids: list[UUID] = Field(max_length=service.MAX_PRODUCT_PHOTOS)
     cover_id: UUID | None = None
 
 
@@ -291,12 +289,11 @@ def public(ident: UUID, width: int, db: Session = Depends(get_db)):
             not store
             or store.deleted_at
             or store.store_status != StoreStatus.ACTIVE
-            or not store.logo_url
-            or str(asset.id) not in store.logo_url
+            or service.trusted_logo(db, store) != service.url(asset.id)
         ):
             raise HTTPException(404, "Image not found")
     else:
-        product = catalog.product_for_media(db, asset.product_id)
+        product = catalog.public_product(db, asset.product_id)
         if str(ident) not in {
             photo["id"] for photo in service.trusted_gallery(db, product)
         }:

@@ -1,0 +1,358 @@
+{
+  "evidence_id": "E-R03-012",
+  "recorded_at": "2026-11-17",
+  "task_id": "R-03",
+  "backend_base": "7301bd5",
+  "frontend_base": "41c925f",
+  "reviewed_backend_commits": [
+    "364b80f",
+    "adadfbb"
+  ],
+  "reviewed_frontend_commits": [
+    "7e914c6",
+    "41c925f"
+  ],
+  "reviewed_backend_files": [
+    "api/infrastructure/identity/http.py",
+    "api/infrastructure/identity/oauth.py",
+    "api/infrastructure/settings.py",
+    "api/modules/catalog/service.py",
+    "api/modules/commerce/service.py",
+    "api/modules/conversations/http.py",
+    "api/modules/conversations/service.py",
+    "api/modules/discovery/service.py",
+    "api/modules/engagement/photos.py",
+    "api/modules/media/http.py",
+    "api/modules/media/service.py",
+    "api/v1/app/store/managers/store_manager.py",
+    "api/v1/app/store/schemas/requests/store.py",
+    "api/v1/database/migrations/versions/c03a20261117a_backfill_store_discovery.py",
+    "compose.dev.yaml"
+  ],
+  "reviewed_frontend_files": [
+    "app/(auth)/callback/page.tsx",
+    "app/(auth)/login/page.tsx",
+    "app/api/v1/[...path]/route.ts",
+    "components/commerce/cart.tsx",
+    "components/commerce/checkout.module.css",
+    "components/conversations/messages.module.css",
+    "components/conversations/workspace.tsx",
+    "components/feed/DiscoveryPreferencesForm.tsx",
+    "components/feed/FeedDiscoveryRail.tsx",
+    "components/feed/FeedPostCard.tsx",
+    "components/feed/FeedRail.tsx",
+    "components/feed/SocialFeed.tsx",
+    "components/feed/discovery-preferences.module.css",
+    "components/media/product-image.tsx",
+    "components/modal/ShareModal.tsx",
+    "components/modal/makeOfferModal.tsx",
+    "components/products/ProductDetail.module.css",
+    "components/products/ProductDetail.tsx",
+    "components/products/ProductEditor.tsx",
+    "components/seller/MerchantBenefits.tsx",
+    "components/seller/MerchantConversations.tsx",
+    "components/seller/MerchantDashboard.module.css",
+    "components/seller/MerchantDashboard.tsx",
+    "components/seller/MerchantSidebar.tsx",
+    "components/store/MerchantDiscoveryLocation.tsx",
+    "components/store/StoreSetupWizard.module.css",
+    "components/store/StoreSetupWizard.tsx",
+    "hooks/usePublicCatalog.ts",
+    "lib/feed.ts",
+    "next.config.mjs"
+  ],
+  "validation": {
+    "focused_backend_passed": 116,
+    "broad_backend_passed": 610,
+    "frontend_node_passed": 40,
+    "browser_baseline_passed": 7,
+    "browser_live_editor_passed": 1,
+    "production_next_build": "passed",
+    "typescript": "passed",
+    "migration_fresh_roundtrip": "passed through c03c20261117c",
+    "frontend_lint_baseline": "passed (existing allowance file unchanged)",
+    "outgoing_secret_scans": "zero findings"
+  },
+  "scope": "Engineering review of incoming commits and corrective changes, not independent release assessment",
+  "limitations": [
+    "No live Google/R2/Payluk acceptance",
+    "Existing coordinates written by original c03a require read-only audit and merchant confirmation",
+    "Historical larger UI identity suite not re-certified against every changed screen",
+    "Payluk application remains default-off",
+    "No application deployment or credential/port changes"
+  ],
+  "environment_notes": [
+    "Stale shared-verification published fixtures caused global-feed assertion interference; final116 run used fresh disposable PostgreSQL without deleting existing data",
+    "Migration embedded noncapturing regex colon misparsed as SQL bind was corrected",
+    "Elasticsearch disk watermark initially blocked index allocation; disposable review containers and generated build cache removed, existing allocation policy/data preserved",
+    "Chromium multipart request postData omits metadata; live editor test inspects transport FormData metadata without copying file contents",
+    "Directory scanning includes unchanged static HTTP exception messages already classified as nonsecret in the historical baseline. Final whole-history scanning uses the existing exact reviewed fingerprints. Digest evidence is represented as explicit path/sha256 metadata; no new credential or path-wide exclusion was added."
+  ],
+  "frontend_revision": "c756d03",
+  "source_files": [
+    {
+      "path": "backend:api/infrastructure/identity/http.py",
+      "sha256": "72700660bfdc996ccf22d5aae5c5f58afd375283c8cf628dc87afa745b38b18e"
+    },
+    {
+      "path": "backend:api/infrastructure/identity/oauth.py",
+      "sha256": "6fb0e7ecbe95bbe48de8668033f4ceede6305abf84be69e57dc944072b18b18b"
+    },
+    {
+      "path": "backend:api/infrastructure/settings.py",
+      "sha256": "a5e672721c9e7d6569745ed6478b2d217ed31b53799452c63f75d733edcf1289"
+    },
+    {
+      "path": "backend:api/modules/catalog/service.py",
+      "sha256": "ccf64b8167f61006abb38e33201c02242ed7e8e3b93caa0fa762938561c216af"
+    },
+    {
+      "path": "backend:api/modules/commerce/service.py",
+      "sha256": "4bbda7f002a105ffefcb47fbf92b9214b97fbf862155a0106e2bca898b2c57fe"
+    },
+    {
+      "path": "backend:api/modules/conversations/http.py",
+      "sha256": "14bfe3b4c7006d835d649cc626136780386203662ebf31947ef222bdee289d4b"
+    },
+    {
+      "path": "backend:api/modules/conversations/service.py",
+      "sha256": "5ed554663cf3259756c5e76f6f230a53071156c96a601d681059fe7752d6c177"
+    },
+    {
+      "path": "backend:api/modules/discovery/service.py",
+      "sha256": "d7dad12f10a13815d371e53f51ffedfc86475c2dccd4796d3206bd0f1b575228"
+    },
+    {
+      "path": "backend:api/modules/engagement/photos.py",
+      "sha256": "9893edf87fb733e928a32bb6c88f6af5f6d321bed7b8c017a9aea6c167751511"
+    },
+    {
+      "path": "backend:api/modules/media/http.py",
+      "sha256": "23705f7ffee4ba22dd2e62833701b856b2e4517a9b478021fd174fb2f15984fb"
+    },
+    {
+      "path": "backend:api/modules/media/service.py",
+      "sha256": "854326c10a92510b79487eead0739394b1eed8823600b669089c840b20ddc902"
+    },
+    {
+      "path": "backend:api/v1/app/store/managers/store_manager.py",
+      "sha256": "205f740384225509705eafe6b41977d1978b44460d95c2bf323828b55a2841f3"
+    },
+    {
+      "path": "backend:api/v1/app/store/schemas/requests/store.py",
+      "sha256": "61684df502464e020046f83181ff4a07fdbefa170d6fd5637721b80cebdb172f"
+    },
+    {
+      "path": "backend:api/v1/database/migrations/versions/c03a20261117a_backfill_store_discovery.py",
+      "sha256": "5badc03f3fdce207ec31134b471b7629e3e59400007653a6263d24b600985cfb"
+    },
+    {
+      "path": "backend:compose.dev.yaml",
+      "sha256": "4eb08a42acef7b807174ad91bb89f4d1534ba897d1072e3548d34f2cf98f4723"
+    },
+    {
+      "path": "frontend:app/(auth)/callback/page.tsx",
+      "sha256": "5c740b4fae2945af007b0c6c2a5ac764360195b13bcc9d413aafc269c23385dc"
+    },
+    {
+      "path": "frontend:app/(auth)/login/page.tsx",
+      "sha256": "34b125c727d4bbae166370a7f7f629830b3a21c55548b802a303bfc5a207764c"
+    },
+    {
+      "path": "frontend:app/api/v1/[...path]/route.ts",
+      "sha256": "d188370d3b42416566597030ac451dd1c57ea84b2fd8314e143fc64fe4c692c9"
+    },
+    {
+      "path": "frontend:components/commerce/cart.tsx",
+      "sha256": "b4123933826c515823f6e989b2c9b6596df9d0733f4fbd827074abd01665357c"
+    },
+    {
+      "path": "frontend:components/commerce/checkout.module.css",
+      "sha256": "3ed7d2bae3b89438e8c33ebbf8cf9e7b6dc499704e810cae904c5c28e5dcbd27"
+    },
+    {
+      "path": "frontend:components/conversations/messages.module.css",
+      "sha256": "75f7962f39d217e165f4446022aef545d4bf93077156c0a5bc5665e48e37073f"
+    },
+    {
+      "path": "frontend:components/conversations/workspace.tsx",
+      "sha256": "eec09c4f07f45a9ed7a361885c066a4a1b48fd1e20d961e6a22d478d89119416"
+    },
+    {
+      "path": "frontend:components/feed/DiscoveryPreferencesForm.tsx",
+      "sha256": "ac2c2a4763bad1ec6a4b2b4668dbd400bd0b46d6b7a0bbc430ac55d3a14fdd1b"
+    },
+    {
+      "path": "frontend:components/feed/FeedDiscoveryRail.tsx",
+      "sha256": "1167b56f8262b54596dd14db8e52bb2afb4b37a8aa20e48b3f33e1afd6264928"
+    },
+    {
+      "path": "frontend:components/feed/FeedPostCard.tsx",
+      "sha256": "dab8759a24a8f9bf8a85e04f47afc1a7670be33e514cfc2ed4841151a10714a4"
+    },
+    {
+      "path": "frontend:components/feed/FeedRail.tsx",
+      "sha256": "7305325dd9911e804ee1da83f46e940b7e8bf15bd17fbeeccce4db0dd2846be4"
+    },
+    {
+      "path": "frontend:components/feed/SocialFeed.tsx",
+      "sha256": "82d189d8aa9ea5d464b1f057ad6e423f80f3651c90c42f2cb1445256545e1607"
+    },
+    {
+      "path": "frontend:components/feed/discovery-preferences.module.css",
+      "sha256": "e271a136163bb558617b40aa428c0df3c2c263a8d0ba35ccb4aa1024a731cecc"
+    },
+    {
+      "path": "frontend:components/media/product-image.tsx",
+      "sha256": "efaa49b63ec4657445157f7f0c35c207e309c031162e95dfbe23c593f2d62583"
+    },
+    {
+      "path": "frontend:components/modal/ShareModal.tsx",
+      "sha256": "5f575a3ad742b657370ee58dd6508ea2885e6178e4713d2c6f6701d7c30f2c85"
+    },
+    {
+      "path": "frontend:components/modal/makeOfferModal.tsx",
+      "sha256": "96043e1af22d10c41ab73610404e83bcb1ead2f17549775f04e87318698faf17"
+    },
+    {
+      "path": "frontend:components/products/ProductDetail.module.css",
+      "sha256": "fd3bccb71b3b9b8ac256bac437eb27a0a06fae59a212aaec36a03c3b83b7c606"
+    },
+    {
+      "path": "frontend:components/products/ProductDetail.tsx",
+      "sha256": "81e1849a7372905c1d66b021ab681e80e3c507eab1f232174277262761f8f925"
+    },
+    {
+      "path": "frontend:components/products/ProductEditor.tsx",
+      "sha256": "88e6c832fac13a602c0f1c586c5855a946ce4fb64226d268123c8b9c098353b9"
+    },
+    {
+      "path": "frontend:components/seller/MerchantBenefits.tsx",
+      "sha256": "e77ce0991d9b87c717fba37912d16af106b3e5478b3062c2eb84b2b9b3951358"
+    },
+    {
+      "path": "frontend:components/seller/MerchantConversations.tsx",
+      "sha256": "140df203a7bf63d89d214f1283b621f0008bc4714abd6432dbd8f58d26aa2539"
+    },
+    {
+      "path": "frontend:components/seller/MerchantDashboard.module.css",
+      "sha256": "15ad9bbf4351a5f1d50d9c4af377d6737f451980fe1928a711d2752edad755b7"
+    },
+    {
+      "path": "frontend:components/seller/MerchantDashboard.tsx",
+      "sha256": "e4e8d6e9074a4c080fc5309b52bbec75d4585a85a96bc3b3f9d106739a8df714"
+    },
+    {
+      "path": "frontend:components/seller/MerchantSidebar.tsx",
+      "sha256": "b41c6852a82b9a2e365990593831f24508a18b681f4db69b08c47e88872e2d67"
+    },
+    {
+      "path": "frontend:components/store/MerchantDiscoveryLocation.tsx",
+      "sha256": "663257b649b51a6e8e4367f2c12efb8e7a08225362deb213ec68b47fbd4c533e"
+    },
+    {
+      "path": "frontend:components/store/StoreSetupWizard.module.css",
+      "sha256": "89f472ad2fc547e476fb9bf58929abf302b4862df9fc24a2bec812426abdd96b"
+    },
+    {
+      "path": "frontend:components/store/StoreSetupWizard.tsx",
+      "sha256": "d4844a08344b1d2e394a73f726893aff005e626b6b2b4572f94e7bb0e937c861"
+    },
+    {
+      "path": "frontend:hooks/usePublicCatalog.ts",
+      "sha256": "a4c5d190d3f1c8c57a598bfa8927fcb6150c98ea207fc616a7b90fdac67f332f"
+    },
+    {
+      "path": "frontend:lib/feed.ts",
+      "sha256": "81a6f817d7614fe09e6d1fe77a31280f665897140e47bb96e6ec553e1818e933"
+    },
+    {
+      "path": "frontend:next.config.mjs",
+      "sha256": "de2106026ce95f26d97c2a18b1b62a3aafd8774848774ac9dcd1bceedaf1d109"
+    },
+    {
+      "path": "backend:api/infrastructure/identity/guests.py",
+      "sha256": "af8bdf01c59b5d538da526a224f26f1cec4ddc3362aa06f2351d91fdf341988a"
+    },
+    {
+      "path": "backend:api/v1/database/migrations/versions/c03c20261117c_oauth_completion.py",
+      "sha256": "f9ed444f9eacbb0b1d6e378c3c411386de076955de29d509c0d1b445553bb6c2"
+    },
+    {
+      "path": "frontend:e2e/upstream-review.spec.ts",
+      "sha256": "726535a6fea7159ae597af8fb74200d14b1e418dcaa823c06b3d31d7fb763bd6"
+    },
+    {
+      "path": "backend:api/v1/database/migrations/versions/c03b20261117b_media_gallery_limit.py",
+      "sha256": "31cdb27f7ed0cab2efdd24b5b33999881270ff49efe8d815d2000cdb9339ca5e"
+    },
+    {
+      "path": "backend:api/modules/discovery/locations.py",
+      "sha256": "5300d4eab45bd3c1484f702a3d7cb3bc2d35f2818789238c3810c4ad7ecaddbb"
+    },
+    {
+      "path": "backend:verification/test_identity_http.py",
+      "sha256": "6612e2c88e72f8672619b1bef77c66d7d2a558204fca3002963c4e24b4fd1742"
+    },
+    {
+      "path": "backend:api/infrastructure/identity/models.py",
+      "sha256": "ad03b99535abf8e570ddb6885e5c3ac912d5e4c916093c332bba9601c97f734d"
+    },
+    {
+      "path": "backend:verification/test_media_configuration.py",
+      "sha256": "983bf0b75a753081e2ddacf35d1d91b10cc62dada4609871a88483408a4c5d22"
+    },
+    {
+      "path": "backend:api/modules/media/models.py",
+      "sha256": "eca4bf9280821193d1d91f49df3c4ad510c61da4f9b51801e0b237f29d3cabba"
+    },
+    {
+      "path": "backend:verification/test_discovery_location_review.py",
+      "sha256": "b955523ace66b516e93226fb184679ab333f498a3235fcd164ba79d39de4093d"
+    },
+    {
+      "path": "backend:verification/test_product_gallery.py",
+      "sha256": "7af66f5b03ad5650f353f57c6746b557091fa6dfedea6d6fba25d0783149ea87"
+    },
+    {
+      "path": "frontend:playwright.config.ts",
+      "sha256": "00206b19de31b2b8a11b8c407804ea2049b0898934269eecfeb514cf9b7e1b44"
+    },
+    {
+      "path": "frontend:components/products/ProductControls.tsx",
+      "sha256": "bdee0319d343bc7da5189558a6950fafc151492fe63f926c8a84d3ee85b13f1d"
+    },
+    {
+      "path": "frontend:scripts/public-media.test.mjs",
+      "sha256": "db85e28cbbf5d849292faddf0e14235e9bbdbdce21b36a07ba4b835c03c4b2c5"
+    },
+    {
+      "path": "frontend:lib/product-media.ts",
+      "sha256": "33ace01e7c9c9f56890993dababc7c5d3e82aabab180d4cad6e57e4eecaa741b"
+    },
+    {
+      "path": "frontend:e2e/baseline.spec.ts",
+      "sha256": "5ae4dcba1eeae38bcc778b55e4e5838ef6f640364c6a45e47d25d72e140afed0"
+    },
+    {
+      "path": "frontend:scripts/auth-redirect-errors.test.mjs",
+      "sha256": "3fed5427b728f3159412c7dd7c9aca17760ffe2750333d8f9f602c0f4383d03f"
+    },
+    {
+      "path": "frontend:lib/auth-redirect-errors.ts",
+      "sha256": "378caa8e7d7e722957a67ea80543ad9241753ac015f87e5785378219ecc8fa1a"
+    },
+    {
+      "path": "frontend:context/authContext.tsx",
+      "sha256": "35fa5c56b6bf6bac62ef9d0dcd9622c2976557fb6b2339a0985954b908dc5023"
+    },
+    {
+      "path": "frontend:lib/public-media.ts",
+      "sha256": "48423c4a412f38cf9c5881ccfd1232983bf8f856a45bcc913caf2381a2bbb3f2"
+    },
+    {
+      "path": "frontend:components/numberFormat.tsx",
+      "sha256": "679f9ef685153a409adbee41ef1d17cd635cc4a2da8d257739fbde5166d17aeb"
+    }
+  ]
+}

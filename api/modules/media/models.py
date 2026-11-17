@@ -58,6 +58,6 @@ class ProductPhoto(Base):
     position = Column(Integer, nullable=False)
     __table_args__ = (
         CheckConstraint(
-            "position >= 0 AND position < 8", name="ck_product_photo_position"
+            "position >= 0 AND position < 10", name="ck_product_photo_position"
         ),
     )

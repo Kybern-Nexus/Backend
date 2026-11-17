@@ -158,8 +158,8 @@ def test_upload_replay_fingerprint_and_removed_command_never_reactivates(gallery
 
 def test_gallery_limit_and_cross_product_asset_injection(gallery):
     _, client, ident, _, _ = gallery
-    created = [upload(gallery).json() for _ in range(8)]
-    assert len(photos(gallery)) == 8
+    created = [upload(gallery).json() for _ in range(10)]
+    assert len(photos(gallery)) == 10
     assert upload(gallery).status_code == 409
     response = client.patch(
         f"/api/v1/media/merchant/products/{ident}/gallery",
@@ -170,7 +170,7 @@ def test_gallery_limit_and_cross_product_asset_injection(gallery):
         },
     )
     assert response.status_code == 409
-    assert len(photos(gallery)) == 8
+    assert len(photos(gallery)) == 10
 
 
 def test_legacy_cover_fallback_does_not_expose_historical_or_wrong_owner_assets(
@@ -259,3 +259,65 @@ def test_commit_acknowledgement_loss_preserves_photo_and_replay(gallery, monkeyp
     assert replay.json()["id"] == str(asset)
     assert photos(gallery) == committed
     assert service.local_path(asset, 1600).is_file()
+
+
+@pytest.mark.parametrize("spoof", ["foreign-origin", "uuid-substring"])
+def test_public_logo_requires_exact_managed_owned_reference(gallery, spoof):
+    factory, client, _, store_id, _ = gallery
+    from api.v1.app.store.models.store_model import Store
+
+    asset_id = uuid4()
+    service.put(asset_id, service.transform(photo()))
+    with factory.begin() as db:
+        db.add(MediaAsset(id=asset_id, store_id=store_id, product_id=None))
+        store = db.get(Store, store_id)
+        store.logo_url = service.url(asset_id)
+    assert client.get(f"/api/v1/media/public/{asset_id}/320.webp").status_code == 200
+    with factory.begin() as db:
+        store = db.get(Store, store_id)
+        store.logo_url = (
+            "https://untrusted.invalid/api/v1/media/public/"
+            + str(asset_id)
+            + "/768.webp"
+            if spoof == "foreign-origin"
+            else "https://untrusted.invalid/logo?asset=" + str(asset_id)
+        )
+    assert client.get(f"/api/v1/media/public/{asset_id}/320.webp").status_code == 404
+    with factory() as db:
+        assert service.trusted_logo(db, db.get(Store, store_id)) is None
+
+
+def test_untrusted_product_media_never_enters_cart_projection(gallery):
+    factory, _, ident, _, _ = gallery
+    from api.modules.catalog import service as catalog_service
+    from api.modules.commerce import service as commerce_service, schemas
+    from api.modules.catalog.models import CatalogVariant, CatalogUnit
+    from api.v1.app.user.models.user_model import User
+    from api.v1.app.store.models.store_model import Store
+
+    with factory.begin() as db:
+        product = db.get(CatalogProduct, ident)
+        product.image_url = "https://untrusted.invalid/tracker.png"
+        actor = db.get(Store, product.store_id).owner_id
+        buyer = db.get(User, actor)
+        variant = db.scalar(
+            select(CatalogVariant).where(CatalogVariant.product_id == ident)
+        )
+        unit = db.scalar(
+            select(CatalogUnit).where(
+                CatalogUnit.variant_id == variant.id, CatalogUnit.name == "kg"
+            )
+        )
+        result = commerce_service.put_item(
+            db,
+            buyer.id,
+            schemas.PutItem(
+                product_id=ident,
+                variant_id=variant.id,
+                unit_id=unit.id,
+                quantity="0.5",
+                expected_revision=0,
+            ),
+        )
+        assert result["stores"][0]["items"][0]["product_image_url"] is None
+        assert catalog_service.product_dict(db, product)["image_url"] is None

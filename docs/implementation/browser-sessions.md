@@ -55,3 +55,14 @@ This avoids losing the guest cart during account-session probes and recovery.
 New guest creation is rate limited; valid guest reuse remains available without
 Redis. See [guest-cart checkpoint](evidence/c-01-guest-cart.md) for verification,
 configuration and remaining fulfilment/retention work.
+
+## 17 November 2026 upstream review
+
+OAuth completion now records the exact created session on its one-use attempt
+(migration `c03c20261117c`). Callback refresh is an acknowledgement of that same
+active session, not another login/code exchange or an arbitrary logged-in-user
+shortcut. Fixed login error codes remain safe frontend redirects. Matching email
+still does not automatically link an existing account. Password/reset access is
+explained on the login screen; explicit Google account linking is separate work.
+Expired/reused guest cookies no longer block password/Google sign-in, and a
+savepoint prevents partial guest ownership transfers if a claim fails late.

@@ -318,7 +318,7 @@ def variant_dict(db, product, variant, *, private=False):
 
 
 def product_dict(db, product, *, private=False):
-    from api.modules.media.service import trusted_gallery
+    from api.modules.media.service import trusted_gallery, trusted_logo
 
     store = db.get(Store, product.store_id)
     photos = trusted_gallery(db, product)
@@ -333,9 +333,10 @@ def product_dict(db, product, *, private=False):
             "id": str(store.id),
             "name": store.store_name,
             "location": store.location,
-            "logo_url": store.logo_url,
+            "logo_url": trusted_logo(db, store),
             "verification_state": getattr(store, "verification_state", "unverified"),
-            "is_verified": getattr(store, "verification_state", "unverified") == "verified",
+            "is_verified": getattr(store, "verification_state", "unverified")
+            == "verified",
             "accepting_orders": store.accepting_orders
             and store.store_status == StoreStatus.ACTIVE,
         },
@@ -370,22 +371,6 @@ def public_product(db, ident):
         .where(
             Product.id == ident,
             Product.state == "published",
-            Store.deleted_at.is_(None),
-            Store.store_status == StoreStatus.ACTIVE,
-        )
-    ).scalar_one_or_none()
-    if not product:
-        reject("Product not found", 404)
-    return product
-
-
-def product_for_media(db, ident):
-    product = db.execute(
-        select(Product)
-        .join(Store, Store.id == Product.store_id)
-        .where(
-            Product.id == ident,
-            Product.state.in_(("published", "draft")),
             Store.deleted_at.is_(None),
             Store.store_status == StoreStatus.ACTIVE,
         )

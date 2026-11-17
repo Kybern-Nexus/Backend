@@ -6,6 +6,7 @@ import os
 import warnings
 import re
 from uuid import UUID
+from threading import BoundedSemaphore
 from PIL import Image, ImageOps, UnidentifiedImageError
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -13,6 +14,13 @@ from api.v1.utils.config import settings
 from .models import MediaAsset, ProductPhoto
 
 WIDTHS = (320, 768, 1600)
+MAX_PRODUCT_PHOTOS = 10
+# Catalog photos, store logos and review photos share one process memory budget.
+processing = BoundedSemaphore(settings.MEDIA_TRANSFORM_CONCURRENCY)
+
+
+def acquire_transform():
+    return processing.acquire(timeout=settings.MEDIA_TRANSFORM_WAIT_SECONDS)
 
 
 def transform(raw):
@@ -99,8 +107,6 @@ def bucket(namespace):
         and settings.MEDIA_REVIEW_PRIVATE_BUCKET != settings.MEDIA_PUBLIC_BUCKET
     ):
         return settings.MEDIA_REVIEW_PRIVATE_BUCKET
-    if namespace == "reviews" and settings.ENVIRONMENT != "production" and settings.MEDIA_PUBLIC_BUCKET:
-        return settings.MEDIA_PUBLIC_BUCKET
     raise HTTPException(
         503, "A separate private review-media bucket must be configured"
     )
@@ -127,18 +133,27 @@ def put(ident, variants, *, namespace="catalog"):
 
 def read(ident, width, *, namespace="catalog"):
     if settings.MEDIA_DRIVER == "s3":
+        from botocore.exceptions import ClientError
+
         try:
-            return (
-                s3()
-                .get_object(
-                    Bucket=bucket(namespace),
-                    Key=key(ident, width, namespace=namespace),
-                )["Body"]
-                .read(settings.MEDIA_MAX_BYTES + 1)
-            )
-        except Exception as e:
-            if hasattr(e, "response") and e.response.get("Error", {}).get("Code") in ("NoSuchKey", "404", "NotFound"):
-                raise FileNotFoundError(f"Key not found in S3: {ident}/{width}") from None
+            body = s3().get_object(
+                Bucket=bucket(namespace),
+                Key=key(ident, width, namespace=namespace),
+            )["Body"]
+            try:
+                raw = body.read(settings.MEDIA_MAX_BYTES + 1)
+            finally:
+                body.close()
+            if len(raw) > settings.MEDIA_MAX_BYTES:
+                raise HTTPException(413, "Stored image exceeds the media limit")
+            return raw
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") in (
+                "NoSuchKey",
+                "404",
+                "NotFound",
+            ):
+                raise FileNotFoundError("Image not found") from None
             raise
     return local_path(ident, width, namespace=namespace).read_bytes()
 
@@ -184,7 +199,7 @@ def trusted_gallery(db, product):
                 MediaAsset.state == "public",
             )
             .order_by(ProductPhoto.position, ProductPhoto.asset_id)
-            .limit(8)
+            .limit(MAX_PRODUCT_PHOTOS)
         )
     )
     cover = cover_asset(db, product)
@@ -230,3 +245,26 @@ def discard(ident, *, namespace="catalog"):
     else:
         for width in WIDTHS:
             local_path(ident, width, namespace=namespace).unlink(missing_ok=True)
+
+
+def trusted_logo(db, store):
+    """A store logo is an exact owned, active managed-media reference."""
+    if not store or not store.logo_url:
+        return None
+    match = re.search(
+        r"/api/v1/media/public/([0-9a-f-]{36})/768\.webp$", store.logo_url
+    )
+    try:
+        ident = UUID(match.group(1)) if match else None
+    except ValueError:
+        return None
+    asset = db.get(MediaAsset, ident) if ident else None
+    if (
+        asset
+        and asset.product_id is None
+        and asset.store_id == store.id
+        and asset.state == "public"
+        and store.logo_url == url(asset.id)
+    ):
+        return url(asset.id)
+    return None

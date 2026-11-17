@@ -20,6 +20,7 @@ from api.v1.app.enums.enums import StoreStatus
 from api.v1.utils.config import settings
 from .models import DiscoveryPreferences, DiscoverySignal
 from .schemas import Preferences, Scope
+from .locations import state_text_pattern
 
 SIGNAL_LIMIT = 100
 SIGNAL_DAYS = 30
@@ -176,133 +177,28 @@ def options(db):
     }
 
 
-STATE_ALIASES: dict[str, list[str]] = {
-    "ondo": ["akure", "ondo", "owo", "ikare", "idre", "ore"],
-    "lagos": [
-        "lagos",
-        "ikeja",
-        "festac",
-        "lekki",
-        "vi",
-        "victoria island",
-        "yaba",
-        "surulere",
-        "ikoyi",
-        "epe",
-        "badagry",
-        "ikorodu",
-        "ajah",
-        "maryland",
-        "alaba",
-        "amuwo-odofin",
-        "amuwo odofin",
-        "apapa",
-        "oshodi",
-        "gbagada",
-        "agege",
-    ],
-    "fct": [
-        "abuja",
-        "fct",
-        "garki",
-        "wuse",
-        "maitama",
-        "asokoro",
-        "kubwa",
-        "gwarinpa",
-        "jabi",
-        "lugbe",
-        "apo",
-    ],
-    "oyo": ["ibadan", "oyo", "ogbomoso", "iseyin", "saki", "bodija", "dugbe"],
-    "rivers": ["port harcourt", "phc", "obio-akpor", "bonny", "eleme", "diobu"],
-    "kano": ["kano", "dala", "fagge", "nassarawa"],
-    "enugu": ["enugu", "nsukka", "ogui", "independence layout"],
-    "edo": ["benin", "benin city", "ekpoma", "auchi", "urubi"],
-    "delta": ["warri", "asaba", "ughelli", "sapele", "effurun", "agbor"],
-    "ogun": ["abeokuta", "sagamu", "ijebu", "ota", "mowe", "ibafo"],
-    "anambra": ["awka", "onitsha", "nnewi"],
-    "kaduna": ["kaduna", "zaria", "kafanchan"],
-    "osun": ["osogbo", "ile-ife", "ife", "ilesa", "ede"],
-    "ekiti": ["ado-ekiti", "ado ekiti", "ikole"],
-    "kwara": ["ilorin", "offa"],
-    "imo": ["owerri", "orlu", "okigwe"],
-    "abia": ["aba", "umuahia"],
-    "cross river": ["calabar", "ikang"],
-    "akwa ibom": ["uyo", "eket", "ikot ekpene"],
-    "plateau": ["jos", "bukuru"],
-    "benue": ["makurdi", "gboko", "otukpo"],
-}
-
-NIGERIAN_STATE_COORDINATES: list[tuple[str, float, float]] = [
-    ("Ondo", 7.2571, 5.2058),
-    ("Lagos", 6.5244, 3.3792),
-    ("FCT", 9.0765, 7.3986),
-    ("Oyo", 7.3775, 3.9470),
-    ("Rivers", 4.8156, 7.0498),
-    ("Edo", 6.3350, 5.6037),
-    ("Kano", 12.0022, 8.5920),
-    ("Enugu", 6.4584, 7.5464),
-    ("Ogun", 7.1557, 3.3451),
-    ("Kwara", 8.4966, 4.5421),
-    ("Imo", 5.4836, 7.0332),
-    ("Cross River", 4.9757, 8.3417),
-    ("Delta", 5.5442, 5.7603),
-    ("Plateau", 9.8965, 8.8583),
-    ("Akwa Ibom", 5.0377, 7.9128),
-    ("Anambra", 6.2209, 7.0722),
-    ("Kaduna", 10.5105, 7.4165),
-    ("Osun", 7.7827, 4.5418),
-    ("Ekiti", 7.6210, 5.2215),
-    ("Abia", 5.5249, 7.4943),
-    ("Benue", 7.7322, 8.5391),
-]
-
-
-def nearest_state_for_coords(
-    lat: float, lon: float, max_dist_km: float = 300.0
-) -> str | None:
-    best_state, min_dist = None, float("inf")
-    for state_name, slat, slon in NIGERIAN_STATE_COORDINATES:
-        dlat = radians(slat - lat)
-        dlon = radians(slon - lon)
-        a = (
-            sin(dlat / 2) ** 2
-            + cos(radians(lat)) * cos(radians(slat)) * sin(dlon / 2) ** 2
-        )
-        d = 6371 * 2 * asin(min(1.0, max(0.0, a**0.5)))
-        if d < min_dist:
-            min_dist = d
-            best_state = state_name
-    return best_state if min_dist <= max_dist_km else None
-
-
 def scope_conditions(scope):
     conditions = []
     if scope.state:
-        state_str = str(scope.state).strip()
-        state_lower = state_str.lower()
-        aliases = STATE_ALIASES.get(state_lower, [state_lower])
-        alias_clauses = [
-            Store.location.ilike(f"%{alias}%") for alias in aliases
-        ] + [Store.address.ilike(f"%{alias}%") for alias in aliases]
+        state = str(scope.state).strip()
+        label = func.concat_ws(" ", Store.location, Store.address)
+        others = [
+            label.op("~*")(state_text_pattern(name))
+            for name in get_args(State)
+            if name != state
+        ]
+        fallback = and_(
+            Store.discovery_state.is_(None),
+            label.op("~*")(state_text_pattern(state)),
+            ~or_(*others),
+        )
         conditions.append(
-            or_(
-                func.lower(Store.discovery_state) == state_lower,
-                Store.location.ilike(f"%{state_str}%"),
-                Store.address.ilike(f"%{state_str}%"),
-                *alias_clauses,
-            )
+            or_(func.lower(Store.discovery_state) == state.lower(), fallback)
         )
     if scope.location:
-        loc_str = str(scope.location).strip()
-        conditions.append(
-            or_(
-                func.lower(Store.location) == loc_str.lower(),
-                Store.location.ilike(f"%{loc_str}%"),
-                Store.address.ilike(f"%{loc_str}%"),
-            )
-        )
+        # A chosen merchant label stays exact. '%'/'_' are literal user text,
+        # and similarly named places never silently expand a selected locality.
+        conditions.append(func.lower(Store.location) == scope.location.lower())
     if scope.latitude is not None:
         latitude, longitude, radius = scope.latitude, scope.longitude, scope.radius_km
         lat_delta = degrees(radius / 6371)
@@ -342,28 +238,9 @@ def scope_conditions(scope):
         distance = 12742 * func.asin(
             func.sqrt(func.least(1.0, func.greatest(0.0, haversine)))
         )
-        geo_match = and_(*coord_bounds, distance <= radius)
-
-        # Stores that haven't explicitly pinned coordinates fallback to nearest state/city match
-        near_state = nearest_state_for_coords(latitude, longitude, radius * 2)
-        if near_state:
-            near_aliases = STATE_ALIASES.get(near_state.lower(), [near_state.lower()])
-            fallback_clauses = [
-                Store.location.ilike(f"%{near_state}%"),
-                Store.address.ilike(f"%{near_state}%"),
-                func.lower(Store.discovery_state) == near_state.lower(),
-            ] + [Store.location.ilike(f"%{a}%") for a in near_aliases]
-            conditions.append(
-                or_(
-                    geo_match,
-                    and_(
-                        Store.latitude.is_(None),
-                        or_(*fallback_clauses),
-                    ),
-                )
-            )
-        else:
-            conditions.append(geo_match)
+        # A requested radius admits only actual stored coordinates. City/state
+        # aliases are useful for state filters, never a substitute for a pin.
+        conditions.append(and_(*coord_bounds, distance <= radius))
     return conditions
 
 
@@ -451,12 +328,12 @@ def feed(
         )
         consistency = "eventual"
     else:
-        if store_id:
+        if store_id or mode == "latest":
             order = [CatalogProduct.created_at.desc(), CatalogProduct.id]
         else:
             store_rank = func.row_number().over(
                 partition_by=CatalogProduct.store_id,
-                order_by=CatalogProduct.created_at.desc(),
+                order_by=(CatalogProduct.created_at.desc(), CatalogProduct.id),
             )
             order = [
                 store_rank.asc(),
@@ -480,7 +357,13 @@ def feed(
         "page": page,
         "size": size,
         "mode": mode,
-        "ordering": "relevance" if q.strip() else "personalized" if weights else "latest",
+        "ordering": "relevance"
+        if q.strip()
+        else "personalized"
+        if weights
+        else "diverse"
+        if mode == "for_you" and not store_id
+        else "latest",
         "scope": str(store_id) if store_id else "marketplace",
         "personalized": personalized and bool(weights),
         "consistency": consistency,

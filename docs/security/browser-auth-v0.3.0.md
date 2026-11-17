@@ -70,8 +70,11 @@ Google initiation is a CSRF-protected POST. PostgreSQL records one-use hashed
 state and hashed browser-cookie binding with ten-minute expiry. PKCE S256 and
 nonce are required; Google SDK verifies issuer/signature/audience/expiry and the
 application checks nonce, verified email and subject. State is consumed before
-code exchange. Callback redirects only to the configured frontend callback,
-without tokens. Existing matching email addresses are never linked automatically.
+code exchange. Success redirects only to the configured frontend callback;
+failures redirect to its login page with an allowlisted diagnostic code, without
+tokens or raw provider errors. A successful attempt records its issued session:
+a repeated callback can acknowledge that exact active session without exchanging
+the code again; another session or unrelated state cannot acknowledge it. Existing matching email addresses are never linked automatically.
 Live Google credentials and provider callback registration require separate
 sandbox verification; tests replace only the provider exchange boundary.
 
@@ -84,7 +87,10 @@ token or exception body. Durable mail delivery belongs to E-05.
 
 Login/OAuth claim validated guest carts in the same PostgreSQL transaction as
 session creation. Guest records become unusable after claim, and rollback leaves
-the guest/cart intact. Cart owner identity always comes from the credential.
+the guest/cart intact. An expired/reused guest cookie does not prevent a valid
+sign-in: its claim is isolated in a savepoint, so even a late claim failure
+cannot commit partial cart/conversation transfers. Cart owner identity always
+comes from the credential.
 Legacy Redis-only carts are not imported during this direct cutover; new guest
 and account carts use PostgreSQL. Legacy cart price fields are not a checkout
 price authority; C-01 replaces that commerce contract.

@@ -13,7 +13,7 @@ from api.v1.utils.passwords import pwd_context
 from api.v1.app.user.models.user_model import User
 from api.v1.app.user.schemas.requests.user import SignInUser
 from . import sessions, csrf
-from .guests import claim
+from .guests import claim_for_sign_in
 from api.v1.app.user.models.anonymous_user import GUEST_COOKIE
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Browser Sessions"])
@@ -130,11 +130,7 @@ def login(
         previous = csrf.session_from_cookies(db, request.cookies, settings)
         if previous:
             previous.revoked_at = sessions.utcnow()
-        try:
-            claim(db, request.cookies.get(GUEST_COOKIE), user.id)
-        except sessions.InvalidSession:
-            # Stale or expired guest session; ignore and proceed with authenticated login
-            pass
+        claim_for_sign_in(db, request.cookies.get(GUEST_COOKIE), user.id)
         pair = sessions.create(db, user, settings)
         payload = user_payload(user)
         db.commit()

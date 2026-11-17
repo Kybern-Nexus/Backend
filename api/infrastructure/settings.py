@@ -74,9 +74,15 @@ class Settings(BaseSettings):
     IO_RETRY_ATTEMPTS: int = Field(default=3, ge=0, le=10)
     BROKER_URL: SecretStr = SecretStr("")
     TASK_QUEUE: str = Field(default="martsplaza.tasks.v1", min_length=1)
-    DIALOGUE_QUEUE_SUFFIX: str = Field(default="dialogue", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
-    NOTIFICATION_QUEUE_SUFFIX: str = Field(default="notifications", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
-    SEARCH_QUEUE_SUFFIX: str = Field(default="search", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
+    DIALOGUE_QUEUE_SUFFIX: str = Field(
+        default="dialogue", pattern=r"^[a-z][a-z0-9_-]{0,31}$"
+    )
+    NOTIFICATION_QUEUE_SUFFIX: str = Field(
+        default="notifications", pattern=r"^[a-z][a-z0-9_-]{0,31}$"
+    )
+    SEARCH_QUEUE_SUFFIX: str = Field(
+        default="search", pattern=r"^[a-z][a-z0-9_-]{0,31}$"
+    )
     DEAD_LETTER_QUEUE: str = Field(default="martsplaza.dead", min_length=1)
     TASK_QUEUE_TYPE: Literal["classic", "quorum"] = "classic"
     TASK_EXCHANGE: str = Field(default="martsplaza.tasks", min_length=1)
@@ -118,7 +124,11 @@ class Settings(BaseSettings):
     WEB_PUSH_VAPID_PUBLIC_KEY: str = ""
     WEB_PUSH_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
     WEB_PUSH_ACTIVE_KEY_ID: str = "v1"
-    WEB_PUSH_ALLOWED_HOSTS: list[str] = ["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"]
+    WEB_PUSH_ALLOWED_HOSTS: list[str] = [
+        "fcm.googleapis.com",
+        "updates.push.services.mozilla.com",
+        "web.push.apple.com",
+    ]
     CONVERSATION_ENCRYPTION_KEYS: SecretStr = SecretStr("")
     PAYLUK_API_BASE_URL: str = "https://staging.api.payluk.ng"
     PAYLUK_CHECKOUT_BASE_URL: str = "https://staging.live.payluk.ng"
@@ -176,6 +186,8 @@ class Settings(BaseSettings):
     DISPUTE_PHOTO_MAX_PIXELS: int = Field(default=12000000, ge=10000, le=16000000)
     DISPUTE_PHOTOS_PER_CASE: int = Field(default=8, ge=1, le=8)
     DISPUTE_PHOTOS_PER_ORDER: int = Field(default=16, ge=1, le=16)
+    MEDIA_TRANSFORM_CONCURRENCY: int = Field(default=1, ge=1, le=4)
+    MEDIA_TRANSFORM_WAIT_SECONDS: float = Field(default=0, ge=0, le=5)
     MEDIA_MAX_BYTES: int = Field(default=8388608, ge=1024, le=16777216)
     MEDIA_MAX_PIXELS: int = Field(default=16000000, ge=10000, le=40000000)
     MEDIA_CACHE_SECONDS: int = Field(default=300, ge=0, le=3600)
@@ -239,30 +251,51 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def payluk_staging_configuration(self):
-        if self.PAYLUK_STAGING_APPLY_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
+        if (
+            self.PAYLUK_STAGING_APPLY_ENABLED
+            and not self.PAYLUK_STAGING_CAPTURE_ENABLED
+        ):
             raise ValueError("Payluk staging application requires capture verification")
-        operational = self.PAYLUK_STAGING_ONBOARDING_ENABLED or self.PAYLUK_STAGING_WEBHOOK_ENABLED or self.PAYLUK_STAGING_RECONCILIATION_ENABLED or self.PAYLUK_STAGING_CAPTURE_ENABLED
+        operational = (
+            self.PAYLUK_STAGING_ONBOARDING_ENABLED
+            or self.PAYLUK_STAGING_WEBHOOK_ENABLED
+            or self.PAYLUK_STAGING_RECONCILIATION_ENABLED
+            or self.PAYLUK_STAGING_CAPTURE_ENABLED
+        )
         if self.PAYLUK_STAGING_CAPTURE_ENABLED and (
             not self.PAYLUK_STAGING_RECONCILIATION_ENABLED
             or self.PAYLUK_VERIFICATION_MAX_ATTEMPTS < 2
-            or self.PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS < self.PAYLUK_API_MIN_INTERVAL_SECONDS+2*self.PAYLUK_VERIFICATION_TIMEOUT_SECONDS
+            or self.PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS
+            < self.PAYLUK_API_MIN_INTERVAL_SECONDS
+            + 2 * self.PAYLUK_VERIFICATION_TIMEOUT_SECONDS
         ):
-            raise ValueError("Payluk capture requires reconciliation, at least two reads and a feasible snapshot freshness window")
+            raise ValueError(
+                "Payluk capture requires reconciliation, at least two reads and a feasible snapshot freshness window"
+            )
         discovery = self.PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED
         if discovery and operational:
-            raise ValueError("Payluk discovery must run without operational integration flags")
+            raise ValueError(
+                "Payluk discovery must run without operational integration flags"
+            )
         if operational or discovery:
             from api.infrastructure.payluk import StagingConfig
 
-            if self.ENVIRONMENT == "production" or (operational and self.PAYLUK_MERCHANT_ID <= 0):
-                raise ValueError("Payluk staging requires a nonproduction environment and merchant scope")
+            if self.ENVIRONMENT == "production" or (
+                operational and self.PAYLUK_MERCHANT_ID <= 0
+            ):
+                raise ValueError(
+                    "Payluk staging requires a nonproduction environment and merchant scope"
+                )
             StagingConfig(
                 self.PAYLUK_SECRET_KEY.get_secret_value(),
                 self.PAYLUK_PUBLIC_KEY.get_secret_value(),
                 self.PAYLUK_API_BASE_URL,
                 self.PAYLUK_CHECKOUT_BASE_URL,
             )
-            if (self.PAYLUK_STAGING_ONBOARDING_ENABLED or self.PAYLUK_STAGING_CAPTURE_ENABLED) and len(self.PAYLUK_PROFILE_BINDING_KEY.get_secret_value()) < 32:
+            if (
+                self.PAYLUK_STAGING_ONBOARDING_ENABLED
+                or self.PAYLUK_STAGING_CAPTURE_ENABLED
+            ) and len(self.PAYLUK_PROFILE_BINDING_KEY.get_secret_value()) < 32:
                 raise ValueError("Payluk profile binding key is required")
             from api.infrastructure.payluk_crypto import keyring
 

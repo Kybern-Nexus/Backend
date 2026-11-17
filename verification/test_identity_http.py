@@ -344,12 +344,8 @@ def test_oauth_state_cookie_binding_pkce_nonce_and_safe_redirect(browser, monkey
         domain="testserver.local",
         path="/",
     )
-    assert (
-        c.get(
-            "/api/v1/auth/google/callback", params={"state": state, "code": "synthetic"}
-        ).status_code
-        == 400
-    )
+    invalid = c.get('/api/v1/auth/google/callback', params={'state': state, 'code': 'synthetic'})
+    assert_oauth_failure(invalid, 'invalid_oauth')
     c.cookies.set(
         sessions.cookie_names(settings)["oauth"],
         original,
@@ -372,12 +368,15 @@ def test_oauth_state_cookie_binding_pkce_nonce_and_safe_redirect(browser, monkey
     user = c.get("/api/v1/auth/session").json()["user_data"]
     b["users"].add(UUID(user["id"]))
     assert user["email"] == email and "token" not in response.headers["location"]
-    assert (
-        c.get(
-            "/api/v1/auth/google/callback", params={"state": state, "code": "synthetic"}
-        ).status_code
-        == 400
-    )
+    def no_second_exchange(*args):
+        raise AssertionError('A successful OAuth callback must not redeem its code again')
+    monkeypatch.setattr(oauth, 'exchange', no_second_exchange)
+    repeated = c.get('/api/v1/auth/google/callback', params={'state': state, 'code': 'synthetic'})
+    assert repeated.status_code == 303
+    assert repeated.headers['location'] == settings.FRONTEND_URL.rstrip('/') + '/callback'
+    wrong_state = c.get('/api/v1/auth/google/callback', params={'state': 'unrelated', 'code': 'synthetic'})
+    assert_oauth_failure(wrong_state, 'invalid_oauth')
+
 
 
 @pytest.mark.parametrize("problem", ["nonce", "unverified", "existing"])
@@ -398,7 +397,7 @@ def test_oauth_rejects_wrong_nonce_unverified_email_and_automatic_account_link(
     result = b["client"].get(
         "/api/v1/auth/google/callback", params={"state": state, "code": "synthetic"}
     )
-    assert result.status_code == (409 if problem == "existing" else 401)
+    assert_oauth_failure(result, "account_link_required" if problem == "existing" else "invalid_identity")
     assert b["client"].get("/api/v1/auth/session").status_code == 401
 
 
@@ -654,9 +653,7 @@ def test_google_callback_error_is_safe_and_has_diagnostic_code(
         "/api/v1/auth/google/callback",
         params={"state": state, "code": "synthetic-code"},
     )
-    assert result.status_code == 401
-    assert result.headers["X-Auth-Error"] == "google_tls_failed"
-    assert result.json()["detail"] == "Google authentication failed"
+    assert_oauth_failure(result, "google_tls_failed")
     assert "PRIVATE_OAUTH" not in result.text + caplog.text
 
 
@@ -778,3 +775,108 @@ def test_reset_unverified_account_keeps_verification_required_and_resend_unblock
         == 200
     )
     assert login(b, password=replacement).status_code == 200
+
+
+
+def assert_oauth_failure(result, reason):
+    assert result.status_code == 303
+    assert result.headers['location'] == settings.FRONTEND_URL.rstrip('/') + '/login?error=' + reason
+    assert result.headers['X-Auth-Error'] == reason
+    assert result.headers['cache-control'] == 'no-store, private'
+
+
+@pytest.mark.parametrize('method', ['password', 'google'])
+def test_stale_guest_cookie_does_not_block_sign_in(browser, monkeypatch, method):
+    b = browser
+    c = b['client']
+    c.cookies.set(GUEST_COOKIE, 'expired-synthetic-guest', domain='testserver.local', path='/')
+    if method == 'password':
+        response = login(b)
+        assert response.status_code == 200
+    else:
+        state = oauth_start(b, monkeypatch)
+        subject = str(uuid4())
+        email = subject + '@example.com'
+        monkeypatch.setattr(oauth, 'exchange', lambda *args: dict(sub=subject, email=email, email_verified=True, nonce=oauth.derived('oauth-nonce', state)))
+        response = c.get('/api/v1/auth/google/callback', params={'state': state, 'code': 'synthetic'})
+        assert response.status_code == 303 and response.headers['location'].endswith('/callback')
+        b['users'].add(UUID(c.get('/api/v1/auth/session').json()['user_data']['id']))
+    assert c.get('/api/v1/auth/session').status_code == 200
+    assert GUEST_COOKIE not in c.cookies
+
+
+def test_oauth_ineligible_known_user_returns_safe_error(browser, monkeypatch):
+    b = browser
+    subject = str(uuid4())
+    with b['factory'].begin() as db:
+        db.add(OAuthIdentity(subject=subject, user_id=b['id']))
+        db.get(User, b['id']).is_active = False
+    state = oauth_start(b, monkeypatch)
+    monkeypatch.setattr(oauth, 'exchange', lambda *args: dict(sub=subject, email=b['email'], email_verified=True, nonce=oauth.derived('oauth-nonce', state)))
+    result = b['client'].get('/api/v1/auth/google/callback', params={'state': state, 'code': 'synthetic'})
+    assert_oauth_failure(result, 'account_unavailable')
+    assert b['client'].get('/api/v1/auth/session').status_code == 401
+
+
+def test_guest_claim_late_failure_rolls_back_only_guest_effects(browser, monkeypatch):
+    from api.infrastructure.identity import guests
+    b = browser
+    def partial(db, token, user_id):
+        cart = guests.cart_row(db, user_id)
+        cart.items = [{'product_id': 'synthetic-partial', 'store_id': 'synthetic', 'quantity': 2}]
+        db.flush()
+        raise sessions.InvalidSession()
+    monkeypatch.setattr(guests, 'claim', partial)
+    assert login(b).status_code == 200
+    with b['factory']() as db:
+        row = db.get(IdentityCart, b['id'])
+        assert row is None or row.items == []
+
+
+def test_oauth_completion_is_not_acknowledged_by_another_session(browser, monkeypatch):
+    b = browser
+    c = b['client']
+    state = oauth_start(b, monkeypatch)
+    subject = str(uuid4())
+    monkeypatch.setattr(oauth, 'exchange', lambda *args: dict(sub=subject, email=subject+'@example.com', email_verified=True, nonce=oauth.derived('oauth-nonce', state)))
+    assert c.get('/api/v1/auth/google/callback', params={'state': state, 'code': 'synthetic'}).status_code == 303
+    b['users'].add(UUID(c.get('/api/v1/auth/session').json()['user_data']['id']))
+    # Login to the fixture's different account, replacing the completion session.
+    assert login(b).status_code == 200
+    assert_oauth_failure(c.get('/api/v1/auth/google/callback', params={'state': state, 'code': 'synthetic'}), 'invalid_oauth')
+
+
+def test_oauth_session_failure_does_not_leave_an_orphan_account(browser, monkeypatch):
+    b = browser
+    state = oauth_start(b, monkeypatch)
+    subject = str(uuid4())
+    email = subject + '@example.com'
+    monkeypatch.setattr(oauth, 'exchange', lambda *args: dict(sub=subject, email=email, email_verified=True, nonce=oauth.derived('oauth-nonce', state)))
+    def fail(*args, **kwargs):
+        raise SQLAlchemyError('PRIVATE_SYNTHETIC_SESSION_FAILURE')
+    monkeypatch.setattr(sessions, 'create', fail)
+    result = b['client'].get('/api/v1/auth/google/callback', params={'state': state, 'code': 'synthetic'})
+    assert result.status_code == 503
+    assert 'PRIVATE_SYNTHETIC' not in result.text
+    with b['factory']() as db:
+        assert db.scalar(select(User).where(User.email == email)) is None
+        assert db.get(OAuthIdentity, subject) is None
+        assert db.get(OAuthAttempt, sessions.digest(state)).completed_session_id is None
+
+
+
+def test_oauth_guest_cart_conflict_preserves_atomic_account_creation(browser, monkeypatch):
+    from fastapi import HTTPException
+    b = browser
+    state = oauth_start(b, monkeypatch)
+    subject = str(uuid4())
+    email = subject + '@example.com'
+    monkeypatch.setattr(oauth, 'exchange', lambda *args: dict(sub=subject, email=email, email_verified=True, nonce=oauth.derived('oauth-nonce', state)))
+    def conflict(*args):
+        raise HTTPException(409, 'Resolve the full guest cart before linking it to this account.')
+    monkeypatch.setattr(oauth, 'claim_for_sign_in', conflict)
+    response = b['client'].get('/api/v1/auth/google/callback', params={'state': state, 'code': 'synthetic'})
+    assert_oauth_failure(response, 'guest_cart_conflict')
+    with b['factory']() as db:
+        assert db.scalar(select(User).where(User.email == email)) is None
+        assert db.get(OAuthIdentity, subject) is None

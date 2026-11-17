@@ -1,7 +1,6 @@
 """Buyer photo follow-ups use the configured bounded, metadata-stripping media driver."""
 
 import hashlib
-from threading import BoundedSemaphore
 from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy import select, func
@@ -9,7 +8,6 @@ from api.modules.media import service as media
 from . import reviews, moderation
 from .review_models import Review, ReviewPhoto, ReviewComment
 
-processing = BoundedSemaphore(4)
 MAX_PHOTOS = 3
 
 
@@ -45,7 +43,7 @@ def upload(db, user, review_id, command, raw):
         >= MAX_PHOTOS
     ):
         raise HTTPException(409, "A review can have up to three photo follow-ups")
-    if not processing.acquire(blocking=True, timeout=5.0):
+    if not media.acquire_transform():
         raise HTTPException(429, "Image processor busy", headers={"Retry-After": "2"})
     photo_id = uuid4()
     written = False
@@ -71,7 +69,7 @@ def upload(db, user, review_id, command, raw):
                 pass
         raise
     finally:
-        processing.release()
+        media.processing.release()
 
 
 def public(db, photo_id, width):

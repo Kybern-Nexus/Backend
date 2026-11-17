@@ -2988,7 +2988,8 @@
         "E-R03-008",
         "E-R03-009",
         "E-R03-010",
-        "E-R03-011"
+        "E-R03-011",
+        "E-R03-012"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3062,10 +3063,15 @@
         "frontend:docs/security/runtime-images.md",
         "docs/security/r-03-runtime-images-2026-11-13.md",
         "docs/security/r-03-worker-recovery-2026-11-13.md",
-        "docs/operations/runtime-images.md"
+        "docs/operations/runtime-images.md",
+        "docs/security/upstream-review-2026-11-17.md",
+        "verification/test_identity_http.py",
+        "verification/test_discovery_location_review.py",
+        "verification/test_media_configuration.py",
+        "frontend:e2e/upstream-review.spec.ts"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Local development worker recovery is verified: targeted control ping, critical consumer, stable restart count and 13 isolated broker regressions pass after data-preserving RabbitMQ node restart. Continue action/build-tool lifecycle/provider boundaries, hosted complete image/push/deploy and arm64 acceptance, branch/CD protection, retained-history cleanup/revocation and independent assessment under R-01/DEC-07. Local protocol/source-worker checks do not certify hardened-image worker or managed-production failover.",
+      "next_action": "Upstream OAuth/media/location/UI corrections are retested in E-R03-012. Local development worker recovery is verified: targeted control ping, critical consumer, stable restart count and 13 isolated broker regressions pass after data-preserving RabbitMQ node restart. Continue action/build-tool lifecycle/provider boundaries, hosted complete image/push/deploy and arm64 acceptance, branch/CD protection, retained-history cleanup/revocation and independent assessment under R-01/DEC-07. Local protocol/source-worker checks do not certify hardened-image worker or managed-production failover.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5710,6 +5716,27 @@
       "report_paths": [
         "docs/implementation/evidence/payluk-account-recovery-2026-11-17.json",
         "docs/commerce/payluk-capture-application.md"
+      ]
+    },
+    {
+      "id": "E-R03-012",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-17",
+      "revision": "Backend base 7301bd5 plus source hashes / Frontend c756d03",
+      "environment": "Fresh disposable PostgreSQL, existing real Elasticsearch, synthetic Google exchange, Chromium against production Next build and local real API",
+      "commands": [
+        "116 focused backend checks passed on fresh database",
+        "610 broad nonintegration checks passed",
+        "40 frontend Node checks passed",
+        "Production build and TypeScript passed",
+        "7 browser baseline checks and 1 live API editor journey passed",
+        "Fresh/empty migration roundtrip and retained Payluk guards passed through c03c",
+        "Frontend existing lint baseline passed; outgoing redacted secret scans returned zero findings"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/upstream-review-2026-11-17.json",
+        "docs/security/upstream-review-2026-11-17.md"
       ]
     }
   ],

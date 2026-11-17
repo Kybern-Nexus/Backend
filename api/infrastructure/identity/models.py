@@ -41,6 +41,7 @@ class OAuthAttempt(Base):
     browser_digest = Column(String(64), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     consumed_at = Column(DateTime(timezone=True))
+    completed_session_id = Column(UUID(as_uuid=True), ForeignKey("browser_sessions.id", ondelete="SET NULL"))
 
 
 class OAuthIdentity(Base):

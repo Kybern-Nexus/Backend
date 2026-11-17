@@ -8,6 +8,7 @@ from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
 from api.v1.app.enums.enums import RoleType, StoreStatus
 from api.infrastructure.identity.sessions import utcnow
+from api.modules.discovery.locations import inferred_state
 
 
 def public_store(store):
@@ -32,30 +33,6 @@ def public_store(store):
         "accepting_orders": store.accepting_orders
         and store.store_status == StoreStatus.ACTIVE,
     }
-
-
-def infer_state_and_coords(
-    location_text: str | None,
-) -> tuple[str | None, float | None, float | None]:
-    if not location_text:
-        return None, None, None
-    text = location_text.lower()
-    from api.modules.discovery.service import STATE_ALIASES, NIGERIAN_STATE_COORDINATES
-
-    coord_map = {
-        name.lower(): (lat, lon) for name, lat, lon in NIGERIAN_STATE_COORDINATES
-    }
-    for state_name, lat, lon in NIGERIAN_STATE_COORDINATES:
-        if state_name.lower() in text:
-            return state_name, lat, lon
-    for state_key, aliases in STATE_ALIASES.items():
-        if any(alias in text for alias in aliases):
-            state_title = (
-                state_key.upper() if state_key == "fct" else state_key.title()
-            )
-            coords = coord_map.get(state_key, (None, None))
-            return state_title, coords[0], coords[1]
-    return None, None, None
 
 
 class StoreManager:
@@ -96,13 +73,10 @@ class StoreManager:
             raise HTTPException(409, "You already have a store")
         values = data.model_dump(mode="json")
         values["address"] = values["location"]
-        if not values.get("discovery_state") and values.get("location"):
-            inf_state, inf_lat, inf_lon = infer_state_and_coords(values["location"])
-            if inf_state:
-                values["discovery_state"] = inf_state
-                if values.get("latitude") is None and inf_lat is not None:
-                    values["latitude"] = inf_lat
-                    values["longitude"] = inf_lon
+        if "discovery_state" not in data.model_fields_set:
+            values["discovery_state"] = inferred_state(values["location"])
+        # Only merchant-provided pins may enter the coordinate fields. A state
+        # or city label does not identify the store's exact location.
         store = Store(owner_id=owner.id, **values)
         db.add(store)
         try:
@@ -118,17 +92,16 @@ class StoreManager:
         if store.store_status == StoreStatus.SUSPENDED:
             raise HTTPException(403, "Suspended stores require platform review")
         for key, value in data.model_dump(mode="json", exclude_unset=True).items():
-            if value is not None:
+            if value is not None or key in {"discovery_state", "latitude", "longitude"}:
                 setattr(store, key, value)
                 if key == "location":
                     store.address = value
-        if not store.discovery_state and store.location:
-            inf_state, inf_lat, inf_lon = infer_state_and_coords(store.location)
-            if inf_state:
-                store.discovery_state = inf_state
-                if store.latitude is None and inf_lat is not None:
-                    store.latitude = inf_lat
-                    store.longitude = inf_lon
+        if (
+            "location" in data.model_fields_set
+            and "discovery_state" not in data.model_fields_set
+            and store.discovery_state is None
+        ):
+            store.discovery_state = inferred_state(store.location)
         from api.modules.commerce.benefits import record_first_activation
 
         db.flush()

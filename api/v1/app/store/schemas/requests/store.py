@@ -1,5 +1,15 @@
 from typing import Literal
-from pydantic import BaseModel, Field, HttpUrl, ConfigDict, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    HttpUrl,
+    ConfigDict,
+    field_validator,
+    model_validator,
+)
+
+from api.modules.commerce.fulfilment_schemas import State
+from api.modules.discovery.locations import canonical_state
 
 
 def hours(value):
@@ -31,10 +41,17 @@ class StoreCreateRequest(BaseModel):
     accepting_orders: bool = True
     merchant_presence: Literal["available", "away"] = "away"
     business_hours: dict[str, list[str] | None] = Field(default_factory=dict)
-    discovery_state: str | None = Field(default=None, max_length=50)
-    latitude: float | None = Field(default=None, ge=-90, le=90)
-    longitude: float | None = Field(default=None, ge=-180, le=180)
+    discovery_state: State | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
     _hours = field_validator("business_hours")(hours)
+    _state = field_validator("discovery_state", mode="before")(canonical_state)
+
+    @model_validator(mode="after")
+    def paired_coordinates(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Supply both latitude and longitude, or leave both empty")
+        return self
 
 
 class StoreUpdateRequest(BaseModel):
@@ -47,11 +64,22 @@ class StoreUpdateRequest(BaseModel):
     accepting_orders: bool | None = None
     merchant_presence: Literal["available", "away"] | None = None
     business_hours: dict[str, list[str] | None] | None = None
-    discovery_state: str | None = Field(default=None, max_length=50)
-    latitude: float | None = Field(default=None, ge=-90, le=90)
-    longitude: float | None = Field(default=None, ge=-180, le=180)
+    discovery_state: State | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
 
     @field_validator("business_hours")
     @classmethod
     def valid_hours(cls, value):
         return hours(value) if value is not None else value
+
+    _state = field_validator("discovery_state", mode="before")(canonical_state)
+
+    @model_validator(mode="after")
+    def paired_coordinate_update(self):
+        changed = self.model_fields_set & {"latitude", "longitude"}
+        if changed and changed != {"latitude", "longitude"}:
+            raise ValueError("Update or clear latitude and longitude together")
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Supply both latitude and longitude, or clear both")
+        return self

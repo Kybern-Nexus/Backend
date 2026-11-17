@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from api.v1.database.db import get_db
 from api.infrastructure.identity.http import current_user
 from api.modules.catalog.service import owned_store
+from api.modules.media.service import trusted_logo
 from api.modules.catalog.observability import observed
 from api.v1.app.store.models.store_model import Store
 from . import service, participants
@@ -43,7 +44,7 @@ def relationship(row, db):
         "store_id": str(row.store_id),
         "buyer_id": str(row.buyer_id),
         "store_name": store.store_name if store else "Store unavailable",
-        "store_logo_url": store.logo_url if store else None,
+        "store_logo_url": trusted_logo(db, store),
         "buyer_name": buyer.first_name
         if buyer and not buyer.deleted_at
         else "Customer",
@@ -210,7 +211,7 @@ def detail(
         "viewer": "seller" if user.id == store.owner_id else "buyer",
         "is_guest": bool(getattr(user, "is_guest", False)),
         "store_name": store.store_name,
-        "store_logo_url": store.logo_url,
+        "store_logo_url": trusted_logo(db, store),
         "store_availability": {
             "merchant_presence": store.merchant_presence,
             "accepting_orders": bool(service.active(store) and store.accepting_orders),

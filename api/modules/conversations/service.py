@@ -236,9 +236,7 @@ def negotiation(db, user, ident, *, not_found="Negotiation not found"):
     row = db.get(Negotiation, ident)
     if not row:
         reject(not_found)
-    conv, store = access(
-        db, user, row.conversation_id, write=True, not_found=not_found
-    )
+    conv, store = access(db, user, row.conversation_id, write=True, not_found=not_found)
     row = db.scalar(
         select(Negotiation)
         .where(Negotiation.id == ident)
@@ -653,11 +651,7 @@ def negotiation_dict(db, row, store):
     unit = db.get(CatalogUnit, row.unit_id)
     _, token = effective(db, store.id, row.product_id)
     photos = trusted_gallery(db, product) if product else []
-    photo_url = (
-        photos[0]["url"]
-        if photos
-        else (product.image_url if getattr(product, "image_url", None) else None)
-    )
+    photo_url = photos[0]["url"] if photos else None
     return {
         "id": str(row.id),
         "product_id": str(row.product_id),

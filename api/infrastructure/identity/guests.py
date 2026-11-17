@@ -55,3 +55,18 @@ def claim(db, token, user_id):
     db.flush()
     from api.modules.conversations.participants import claim as claim_conversations
     claim_conversations(db, guest, user_id)
+
+
+
+def claim_for_sign_in(db, token, user_id):
+    """Expired/reused guest cookies cannot prevent legitimate sign-in.
+
+    A nested transaction also prevents any late guest-claim failure from
+    committing a partial cart/conversation ownership transfer.
+    """
+    try:
+        with db.begin_nested():
+            claim(db, token, user_id)
+    except InvalidSession:
+        return False
+    return True
