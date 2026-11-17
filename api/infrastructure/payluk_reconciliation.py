@@ -226,6 +226,8 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
             row.canonical_digest = hashlib.sha256(normalized.encode()).hexdigest()
             aad = f"payluk:canonical:v1:{row.id}:{intake.id}:{row.canonical_digest}"
             row.encrypted_canonical = seal(normalized.encode(), aad, config)
+            from api.infrastructure.payluk_settlement_guard import project_settlement
+            project_settlement(row, intake.event, json.loads(normalized))
             row.state, row.reason, intake.state = "verified", None, "verified"
             jobs.cancel_deadline(db, row.recovery_id)
             if config.PAYLUK_STAGING_CAPTURE_ENABLED and intake.event=="payment.escrow.success":

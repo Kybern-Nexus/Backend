@@ -1,7 +1,7 @@
 """Leased read-only reconciliation and a distributed staging API call budget."""
 
 from uuid import uuid4
-from sqlalchemy import Column, String, Text, DateTime, Integer, BigInteger, ForeignKey, CheckConstraint, Index
+from sqlalchemy import Column, String, Text, DateTime, Integer, BigInteger, ForeignKey, CheckConstraint, Index, text
 from sqlalchemy.dialects.postgresql import UUID
 from api.v1.database.db import Base
 from api.infrastructure.jobs.models import utcnow
@@ -19,12 +19,20 @@ class PaylukVerification(Base):
     encrypted_canonical = Column(Text)
     canonical_digest = Column(String(64))
     reason = Column(String(40))
+    settlement_projection_version = Column(Integer)
+    settlement_escrow_id = Column(String(24))
+    settlement_reference = Column(String(100))
+    settlement_adverse = Column(Integer)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     __table_args__ = (
         CheckConstraint("state IN ('queued','running','retry','verified','review','dead')", name="ck_payluk_verification_state"),
         CheckConstraint("attempts>=0", name="ck_payluk_verification_attempts"),
         Index("ix_payluk_verification_state", "state", "updated_at"),
+        CheckConstraint("settlement_projection_version IS NULL OR (settlement_projection_version=1 AND settlement_adverse IN (0,1) AND settlement_adverse IS NOT NULL)", name="ck_payluk_settlement_projection"),
+        Index("ix_payluk_settlement_unprojected", "intake_id", postgresql_where=text("state='verified' AND settlement_projection_version IS NULL")),
+        Index("ix_payluk_settlement_escrow", "settlement_escrow_id", "settlement_adverse"),
+        Index("ix_payluk_settlement_reference", "settlement_reference", "settlement_adverse"),
     )
 
 

@@ -17,6 +17,11 @@ a payment paid. See [the procedure and remaining limits](payluk-reverification.m
 Staff-facing assigned review controls and actual provider refund/reversal, release
 and withdrawal integration remain pending.
 
+Indexed settlement safety checks now avoid scanning unrelated account history.
+After upgrading, run the [historical projection procedure](payluk-settlement-safety.md)
+until all test-account verification history is projected. This does not execute
+refunds or establish bank refund completion.
+
 ## What is working
 
 - The supplied test secret successfully reads the Payluk merchant balance and

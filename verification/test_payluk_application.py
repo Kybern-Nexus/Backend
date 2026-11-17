@@ -193,7 +193,8 @@ def test_application_metrics_are_scoped_and_bounded(capture):
     ('REFUNDED', 'escrow.refunded'), ('SPLIT', 'escrow.split'),
     ('ONGOING', 'escrow.refunded'), ('reversed', 'payment.escrow.reversed'),
 ])
-def test_verified_adverse_settlement_prevents_capture(capture, status, event):
+@pytest.mark.parametrize('historical', [False, True])
+def test_verified_adverse_settlement_prevents_capture(capture, status, event, historical):
     import hashlib
     import json
     from uuid import uuid4
@@ -218,13 +219,54 @@ def test_verified_adverse_settlement_prevents_capture(capture, status, event):
             canonical_digest=hashlib.sha256(raw).hexdigest())
         proof.encrypted_canonical = seal(raw,
             f'payluk:canonical:v1:{proof.id}:{intake.id}:{proof.canonical_digest}', cfg)
+        from api.infrastructure.payluk_settlement_guard import project_settlement
+        if not historical:
+            project_settlement(proof, event, data)
         db.add(proof)
         db.flush()
         with pytest.raises(CaptureNeedsReview):
             apply_capture(db, capture[0][2], capture[1], config=cfg, now=at)
+        if historical:
+            from api.infrastructure.payluk_settlement_guard import backfill_settlements
+            assert backfill_settlements(db, config=cfg, limit=1) == 1
+            assert backfill_settlements(db, config=cfg, limit=1) == 0
+            assert proof.settlement_projection_version == 1
+            with pytest.raises(CaptureNeedsReview):
+                apply_capture(db, capture[0][2], capture[1], config=cfg, now=at)
         assert db.get(PaymentAttempt, capture[1]).state == 'created'
         assert db.scalar(select(func.count()).select_from(PaymentReceipt).where(
             PaymentReceipt.attempt_id == capture[1])) == 0
+    finally:
+        db.rollback()
+        db.close()
+
+
+def test_indexed_guard_does_not_scan_unrelated_account_history(capture):
+    from uuid import uuid4
+    from api.infrastructure.payluk_models import PaylukWebhookIntake
+    from api.infrastructure.payluk_execution_models import PaylukVerification
+    from api.infrastructure.payluk_order_bindings import historical_expected
+    from api.infrastructure.payluk_settlement_guard import ensure_no_adverse_settlement
+    cfg, at = verified(capture)
+    db = capture[0][0]()
+    try:
+        # Previously 1,001 account records stopped every attempt. These rows
+        # must never be decrypted: they belong to unrelated commercial refs.
+        proofs = []
+        for _ in range(1001):
+            intake = PaylukWebhookIntake(id=uuid4(), merchant_id=cfg.PAYLUK_MERCHANT_ID,
+                environment='test', event='escrow.refunded', semantic_key=uuid4().hex.ljust(64, '0'),
+                payload_digest='0' * 64, encrypted_payload='fixture-only', state='verified')
+            db.add(intake)
+            proofs.append(PaylukVerification(id=uuid4(), intake_id=intake.id, state='verified',
+                canonical_digest='0' * 64, encrypted_canonical='unrelated-not-read',
+                settlement_projection_version=1, settlement_adverse=1,
+                settlement_escrow_id='f' * 24))
+        db.flush()
+        db.add_all(proofs)
+        db.flush()
+        expected = historical_expected(db, capture[0][2], capture[1], config=cfg)
+        ensure_no_adverse_settlement(db, expected, config=cfg)
     finally:
         db.rollback()
         db.close()

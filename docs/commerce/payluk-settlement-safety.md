@@ -13,11 +13,37 @@ checks their content digest. Unrelated valid outcomes do not block an order.
 Corrupt account-scoped evidence fails closed. There is no bypass flag and the
 maintenance re-verification command cannot clear a known adverse outcome.
 
-The staging scan is bounded to 1,000 verified account records. Exceeding that
-bound stops application rather than silently ignoring older adverse evidence.
-Before production or sustained-volume testing, replace this scan with indexed,
-attempt-scoped settlement projections and an assigned staff review workflow.
-Do not delete verification history to work around the bound.
+Canonical verification now writes indexed escrow/reference safety metadata in the
+same transaction as its encrypted source. Capture checks only matching adverse
+records, rather than decrypting the account's entire history. A per-attempt
+1,000-record ceiling remains fail-closed; unrelated account volume no longer
+exhausts it. Matching source records are still authenticated before review.
+
+## Upgrade and historical backfill
+
+Deploy migration `c03e20261117e` with the updated API, worker and dispatcher.
+Older verified records intentionally remain unprojected after migration. Capture
+and maintenance re-verification stop while this account has unprojected verified
+history. No encryption keys are needed by the schema migration itself.
+
+From the Backend directory, run one batch using the configured test-account
+keys, repeating until `projected` is zero:
+
+```sh
+docker compose --env-file .env.compose -f compose.dev.yaml exec -T api venv/bin/python < scripts/backfill_payluk_settlements.py
+```
+
+Each invocation authenticates and projects at most 100 records in one local
+transaction, makes no provider requests and emits counts only. Concurrent runs
+skip locked records; a zero result during another run is not proof that its
+transaction committed. Capture independently checks remaining history. Corrupt
+records stop and roll back that batch; investigate them privately without
+removing the history or overriding the gate. Updated writers project new records
+automatically. Old worker versions must not remain running after the upgrade.
+
+Indexes and safety metadata can be recreated from the retained encrypted source.
+Schema rollback retains that source; the previous application version restores
+its conservative full-account scan and ceiling.
 
 The guard sees evidence committed before its query. It does not make provider
 changes atomic with local capture, reverse already-applied captures, detect a

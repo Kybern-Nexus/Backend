@@ -1451,7 +1451,8 @@
         "E-C02-015",
         "E-C02-016",
         "E-C02-017",
-        "E-C02-018"
+        "E-C02-018",
+        "E-C02-019"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1548,10 +1549,12 @@
         "docs/commerce/payluk-reverification.md",
         "api/infrastructure/payluk_settlement_guard.py",
         "verification/test_payluk_settlement_guard.py",
-        "docs/commerce/payluk-settlement-safety.md"
+        "docs/commerce/payluk-settlement-safety.md",
+        "api/v1/database/migrations/versions/c03e20261117e_payluk_settlement_projection.py",
+        "scripts/backfill_payluk_settlements.py"
       ],
-      "blocker": "Staging capture application and maintenance re-verification now reject retained canonically verified adverse settlement evidence (E-C02-018). This bounded read-only fence is not ongoing settlement reconciliation or proof of a bank refund. Assigned MFA staff workflow, indexed settlement projections, actual refund/reversal recovery, release/settlement, provider policy/capacity acceptance and buyer checkout UI remain incomplete. Buyer payments remain disabled.",
-      "next_action": "Build indexed attempt-scoped settlement projections and assigned MFA staff review. Confirm buyer credit/bank refund correlation, net fees, partial/item/quantity/delivery semantics with Payluk before controlled refund/reversal recovery and checkout enablement.",
+      "blocker": "Indexed canonical settlement safety metadata now replaces the full-account scan, with authenticated bounded historical backfill (E-C02-019). Actual settlement monitoring, assigned MFA staff review, bank-refund verification/execution, release/settlement, provider policy/capacity acceptance and buyer checkout UI remain incomplete. Buyer payments remain disabled.",
+      "next_action": "Implement assigned MFA settlement review and ongoing attempt-scoped reconciliation; confirm exact buyer-credit/bank-refund correlation, net fees and partial/item/quantity/delivery semantics with Payluk before controlled financial recovery and checkout enablement.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5776,6 +5779,22 @@
       "environment": "Disposable migrated PostgreSQL; synthetic encrypted canonical evidence; no provider writes",
       "commands": [
         "46 settlement guard, capture application and maintenance re-verification checks passed against a fresh migrated PostgreSQL database"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-settlement-safety.md"
+      ]
+    },
+    {
+      "id": "E-C02-019",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-17",
+      "revision": "Backend base 9126e92 plus indexed settlement projection",
+      "environment": "Disposable migrated PostgreSQL; synthetic canonical provider evidence; no provider requests or money movement",
+      "commands": [
+        "64 canonical reconciliation, application, re-verification and settlement projection checks passed against fresh PostgreSQL",
+        "c03e migration fresh upgrade and downgrade/upgrade roundtrip passed",
+        "16 final settlement guard checks passed"
       ],
       "result": "passed",
       "report_paths": [

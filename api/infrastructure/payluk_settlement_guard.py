@@ -1,12 +1,12 @@
 """Read-only settlement safety fence; never evidence of a bank refund.
 
 Retained verified intake is the review record. No flag can waive known adverse
-settlement evidence. Corrupt evidence and a saturated review window fail closed.
+settlement evidence. Corrupt evidence and unprojected historical verification fail closed.
 """
 import hashlib
 import json
 from decimal import Decimal
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from api.infrastructure.payluk_capture import CaptureNeedsReview
 from api.infrastructure.payluk_crypto import open_payload
 from api.infrastructure.payluk_execution_models import PaylukVerification
@@ -26,28 +26,72 @@ def adverse_for(data, expected):
     return matches and (data.get('status') in {'REFUNDED', 'SPLIT', 'reversed'})
 
 
-def ensure_no_adverse_settlement(db, expected, *, config):
-    rows = db.execute(select(PaylukWebhookIntake, PaylukVerification).join(
+def project_settlement(verification, event, data):
+    """Derive searchable safety metadata from the authenticated canonical record."""
+    details = data.get('escrowDetails')
+    details = details if isinstance(details, dict) else {}
+    escrow_id = data.get('id') if event.startswith('escrow.') else details.get('escrowId')
+    reference = data.get('reference')
+    if escrow_id is not None and (not isinstance(escrow_id, str) or len(escrow_id) != 24):
+        raise ValueError('Invalid settlement escrow identifier')
+    if reference is not None and (not isinstance(reference, str) or not 1 <= len(reference) <= 100):
+        raise ValueError('Invalid settlement reference')
+    verification.settlement_escrow_id = escrow_id
+    verification.settlement_reference = reference
+    verification.settlement_adverse = int(event in ADVERSE_EVENTS or data.get('status') in {'REFUNDED', 'SPLIT', 'reversed'})
+    verification.settlement_projection_version = 1
+
+
+def canonical_record(intake, verification, config):
+    aad = f'payluk:canonical:v1:{verification.id}:{intake.id}:{verification.canonical_digest}'
+    raw = open_payload(verification.encrypted_canonical, aad, config)
+    if hashlib.sha256(raw).hexdigest() != verification.canonical_digest:
+        raise ValueError('Invalid settlement evidence')
+    data = json.loads(raw, parse_float=Decimal)
+    if not isinstance(data, dict):
+        raise ValueError('Invalid settlement evidence')
+    return data
+
+
+def scoped_query(config):
+    return select(PaylukWebhookIntake, PaylukVerification).join(
         PaylukVerification, PaylukVerification.intake_id == PaylukWebhookIntake.id
     ).where(PaylukWebhookIntake.environment == 'test',
         PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID,
-        PaylukWebhookIntake.state == 'verified', PaylukVerification.state == 'verified'
-    ).order_by(PaylukWebhookIntake.created_at.desc(), PaylukWebhookIntake.id).limit(REVIEW_LIMIT + 1)).all()
+        PaylukWebhookIntake.state == 'verified', PaylukVerification.state == 'verified')
+
+
+def backfill_settlements(db, *, config, limit=100):
+    """Caller commits a bounded batch. Failed authentication rolls it all back."""
+    from api.infrastructure.payluk_persistence import staging_config
+    staging_config(config, 'PAYLUK_STAGING_RECONCILIATION_ENABLED')
+    if type(limit) is not int or not 1 <= limit <= 1000:
+        raise ValueError('Invalid settlement batch size')
+    rows = db.execute(scoped_query(config).where(
+        PaylukVerification.settlement_projection_version.is_(None)
+    ).order_by(PaylukVerification.id).limit(limit).with_for_update(of=PaylukVerification, skip_locked=True)).all()
+    for intake, verification in rows:
+        project_settlement(verification, intake.event, canonical_record(intake, verification, config))
+    return len(rows)
+
+
+def ensure_no_adverse_settlement(db, expected, *, config):
+    base = scoped_query(config)
+    # Never silently skip encrypted history created before this projection.
+    unknown = db.execute(base.where(PaylukVerification.settlement_projection_version.is_(None)).limit(1)).first()
+    if unknown:
+        raise CaptureNeedsReview()
+    rows = db.execute(base.where(PaylukVerification.settlement_adverse == 1, or_(
+        PaylukVerification.settlement_escrow_id == expected.escrow_id,
+        PaylukVerification.settlement_reference == expected.reference
+    )).limit(REVIEW_LIMIT + 1)).all()
     if len(rows) > REVIEW_LIMIT:
         raise CaptureNeedsReview()
     for intake, verification in rows:
         try:
-            aad = f'payluk:canonical:v1:{verification.id}:{intake.id}:{verification.canonical_digest}'
-            raw = open_payload(verification.encrypted_canonical, aad, config)
-            if hashlib.sha256(raw).hexdigest() != verification.canonical_digest:
-                raise ValueError()
-            data = json.loads(raw, parse_float=Decimal)
-            if not isinstance(data, dict):
-                raise ValueError()
-            # An adverse event remains a hold even if the subsequent canonical
-            # read contradicts it. Only reconciliation can resolve that conflict.
-            if adverse_for(data, expected) or (intake.event in ADVERSE_EVENTS and (
-                data.get('id') == expected.escrow_id or data.get('reference') == expected.reference)):
-                raise CaptureNeedsReview()
+            canonical_record(intake, verification, config)
         except (ValueError, TypeError, KeyError):
             raise CaptureNeedsReview() from None
+        # A matching adverse projection always requires review, including a
+        # conflict between its event, canonical state or searchable metadata.
+        raise CaptureNeedsReview()
