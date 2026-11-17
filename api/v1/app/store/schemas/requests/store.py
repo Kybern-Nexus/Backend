@@ -31,6 +31,9 @@ class StoreCreateRequest(BaseModel):
     accepting_orders: bool = True
     merchant_presence: Literal["available", "away"] = "away"
     business_hours: dict[str, list[str] | None] = Field(default_factory=dict)
+    discovery_state: str | None = Field(default=None, max_length=50)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     _hours = field_validator("business_hours")(hours)
 
 
@@ -44,6 +47,9 @@ class StoreUpdateRequest(BaseModel):
     accepting_orders: bool | None = None
     merchant_presence: Literal["available", "away"] | None = None
     business_hours: dict[str, list[str] | None] | None = None
+    discovery_state: str | None = Field(default=None, max_length=50)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
     @field_validator("business_hours")
     @classmethod

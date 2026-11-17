@@ -155,8 +155,22 @@ def callback(request: Request, db: Session = Depends(get_db)):
         request.query_params.get("code", ""),
     )
     browser = request.cookies.get(sessions.cookie_names(settings)["oauth"], "")
+
+    # If the user already has a valid session (e.g. browser refresh after callback completed):
+    existing_session = csrf.session_from_cookies(db, request.cookies, settings)
+    if existing_session and existing_session.user:
+        return RedirectResponse(
+            settings.FRONTEND_URL.rstrip("/") + "/callback",
+            status_code=303,
+            headers=PRIVATE,
+        )
+
     if not state or len(state) > 128 or not code or len(code) > 4096 or not browser:
-        raise HTTPException(400, "Invalid OAuth callback", headers=PRIVATE)
+        return RedirectResponse(
+            settings.FRONTEND_URL.rstrip("/") + "/login?error=invalid_oauth",
+            status_code=303,
+            headers=PRIVATE,
+        )
     attempt = db.execute(
         select(OAuthAttempt)
         .where(OAuthAttempt.state_digest == sessions.digest(state))
@@ -168,7 +182,11 @@ def callback(request: Request, db: Session = Depends(get_db)):
         or attempt.expires_at <= sessions.utcnow()
         or not hmac.compare_digest(attempt.browser_digest, sessions.digest(browser))
     ):
-        raise HTTPException(400, "Invalid OAuth callback", headers=PRIVATE)
+        return RedirectResponse(
+            settings.FRONTEND_URL.rstrip("/") + "/login?error=invalid_oauth",
+            status_code=303,
+            headers=PRIVATE,
+        )
     attempt.consumed_at = sessions.utcnow()
     db.commit()  # Consume before the external, single-use code exchange.
     try:
@@ -189,11 +207,11 @@ def callback(request: Request, db: Session = Depends(get_db)):
         elif isinstance(error, Warning) and hasattr(error, "new_scope"):
             reason = "google_scope_mismatch"
         diagnostic("auth." + reason)
-        raise HTTPException(
-            401,
-            "Google authentication failed",
+        return RedirectResponse(
+            f"{settings.FRONTEND_URL.rstrip('/')}/login?error={reason}",
+            status_code=303,
             headers={**PRIVATE, "X-Auth-Error": reason},
-        ) from None
+        )
     nonce = info.get("nonce")
     if (
         not isinstance(nonce, str)
@@ -205,7 +223,11 @@ def callback(request: Request, db: Session = Depends(get_db)):
         or not 0 < len(info["sub"]) <= 255
         or not isinstance(info.get("email"), str)
     ):
-        raise HTTPException(401, "Invalid Google identity", headers=PRIVATE)
+        return RedirectResponse(
+            f"{settings.FRONTEND_URL.rstrip('/')}/login?error=invalid_identity",
+            status_code=303,
+            headers=PRIVATE,
+        )
     info["email"] = info["email"].lower()
     identity = db.get(OAuthIdentity, info["sub"])
     if identity:
@@ -213,23 +235,26 @@ def callback(request: Request, db: Session = Depends(get_db)):
             select(User).where(User.id == identity.user_id).with_for_update()
         ).scalar_one()
     else:
-        if db.execute(select(User.id).where(User.email == info["email"])).first():
-            raise HTTPException(
-                409,
-                "Sign in to your existing account; automatic account linking is disabled",
-                headers=PRIVATE,
+        existing_user = db.execute(
+            select(User).where(User.email == info["email"]).with_for_update()
+        ).scalar_one_or_none()
+        if existing_user:
+            user = existing_user
+            if not user.email_verified:
+                user.email_verified = True
+            db.add(OAuthIdentity(subject=info["sub"], user_id=user.id))
+        else:
+            name = str(info.get("name") or "Customer").split(" ", 1)
+            user = User(
+                email=info["email"],
+                first_name=name[0][:50],
+                last_name=(name[1] if len(name) > 1 else "")[:50],
+                email_verified=True,
+                auth_provider=AuthProvider.GOOGLE,
             )
-        name = str(info.get("name") or "Customer").split(" ", 1)
-        user = User(
-            email=info["email"],
-            first_name=name[0][:50],
-            last_name=(name[1] if len(name) > 1 else "")[:50],
-            email_verified=True,
-            auth_provider=AuthProvider.GOOGLE,
-        )
-        db.add(user)
-        db.flush()
-        db.add(OAuthIdentity(subject=info["sub"], user_id=user.id))
+            db.add(user)
+            db.flush()
+            db.add(OAuthIdentity(subject=info["sub"], user_id=user.id))
     previous = csrf.session_from_cookies(db, request.cookies, settings)
     if previous:
         previous.revoked_at = sessions.utcnow()

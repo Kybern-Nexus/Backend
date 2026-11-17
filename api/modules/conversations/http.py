@@ -43,6 +43,7 @@ def relationship(row, db):
         "store_id": str(row.store_id),
         "buyer_id": str(row.buyer_id),
         "store_name": store.store_name if store else "Store unavailable",
+        "store_logo_url": store.logo_url if store else None,
         "buyer_name": buyer.first_name
         if buyer and not buyer.deleted_at
         else "Customer",
@@ -209,6 +210,7 @@ def detail(
         "viewer": "seller" if user.id == store.owner_id else "buyer",
         "is_guest": bool(getattr(user, "is_guest", False)),
         "store_name": store.store_name,
+        "store_logo_url": store.logo_url,
         "store_availability": {
             "merchant_presence": store.merchant_presence,
             "accepting_orders": bool(service.active(store) and store.accepting_orders),

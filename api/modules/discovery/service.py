@@ -6,7 +6,7 @@ from math import cos, radians, degrees, asin, sin
 from typing import get_args
 from uuid import UUID
 from fastapi import HTTPException
-from sqlalchemy import select, delete, case, func, or_
+from sqlalchemy import select, delete, case, func, or_, and_
 from sqlalchemy.dialects.postgresql import insert
 from api.infrastructure.jobs.models import utcnow
 from api.modules.catalog import service as catalog
@@ -176,27 +176,136 @@ def options(db):
     }
 
 
+STATE_ALIASES: dict[str, list[str]] = {
+    "ondo": ["akure", "ondo", "owo", "ikare", "idre", "ore"],
+    "lagos": [
+        "lagos",
+        "ikeja",
+        "festac",
+        "lekki",
+        "vi",
+        "victoria island",
+        "yaba",
+        "surulere",
+        "ikoyi",
+        "epe",
+        "badagry",
+        "ikorodu",
+        "ajah",
+        "maryland",
+        "alaba",
+        "amuwo-odofin",
+        "amuwo odofin",
+        "apapa",
+        "oshodi",
+        "gbagada",
+        "agege",
+    ],
+    "fct": [
+        "abuja",
+        "fct",
+        "garki",
+        "wuse",
+        "maitama",
+        "asokoro",
+        "kubwa",
+        "gwarinpa",
+        "jabi",
+        "lugbe",
+        "apo",
+    ],
+    "oyo": ["ibadan", "oyo", "ogbomoso", "iseyin", "saki", "bodija", "dugbe"],
+    "rivers": ["port harcourt", "phc", "obio-akpor", "bonny", "eleme", "diobu"],
+    "kano": ["kano", "dala", "fagge", "nassarawa"],
+    "enugu": ["enugu", "nsukka", "ogui", "independence layout"],
+    "edo": ["benin", "benin city", "ekpoma", "auchi", "urubi"],
+    "delta": ["warri", "asaba", "ughelli", "sapele", "effurun", "agbor"],
+    "ogun": ["abeokuta", "sagamu", "ijebu", "ota", "mowe", "ibafo"],
+    "anambra": ["awka", "onitsha", "nnewi"],
+    "kaduna": ["kaduna", "zaria", "kafanchan"],
+    "osun": ["osogbo", "ile-ife", "ife", "ilesa", "ede"],
+    "ekiti": ["ado-ekiti", "ado ekiti", "ikole"],
+    "kwara": ["ilorin", "offa"],
+    "imo": ["owerri", "orlu", "okigwe"],
+    "abia": ["aba", "umuahia"],
+    "cross river": ["calabar", "ikang"],
+    "akwa ibom": ["uyo", "eket", "ikot ekpene"],
+    "plateau": ["jos", "bukuru"],
+    "benue": ["makurdi", "gboko", "otukpo"],
+}
+
+NIGERIAN_STATE_COORDINATES: list[tuple[str, float, float]] = [
+    ("Ondo", 7.2571, 5.2058),
+    ("Lagos", 6.5244, 3.3792),
+    ("FCT", 9.0765, 7.3986),
+    ("Oyo", 7.3775, 3.9470),
+    ("Rivers", 4.8156, 7.0498),
+    ("Edo", 6.3350, 5.6037),
+    ("Kano", 12.0022, 8.5920),
+    ("Enugu", 6.4584, 7.5464),
+    ("Ogun", 7.1557, 3.3451),
+    ("Kwara", 8.4966, 4.5421),
+    ("Imo", 5.4836, 7.0332),
+    ("Cross River", 4.9757, 8.3417),
+    ("Delta", 5.5442, 5.7603),
+    ("Plateau", 9.8965, 8.8583),
+    ("Akwa Ibom", 5.0377, 7.9128),
+    ("Anambra", 6.2209, 7.0722),
+    ("Kaduna", 10.5105, 7.4165),
+    ("Osun", 7.7827, 4.5418),
+    ("Ekiti", 7.6210, 5.2215),
+    ("Abia", 5.5249, 7.4943),
+    ("Benue", 7.7322, 8.5391),
+]
+
+
+def nearest_state_for_coords(
+    lat: float, lon: float, max_dist_km: float = 300.0
+) -> str | None:
+    best_state, min_dist = None, float("inf")
+    for state_name, slat, slon in NIGERIAN_STATE_COORDINATES:
+        dlat = radians(slat - lat)
+        dlon = radians(slon - lon)
+        a = (
+            sin(dlat / 2) ** 2
+            + cos(radians(lat)) * cos(radians(slat)) * sin(dlon / 2) ** 2
+        )
+        d = 6371 * 2 * asin(min(1.0, max(0.0, a**0.5)))
+        if d < min_dist:
+            min_dist = d
+            best_state = state_name
+    return best_state if min_dist <= max_dist_km else None
+
+
 def scope_conditions(scope):
     conditions = []
     if scope.state:
-        conditions.append(Store.discovery_state == scope.state)
+        state_str = str(scope.state).strip()
+        state_lower = state_str.lower()
+        aliases = STATE_ALIASES.get(state_lower, [state_lower])
+        alias_clauses = [
+            Store.location.ilike(f"%{alias}%") for alias in aliases
+        ] + [Store.address.ilike(f"%{alias}%") for alias in aliases]
+        conditions.append(
+            or_(
+                func.lower(Store.discovery_state) == state_lower,
+                Store.location.ilike(f"%{state_str}%"),
+                Store.address.ilike(f"%{state_str}%"),
+                *alias_clauses,
+            )
+        )
     if scope.location:
-        # A manual location is an exact merchant-supplied label, never guessed
-        # from a partial address or expanded into a wider area on empty results.
-        conditions.append(func.lower(Store.location) == scope.location.lower())
+        loc_str = str(scope.location).strip()
+        conditions.append(
+            or_(
+                func.lower(Store.location) == loc_str.lower(),
+                Store.location.ilike(f"%{loc_str}%"),
+                Store.address.ilike(f"%{loc_str}%"),
+            )
+        )
     if scope.latitude is not None:
         latitude, longitude, radius = scope.latitude, scope.longitude, scope.radius_km
-        # Indexed bounding box first, exact great-circle distance second.
         lat_delta = degrees(radius / 6371)
-        conditions.extend(
-            [
-                Store.latitude.is_not(None),
-                Store.longitude.is_not(None),
-                Store.latitude.between(
-                    max(-90, latitude - lat_delta), min(90, latitude + lat_delta)
-                ),
-            ]
-        )
         reaches_pole = latitude - lat_delta <= -90 or latitude + lat_delta >= 90
         lon_delta = (
             180
@@ -205,18 +314,26 @@ def scope_conditions(scope):
                 asin(min(1, sin(radius / 6371) / max(cos(radians(latitude)), 0.000001)))
             )
         )
+        coord_bounds = [
+            Store.latitude.is_not(None),
+            Store.longitude.is_not(None),
+            Store.latitude.between(
+                max(-90, latitude - lat_delta), min(90, latitude + lat_delta)
+            ),
+        ]
         if lon_delta < 180:
             low, high = longitude - lon_delta, longitude + lon_delta
             if low < -180:
-                conditions.append(
+                coord_bounds.append(
                     or_(Store.longitude >= low + 360, Store.longitude <= high)
                 )
             elif high > 180:
-                conditions.append(
+                coord_bounds.append(
                     or_(Store.longitude >= low, Store.longitude <= high - 360)
                 )
             else:
-                conditions.append(Store.longitude.between(low, high))
+                coord_bounds.append(Store.longitude.between(low, high))
+
         haversine = func.power(
             func.sin(func.radians(Store.latitude - latitude) / 2), 2
         ) + cos(radians(latitude)) * func.cos(
@@ -225,7 +342,28 @@ def scope_conditions(scope):
         distance = 12742 * func.asin(
             func.sqrt(func.least(1.0, func.greatest(0.0, haversine)))
         )
-        conditions.append(distance <= radius)
+        geo_match = and_(*coord_bounds, distance <= radius)
+
+        # Stores that haven't explicitly pinned coordinates fallback to nearest state/city match
+        near_state = nearest_state_for_coords(latitude, longitude, radius * 2)
+        if near_state:
+            near_aliases = STATE_ALIASES.get(near_state.lower(), [near_state.lower()])
+            fallback_clauses = [
+                Store.location.ilike(f"%{near_state}%"),
+                Store.address.ilike(f"%{near_state}%"),
+                func.lower(Store.discovery_state) == near_state.lower(),
+            ] + [Store.location.ilike(f"%{a}%") for a in near_aliases]
+            conditions.append(
+                or_(
+                    geo_match,
+                    and_(
+                        Store.latitude.is_(None),
+                        or_(*fallback_clauses),
+                    ),
+                )
+            )
+        else:
+            conditions.append(geo_match)
     return conditions
 
 
@@ -313,7 +451,18 @@ def feed(
         )
         consistency = "eventual"
     else:
-        order = [CatalogProduct.created_at.desc(), CatalogProduct.id]
+        if store_id:
+            order = [CatalogProduct.created_at.desc(), CatalogProduct.id]
+        else:
+            store_rank = func.row_number().over(
+                partition_by=CatalogProduct.store_id,
+                order_by=CatalogProduct.created_at.desc(),
+            )
+            order = [
+                store_rank.asc(),
+                CatalogProduct.created_at.desc(),
+                CatalogProduct.id,
+            ]
         if weights:
             rank = case(
                 *[

@@ -646,15 +646,23 @@ def review_dict(row):
 
 def negotiation_dict(db, row, store):
     from api.modules.catalog.models import CatalogProduct, CatalogVariant, CatalogUnit
+    from api.modules.media.service import trusted_gallery
 
     product = db.get(CatalogProduct, row.product_id)
     variant = db.get(CatalogVariant, row.variant_id)
     unit = db.get(CatalogUnit, row.unit_id)
     _, token = effective(db, store.id, row.product_id)
+    photos = trusted_gallery(db, product) if product else []
+    photo_url = (
+        photos[0]["url"]
+        if photos
+        else (product.image_url if getattr(product, "image_url", None) else None)
+    )
     return {
         "id": str(row.id),
         "product_id": str(row.product_id),
         "product_name": product.name if product else "Product unavailable",
+        "image_url": photo_url,
         "variant_name": " · ".join(variant.attributes.values())
         if variant and variant.attributes
         else "Standard",

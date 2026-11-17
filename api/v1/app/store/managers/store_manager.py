@@ -23,12 +23,39 @@ def public_store(store):
             "business_hours",
             "merchant_presence",
             "verification_state",
+            "discovery_state",
+            "latitude",
+            "longitude",
         )
     } | {
         "hours_timezone": "Africa/Lagos",
         "accepting_orders": store.accepting_orders
         and store.store_status == StoreStatus.ACTIVE,
     }
+
+
+def infer_state_and_coords(
+    location_text: str | None,
+) -> tuple[str | None, float | None, float | None]:
+    if not location_text:
+        return None, None, None
+    text = location_text.lower()
+    from api.modules.discovery.service import STATE_ALIASES, NIGERIAN_STATE_COORDINATES
+
+    coord_map = {
+        name.lower(): (lat, lon) for name, lat, lon in NIGERIAN_STATE_COORDINATES
+    }
+    for state_name, lat, lon in NIGERIAN_STATE_COORDINATES:
+        if state_name.lower() in text:
+            return state_name, lat, lon
+    for state_key, aliases in STATE_ALIASES.items():
+        if any(alias in text for alias in aliases):
+            state_title = (
+                state_key.upper() if state_key == "fct" else state_key.title()
+            )
+            coords = coord_map.get(state_key, (None, None))
+            return state_title, coords[0], coords[1]
+    return None, None, None
 
 
 class StoreManager:
@@ -69,6 +96,13 @@ class StoreManager:
             raise HTTPException(409, "You already have a store")
         values = data.model_dump(mode="json")
         values["address"] = values["location"]
+        if not values.get("discovery_state") and values.get("location"):
+            inf_state, inf_lat, inf_lon = infer_state_and_coords(values["location"])
+            if inf_state:
+                values["discovery_state"] = inf_state
+                if values.get("latitude") is None and inf_lat is not None:
+                    values["latitude"] = inf_lat
+                    values["longitude"] = inf_lon
         store = Store(owner_id=owner.id, **values)
         db.add(store)
         try:
@@ -88,6 +122,13 @@ class StoreManager:
                 setattr(store, key, value)
                 if key == "location":
                     store.address = value
+        if not store.discovery_state and store.location:
+            inf_state, inf_lat, inf_lon = infer_state_and_coords(store.location)
+            if inf_state:
+                store.discovery_state = inf_state
+                if store.latitude is None and inf_lat is not None:
+                    store.latitude = inf_lat
+                    store.longitude = inf_lon
         from api.modules.commerce.benefits import record_first_activation
 
         db.flush()

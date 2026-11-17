@@ -170,11 +170,25 @@ def view(db, owner_id):
                 variant = db.get(CatalogVariant, UUID(saved["variant_id"]))
                 unit = db.get(CatalogUnit, UUID(saved["unit_id"]))
                 store = db.get(Store, product.store_id)
+                from api.modules.media.service import trusted_gallery
+
+                photos = trusted_gallery(db, product) if product else []
+                photo_url = (
+                    photos[0]["url"]
+                    if photos
+                    else (
+                        product.image_url
+                        if getattr(product, "image_url", None)
+                        else None
+                    )
+                )
                 item.update(
                     product_name=product.name,
+                    product_image_url=photo_url,
                     variant_name=" · ".join(variant.attributes.values()) or "Standard",
                     unit_name=unit.name,
                     store_name=store.store_name,
+                    store_logo_url=store.logo_url if store else None,
                 )
                 if saved["agreement_id"]:
                     agreement = agreement_for(
@@ -203,6 +217,7 @@ def view(db, owner_id):
             {
                 "store_id": saved["store_id"],
                 "store_name": item["store_name"],
+                "store_logo_url": item.get("store_logo_url"),
                 "items": [],
             },
         )
@@ -211,6 +226,8 @@ def view(db, owner_id):
 
     for group in groups.values():
         store = db.get(Store, UUID(group["store_id"]))
+        if store and not group.get("store_logo_url"):
+            group["store_logo_url"] = store.logo_url
         group["promotion"] = preview(db, store, group["items"]) if store else None
     return {
         "revision": row.revision if row else 0,
