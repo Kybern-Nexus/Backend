@@ -76,3 +76,14 @@ def test_financial_application_requires_capture_and_defaults_off():
     assert not Settings().PAYLUK_STAGING_APPLY_ENABLED
     with pytest.raises(ValueError, match='application requires capture'):
         Settings(PAYLUK_STAGING_APPLY_ENABLED=True)
+
+
+
+def test_maintenance_review_is_default_off_and_requires_capture():
+    from api.infrastructure.settings import Settings
+    assert Settings().PAYLUK_STAGING_REVIEW_ENABLED is False
+    with pytest.raises(ValueError, match='review requires capture'):
+        Settings(PAYLUK_STAGING_REVIEW_ENABLED=True)
+    for count in [0, 11]:
+        with pytest.raises(ValueError):
+            Settings(PAYLUK_REVIEW_MAX_REVERIFICATIONS=count)

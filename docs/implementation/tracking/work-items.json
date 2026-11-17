@@ -1449,7 +1449,8 @@
         "E-C02-013",
         "E-C02-014",
         "E-C02-015",
-        "E-C02-016"
+        "E-C02-016",
+        "E-C02-017"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1537,10 +1538,16 @@
         "docs/commerce/payluk-capture-application.md",
         "api/v1/database/migrations/versions/c02j20261114e_payluk_application.py",
         "verification/test_payluk_payment_races.py",
-        "verification/test_payluk_account_recovery.py"
+        "verification/test_payluk_account_recovery.py",
+        "api/infrastructure/payluk_review.py",
+        "api/infrastructure/payluk_review_models.py",
+        "api/v1/database/migrations/versions/c03d20261117d_payluk_reverification.py",
+        "scripts/reverify_payluk_capture.py",
+        "verification/test_payluk_review.py",
+        "docs/commerce/payluk-reverification.md"
       ],
-      "blocker": "Default-off audited staging capture application now preserves recognized funding after profile/eligibility changes as a refund-required obligation without fulfilment (E-C02-016). Operational audited review/reverification and refund/reversal execution, provider financial/capacity acceptance, paid-delivery/multi-item/quantity semantics and approved checkout UI remain incomplete. No buyer payments enabled.",
-      "next_action": "Complete operational audited review/reverification and provider refund/reversal handling. Obtain partner financial/capacity acceptance and complete approved checkout UI before enabling buyer payments.",
+      "blocker": "Default-off trusted maintenance re-verification now retains immutable audit/evidence snapshots and requires fresh canonical reads before superseding an application review (E-C02-017). Assigned MFA staff review UI/API, provider-confirmed refund/reversal observation/execution, release/settlement, provider financial/capacity acceptance, paid-delivery/multi-item/quantity semantics and approved buyer checkout UI remain incomplete. Buyer payments remain disabled.",
+      "next_action": "Build canonical provider refund/reversal verification and controlled recovery resolution; connect review actions to assigned MFA staff controls. Complete provider policy/capacity and item/quantity/delivery acceptance plus buyer checkout UI before enabling payments.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5737,6 +5744,24 @@
       "report_paths": [
         "docs/implementation/evidence/upstream-review-2026-11-17.json",
         "docs/security/upstream-review-2026-11-17.md"
+      ]
+    },
+    {
+      "id": "E-C02-017",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-17",
+      "revision": "Backend base f086e3f plus source hashes in maintenance re-verification evidence",
+      "environment": "Real isolated PostgreSQL and disposable migration database; synthetic providers; trusted maintenance command only",
+      "commands": [
+        "142 focused regression checks passed",
+        "17 final review/merchant-scope checks passed",
+        "611 broad nonintegration checks passed",
+        "Fresh c03d migration/empty roundtrip and populated audit/provenance guards passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-reverification-2026-11-17.json",
+        "docs/commerce/payluk-reverification.md"
       ]
     }
   ],

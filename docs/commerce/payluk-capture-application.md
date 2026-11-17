@@ -131,7 +131,7 @@ A ledger failure rolls back the receipt, recovery and audit effects together;
 the existing worker retry policy applies. No remote refund/release/payout occurs.
 
 Existing review records created by the previous implementation are not silently
-reopened. Audited operator review/reverification and provider refund execution
+reopened. Assigned staff review/reverification controls and provider refund execution
 remain separate work, alongside partner financial/capacity acceptance,
 paid-delivery/multi-item/quantity semantics and approved checkout UI. All staging
 application gates remain default-off; no normal app image was rebuilt or deployed.
@@ -144,3 +144,9 @@ The final result preserves upstream commits `364b80f` and `adadfbb`; the same
 172 focused and 585 broad checks passed after combining them. Only the isolated
 verification database was upgraded through upstream migration `c03a20261117a`.
 Those checks do not constitute a full identity/media/discovery acceptance review.
+
+Audited staging maintenance re-verification is implemented in E-C02-017; see
+[the operator procedure](payluk-reverification.md). It preserves prior evidence,
+requires fresh canonical reads and cannot reopen financial recovery or perform
+a provider money movement. Assigned staff UI/API and provider refund/reversal
+execution remain separate work.

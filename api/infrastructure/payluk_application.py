@@ -90,6 +90,15 @@ def queue_application(db, checkpoint, *, config, now=None):
         raise CaptureNeedsReview()
     existing = db.get(Application, checkpoint.attempt_id)
     if existing:
+        from api.infrastructure.payluk_review import requeue_authorized
+        if not requeue_authorized(db, checkpoint, existing, config=config):
+            return existing
+        now = now or utcnow()
+        event = jobs.enqueue(db, EVENT, {'attempt_id': checkpoint.attempt_id}, now=now)
+        db.flush()
+        existing.generation, existing.evidence_digest = checkpoint.generation, checkpoint.evidence_digest
+        existing.state, existing.reason, existing.event_id = 'queued', None, event.id
+        existing.updated_at = now
         return existing
     now = now or utcnow()
     event = jobs.enqueue(db, EVENT, {'attempt_id': checkpoint.attempt_id}, now=now)

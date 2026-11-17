@@ -1,13 +1,21 @@
 # Payluk integration: owner briefing
 
-Status: 2026-11-14. MartsPlaza is a product of **Kybern Nexus Limited**.
+Status: 2026-11-17. MartsPlaza is a product of **Kybern Nexus Limited**.
 
 **Checkout activation is resolved.** A ₦1,000 simulated Test Bank collection
 succeeded and an independent merchant API read confirmed `OPENED / ONGOING`.
 No real money moved. See the [updated evidence and historical blocker](payluk-checkout-activation-blocker.md).
 The owner has now confirmed actual signed escrow-created intake and canonical
-worker verification on the local backend. Application payment binding and financial-
-policy acceptance remain incomplete; checkout is not enabled for MartsPlaza orders.
+worker verification on the local backend. Durable application binding, capture verification and gated payment/stock/ledger
+application are now implemented and tested with synthetic provider replies.
+Financial-policy/provider acceptance and buyer checkout remain incomplete;
+MartsPlaza buyer payments are not enabled.
+
+An audited staging maintenance re-verification command is now available. It
+preserves old evidence and cannot reopen settled/refund-required funding or mark
+a payment paid. See [the procedure and remaining limits](payluk-reverification.md).
+Staff-facing assigned review controls and actual provider refund/reversal, release
+and withdrawal integration remain pending.
 
 ## What is working
 
@@ -25,9 +33,9 @@ policy acceptance remain incomplete; checkout is not enabled for MartsPlaza orde
   checks merchant/environment, encrypts and commits the notification before
   returning 202. Duplicate deliveries are recorded once; conflicting data goes
   to review. Unknown events are retained as ignored.
-- Both application integration flags default to off. The staging route cannot
-  be enabled in production. Checkout, stock confirmation, release, refunds and
-  withdrawals are not enabled by any of this work.
+- All staging integration gates default to off. The staging route cannot
+  be enabled in production. Buyer checkout, provider release, refunds and withdrawals remain disabled.
+  Internal staging capture application has a separate explicit default-off gate.
 
 The owner reported **verified signed callback intake and canonical worker
 verification** on the local backend after registering the temporary tunnel URL.

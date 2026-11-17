@@ -1,0 +1,75 @@
+{
+  "evidence_id": "E-C02-017",
+  "task_id": "C-02",
+  "recorded_at": "2026-11-17",
+  "base_revision": "f086e3f",
+  "result": "passed",
+  "environment": "Real isolated PostgreSQL; synthetic provider replies; default-off maintenance command; no real provider traffic",
+  "checks": [
+    {
+      "scope": "Full review/application/account/capture/race/payment/settings/isolation regression",
+      "passed": 142
+    },
+    {
+      "scope": "Final review-only merchant-scope and repeated-cycle recheck",
+      "passed": 17
+    },
+    {
+      "scope": "Broad nonintegration regression",
+      "passed": 611
+    },
+    {
+      "scope": "Fresh c03d upgrade, empty roundtrip and retained provenance downgrade guards",
+      "result": "passed"
+    }
+  ],
+  "source_files": [
+    {
+      "path": "api/infrastructure/payluk_review.py",
+      "sha256": "610ad7e2e0fee7640bf79bae9d6bdaca49ce0a951173021875cca2e865de1f99"
+    },
+    {
+      "path": "api/infrastructure/payluk_review_models.py",
+      "sha256": "785e6be06a6356ea9c2808aa4176f6e0a8651f202fc2631483d4608d425c3721"
+    },
+    {
+      "path": "api/infrastructure/payluk_application.py",
+      "sha256": "cb435066a170e7a285dfa1ebcd02f97348afaa5773b292b2f19e18b25881da0b"
+    },
+    {
+      "path": "api/infrastructure/settings.py",
+      "sha256": "765d884f7280749dbbcc03fe008029ce8f6e3fa0ab9e70841b994599e7c03d2c"
+    },
+    {
+      "path": "api/v1/database/migrations/versions/c03d20261117d_payluk_reverification.py",
+      "sha256": "4174e1427a54ba5a75ee31df03f4f9bb1504b43b6ce1e226f7034a27eb1aaf61"
+    },
+    {
+      "path": "scripts/reverify_payluk_capture.py",
+      "sha256": "cb8d575fcff18fa7a80339f4f3ed846c6008d4ae5a1b2411aee50349fc05ca78"
+    },
+    {
+      "path": "verification/test_payluk_review.py",
+      "sha256": "b47a4c7f885c24a39bb11274571c46bc60a51888d31be4d68181a93e95e7fe3c"
+    }
+  ],
+  "verified": [
+    "Command idempotency and stale-generation/conflicting-command rejection",
+    "Retained encrypted evidence and old application snapshot across fresh canonical reads",
+    "Bounded cycles, concurrency and no financial terminal-state reopening",
+    "Immutable audit update/delete and populated downgrade refusal",
+    "Failed queue transaction rollback and safe identical retry",
+    "Repeated request after failed re-verification; shared budget still enforced",
+    "Committed authorization survives disabling new review requests; application gate remains separate",
+    "Replay acknowledgement still requires original merchant/credential scope"
+  ],
+  "limits": [
+    "No assigned MFA staff UI/API yet; trusted maintenance host/database boundary only",
+    "No provider refund/reversal execution or release/payout",
+    "No live Google/Payluk/provider capacity or financial policy acceptance",
+    "No buyer-payment enablement or production deployment"
+  ],
+  "notes": [
+    "An additive nullable snapshot field was added while this migration remained uncommitted; only the isolated verification database received the matching additive ALTER. No audit rows or developer data were erased."
+  ]
+}

@@ -122,3 +122,5 @@ from api.infrastructure.payluk_session_models import PaylukSessionDispatch  # no
 from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch  # noqa: F401
 
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint, PaylukCaptureRead, PaylukCaptureApplication  # noqa: F401
+
+from api.infrastructure.payluk_review_models import PaylukReverificationAudit  # noqa: F401
