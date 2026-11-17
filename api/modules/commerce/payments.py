@@ -381,7 +381,7 @@ def allocate_stock(db, order, now):
     db.flush()
 
 
-def _observe(db, obs: TrustedObservation, *, now=None):
+def _observe(db, obs: TrustedObservation, *, now=None, capture_recovery_reason=None):
     """No route calls this until an authenticated provider adapter is verified."""
     now = reservations.instant(now)
     stub = db.scalar(
@@ -546,6 +546,9 @@ def _observe(db, obs: TrustedObservation, *, now=None):
     if not buyer or not eligible(buyer):
         recovery(db, attempt, order, obs, "buyer_unavailable", now)
         return dto(attempt, order)
+    if capture_recovery_reason is not None:
+        recovery(db, attempt, order, obs, capture_recovery_reason, now)
+        return dto(attempt, order)
     quote = TrustedCheckoutQuote.model_validate(
         {k: v for k, v in attempt.quote.items() if k != "payable_total_minor"}
     )
@@ -571,12 +574,14 @@ def _observe(db, obs: TrustedObservation, *, now=None):
 
 
 @observed("payment.coordinate")
-def observe(db, obs: TrustedObservation, *, now=None):
+def observe(db, obs: TrustedObservation, *, now=None, capture_recovery_reason=None):
     """Stock, payment evidence and accounting commit or roll back together."""
     from . import ledger
 
     now = reservations.instant(now)
-    result = _observe(db, obs, now=now)
+    if capture_recovery_reason is not None and (capture_recovery_reason != "binding_profile_changed" or obs.provider != "payluk" or obs.outcome != "captured"):
+        raise ValueError("Unsupported internal capture recovery instruction")
+    result = _observe(db, obs, now=now, capture_recovery_reason=capture_recovery_reason)
     ledger.record_result(db, obs, now=now)
     from . import shipments
     attempt = db.scalar(select(PaymentAttempt).where(PaymentAttempt.provider == obs.provider, PaymentAttempt.reference == obs.reference))

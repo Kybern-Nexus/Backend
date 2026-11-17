@@ -185,3 +185,76 @@ def load_expected(db,buyer_id,attempt_id,*,config):
         return expected
     except (ValueError,TypeError,KeyError,AttributeError):
         raise CaptureNeedsReview() from None
+
+
+def locked_historical_attempt(db, buyer_id, attempt_id):
+    """Worker-only ownership lock; current eligibility is not funding history."""
+    stub = db.get(PaymentAttempt, attempt_id)
+    if not stub:
+        raise CaptureNeedsReview()
+    db.scalar(select(User).where(User.id == buyer_id).with_for_update(read=True).execution_options(populate_existing=True))
+    order = db.scalar(select(CheckoutOrder).where(CheckoutOrder.id == stub.order_id, CheckoutOrder.buyer_id == buyer_id)
+        .with_for_update().execution_options(populate_existing=True))
+    if not order:
+        raise CaptureNeedsReview()
+    attempt = db.scalar(select(PaymentAttempt).where(PaymentAttempt.id == attempt_id)
+        .with_for_update().execution_options(populate_existing=True))
+    return attempt, order
+
+
+def historical_expected(db, buyer_id, attempt_id, *, config):
+    """Read only a previously sealed binding; never adopt changed customer IDs.
+
+    Existing funding can be accounted for after profile changes. This does not
+    authorize new escrow/session creation or current-account fulfilment.
+    """
+    from datetime import datetime
+    try:
+        scope = credential_scope(config)
+        attempt, order = locked_historical_attempt(db, buyer_id, attempt_id)
+        row = db.get(PaylukOrderBinding, attempt_id)
+        if not row or row.environment != 'test' or row.merchant_id != config.PAYLUK_MERCHANT_ID or row.credential_scope != scope:
+            raise CaptureNeedsReview()
+        raw = open_payload(row.encrypted_context, aad(row), config)
+        if hashlib.sha256(raw).hexdigest() != row.context_digest:
+            raise CaptureNeedsReview()
+        saved = json.loads(raw)
+        digest = saved.pop('order_digest')
+        if digest != payments.fingerprint({'order_id': str(order.id), 'snapshot': order.snapshot,
+            'financial_terms': order.financial_terms, 'quote': attempt.quote}):
+            raise CaptureNeedsReview()
+        saved['created_at'] = datetime.fromisoformat(saved['created_at'])
+        expected = ExpectedCapture(**saved)
+        quote = payments.TrustedCheckoutQuote.model_validate({k: v for k, v in attempt.quote.items() if k != 'payable_total_minor'})
+        items = order.snapshot['items']
+        if (attempt.provider != 'payluk' or quote.provider != 'payluk'
+            or payments.fingerprint(quote.model_dump(mode='json')) != attempt.fingerprint
+            or expected.reference != attempt.reference or expected.created_at != attempt.created_at
+            or expected.escrow_id != row.escrow_id or expected.merchant_id != config.PAYLUK_MERCHANT_ID
+            or len(items) != 1 or expected.merchandise_minor != items[0]['total_minor']
+            or expected.delivery_minor != order.snapshot['known_total_minor'] - items[0]['total_minor']
+            or attempt.quote['payable_total_minor'] != order.snapshot['known_total_minor']
+            or expected.seller_fee_minor != sum(quote.provider_fees.values())
+            or any(sum(values.values()) for values in [quote.buyer_taxes, quote.seller_taxes])
+            or any(set(values) != {items[0]['key']} for values in [quote.provider_fees, quote.buyer_taxes, quote.seller_taxes])):
+            raise CaptureNeedsReview()
+        for binding_id, customer_id in [(row.buyer_binding_id, expected.buyer_id), (row.seller_binding_id, expected.seller_id)]:
+            customer = db.get(PaylukCustomerBinding, binding_id)
+            if (not customer or customer.environment != 'test' or customer.merchant_id != config.PAYLUK_MERCHANT_ID
+                or customer.customer_id != customer_id or binding_id == row.buyer_binding_id and customer.user_id != order.buyer_id):
+                raise CaptureNeedsReview()
+        return expected
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise CaptureNeedsReview() from None
+
+
+def historical_create_digest(db, buyer_id, attempt_id, config, days):
+    """Reconstruct the original escrow command without current profile data."""
+    from api.infrastructure.payluk_escrows import digest
+    historical_expected(db, buyer_id, attempt_id, config=config)
+    _, order = locked_historical_attempt(db, buyer_id, attempt_id)
+    row = db.get(PaylukOrderBinding, attempt_id)
+    saved = json.loads(open_payload(row.encrypted_context, aad(row), config))
+    terms = {k: v for k, v in saved.items() if k not in {'token', 'escrow_id'}}
+    terms['purpose'] = escrow_purpose(order)
+    return digest(terms, row.credential_scope, days)

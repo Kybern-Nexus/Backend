@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-14",
+  "last_updated": "2026-11-17",
   "current_focus": "C-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
@@ -1448,7 +1448,8 @@
         "E-C02-012",
         "E-C02-013",
         "E-C02-014",
-        "E-C02-015"
+        "E-C02-015",
+        "E-C02-016"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1535,10 +1536,11 @@
         "verification/test_payluk_application.py",
         "docs/commerce/payluk-capture-application.md",
         "api/v1/database/migrations/versions/c02j20261114e_payluk_application.py",
-        "verification/test_payluk_payment_races.py"
+        "verification/test_payluk_payment_races.py",
+        "verification/test_payluk_account_recovery.py"
       ],
-      "blocker": "Default-off audited staging application and adapter-specific concurrent stock/duplicate delivery/late-funding recovery checks are complete (E-C02-015). Changed-account financial recovery, operational review/reversal tooling, provider financial/capacity acceptance, paid-delivery/multi-item/quantity semantics and approved checkout UI remain incomplete. No buyer payments enabled.",
-      "next_action": "Implement changed-account financial recovery and operational audited review/reversal handling. Obtain partner policy/capacity acceptance and complete approved checkout UI before enabling buyer payments.",
+      "blocker": "Default-off audited staging capture application now preserves recognized funding after profile/eligibility changes as a refund-required obligation without fulfilment (E-C02-016). Operational audited review/reverification and refund/reversal execution, provider financial/capacity acceptance, paid-delivery/multi-item/quantity semantics and approved checkout UI remain incomplete. No buyer payments enabled.",
+      "next_action": "Complete operational audited review/reverification and provider refund/reversal handling. Obtain partner financial/capacity acceptance and complete approved checkout UI before enabling buyer payments.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5689,6 +5691,24 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/payluk-payment-races-2026-11-14.json",
+        "docs/commerce/payluk-capture-application.md"
+      ]
+    },
+    {
+      "id": "E-C02-016",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-17",
+      "revision": "Backend base adadfbb, preserving 364b80f/adadfbb, plus source hashes in account-recovery evidence",
+      "environment": "Real isolated PostgreSQL; synthetic canonical replies; transactional outbox consumer",
+      "commands": [
+        "172 focused recovery/capture/application/race/payment/binding/escrow/session checks passed",
+        "585 broad nonintegration checks passed",
+        "26 account recovery/security cases included in focused run",
+        "After combining upstream updates: 172 focused and 585 broad nonintegration checks passed; isolated verification DB upgraded through c03a"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-account-recovery-2026-11-17.json",
         "docs/commerce/payluk-capture-application.md"
       ]
     }

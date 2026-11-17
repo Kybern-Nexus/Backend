@@ -151,12 +151,17 @@ def test_workflow_requires_committed_job_consumption_before_io(capture):
     assert api.calls==['escrow']
 
 
-def test_profile_changed_during_read_is_reviewed_not_applied(capture):
+def test_profile_changed_during_read_retains_original_funding_without_applying(capture):
     api=API(capture)
     def change():
         with capture[0][0].begin() as db:db.get(User,capture[0][2]).phone='08000000009'
     api.before=change
-    assert step(capture,api)=={'state':'review'}
+    assert step(capture,api)=={'state':'pending'}
+    assert step(capture,api)=={'state':'verified'}
+    with capture[0][0]() as db:
+        assert db.get(PaymentAttempt,capture[1]).state=='created'
+        with pytest.raises(CaptureNeedsReview):
+            load_capture_evidence(db,capture[0][2],capture[1],config=capture[3])
 
 
 def test_dead_delivery_is_not_automatically_replayed(capture):
@@ -285,12 +290,12 @@ def test_failed_read_limit_closes_checkpoint_without_unbounded_api_retries(captu
     assert step(limited,api)=={'state':'review'} and api.calls==['escrow']
 
 
-def test_profile_unavailable_before_consumed_job_closes_as_review_without_io(capture):
+def test_changed_profile_before_consumed_job_can_read_only_original_bound_escrow(capture):
     api=API(capture)
     with capture[0][0].begin() as db:
         event=db.get(Checkpoint,capture[1]).delivery_event_id
         db.get(User,capture[0][2]).phone='08000000009'
     assert jobs.consume(capture[0][0],event,{'payluk.capture':accept_event})=='completed'
-    assert asyncio.run(process_event(capture[0][0],event,config=capture[3],adapter=api))=='review'
-    assert api.calls==[]
-    with capture[0][0]() as db:assert db.get(Checkpoint,capture[1]).reason=='binding_unavailable'
+    assert asyncio.run(process_event(capture[0][0],event,config=capture[3],adapter=api,now=next_time(capture)))=='pending'
+    assert api.calls==['escrow']
+    with capture[0][0]() as db:assert db.get(PaymentAttempt,capture[1]).state=='created'

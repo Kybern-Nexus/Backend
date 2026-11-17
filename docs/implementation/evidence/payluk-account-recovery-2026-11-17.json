@@ -1,0 +1,51 @@
+{
+  "evidence_id": "E-C02-016",
+  "task_id": "C-02",
+  "recorded_at": "2026-11-17",
+  "base_revision": "adadfbb",
+  "result": "passed",
+  "environment": "Real isolated PostgreSQL; synthetic Payluk replies; transactional outbox consumer",
+  "checks": {
+    "focused_passed": 172,
+    "broad_nonintegration_passed": 585,
+    "account_recovery_security_cases": 26
+  },
+  "source_sha256": {
+    "api/infrastructure/payluk_application.py": "0083cd5e38e67f8ae40ed1584b6e1e8c61db1c167f3d2b6f94afa672c7d19d35",
+    "api/infrastructure/payluk_capture_workflow.py": "f29af89f0ecb574c8b815fe90de25ef0b8cea5f20450b40b80d63fd5acaac5c9",
+    "api/infrastructure/payluk_order_bindings.py": "80303d3559b915b489a2a47cf5342121f2f96dddc5722027180492b344936cf0",
+    "api/modules/commerce/payments.py": "b8d020a4fba665a3a8711535e303dd345da952f0cdfffdfd56d05ee4107f5468",
+    "verification/test_payluk_account_recovery.py": "fd46e2360db886f4670844f020cc1fb8e22a912ccdaf9dd0fb2a15f23b2d2075"
+  },
+  "coverage": [
+    "Profile changes before reads and after verification preserve attributable funding",
+    "Inactive/unverified/soft-deleted buyers and changed sellers enter refund-required recovery without stock allocation",
+    "Store transfers and seller role changes cannot fulfil the original deal",
+    "Replaced provider customer IDs, wrong scopes and corrupt ciphertext remain review-only",
+    "Wrong owner cannot read a historical binding",
+    "Profile restoration cannot reopen a terminal recovery; ledger failures remain retryable"
+  ],
+  "notes": [
+    "Broader focused run found an outdated fixed monitoring label allowlist; updated only for the previously introduced application/applied/recovery dimensions",
+    "Store-transfer test teardown now restores its own store owner before catalog fixture cleanup; financial assertions still run under the changed owner"
+  ],
+  "limits": [
+    "No remote refund, release or payout dispatch",
+    "Existing review records are not automatically reopened",
+    "Operational review/reversal tooling and partner policies remain pending",
+    "Staging gates remain default-off"
+  ],
+  "preserved_upstream_revisions": [
+    "364b80f",
+    "adadfbb"
+  ],
+  "combined_validation": {
+    "focused_passed": 172,
+    "focused_seconds": 70.94,
+    "broad_nonintegration_passed": 585,
+    "broad_deselected": 1186,
+    "broad_seconds": 17.99,
+    "verification_database_head": "c03a20261117a",
+    "scope_note": "Payluk suites and nonintegration regression only; upstream identity HTTP/account-linking policy requires separate clarification"
+  }
+}

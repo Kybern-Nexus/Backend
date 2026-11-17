@@ -11,7 +11,7 @@ on ordinary development installations. This is a staging test capability, not
 acceptance of Payluk's financial policies or permission to enable buyer payments.
 
 The bridge locks the owned order/attempt before its checkpoint, verifies current
-ownership and account provenance, and requires fresh encrypted evidence. Only an
+ownership and sealed historical account provenance, and requires fresh encrypted evidence. Only an
 OPENED/ONGOING escrow can enter the coordinator. Disputed, claimed, completed or
 otherwise unavailable custody cannot authorize fulfilment. Both verification and
 escrow-read timestamps must be fresh and cannot be in the future.
@@ -31,10 +31,8 @@ three unavailable-custody cases, and ledger-failure rollback. The focused captur
 payment coordination, staging and isolation suite passed 86 checks; subsequent
 configuration/isolation checks passed 26 checks.
 
-Still required: recovery of recognized funding after account/profile changes. The current boundary requires
-current eligibility even on replay; it rejects unavailable profiles for review
-rather than bypassing ownership checks. Existing coordinator race/recovery tests
-are useful regression evidence, not completion of these adapter-specific cases.
+Current eligibility remains required for fulfilment. Recognized funding after
+account changes is retained as financial recovery under E-C02-016 below.
 Partner policy/capacity acceptance, paid delivery, multi-item/quantity semantics,
 audited reversal resolution and approved checkout UI remain open. No real Payluk
 request or financial operation was performed for this change.
@@ -52,9 +50,8 @@ command for retry instead of consuming it without applying it.
 
 Decisions are `queued`, `applied`, `recovery` or `review`. The coordinator remains
 the authority for financial recovery. Stale, changed or unavailable evidence is
-retained for review without allocating stock. Owner unavailability also requires
-review; automatic financial recovery using historical account bindings is still
-pending. Terminal decisions are not automatically reopened. Dead commands require
+retained for review without allocating stock. Account unavailability with an
+intact original binding instead produces financial recovery under E-C02-016. Terminal decisions are not automatically reopened. Dead commands require
 the existing audited outbox recovery process; do not create a new payment attempt
 or delete audit records to retry. No remote refund is dispatched here.
 
@@ -73,7 +70,7 @@ in the network-restricted sandbox and was stopped; the bounded rerun with networ
 permission completed in 16.30 seconds. Worker delivery was tested through the real
 PostgreSQL transactional consumer, without claiming a fresh live-broker run.
 
-Still pending: changed-account financial recovery, operational review/reversal tooling, provider
+Still pending: operational review/reversal tooling, provider
 policy acceptance and the other integration limitations listed above.
 
 ## Payment races and late funding (E-C02-015)
@@ -99,3 +96,51 @@ The competing orders share a buyer and product but have separate attempts,
 escrows, charge identifiers and commands. Both worker calls start at a barrier.
 No real provider operation was issued; replies and identities are synthetic.
 No application change or financial-policy relaxation was needed for these cases.
+
+## Historical account recovery (E-C02-016, 17 November 2026)
+
+A buyer or seller changing their phone/profile, losing verification or becoming
+inactive must not make an already-bound funded payment disappear. Workers can now
+read only the original sealed escrow/customer identities. The loader validates
+merchant/credential scope, ciphertext integrity, order/quote fingerprint, original
+buyer ownership, exact amounts, zero-tax restrictions and customer identifiers.
+Creation-command provenance is reconstructed from the sealed original terms.
+No new customer mapping, escrow, session or payment is created by recovery.
+
+Current profile and eligibility checks remain mandatory for stock allocation.
+If those checks fail while funding evidence is valid, the coordinator records the
+receipt, balanced funding journal and refund-required obligation atomically. No
+stock is consumed and no seller proceeds are allocated. Inactive/unverified or
+soft-deleted buyers use the existing `buyer_unavailable` recovery reason; other
+profile/binding changes use the internal `binding_profile_changed` reason.
+This fixed internal instruction is accepted only for captured Payluk observations
+and is not an HTTP field. Normal payment coordination is unchanged by default.
+
+Seller role changes and store ownership changes also prevent fulfilment against
+the original deal. Seller/user, customer-binding and store locks keep the current
+eligibility/ownership check stable through the application transaction. A changed
+provider customer ID, different credential scope or corrupt ciphertext is not
+adopted: the command remains an audited review decision without financial
+application. A wrong buyer cannot use the historical loader to read another deal.
+
+Historical reads can continue when a profile changes before or during the two
+canonical provider reads. Ordinary owned evidence reads, new escrow/session
+creation and onboarding still enforce current eligible profiles. Restoring a
+profile does not reopen a terminal recovery decision or create another sale.
+A ledger failure rolls back the receipt, recovery and audit effects together;
+the existing worker retry policy applies. No remote refund/release/payout occurs.
+
+Existing review records created by the previous implementation are not silently
+reopened. Audited operator review/reverification and provider refund execution
+remain separate work, alongside partner financial/capacity acceptance,
+paid-delivery/multi-item/quantity semantics and approved checkout UI. All staging
+application gates remain default-off; no normal app image was rebuilt or deployed.
+
+Validation: 172 focused checks and 585 broad nonintegration checks passed. The
+focused set includes 26 account recovery/security cases. No provider API call,
+remote money movement or application payment enablement was performed.
+
+The final result preserves upstream commits `364b80f` and `adadfbb`; the same
+172 focused and 585 broad checks passed after combining them. Only the isolated
+verification database was upgraded through upstream migration `c03a20261117a`.
+Those checks do not constitute a full identity/media/discovery acceptance review.

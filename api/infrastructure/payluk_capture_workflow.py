@@ -17,7 +17,7 @@ from api.infrastructure.payluk_capture import CaptureNeedsReview, validate_escro
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint as Checkpoint, PaylukCaptureRead as Read
 from api.infrastructure.payluk_crypto import seal, open_payload
 from api.infrastructure.payluk_json import canonical
-from api.infrastructure.payluk_order_bindings import load_expected, credential_scope
+from api.infrastructure.payluk_order_bindings import load_expected, historical_expected, historical_create_digest, credential_scope
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_persistence import staging_config, read_notification
 from api.infrastructure.payluk_models import PaylukWebhookIntake, PaylukCustomerBinding
@@ -59,7 +59,7 @@ def new_row(binding,now):
 
 def start_capture(db,buyer_id,attempt_id,*,config,source_charge_id=None,now=None):
     configure(config);now=now or utcnow()
-    load_expected(db,buyer_id,attempt_id,config=config)
+    historical_expected(db,buyer_id,attempt_id,config=config)
     binding=db.get(PaylukOrderBinding,attempt_id)
     row=db.get(Checkpoint,attempt_id,with_for_update=True)
     if source_charge_id is not None:identifier(source_charge_id)
@@ -121,7 +121,7 @@ def lock_finish(db,attempt_id):
 async def step_capture(factory,buyer_id,attempt_id,*,config,adapter=None,now=None,event_id=None):
     provider=configure(config);supplied=now is not None;now=now or utcnow()
     with factory.begin() as db:
-        expected=load_expected(db,buyer_id,attempt_id,config=config)
+        expected=historical_expected(db,buyer_id,attempt_id,config=config)
         binding=db.get(PaylukOrderBinding,attempt_id);row=db.get(Checkpoint,attempt_id,with_for_update=True)
         if row is None:raise CaptureNeedsReview()
         if row.state in TERMINAL:return {'state':row.state}
@@ -175,14 +175,14 @@ async def step_capture(factory,buyer_id,attempt_id,*,config,adapter=None,now=Non
             try:
                 if not isinstance(record,CanonicalRecord) or not isinstance(record.data,dict):raise CaptureNeedsReview()
                 append_read(db,row,phase,record.data,finished,config)
-                current=load_expected(db,buyer_id,attempt_id,config=config)
+                current=historical_expected(db,buyer_id,attempt_id,config=config)
                 binding=db.get(PaylukOrderBinding,attempt_id)
                 if row.context_digest!=binding.context_digest or row.credential_scope!=credential_scope(config):raise CaptureNeedsReview()
                 if phase=='escrow':
                     from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
-                    from api.infrastructure.payluk_escrows import current as create_context
                     created=db.get(PaylukEscrowDispatch,attempt_id)
-                    if (not created or create_context(db,buyer_id,attempt_id,config,created.max_delivery_days)[4]!=created.command_digest
+                    if (not created or created.environment!='test' or created.merchant_id!=config.PAYLUK_MERCHANT_ID
+                        or created.credential_scope!=row.credential_scope or historical_create_digest(db,buyer_id,attempt_id,config,created.max_delivery_days)!=created.command_digest
                         or type(record.data.get('maxDelivery')) is not int or record.data['maxDelivery']!=created.max_delivery_days
                         or record.data.get('deliveryTimeline')!='days'):raise CaptureNeedsReview()
                     funded=validate_escrow_snapshot(current,record.data,now=finished,allow_pending=True)
@@ -211,8 +211,10 @@ async def step_capture(factory,buyer_id,attempt_id,*,config,adapter=None,now=Non
             if owned:await api.close()
 
 
-def _load_capture_evidence(db,buyer_id,attempt_id,*,config,now=None):
-    configure(config);expected=load_expected(db,buyer_id,attempt_id,config=config)
+def _load_capture_evidence(db,buyer_id,attempt_id,*,config,now=None,historical=False):
+    configure(config)
+    loader=historical_expected if historical else load_expected
+    expected=loader(db,buyer_id,attempt_id,config=config)
     row=db.get(Checkpoint,attempt_id);binding=db.get(PaylukOrderBinding,attempt_id)
     if (not row or row.state!='verified' or row.context_digest!=binding.context_digest
         or row.credential_scope!=credential_scope(config)
@@ -225,9 +227,9 @@ def _load_capture_evidence(db,buyer_id,attempt_id,*,config,now=None):
     return value
 
 
-def load_capture_evidence(db,buyer_id,attempt_id,*,config,now=None):
+def load_capture_evidence(db,buyer_id,attempt_id,*,config,now=None,historical=False):
     try:
-        return _load_capture_evidence(db,buyer_id,attempt_id,config=config,now=now)
+        return _load_capture_evidence(db,buyer_id,attempt_id,config=config,now=now,historical=historical)
     except (ValueError,TypeError,KeyError,AttributeError):
         raise CaptureNeedsReview() from None
 
