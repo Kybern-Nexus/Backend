@@ -17,7 +17,7 @@ from api.infrastructure.payluk_capture import CaptureNeedsReview, validate_escro
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint as Checkpoint, PaylukCaptureRead as Read
 from api.infrastructure.payluk_crypto import seal, open_payload
 from api.infrastructure.payluk_json import canonical
-from api.infrastructure.payluk_order_bindings import load_expected, historical_expected, historical_create_digest, credential_scope
+from api.infrastructure.payluk_order_bindings import load_expected, historical_expected, historical_create_digest, credential_scope, locked_historical_attempt
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_persistence import staging_config, read_notification
 from api.infrastructure.payluk_models import PaylukWebhookIntake, PaylukCustomerBinding
@@ -186,7 +186,16 @@ async def step_capture(factory,buyer_id,attempt_id,*,config,adapter=None,now=Non
                         or type(record.data.get('maxDelivery')) is not int or record.data['maxDelivery']!=created.max_delivery_days
                         or record.data.get('deliveryTimeline')!='days'):raise CaptureNeedsReview()
                     funded=validate_escrow_snapshot(current,record.data,now=finished,allow_pending=True)
-                    if funded is None:rotate(row);row.reason='awaiting_funding'
+                    if funded is None:
+                        if (finished-row.created_at).total_seconds() >= config.PAYLUK_CAPTURE_PENDING_WINDOW_SECONDS:
+                            review(db,row,'pending_window_elapsed',finished)
+                            return {'state':'review'}
+                        rotate(row)
+                        row.reason='awaiting_funding'
+                        # Valid unpaid state is not a transport failure. Keep
+                        # polling slowly within a bounded lifetime, preserving
+                        # the consecutive provider-failure retry limit.
+                        row.attempts=0
                     else:row.phase='payment';row.reason=None
                 else:
                     saved=scoped_snapshot(db,row,'escrow',config)
@@ -202,7 +211,8 @@ async def step_capture(factory,buyer_id,attempt_id,*,config,adapter=None,now=Non
                         from api.infrastructure.payluk_application import queue_application
                         queue_application(db,row,config=config,now=finished)
                         return {'state':'verified'}
-                row.state='pending';row.next_at=finished+timedelta(seconds=config.PAYLUK_API_MIN_INTERVAL_SECONDS);wake(db,row,row.next_at)
+                delay = max(config.PAYLUK_API_MIN_INTERVAL_SECONDS, config.PAYLUK_CAPTURE_PENDING_INTERVAL_SECONDS) if row.reason == 'awaiting_funding' else config.PAYLUK_API_MIN_INTERVAL_SECONDS
+                row.state='pending';row.next_at=finished+timedelta(seconds=delay);wake(db,row,row.next_at)
             except (ValueError,TypeError,KeyError,HTTPException):review(db,row,'canonical_mismatch',finished)
             return {'state':row.state}
     finally:
@@ -234,9 +244,57 @@ def load_capture_evidence(db,buyer_id,attempt_id,*,config,now=None,historical=Fa
         raise CaptureNeedsReview() from None
 
 
+def discover_bound_captures(factory, config, *, limit=25, now=None):
+    """Recover missing funding notifications from existing owned bindings only.
+
+    Scheduling makes no provider calls. Existing terminal/review checkpoints are
+    never rotated, and old/closed orders still use normal late-funding recovery.
+    """
+    if not enabled(config):
+        return 0
+    configure(config)
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise ValueError('Invalid capture discovery batch size')
+    scope = credential_scope(config)
+    now = now or utcnow()
+    with factory() as db:
+        candidates = list(db.execute(select(PaylukOrderBinding.attempt_id, CheckoutOrder.buyer_id)
+            .join(PaymentAttempt, PaymentAttempt.id == PaylukOrderBinding.attempt_id)
+            .join(CheckoutOrder, CheckoutOrder.id == PaymentAttempt.order_id)
+            .outerjoin(Checkpoint, Checkpoint.attempt_id == PaylukOrderBinding.attempt_id)
+            .where(PaylukOrderBinding.environment == 'test',
+                PaylukOrderBinding.merchant_id == config.PAYLUK_MERCHANT_ID,
+                PaylukOrderBinding.credential_scope == scope,
+                PaymentAttempt.provider == 'payluk',
+                PaymentAttempt.state.in_(['created', 'pending', 'unknown', 'failed']),
+                Checkpoint.attempt_id.is_(None))
+            .order_by(PaylukOrderBinding.created_at, PaylukOrderBinding.attempt_id).limit(limit)))
+    count = 0
+    for attempt_id, owner in candidates:
+        # Each candidate commits independently. Historical loading takes the
+        # ordinary owner/order/attempt locks, serializing concurrent discoverers.
+        with factory.begin() as db:
+            try:
+                with db.begin_nested():
+                    start_capture(db, owner, attempt_id, config=config, now=now)
+            except (ValueError, HTTPException):
+                # Retain a review checkpoint rather than repeatedly selecting a
+                # broken old binding and starving later candidates.
+                locked_historical_attempt(db, owner, attempt_id)
+                binding = db.get(PaylukOrderBinding, attempt_id)
+                row = db.get(Checkpoint, attempt_id, with_for_update=True)
+                if row is None:
+                    row = new_row(binding, now)
+                    db.add(row)
+                    review(db, row, 'binding_unavailable', now)
+            count += 1
+    return count
+
+
 def sweep_captures(factory,config,*,limit=25,now=None):
     if not enabled(config):return 0
-    configure(config);scope=credential_scope(config);now=now or utcnow();count=0
+    configure(config);scope=credential_scope(config);now=now or utcnow()
+    count=discover_bound_captures(factory,config,limit=min(limit,100),now=now)
     with factory.begin() as db:
         rows=list(db.scalars(select(Checkpoint).join(PaylukOrderBinding).where(
             PaylukOrderBinding.environment=='test',PaylukOrderBinding.merchant_id==config.PAYLUK_MERCHANT_ID,

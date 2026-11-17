@@ -1453,7 +1453,8 @@
         "E-C02-017",
         "E-C02-018",
         "E-C02-019",
-        "E-C02-020"
+        "E-C02-020",
+        "E-C02-021"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1556,10 +1557,13 @@
         "api/infrastructure/payluk_settlement_cases.py",
         "api/v1/database/migrations/versions/c03f20261117f_payluk_settlement_cases.py",
         "verification/test_payluk_settlement_cases.py",
-        "docs/commerce/payluk-settlement-review.md"
+        "docs/commerce/payluk-settlement-review.md",
+        "verification/test_payluk_capture_discovery.py",
+        "docs/commerce/payluk-funding-discovery.md",
+        "docs/commerce/payluk-completion-checklist.md"
       ],
-      "blocker": "Assigned MFA staff settlement review and bounded case synchronization over verified bound adverse outcomes are implemented (E-C02-020). Canonical polling for missing webhooks, actual bank-refund verification/execution, release/settlement, partner policy/capacity acceptance and approved buyer checkout remain incomplete. Buyer payments remain disabled.",
-      "next_action": "Implement ongoing canonical reconciliation for missing/changed settlement outcomes, confirm bank-credit/net-fee and item/quantity/delivery contracts with Payluk, then implement controlled financial recovery before checkout enablement.",
+      "blocker": "Initial funding now recovers missing webhooks through bounded discovery of owned escrow bindings and budgeted canonical reads (E-C02-021). Already-verified settlement-change polling, bank refund verification/execution, seller release/commission/withdrawals, provider contract acceptance and approved checkout/full provider lifecycle acceptance remain incomplete. Buyer payments remain disabled.",
+      "next_action": "Implement periodic canonical settlement-change monitoring for verified payments, then bank-refund and seller settlement adapters against confirmed provider contracts. Maintain docs/commerce/payluk-completion-checklist.md and show remaining work after each push.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5820,6 +5824,23 @@
       "result": "passed",
       "report_paths": [
         "docs/commerce/payluk-settlement-review.md"
+      ]
+    },
+    {
+      "id": "E-C02-021",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-17",
+      "revision": "Backend base 05c3c19 plus missing-funding-webhook discovery",
+      "environment": "Disposable migrated PostgreSQL, synthetic provider replies; no external provider requests",
+      "commands": [
+        "78 funding discovery, capture, reconciliation and assigned support checks passed",
+        "86 settings and canonical capture checks passed",
+        "Current migration empty downgrade/upgrade roundtrip passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-funding-discovery.md",
+        "docs/commerce/payluk-completion-checklist.md"
       ]
     }
   ],

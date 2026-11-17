@@ -115,3 +115,8 @@ reconciliation plus a feasible `PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS` (defaul
 120, bounded 30–600). This enables durable read/evidence work only, not payment
 application. Compose uses the corresponding `MP_` names. See
 [capture workflow](../commerce/payluk-capture-checkpoints.md).
+
+Payluk valid-unpaid polling uses `PAYLUK_CAPTURE_PENDING_INTERVAL_SECONDS`
+(default 300) and `PAYLUK_CAPTURE_PENDING_WINDOW_SECONDS` (default 86400), with
+matching `MP_` Compose variables. These do not raise the provider failure retry
+limit. See [funding discovery](../commerce/payluk-funding-discovery.md).

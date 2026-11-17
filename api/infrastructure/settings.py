@@ -148,6 +148,8 @@ class Settings(BaseSettings):
     PAYLUK_VERIFICATION_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
     PAYLUK_VERIFICATION_LEASE_SECONDS: int = Field(default=60, ge=45, le=300)
     PAYLUK_API_MIN_INTERVAL_SECONDS: int = Field(default=6, ge=6, le=3600)
+    PAYLUK_CAPTURE_PENDING_INTERVAL_SECONDS: int = Field(default=300, ge=30, le=3600)
+    PAYLUK_CAPTURE_PENDING_WINDOW_SECONDS: int = Field(default=86400, ge=300, le=604800)
     PAYLUK_PROFILE_BINDING_KEY: SecretStr = SecretStr("")
     PAYLUK_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
     PAYLUK_ACTIVE_KEY_ID: str = Field(default="v1", pattern=r"^[a-zA-Z0-9_-]{1,32}$")
@@ -269,6 +271,7 @@ class Settings(BaseSettings):
         if self.PAYLUK_STAGING_CAPTURE_ENABLED and (
             not self.PAYLUK_STAGING_RECONCILIATION_ENABLED
             or self.PAYLUK_VERIFICATION_MAX_ATTEMPTS < 2
+            or self.PAYLUK_CAPTURE_PENDING_WINDOW_SECONDS < self.PAYLUK_CAPTURE_PENDING_INTERVAL_SECONDS
             or self.PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS
             < self.PAYLUK_API_MIN_INTERVAL_SECONDS
             + 2 * self.PAYLUK_VERIFICATION_TIMEOUT_SECONDS
