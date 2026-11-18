@@ -1,200 +1,129 @@
-# Launch commercial policy — 2026-10-26
+# Launch commercial and refund policy — amended 18 November 2026
 
-## Confirmed by the product owner
+This owner-approved amendment supersedes the previous 3% launch rate and the
+seller-borne original processing fee for voluntary refunds. Existing immutable
+paid-sale terms and accepted refunds are not rewritten retroactively.
 
-Additional return defaults confirmed on 2026-10-29:
+## Sales commission
 
-- Change-of-mind returns are disabled unless the merchant enables them. Enabled
-  policies default to seven days after verified receipt, unused/unopened goods,
-  and buyer-paid return shipping. Merchants can configure their disclosed terms
-  for future purchases; existing purchases retain their frozen policy.
-- Opened food and perishable food are excluded from change-of-mind returns.
-  Faulty, incorrect, damaged and misdescribed goods remain protected.
-- Paid pre-dispatch cancellations refund the cancelled quantities' proportional
-  prepaid delivery share. The seller bears any non-refundable booking or provider
-  charges; those charges must not be silently deducted from the buyer's refund.
+MartsPlaza charges **5%** per successfully completed item's agreed merchandise
+price before merchant promotional discounts, excluding delivery. Negotiation
+changes the agreed price; a later merchant promotion does not reduce this base.
+Use exact integer kobo and half-up rounding per item. Eligible verified waitlist
+merchants retain the one-time 30-day waiver from first qualifying store
+activation; reopening cannot restart it. A sale's actual rate and waiver lock
+when payment is confirmed. Existing locked 3% sales retain their rate.
 
-- MartsPlaza intends to earn commission per product sale. Zero commission for all
-  merchants indefinitely is not the launch business model.
-- Eligible merchants who joined the advertised waitlist receive zero MartsPlaza
-  commission for **30 days from store activation**.
-- MartsPlaza-arranged delivery launches **within Akure**, replacing the previous
-  nationwide launch scope. Merchant-configured delivery and nationwide browsing
-  are separate concerns.
+Example: listed ₦10,000, negotiated ₦9,000, promotional discount ₦1,000:
+buyer merchandise payment ₦8,000; standard commission ₦450; waived commission
+₦0. Reject promotions unable to cover commission and confirmed provider charges.
+Unknown provider costs never become zero.
 
-## Agreed commission policy
+Successful-sale charges remain deducted from merchant proceeds. With ₦10,000
+merchandise, no promotion/waiver/delivery/tax and an illustrative provider-only
+2% charge: commission ₦500, provider charge ₦200, seller net ₦9,300; during the
+commission waiver, seller net ₦9,800. Actual provider quotes override estimates.
+A global Payluk commission percentage alone cannot implement per-store waivers
+and pre-promotion commission bases.
 
-Product-owner approval: 2026-10-26. Charge 3% MartsPlaza commission on each
-successfully completed item. Product-owner correction: merchant promotional
-discounts do not reduce the commission base (₦10,000 before discount carries
-₦300 commission even if paid price is ₦9,000). PricePal negotiation does change the base: use the agreed negotiated
-price before any promotional discount; absent negotiation use the agreed listed
-price before promotion. Negotiation and promotion are distinct. Exclude delivery from the base; tax treatment remains to be agreed. Disclose
-actual payment/escrow provider charges separately. Do not bill for listing,
-chatting, negotiation, failed payment or an uncompleted sale. Exact provider
-charges, caps, tax treatment and remaining partial-refund/cancellation allocation
-are not yet fully agreed. This document does not enable billing.
+## Merchant return choices and protected remedies
 
-Illustration only, assuming 3% MartsPlaza commission and 2% provider cost, both
-borne by the seller, no other charges, and no refunded amount:
+Change-of-mind returns are off unless the merchant enables them. When enabled,
+default to seven days from verified receipt, unused/unopened goods, buyer-paid
+return shipping; exclude opened food and perishable food. Disclose the store's
+choice and conditions before payment and freeze them with the purchase. Later
+policy edits do not change existing purchases.
 
-| Final item total | MartsPlaza commission | Illustrative provider cost | Merchant net | Merchant net during commission waiver |
-| --- | ---: | ---: | ---: | ---: |
-| ₦1,000 | ₦30 | ₦20 | ₦950 | ₦980 |
-| ₦10,000 | ₦300 | ₦200 | ₦9,500 | ₦9,800 |
-| ₦50,000 | ₦1,500 | ₦1,000 | ₦47,500 | ₦49,000 |
+A no-change-of-mind-returns setting does **not** remove remedies for wrong,
+faulty, damaged, misdescribed or undelivered goods. The owner explicitly confirmed
+on 18 November that fee deductions below apply only to voluntary returns and
+buyer-requested cancellations. Seller-fault refunds remain protected in full.
+Seller-fault return shipping remains seller-paid. Missed-dispatch/deadline
+cancellations are not treated as voluntary buyer cancellations.
 
-The 2% figure is Payluk's published merchant escrow fee, not a negotiated quote
-or total cost guarantee; collection/payout/VAT and refund costs may add more.
-Source: [Payluk fees](https://www.payluk.ng/help/fees), read 2026-10-26.
-The 3% is the agreed launch rate, not a claim that it is an industry standard or a
-proven sustainable rate. Validate food/fashion merchant margins and contribution
-per order after infrastructure, model usage, support, fraud and dispute costs.
-Waiving platform commission does not automatically waive third-party charges;
-make the distinction explicit before checkout and in waitlist communications.
+## Retained fees for voluntary refunds
 
-## Agreed original-delivery refund rule
+For a newly disclosed voluntary cancellation or an eligible agreed change-of-mind
+return, calculate the approved scope's gross amount, then separately disclose:
 
-Product-owner approval: 2026-10-26. For a seller-fault item refund, also refund
-that item's proportional share of the original store delivery charge, based on
-its share of the merchandise total. For a merchant-approved change-of-mind
-return, the original delivery charge is not refunded.
+- The actual non-refundable original Payluk processing fee attributable to that
+  quantity (currently 2% on the provider's applicable basis). Use the original
+  sealed fee allocation, not a new blanket percentage or a combined fee mistaken
+  for provider-only charges.
+- Only the corresponding MartsPlaza commission **already collected**, backed by
+  canonical provider evidence. A pending commission journal, delivery/receipt
+  confirmation or dashboard estimate is not collection. Waived or uncollected
+  commission is reversed/released, never deducted from the buyer.
+- The resulting net amount to credit to the buyer wallet.
 
-Example: ₦10,000 clothes + ₦5,000 shoes + ₦1,500 original delivery. If the shoes
-are wrong and fully refunded, refund ₦5,000 merchandise plus ₦500 original
-delivery, before any other separately agreed adjustments. A change-of-mind return
-of those shoes refunds no original delivery charge. Return-shipping, provider-charge and commission-reversal rules
-are now agreed separately below.
-Exact kobo remainders are implemented. The proportional partial-quantity basis
-is now approved below; execution and cumulative refund bounds still need implementation.
+A ₦10,000 item with ₦200 retained processing fee returns ₦9,800 before commission
+collection. If ₦500 commission has already been collected, it returns ₦9,300.
+The earlier 3% example of ₦9,500 is superseded for new 5% sales. A historic 3%
+sale uses its own locked amount. Discounts and waived commission mean there is
+no universal 7% deduction from the buyer's paid total.
 
-## Agreed commission reversal and fee responsibility
+Proportionate partial refunds use purchased quantities and cumulative half-up
+shares, subtracting prior shares so repeated refunds cannot deduct the same fee
+twice. Original delivery is retained for change-of-mind returns; pre-dispatch
+cancellations return the canceled items' allocated prepaid delivery share.
+Provider-only charges, commission, tax and delivery remain distinct components.
+If retained fees leave no positive refund, stop for review rather than create a
+negative amount or silent subsidy.
 
-Product-owner approval: 2026-10-26.
+Before a fee-bearing refund is submitted, the buyer sees gross amount, each
+retained charge and wallet net, and explicitly confirms the exact version.
+Changed scope, fee or collection evidence invalidates that confirmation. Declining
+a voluntary breakdown does not waive protected remedies or access to disputes.
+No surprise extra refund-processing charge is authorized. This policy removes
+the original-fee supplement requirement for covered voluntary refunds; the
+seller-fault funding shortfall remains an actual provider/funding requirement.
 
-- Fully or partly refunded merchandise reverses the corresponding MartsPlaza
-  commission. Reverse commission proportionally to refunded quantities, including
-  discounted items: half the quantity reverses half the original commission, and a
-  full refund reverses all of it. Use cumulative exact calculations so repeated
-  refunds cannot reverse more than the original commission.
-  Reversal execution and recovery after an earlier withdrawal require the
-  eventual financial/provider protocol; this policy does not assume Payluk
-  automatically reverses its platform commission.
-- Sellers bear payment/escrow provider charges on successful sales. For a
-  seller-fault refund, the seller bears non-refundable original payment/escrow
-  charges. Owner amendment, 2026-11-17: the buyer pays the bank withdrawal fee
-  on all refunds, including seller-fault refunds. Fetch the fee dynamically,
-  show gross refund, all-in withdrawal fee and exact bank net, and obtain explicit
-  buyer confirmation before execution. A changed/expired quote requires fresh
-  confirmation; never deduct the original seller-borne escrow fee as a substitute.
-- Any change-of-mind refund charges must be disclosed before the buyer agrees.
-  Exact charges remain dependent on the selected provider contract, not a
-  hardcoded estimate.
-- Sellers pay return shipping for wrong, faulty or misdescribed goods; buyers
-  pay for merchant-approved change-of-mind returns. A waiver or different
-  arrangement must be explicitly agreed and recorded before return shipping.
+## Wallet and bank withdrawals
 
-## Agreed partial refunds and promotion eligibility
+Approved refunds credit the buyer's provider-held wallet; MartsPlaza does not
+hold customer funds. Only verified actual credits become available. Pending
+money is shown separately. Bank withdrawals are independent buyer requests with
+verified bank details and a fresh dynamically quoted fee including applicable
+VAT. Minimum amount reaching the bank is ₦1,000, plus sufficient wallet balance
+for the fee. Show bank net, fee, total debit and remaining balance before explicit
+confirmation. Smaller balances remain in the wallet; do not confiscate them or
+silently mark them bank-paid. Changed bank details or expired/changed fee quotes
+require fresh consent. The separate bank withdrawal fee remains buyer-paid,
+including on protected refunds, as previously approved.
 
-Product-owner approval: 2026-10-26.
+## Implementation and partner gates
 
-- Approved partial-quantity refunds use the amount actually paid for that
-  quantity. Example: 10 kg paid at ₦20,000, with 2 kg refunded, returns ₦4,000
-  merchandise. Seller-fault refunds additionally include that quantity's
-  proportional original-delivery share. Refundability/category eligibility is
-  determined separately; this does not make all food returns eligible.
-- Match the merchant's verified email to the waitlist. Start the one-time
-  30-day waiver when the store first opens for orders with a published product.
-  Closing/reopening does not restart it. Lock each sale's commission when payment
-  is confirmed, so later delivery does not change the agreed commission.
-- Persist eligibility, activation and payment-time policy facts server-side;
-  device state or a new store must not silently restart a promotion. These
-  records and lifecycle transitions still need implementation.
+The application implements new-sale 5% arithmetic, historical locked-rate
+compatibility, purchase disclosures, exact refund deductions and buyer consent.
+Commission collection evidence is internal and authority-gated; no browser can
+claim funds were collected. Held full-escrow staging refunds may execute only
+when the provider's exact credit/fee matches the consented obligation. Partial
+and already-released escrow refunds still require accepted provider capabilities;
+showing a quote never implies an unsupported transfer has been enabled.
 
-## Confirmed negotiated-price example
+Billing, custody/release, commission routing, customer KYC, provider fee/tax
+contracts and full live lifecycle acceptance still gate production enablement.
+[Refund implementation](../commerce/refund-fee-policy.md) records operational
+limits. [Refund privacy records](../privacy/refund-records.md) must be included in
+the complete production privacy notice and retention schedule before launch.
 
-Listed ₦10,000, negotiated ₦9,000, promotional discount ₦1,000: merchandise
-payment is ₦8,000 and platform commission is ₦270, before provider charges.
-An approved half-quantity refund returns ₦4,000 merchandise and reverses ₦135
-commission; seller-fault original-delivery refunds are additional. Full quantity
-refund returns ₦8,000 merchandise and reverses all ₦270 commission. Eligibility
-and provider-charge/return-shipping rules remain separately applicable.
+## Unchanged launch allocation and market scope
 
-## Agreed merchant promotion allocation and shortfall rule
+Allocate merchant-funded store discounts proportionally across explicitly
+eligible items' agreed pre-promotion prices; allocate original delivery by
+merchandise weights. Use deterministic largest remainders and immutable line
+keys to conserve every kobo. Example: ₦10,000 clothes and ₦5,000 shoes share a
+₦1,500 discount as ₦1,000 and ₦500. A seller-fault refund of the shoes also returns
+their ₦500 share of a ₦1,500 original delivery fee. Approved 2 kg of a 10 kg
+₦20,000 purchase has ₦4,000 gross merchandise refund before the applicable
+voluntary retained-fee rule; protected refunds retain the full gross entitlement.
 
-Product-owner approval: 2026-10-26. Spread a merchant-funded store-wide discount
-proportionally across explicitly eligible items' agreed pre-promotion prices.
-The ₦10,000/₦5,000 example with ₦1,500 discount allocates ₦1,000/₦500.
-Commission still uses each pre-promotion agreed price; paid/refund amounts use
-the resulting discounted price. Conserve all kobo using deterministic largest
-remainders and frozen immutable line keys.
+Match waitlist eligibility to the merchant's verified email and first store
+opening for orders with a published product. Closing/reopening does not restart
+the one-time waiver; payment-time locking preserves it through later fulfilment.
+Store activation history requiring review is never assumed eligible or ineligible.
 
-Reject a promotion if merchandise payment cannot cover the platform commission
-and confirmed provider charges. Explain the shortfall before checkout; do not
-create an implicit negative seller balance or platform subsidy. Unknown provider
-fees cannot be replaced with zero. The internal per-line calculation requires
-confirmed charges for every line; provider allocation facts must come from its
-validated contract, not guessed tax or gateway formulas.
-
-## Remaining implementation decisions
-
-The negotiated-price/promotion distinction, proportional commission reversal,
-store-wide proportional discount allocation and fee-shortfall rejection are
-approved. Tax applicability/rates need verified financial/provider facts; no
-blanket product tax rate or exemption is inferred. Exact provider charges, refund recovery and late/uncertain payment
-semantics need actual provider contracts. No policy is marked fully resolved
-until its outstanding parts are recorded and verified.
-
-## Calculation convention implemented in C-01
-
-Proportional original delivery shares use largest fractional remainders with
-immutable line-key tie breaking, so no kobo is lost and item order cannot alter
-results. The 3% per-item calculator uses rational half-up kobo rounding. These
-helpers do not enable billing or infer promotional eligibility. Partial-quantity
-policy is now approved; implementation remains outstanding. The calculator takes
-a caller-supplied commission base. Future authoritative selection must use the
-agreed negotiated/listed amount before promotion, with actual paid amounts kept
-separately for refunds. Other-charge allocation remains open.
-
-## Implemented arithmetic follow-up
-
-Internal promotion breakdowns now separate commission base, promotional discount,
-paid merchandise, explicit provider charges and seller net. Cumulative refund
-entitlements use exact purchased/refunded quantities and separate seller-fault
-quantities. Repeated partial refunds derive deltas from cumulative rounded totals,
-so the final refund exhausts the original paid amount/commission without extra
-kobo. Mixed change-of-mind and seller-fault quantities cannot refund all delivery
-automatically. The owning workflow still must authorize, lock, persist and
-deduplicate refunds; these calculations alone do not execute them.
-
-
-## Owner amendment — refunds to buyer wallets (18 November 2026)
-
-Approved refunds credit the buyer's MartsPlaza wallet, with funds held by the
-financial partner (currently Payluk), rather than automatically paying a bank
-account. This destination is disclosed before purchase and again during the
-refund request/resolution. Wallet credit and bank withdrawal are separate events.
-No displayed accounting entry can create funds or substitute for verified
-provider credit. Buyer wallet access and transaction history are buyer-private.
-
-Bank details are required only when the buyer requests a bank withdrawal. They
-may withdraw an eligible amount from confirmed available wallet funds after bank
-verification and confirmation of a fresh provider quote. Minimum amount reaching
-the bank is ₦1,000. The balance must also cover the quoted fee: at the observed
-₦10.75 quote, sending ₦1,000 requires ₦1,010.75 available. Fetch the fee rather
-than hardcoding that example. Show bank amount, fee including applicable VAT,
-total wallet debit and remaining available balance before explicit confirmation.
-Changed/expired quotes or changed bank details require fresh confirmation.
-
-A refund below the withdrawal minimum can still be credited to the wallet and
-remain there until the buyer has enough eligible balance to withdraw. Do not
-mark it as bank-paid, automatically submit a withdrawal, confiscate it, or impose
-an undisclosed alternative. This amendment does not authorize wallet deposits,
-peer transfers, automatic spending or MartsPlaza itself holding customer money.
-
-Original seller-borne payment/escrow fees remain the seller's responsibility.
-The approved gross refund entitlement does not shrink merely because Payluk
-retains its fee. Record only the amount actually credited as available and show
-any outstanding refund amount as pending; do not mark the full refund complete
-until verified credits satisfy the approved entitlement. The exact seller-fee
-shortfall funding route remains a provider blocker, not an approved buyer charge.
+MartsPlaza-arranged delivery still launches within Akure; merchant-configured
+delivery and nationwide browsing remain separate. Display advertising, labelled
+sponsored stores/products and promotions remain potential revenue streams, not
+assumed launch revenue or permission to influence Marts's negotiation decisions.

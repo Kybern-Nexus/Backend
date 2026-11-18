@@ -176,7 +176,7 @@ Current official documentation (reviewed 2026-11-13) describes these differences
 | Area | Payluk documentation | Required confirmation |
 | --- | --- | --- |
 | Claim timer | Seller claims one day after the delivery window | Can claims be disabled or gated by verified receipt plus our three-day dispute window? |
-| Commission base | Account-level merchant commission added to Payluk's 2% escrow fee | Can each sale preserve 3% of the pre-promotion negotiated amount and the merchant-specific 30-day waiver? Use returned fee quotes, not a hardcoded fee estimate. |
+| Commission base | Account-level merchant commission added to Payluk's 2% escrow fee | Can each sale preserve 5% of the pre-promotion negotiated amount and the merchant-specific 30-day waiver? Use returned fee quotes, not a hardcoded fee estimate. |
 | Refunded commission | Split resolutions retain the full escrow fee and charge commission once | Can merchant commission be reversed proportionally while the seller bears non-refundable provider fees? |
 | Item isolation | Standard release closes an escrow; milestones release full milestone amounts | Verify independent item holds, partial quantities, disputes and settlement without affecting other items. |
 | Minimum amount | Standard escrow creation requires at least ₦1,000 | Verify handling of lower-priced items and custom food quantities before choosing an escrow per item. |
@@ -186,7 +186,7 @@ Current official documentation (reviewed 2026-11-13) describes these differences
 No requirement is relaxed. A standard escrow per item, milestones or separate
 delivery collection are candidate designs, not approved implementations. Evaluate
 their fee, checkout and reconciliation behavior before selecting one. Do not
-configure a global 3% merchant rate and assume it implements the waiver or
+configure a global 5% merchant rate and assume it implements the waiver or
 pre-promotion commission base. Do not change account fee settings during discovery.
 
 ## Implementation sequence
@@ -195,7 +195,7 @@ pre-promotion commission base. Do not change account fee settings during discove
    implemented; connect approved profile consent and lifecycle screens next.
 2. Confirm escrow structure against item-level release/hold/refund requirements.
    A milestone is not automatically equivalent to a partially refundable item.
-3. Verify fees and commissions: MartsPlaza takes 3% of the negotiated merchandise
+3. Verify fees and commissions: MartsPlaza takes 5% of the negotiated merchandise
    price before promotion, excludes delivery, supports the waitlist waiver, and
    reverses commission proportionally. Merchant earnings and delivery settlement
    must reconcile without collecting the same money twice.
@@ -250,3 +250,8 @@ with atomic job/checkpoint transitions and read-only recovery. The separate
 `PAYLUK_STAGING_CAPTURE_ENABLED` gate defaults to false. Evidence is not an order
 payment, stock allocation or ledger entry. See
 [capture checkpoints and remaining acceptance](payluk-capture-checkpoints.md).
+
+Current refund amendment (18 November 2026): voluntary refunds retain the actual
+original processing fee and only already-collected commission, with exact buyer
+confirmation. Protected seller-fault refunds remain full entitlements. See
+[launch commercial policy](../product/launch-commercial-policy.md) for the controlling rules.

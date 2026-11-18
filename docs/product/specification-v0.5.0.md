@@ -395,11 +395,10 @@ non-interruptive, not pop-ups. Sponsorship must be labelled; it must not influen
 Marts's decisions, use cross-store private chats, or appear as competitor
 placements inside a merchant's storefront.
 
-The approved launch commission is **3% of each item's agreed price before
+The approved launch commission is **5% of each item's agreed price before
 promotional discounts**, excluding delivery. Negotiated prices form the agreed
 base. Eligible waitlist merchants receive a one-time 30-day commission waiver
-from their first qualifying store activation. Commission reverses proportionally
-for refunded quantities. Actual provider charges are disclosed separately; the
+from their first qualifying store activation. Commission reverses proportionally for protected refunds and uncollected voluntary-return commission; already-collected commission is retained on voluntary refunds under the 18 November amendment. Actual provider charges are disclosed separately; the
 confirmed fee, shipping, refund and waiver rules are in the
 [launch commercial policy](launch-commercial-policy.md). Provider/tax acceptance
 still gates billing activation; illustrative charges are not actual fee quotes.
@@ -474,7 +473,7 @@ launch scope; they are not silently deferred in this document.
 - Seller-retention offer handling when a buyer cancels: price differences,
   additional payments/refunds, accepted deadlines, and unavailable stock.
 - Verified provider charges/tax treatment, launch ad scope, costs and merchant
-  net-margin disclosures. The 3% commission and waitlist waiver are approved in
+  net-margin disclosures. The 5% commission and waitlist waiver are approved in
   the linked launch commercial policy; do not reopen them as undecided.
 
 These are explicit design/validation tasks, not permission to invent requirements
@@ -529,3 +528,8 @@ earlier engine-selection question is resolved. Hosting and version remain open.
 Version update, 2026-10-19: 0.5.0 makes HTTP-only browser authentication, CSRF
 protection and session lifecycle requirements explicit. No authentication code
 has been migrated by this document.
+
+Current refund amendment (18 November 2026): voluntary refunds retain the actual
+original processing fee and only already-collected commission, with exact buyer
+confirmation. Protected seller-fault refunds remain full entitlements. See
+[launch commercial policy](launch-commercial-policy.md) for the controlling rules.

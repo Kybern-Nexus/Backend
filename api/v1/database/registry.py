@@ -128,3 +128,5 @@ from api.infrastructure.payluk_review_models import PaylukReverificationAudit  #
 from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll  # noqa: F401
 from api.modules.buyer_wallet.models import WalletRefund, WalletCredit, WalletBank, WalletWithdrawal  # noqa: F401
 from api.infrastructure.payluk_seller_bank_models import PaylukSellerBank, PaylukSellerBankAudit, PaylukBankDirectory  # noqa: F401
+
+from api.modules.commerce.refund_fee_models import CommissionCollection, RefundFeeConsent  # noqa: F401

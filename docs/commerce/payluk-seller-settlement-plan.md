@@ -22,7 +22,7 @@ seller wallet ledger.
    intent. Recheck receipt/auto-release coverage, outstanding item disputes,
    refund obligations and exact cumulative quantities before the first call.
 2. Establish provider-supported release and commission routing. Freeze the
-   existing sale's agreed 3% pre-promotion basis or eligible 30-day waiver; exclude
+   existing sale's agreed 5% pre-promotion basis or eligible 30-day waiver; exclude
    delivery and reverse commission on refunded quantities. A local journal alone
    must never be represented as collected MartsPlaza revenue.
 3. Reconcile canonical seller credits and platform commission receipts separately;
@@ -45,3 +45,8 @@ and separate ownership confirmation are now implemented on the approved merchant
 screen. These are setup evidence, not KYC or payout approval. See
 [bank setup and configuration](payluk-seller-bank-setup.md). Actual item 3
 release, commission collection and seller withdrawals remain outstanding.
+
+Current refund amendment (18 November 2026): voluntary refunds retain the actual
+original processing fee and only already-collected commission, with exact buyer
+confirmation. Protected seller-fault refunds remain full entitlements. See
+[launch commercial policy](../product/launch-commercial-policy.md) for the controlling rules.

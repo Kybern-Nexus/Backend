@@ -15,10 +15,10 @@ see [completion evidence](evidence/c-02-local-completion.md). Only the explicitl
 deferred live provider adapter and provider acceptance remain. The tracker uses
 `implemented`, not `verified`, while those external acceptance facts are absent.
 
-Launch commercial policy is resolved: 3% on the agreed pre-promotion merchandise
+Launch commercial policy is amended on 18 November 2026: 5% on the agreed pre-promotion merchandise
 price, excluding delivery, with the eligible one-time 30-day waitlist waiver.
 Proportional discounts, delivery allocation, partial refunds and commission
-reversals follow the recorded DEC-12 rules. Real provider charges, tax facts and
+reversals follow the amended voluntary-versus-protected refund rules in the current launch commercial policy. Real provider charges, tax facts and
 custody/refund capabilities still require provider confirmation; unknown is not
 zero. Further clarifications below are chronological history, not open policy.
 

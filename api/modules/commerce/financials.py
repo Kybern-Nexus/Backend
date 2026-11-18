@@ -25,7 +25,7 @@ def capture(db, review, merchant_id, *, at):
     benefit = merchant_status(db, merchant_id, at=at)
     known = benefit["status"] in KNOWN_BENEFIT_STATES
     waiver = benefit["waiver_active"]
-    rate = (0 if waiver else 300) if known else None
+    rate = (0 if waiver else 500) if known else None
     items = [
         {
             "line_key": item["key"],

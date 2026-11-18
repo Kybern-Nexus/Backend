@@ -9,13 +9,21 @@ from sqlalchemy import select
 from api.infrastructure.jobs.models import utcnow
 from api.modules.catalog.precision import decimal_quantity, text
 
-from . import allocation, ledger
+from . import allocation, ledger, refund_fees
 from .after_sales_models import AfterSaleSettlement, RefundOperation
 from .ledger_models import LedgerItem
 from .service import reject
 
 NAMESPACE = UUID("5db6ca6b-2c93-4772-9878-c3d34290d727")
-ACTIVE = {"awaiting_confirmation", "prepared", "submitting", "unknown", "pending", "needs_review", "succeeded"}
+ACTIVE = {
+    "awaiting_confirmation",
+    "prepared",
+    "submitting",
+    "unknown",
+    "pending",
+    "needs_review",
+    "succeeded",
+}
 # Product decision, not an adapter's guess. None preserves unknown charges.
 CANCEL_DELIVERY_REFUND = True
 
@@ -194,7 +202,7 @@ def scope(db, order, kind, ident, *, now=None):
                 RefundOperation.state.in_(
                     {
                         "awaiting_confirmation",
-                    "prepared",
+                        "prepared",
                         "submitting",
                         "unknown",
                         "pending",
@@ -263,6 +271,31 @@ def scope(db, order, kind, ident, *, now=None):
             seller_tax_cap = share(
                 item.seller_tax_minor, prior + qty, item.quantity
             ) - share(item.seller_tax_minor, prior, item.quantity)
+        deductions = {
+            "gross_minor": merchandise + delivery + tax,
+            "retained_provider_fee_minor": 0,
+            "retained_commission_minor": 0,
+            "amount_minor": merchandise + delivery + tax,
+        }
+        if refund_fees.applies(order, reason) and not (
+            kind == "cancellation" and row.deadline_event_id
+        ):
+            collected = refund_fees.collected(db, item.id)
+            retained = share(collected, prior + qty, item.quantity) - share(
+                collected, prior, item.quantity
+            )
+            try:
+                if retained > reversal:
+                    raise ValueError("Collected commission needs reconciliation")
+                deductions = refund_fees.deduction(
+                    gross_minor=merchandise + delivery + tax,
+                    provider_fee_minor=fee_cap,
+                    collected_commission_minor=retained,
+                )
+                reversal -= retained
+            except ValueError:
+                ready = False
+                blocks.append("refund_fee_reconciliation_required")
         selection = item.terms["selection"]
         plans.append(
             {
@@ -279,9 +312,12 @@ def scope(db, order, kind, ident, *, now=None):
                 "buyer_tax_minor": tax,
                 "provider_fee_reversal_cap": fee_cap,
                 "seller_tax_reversal_cap": seller_tax_cap,
-                "amount_minor": merchandise + delivery + tax
-                if delivery is not None
-                else None,
+                "amount_minor": deductions["amount_minor"],
+                "gross_minor": deductions["gross_minor"],
+                "retained_provider_fee_minor": deductions[
+                    "retained_provider_fee_minor"
+                ],
+                "retained_commission_minor": deductions["retained_commission_minor"],
                 "basis_after": revision,
             }
         )
@@ -313,7 +349,13 @@ def scope(db, order, kind, ident, *, now=None):
             ]
         ),
     )
+    gross_total = sum(i["gross_minor"] for i in plans)
+    deducted_total = sum(i["gross_minor"] - i["amount_minor"] for i in plans)
+    effective_bps = (
+        (deducted_total * 10000 + gross_total // 2) // gross_total if gross_total else 0
+    )
     return {
+        "effective_deduction_percent": f"{effective_bps // 100}.{effective_bps % 100:02d}",
         "source_kind": kind,
         "source_id": str(ident),
         "version": str(version),
@@ -321,6 +363,15 @@ def scope(db, order, kind, ident, *, now=None):
         "blockers": sorted(set(blocks)),
         "items": plans,
         "amount_minor": amount,
+        "gross_minor": sum(i["gross_minor"] for i in plans),
+        "retained_provider_fee_minor": sum(
+            i["retained_provider_fee_minor"] for i in plans
+        ),
+        "retained_commission_minor": sum(i["retained_commission_minor"] for i in plans),
+        "deductions_minor": sum(i["gross_minor"] - i["amount_minor"] for i in plans),
+        "fee_policy": order.snapshot.get("return_policy", {})
+        .get("refund_fees", {})
+        .get("policy"),
         "provider_fee_minor": None,
         "refund_completed": bool(
             settled and all(s.outcome in {"refunded", "repriced"} for s in settled)

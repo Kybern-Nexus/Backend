@@ -62,13 +62,13 @@ def test_zero_and_invalid_baskets_are_explicit():
 
 
 def test_commission_uses_final_item_amount_and_explicit_waiver():
-    assert a.item_commission(1000000, waiver_eligible=False) == 30000
+    assert a.item_commission(1000000, waiver_eligible=False) == 50000
     assert a.item_commission(1000000, waiver_eligible=True) == 0
-    assert a.item_commission(50, waiver_eligible=False) == 2
-    assert a.item_commission(49, waiver_eligible=False) == 1
+    assert a.item_commission(50, waiver_eligible=False) == 3
+    assert a.item_commission(49, waiver_eligible=False) == 2
     assert (
         a.item_commission(MAX_MONEY, waiver_eligible=False)
-        == (MAX_MONEY * 3 + 50) // 100
+        == (MAX_MONEY * 5 + 50) // 100
     )
     with pytest.raises(ValueError):
         a.item_commission(100, waiver_eligible=None)
@@ -88,9 +88,9 @@ def test_discount_and_commission_use_distinct_bases():
         "commission_basis_minor": 1000000,
         "discount_minor": 100000,
         "paid_merchandise_minor": 900000,
-        "commission_minor": 30000,
+        "commission_minor": 50000,
         "provider_fee_minor": 18000,
-        "seller_net_minor": 852000,
+        "seller_net_minor": 832000,
     }
     assert lines["shoes"]["discount_minor"] == 50000
     assert sum(v["discount_minor"] for v in lines.values()) == 150000
@@ -103,7 +103,7 @@ def test_discount_and_commission_use_distinct_bases():
         )
 
 
-def test_negotiated_9000_promotion_1000_keeps_270_commission_and_half_refund():
+def test_negotiated_9000_promotion_1000_keeps_450_commission_and_half_refund():
     line = a.promotion_breakdown(
         {"item": 900000},
         discount_minor=100000,
@@ -112,17 +112,17 @@ def test_negotiated_9000_promotion_1000_keeps_270_commission_and_half_refund():
         waiver_eligible=False,
     )["item"]
     assert line["paid_merchandise_minor"] == 800000
-    assert line["commission_minor"] == 27000
+    assert line["commission_minor"] == 45000
     assert a.cumulative_refund(
         paid_merchandise_minor=800000,
-        original_commission_minor=27000,
+        original_commission_minor=45000,
         allocated_delivery_minor=100000,
         purchased_quantity="10",
         refunded_quantity="5",
         seller_fault_quantity="5",
     ) == {
         "merchandise_refund_minor": 400000,
-        "commission_reversal_minor": 13500,
+        "commission_reversal_minor": 22500,
         "original_delivery_refund_minor": 50000,
     }
 

@@ -193,6 +193,8 @@ def reserved(db, item_id, account, *, excluding=None):
 
 
 def validate_funding(db, plan, quote, *, excluding=None):
+    if plan.get("deductions_minor"):
+        reject("Fee-bearing refunds require the buyer-wallet consent and provider contract", 503)
     if quote.buyer_withdrawal_fee_minor >= quote.amount_minor:
         reject("Withdrawal costs must leave a positive bank refund")
     if quote.amount_minor + quote.fee_minor > MAX_MONEY:

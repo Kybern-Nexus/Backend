@@ -16,11 +16,12 @@ Actual staging evidence from 17 November:
 - No actual bank withdrawal was executed. Test intents and synthetic application
   tests are not evidence of bank receipt.
 
-The seller still owes the original-fee shortfall. On 18 November the owner
-explicitly deferred its resolution and authorized progressing to item 3 after
-the other available item 2 work. Show actual cash and the outstanding refund
-separately. Do not over-transfer, silently deduct the original fee from the buyer,
-automatically subsidize it, or mark a partial credit fully refunded.
+The 18 November amendment resolves this for newly disclosed voluntary refunds:
+retain the actual original processing fee with exact buyer confirmation; retain
+commission only when already collected. Protected seller-fault and legacy refunds
+still require their full entitlement and verified funding for any original-fee
+shortfall. Never over-transfer or silently subsidize it. See
+[current refund policy](refund-fee-policy.md).
 
 Implemented staging contracts cover approved full held-escrow refunds, canonical
 credit accounting, independent bank withdrawals, dynamic fee consent, reservations,

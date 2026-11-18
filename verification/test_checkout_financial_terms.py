@@ -43,7 +43,7 @@ def test_financial_estimates_are_private_unknown_fees_stay_unknown_and_replay_on
         review = checkout.prepare(db, scope[2], command)
         row = db.get(CheckoutFinancialTerms, UUID(review["id"]))
         assert row.terms["authority"] == "review_only"
-        assert row.terms["commission_basis_points_estimate"] == 300
+        assert row.terms["commission_basis_points_estimate"] == 500
         for key in [
             "provider_charges_minor",
             "taxes_minor",
@@ -56,7 +56,7 @@ def test_financial_estimates_are_private_unknown_fees_stay_unknown_and_replay_on
         item = row.terms["items"][0]
         assert (
             item["commission_estimate_minor"]
-            == (item["commission_basis_minor"] * 3 + 50) // 100
+            == (item["commission_basis_minor"] * 5 + 50) // 100
         )
         assert "commission_estimate_minor" not in json.dumps(review, default=str)
         assert "benefit_status_at_review" not in json.dumps(review, default=str)

@@ -223,9 +223,9 @@ def plan(db, order, request, prices):
         rate = fact.get("commission_basis_points") if fact else None
         if (
             type(rate) is not int
-            or rate not in {0, 300}
+            or rate not in {0, 300, 500}
             or item.commission_minor
-            != item_commission(item.commission_basis_minor, waiver_eligible=rate == 0)
+            != item_commission(item.commission_basis_minor, waiver_eligible=rate == 0, basis_points=rate)
         ):
             reject("Locked commission eligibility requires authoritative review", 503)
         if item.buyer_tax_minor or item.seller_tax_minor:
@@ -240,7 +240,7 @@ def plan(db, order, request, prices):
             reject(
                 "Only a reduction of the original paid merchandise price is supported"
             )
-        commission = item_commission(new + discount, waiver_eligible=rate == 0)
+        commission = item_commission(new + discount, waiver_eligible=rate == 0, basis_points=rate)
         net = new - commission - item.provider_fee_minor
         if net < 0:
             reject("The revised price cannot cover known fees and commission")
