@@ -86,6 +86,7 @@ def isolated_environment(source):
         "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED": "false",
         "PAYLUK_STAGING_RECONCILIATION_ENABLED": "false",
         "PAYLUK_STAGING_BUYER_WALLET_ENABLED": "false",
+        "PAYLUK_STAGING_SELLER_BANK_ENABLED": "false",
         "PAYLUK_STAGING_REVIEW_ENABLED": "false",
         "PAYLUK_REVIEW_MAX_REVERIFICATIONS": "3",
         "PAYLUK_STAGING_APPLY_ENABLED": "false",

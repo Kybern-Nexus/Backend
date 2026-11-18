@@ -36,15 +36,10 @@ class PayoutIntent(BaseModel):
 def payout_eligibility(
     response: Response, user=Depends(current_user), db: Session = Depends(get_db)
 ):
-    store = merchant_store(db, user)
     response.headers.update(PRIVATE)
-    return {
-        "store_name": store.store_name,
-        "status": "verification_unavailable",
-        "withdrawals_enabled": False,
-        "verification_available": False,
-        "message": "Withdrawals are not available yet. Your verification status will appear here when they become available.",
-    }
+    from api.infrastructure.payluk_seller_bank import status
+    from api.v1.utils.config import settings
+    return status(db,user,settings)
 
 
 @router.post("/payouts")

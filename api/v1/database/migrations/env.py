@@ -1,5 +1,7 @@
 from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll  # noqa: F401
 from api.infrastructure.payluk_order_models import PaylukOrderBinding  # noqa: F401
+from api.modules.buyer_wallet.models import WalletRefund, WalletCredit, WalletBank, WalletWithdrawal, WalletObservation  # noqa: F401
+from api.infrastructure.payluk_seller_bank_models import PaylukSellerBank, PaylukSellerBankAudit, PaylukSellerProfileConsent, PaylukBankDirectory  # noqa: F401
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from api.v1.database.db import Base

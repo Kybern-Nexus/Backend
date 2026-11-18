@@ -39,3 +39,9 @@ Provider confirmation (item 4) must establish supported commission collection,
 sub-minimum commission handling, item-level custody/release and funds routing.
 Do not assume a merchant dashboard balance or wallet-transfer intent proves
 these capabilities. No new fee policy is inferred from the deferred ₦200 issue.
+
+Merchant profile consent, optional missing-phone capture, bank-name resolution
+and separate ownership confirmation are now implemented on the approved merchant
+screen. These are setup evidence, not KYC or payout approval. See
+[bank setup and configuration](payluk-seller-bank-setup.md). Actual item 3
+release, commission collection and seller withdrawals remain outstanding.
