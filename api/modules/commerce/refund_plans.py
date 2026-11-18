@@ -280,11 +280,11 @@ def scope(db, order, kind, ident, *, now=None):
         if refund_fees.applies(order, reason) and not (
             kind == "cancellation" and row.deadline_event_id
         ):
-            collected = refund_fees.collected(db, item.id)
-            retained = share(collected, prior + qty, item.quantity) - share(
-                collected, prior, item.quantity
-            )
             try:
+                collected = refund_fees.collected(db, item.id)
+                retained = share(collected, prior + qty, item.quantity) - share(
+                    collected, prior, item.quantity
+                )
                 if retained > reversal:
                     raise ValueError("Collected commission needs reconciliation")
                 deductions = refund_fees.deduction(

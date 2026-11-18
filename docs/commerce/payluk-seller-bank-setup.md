@@ -58,3 +58,7 @@ eligibility attestation is created. Provider-approved KYC, payout capability,
 commission routing, privacy/retention acceptance and the full provider lifecycle
 remain separate launch gates. Documents, BVN and selfie collection are not added
 before their provider and privacy contracts are accepted.
+
+## Verification responsibility pending partner response
+
+MartsPlaza owns the merchant-facing onboarding experience, platform admission and optional registered-business/CAC verification badge. Payluk must specify the evidence it requires before a merchant customer may withdraw. Whether Payluk supplies that identity/ownership flow directly, accepts MartsPlaza checks from an external provider, or requires a hosted flow remains unconfirmed. Name resolution and a merchant’s ownership acknowledgement do not independently prove bank ownership. No BVN/NIN fields or identity-provider integration are being added on assumptions. The owner has sent the clarification email; no partner response has been accepted.

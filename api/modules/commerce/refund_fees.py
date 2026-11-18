@@ -1,5 +1,6 @@
 """Disclosed voluntary-refund deductions; never infer collection from delivery."""
 
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -15,12 +16,13 @@ POLICY = "voluntary-refund-retained-fees-v2"
 COLLECTION_AUTHORITY = None
 
 
-def record_collection(db, fact, *, authority=None):
+def record_collection(db, fact, *, authority=None, now=None):
     from .ledger import digest
     from .ledger_models import LedgerItem
     from .order_models import CheckoutOrder
     from .payment_models import PaymentAttempt
 
+    now = now or utcnow()
     authority = authority or COLLECTION_AUTHORITY
     if authority is None or not authority.verify(db, fact):
         reject("Commission collection requires verified provider evidence", 403)
@@ -32,10 +34,11 @@ def record_collection(db, fact, *, authority=None):
     )
     attempt = db.get(PaymentAttempt, item.attempt_id)
     amount = money(fact["amount_minor"])
+    paid_at = datetime.fromisoformat(item.terms["commission_locked_at"])
     if (
         not amount
         or fact["provider"] != attempt.provider
-        or not item.created_at <= fact["collected_at"] <= utcnow()
+        or not paid_at <= fact["collected_at"] <= now
     ):
         reject("Commission receipt does not match the paid sale")
     hashed = digest({**fact, "collected_at": fact["collected_at"].isoformat()})
@@ -66,6 +69,20 @@ def record_collection(db, fact, *, authority=None):
 
 
 def collected(db, item_id):
+    from .ledger_models import LedgerItem
+    from .orchestration_models import FinanceCase
+
+    item = db.get(LedgerItem, item_id)
+    if item and db.scalar(
+        select(FinanceCase.id)
+        .where(
+            FinanceCase.target_kind == "settlement",
+            FinanceCase.target_id == item.attempt_id,
+            FinanceCase.financial_hold.is_(True),
+        )
+        .limit(1)
+    ):
+        raise ValueError("Commission collection needs reconciliation")
     return int(
         db.scalar(
             select(func.coalesce(func.sum(CommissionCollection.amount_minor), 0)).where(

@@ -29,3 +29,12 @@ amount/policy, original seller and refund source, order reservations, consumptio
 and restoration events. These are non-cash debt records, separate from Payluk
 wallet balances. Ordinary unpaid-order cleanup must not erase their financial
 evidence; approved archival/rights processes must account for these references.
+
+Commission reconciliation additionally retains the original paid-sale link,
+canonical merchant receipt identity/time, amount, credential scope and encrypted
+provider response. Canonical responses may contain beneficiary details or
+metadata; these remain private financial evidence, excluded from diagnostic logs
+and advertising. Unexpected or reversed observations are retained for authorized
+financial review, rather than rewriting earlier collection receipts. Access,
+key rotation and archival must follow the approved financial-record schedule;
+this implementation does not invent a retention period or publish raw evidence.
