@@ -35,6 +35,9 @@ def effective_status(row, now=None):
 def output(row, *, db=None):
     from . import reservations, shipments, receipts, disputes
     from .payment_models import PaymentAttempt, PaymentRecovery
+    from api.infrastructure.payluk_sandbox_models import PaylukSandboxCheckout
+
+    sandbox_claim = db.get(PaylukSandboxCheckout, row.id) if db is not None else None
 
     tracking = shipments.view(db, row) if db is not None else None
     holds = reservations.order_summary(db, row) if db is not None else []
@@ -85,7 +88,7 @@ def output(row, *, db=None):
         "retention_expires_at": (
             row.expires_at + timedelta(days=settings.COMMERCE_RETENTION_DAYS)
         )
-        if not attempts and not row.snapshot.get("store_credit")
+        if not attempts and not row.snapshot.get("store_credit") and not sandbox_claim
         else None,
         "payment_ready": False,
         "payment_total_minor": canonical.quote["payable_total_minor"]

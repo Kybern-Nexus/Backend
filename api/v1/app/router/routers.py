@@ -86,3 +86,6 @@ api_router.include_router(seller_bank_router)
 
 from api.modules.commerce.store_credit_http import router as store_credit_router
 api_router.include_router(store_credit_router)
+
+from api.infrastructure.payluk_sandbox_http import router as payluk_sandbox_router
+api_router.include_router(payluk_sandbox_router)

@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 from verification.isolation import isolated_environment
 
 PAYLUK_LIFECYCLE = [
+    "test_payluk_sandbox.py",
     "test_payluk_order_bindings.py",
     "test_payluk_sessions.py",
     "test_payluk_escrows.py",

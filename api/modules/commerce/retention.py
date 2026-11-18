@@ -8,6 +8,7 @@ from .models import CheckoutReview
 from .order_models import CheckoutOrder
 from .payment_models import PaymentAttempt
 from .store_credit_models import StoreCreditUse
+from api.infrastructure.payluk_sandbox_models import PaylukSandboxCheckout
 
 
 @observed("checkout.retention")
@@ -25,6 +26,7 @@ def cleanup(db, *, retention_days=30, limit=100, now=None, dry_run=True):
                 CheckoutOrder.status.in_(["unpaid", "expired", "cancelled"]),
                 ~exists().where(PaymentAttempt.order_id == CheckoutOrder.id),
                 ~exists().where(StoreCreditUse.order_id == CheckoutOrder.id),
+                ~exists().where(PaylukSandboxCheckout.order_id == CheckoutOrder.id),
             )
             .order_by(CheckoutOrder.expires_at, CheckoutOrder.id)
             .limit(limit)

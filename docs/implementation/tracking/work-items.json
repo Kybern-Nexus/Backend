@@ -1468,7 +1468,8 @@
         "E-C02-032",
         "E-C02-033",
         "E-C02-034",
-        "E-C02-035"
+        "E-C02-035",
+        "E-C02-036"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1645,10 +1646,18 @@
         "docs/commerce/payluk-provider-acceptance-matrix.md",
         "docs/commerce/payluk-provider-response-template.md",
         "docs/commerce/payluk-lifecycle-acceptance.md",
-        "docs/implementation/evidence/c-02-lifecycle-baseline-2026-11-18.md"
+        "docs/implementation/evidence/c-02-lifecycle-baseline-2026-11-18.md",
+        "api/infrastructure/payluk_sandbox.py",
+        "api/infrastructure/payluk_sandbox_http.py",
+        "api/infrastructure/payluk_sandbox_models.py",
+        "api/v1/database/migrations/versions/c03r20261118r_sandbox_checkout.py",
+        "verification/test_payluk_sandbox.py",
+        "frontend:components/commerce/payluk-test-checkout.tsx",
+        "frontend:app/payments/test/page.tsx",
+        "docs/commerce/payluk-manual-testing.md"
       ],
-      "blocker": "Payluk item 3 current local work cycle is rounded off. Supported staging receipt/refund/credit/bank-setup/proceeds, commission reconciliation/update/polling and provider-neutral release/payout safeguards are implemented with evidence. Actual Payluk seller release, exact per-sale commission routing/collection initiation and merchant eligibility/payout API/adapter wiring remain unimplemented, blocked by the requested partner schemas and financial responsibilities. The owner has sent the clarification email; no response is accepted yet. Item 4 partner agreement and item 5 complete real lifecycle/bank acceptance remain pending. Item 3 is not marked fully complete and its remaining implementation has not been reassigned to items 4/5. Production/buyer payments remain disabled.",
-      "next_action": "Item 5 is in progress: repeatable isolated lifecycle baseline and read-only staging account/customer rechecks are recorded in docs/commerce/payluk-lifecycle-acceptance.md. Complete actual approved browser checkout and provider-funded application-order/refund/bank acceptance when supported; local synthetic success does not close these gates. Review the pending item 4 partner response against the acceptance matrix, then implement the remaining item 3 seller release, exact commission routing and merchant payout adapters. C-02 remains blocked and production/buyer payments stay disabled.",
+      "blocker": "Payluk item 3 current local work cycle is rounded off. Supported staging receipt/refund/credit/bank-setup/proceeds, commission reconciliation/update/polling and provider-neutral release/payout safeguards are implemented with evidence. Actual Payluk seller release, exact per-sale commission routing/collection initiation and merchant eligibility/payout API/adapter wiring remain unimplemented, blocked by the requested partner schemas and financial responsibilities. The owner has sent the clarification email; no response is accepted yet. Item 4 partner agreement and item 5 complete real lifecycle/bank acceptance remain pending. Item 3 is not marked fully complete and its remaining implementation has not been reassigned to items 4/5. Live payments remain disabled. Explicit nonproduction test-key checkout is separately opt-in; see the sandbox manual testing guide.",
+      "next_action": "Owner can enable the explicit test-key checkout and supported wallet/bank/profile paths using docs/commerce/payluk-manual-testing.md. Sandbox one-line/no-delivery checkout wiring and synthetic UI/API validation do not establish actual provider collection/refund/bank acceptance. Gather correlated provider-backed owner results for item 5, review the pending item 4 response, and then implement remaining item 3 seller release, exact commission routing and merchant withdrawal adapters. Keep live payments disabled; do not infer launch financial policy from aggregate sandbox fees or assumed zero additional taxes.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6183,6 +6192,26 @@
       "report_paths": [
         "docs/implementation/evidence/c-02-lifecycle-baseline-2026-11-18.md",
         "docs/commerce/payluk-lifecycle-acceptance.md"
+      ]
+    },
+    {
+      "id": "E-C02-036",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-18",
+      "revision": "Backend base 1097d07; Frontend base 06cfb44; interactive sandbox checkout wiring",
+      "environment": "Disposable PostgreSQL16/Redis15, real cookie/CSRF Next.js browser journey, synthetic provider adapters and intercepted widget script. No new actual financial submission.",
+      "commands": [
+        "Sandbox/browser/concurrency/retention plus existing checkout-order checks: 31 passed; earlier broader regression 188 passed, 1 optional browser skipped",
+        "Migration to c03r20261118r and empty downgrade/re-upgrade passed",
+        "Frontend production build, TypeScript, focused lint, Compose config, tracker and release coverage checks",
+        "Fresh actual Payluk read-only probes: merchant balance/customer access both HTTP 200",
+        "Manual owner setup and supported/blocked scenario guide",
+        "Final retention disclosure and checkout-order recheck: 22 passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-02-sandbox-checkout-2026-11-18.md",
+        "docs/commerce/payluk-manual-testing.md"
       ]
     }
   ],

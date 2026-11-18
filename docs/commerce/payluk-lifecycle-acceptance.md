@@ -2,7 +2,7 @@
 
 Updated 18 November 2026. Item 5 is in progress, not complete. Application
 verification, actual provider API observations and full financial acceptance are
-separate evidence. Payments remain disabled.
+separate evidence. Live payments remain disabled; the separate [sandbox testing guide](payluk-manual-testing.md) enables explicit test-key checkout.
 
 ## Repeatable application suite
 
@@ -79,6 +79,6 @@ No unsupported release/refund/withdrawal call should be invented to finish item 
 ## Current result
 
 See [18 November evidence](../implementation/evidence/c-02-lifecycle-baseline-2026-11-18.md).
-Available application checks and read-only Payluk observations are being recorded;
+Available application checks and read-only Payluk observations are recorded;
 the full browser/provider/bank lifecycle remains pending. Item 3 implementation and
 item 4 partner acceptance retain their original scope and blockers.

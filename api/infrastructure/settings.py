@@ -135,6 +135,8 @@ class Settings(BaseSettings):
     PAYLUK_SECRET_KEY: SecretStr = SecretStr("")
     PAYLUK_PUBLIC_KEY: SecretStr = SecretStr("")
     PAYLUK_MERCHANT_ID: int = Field(default=0, ge=0, le=9223372036854775807)
+    PAYLUK_SANDBOX_CHECKOUT_ENABLED: bool = False
+    PAYLUK_CHECKOUT_WIDGET_URL: str = "https://checkout.payluk.ng/escrow-checkout.min.js"
     PAYLUK_STAGING_ONBOARDING_ENABLED: bool = False
     PAYLUK_STAGING_WEBHOOK_ENABLED: bool = False
     PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED: bool = False
@@ -267,6 +269,16 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def payluk_staging_configuration(self):
+        if self.PAYLUK_SANDBOX_CHECKOUT_ENABLED and not (
+            self.PAYLUK_STAGING_ONBOARDING_ENABLED
+            and self.PAYLUK_STAGING_WEBHOOK_ENABLED
+            and self.PAYLUK_STAGING_CAPTURE_ENABLED
+            and self.PAYLUK_STAGING_APPLY_ENABLED
+            and self.PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED
+        ):
+            raise ValueError("Sandbox checkout requires onboarding, webhook, capture, application and settlement monitoring")
+        if self.PAYLUK_CHECKOUT_WIDGET_URL != "https://checkout.payluk.ng/escrow-checkout.min.js":
+            raise ValueError("Use the official Payluk checkout widget URL")
         if self.PAYLUK_STAGING_SELLER_BANK_ENABLED and not self.PAYLUK_STAGING_RECONCILIATION_ENABLED:
             raise ValueError('Seller bank setup requires staging reconciliation')
         if self.PAYLUK_STAGING_BUYER_WALLET_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
