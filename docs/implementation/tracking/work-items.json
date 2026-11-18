@@ -86,7 +86,7 @@
         "E-C02-004",
         "E-C02-005"
       ],
-      "next_action": "Confirm financial-policy compatibility (receipt timers, item/quantity/refunds, fees/waivers/reversals, delivery/bank payouts), and actual production API quota/capacity with Payluk. Internal create/bind/session fences and shared budgeting are implemented; capture/coordinator and approved UI acceptance remain pending. No financial-policy or production-capacity acceptance inferred from staging tests."
+      "next_action": "Review Payluk written custody/release, customer/account, verification/payout, canonical-finality and production-capacity responses against PLK-01\u201304, PLK-10\u201314 and PLK-16 in docs/commerce/payluk-provider-acceptance-matrix.md. Capture/coordinator, approved local UI, durable monitoring and local safeguards are implemented; actual seller release/routing/payout adapters and real provider lifecycle acceptance remain pending. Local/sandbox evidence does not establish partner acceptance."
     },
     {
       "id": "DEC-02",
@@ -164,7 +164,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Owner amendment 2026-11-18: 5% pre-promotion agreed merchandise commission, unchanged qualifying 30-day waiver; new disclosed voluntary refunds retain actual original provider fees and only already-collected commission with exact buyer consent. Seller-fault/undelivered remedies remain full entitlements. Historical paid terms stay locked. Provider fee/tax, released/partial refund and collection/custody contracts remain pending; see docs/product/launch-commercial-policy.md. Owner also approved optional same-store redemption of seller-owed protected-refund shortfalls; the supported sub-minimum remedy is implemented, separate from wallet cash, with exact consent, atomic reservation/retry/restoration accounting and the standard-escrow minimum enforced. Exact live monetary supplement and other partner acceptance remain item 4/5 gates. See docs/commerce/refund-store-credit.md.",
+      "next_action": "Owner amendment 2026-11-18: 5% pre-promotion agreed merchandise commission, unchanged qualifying 30-day waiver; new disclosed voluntary refunds retain actual original provider fees and only already-collected commission with exact buyer consent. Seller-fault/undelivered remedies remain full entitlements. Historical paid terms stay locked. Provider fee/tax, released/partial refund and collection/custody contracts remain pending; see docs/product/launch-commercial-policy.md. Owner also approved optional same-store redemption of seller-owed protected-refund shortfalls; the supported sub-minimum remedy is implemented, separate from wallet cash, with exact consent, atomic reservation/retry/restoration accounting and the standard-escrow minimum enforced. Exact live monetary supplement and other partner acceptance remain item 4/5 gates. See docs/commerce/refund-store-credit.md. Use PLK-05\u201309 and PLK-15 in docs/commerce/payluk-provider-acceptance-matrix.md to review the pending partner answer; retain 5% pre-promotion commission, eligible waitlist waiver, exact voluntary deductions and protected seller-fault entitlement unless the owner explicitly changes policy.",
       "confirmed_pre_dispatch_refund": "Return allocated prepaid delivery on pre-dispatch cancellations. Voluntary refunds may retain disclosed original processing fees and only already-collected commission after buyer confirmation. Seller-fault/deadline remedies preserve full entitlement."
     },
     {
@@ -207,7 +207,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Commercial allocation questions answered: proportional eligible merchant discounts, actual-paid proportional quantity refunds, pre-promotion commission with proportional reversal, fault-only delivery refunds and rejection of commission/provider-fee shortfalls. Exact arithmetic implemented; final financial snapshots/ledger/refund execution and verified provider/tax allocations still required before payable checkout. Do not infer unknown provider fees."
+      "next_action": "Owner-approved exact allocation, frozen financial snapshots, commission arithmetic and supported local ledger/refund paths are implemented. Existing paid terms stay locked. The amended commercial policy retains actual original fees and only already-collected commission on disclosed voluntary refunds; protected seller-fault refunds remain full entitlements. Confirm provider-only fee/commission/delivery/tax composition and exact partial/refund mappings against PLK-04\u201309 and PLK-15 in docs/commerce/payluk-provider-acceptance-matrix.md before payable launch; unknown provider costs are not zero."
     },
     {
       "id": "DEC-13",
@@ -1466,7 +1466,8 @@
         "E-C02-030",
         "E-C02-031",
         "E-C02-032",
-        "E-C02-033"
+        "E-C02-033",
+        "E-C02-034"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1639,10 +1640,12 @@
         "api/v1/database/migrations/versions/c03q20261118q_commission_poll.py",
         "verification/test_payluk_commission_poll.py",
         "docs/commerce/payluk-commission-polling.md",
-        "docs/commerce/payluk-item-3-closeout.md"
+        "docs/commerce/payluk-item-3-closeout.md",
+        "docs/commerce/payluk-provider-acceptance-matrix.md",
+        "docs/commerce/payluk-provider-response-template.md"
       ],
       "blocker": "Payluk item 3 current local work cycle is rounded off. Supported staging receipt/refund/credit/bank-setup/proceeds, commission reconciliation/update/polling and provider-neutral release/payout safeguards are implemented with evidence. Actual Payluk seller release, exact per-sale commission routing/collection initiation and merchant eligibility/payout API/adapter wiring remain unimplemented, blocked by the requested partner schemas and financial responsibilities. The owner has sent the clarification email; no response is accepted yet. Item 4 partner agreement and item 5 complete real lifecycle/bank acceptance remain pending. Item 3 is not marked fully complete and its remaining implementation has not been reassigned to items 4/5. Production/buyer payments remain disabled.",
-      "next_action": "Resume fixed item 3 after the Payluk clarification response: map supported custody/release, exact commission/waiver/fee routing and merchant verification/beneficiary/payout schemas to docs/commerce/payluk-item-3-closeout.md; implement the three remaining integrations and verify their listed acceptance scenarios. No additional preparatory expansion is planned while the contract gaps remain unchanged. Preserve all prior sale/refund policies and default-off financial gates.",
+      "next_action": "Item 4 acceptance pack is prepared. Review the pending Payluk reply row by row using docs/commerce/payluk-provider-acceptance-matrix.md and docs/commerce/payluk-provider-response-template.md. Record source/date/environment, exact schemas and fee/custody/verification responsibilities, unresolved limitations and acceptance separately. Preserve approved product policy; resolve any necessary changes with owner direction. Then unblock the remaining item 3 release/routing/payout integrations with their acceptance cases. Full provider-backed lifecycle/bank acceptance remains item 5. C-02 and item 3 remain blocked; production/buyer payments stay disabled.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6142,6 +6145,23 @@
         "docs/commerce/payluk-item-3-closeout.md",
         "docs/commerce/payluk-completion-checklist.md",
         "docs/implementation/evidence/c-02-commission-polling-2026-11-18.md"
+      ]
+    },
+    {
+      "id": "E-C02-034",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-18",
+      "revision": "Backend base 90a1429; item 4 documentation and tracker preparation only",
+      "environment": "Review of approved policy, existing evidence and pending provider questions; no provider response, network probe or financial operation",
+      "commands": [
+        "Prepared sixteen separately tracked provider requirement rows, capability/acceptance evidence rules, worked commercial cases and reusable response worksheet",
+        "Documentation-only work; no new runtime or provider acceptance test claimed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-provider-acceptance-matrix.md",
+        "docs/commerce/payluk-provider-response-template.md",
+        "docs/commerce/payluk-completion-checklist.md"
       ]
     }
   ],

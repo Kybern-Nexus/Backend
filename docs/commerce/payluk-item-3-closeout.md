@@ -65,3 +65,5 @@ implement the corresponding adapters, then run their acceptance scenarios.
 Item 4 records partner agreement to the financial rules; item 5 proves the actual
 complete provider-backed order lifecycle and bank outcomes. Neither is inferred
 from the local tests or this document.
+
+The item 4 [acceptance matrix](payluk-provider-acceptance-matrix.md) and [response worksheet](payluk-provider-response-template.md) now provide the structured handoff for reviewing the pending reply. Preparing them does not close any provider gap or change the implementation status above.

@@ -1,0 +1,109 @@
+# Payluk item 4 — provider acceptance matrix
+
+Prepared 18 November 2026. **Status: awaiting provider response; no capability is
+accepted by this document.** The owner reports sending the clarification email.
+There is no recorded reply or accepted supplementary contract yet.
+
+Item 4 establishes whether the partner contract fits the agreed product. It does
+not implement the remaining item 3 adapters or prove item 5's real lifecycle.
+The controlling commercial policy is [launch policy](../product/launch-commercial-policy.md);
+remaining integration work is [item 3 closeout](payluk-item-3-closeout.md).
+
+## Matrix
+
+Each row starts `awaiting_reply`, with MartsPlaza acceptance `not_assessed`.
+Change rows independently as evidence arrives; an answer to one row does not
+approve adjacent requirements. The evidence column states what must be obtained,
+not what has already been confirmed.
+
+| ID | Area / MartsPlaza requirement | Required provider evidence | Status / acceptance | Unblocks |
+| --- | --- | --- | --- | --- |
+| PLK-01 | Payluk holds buyer/refund/seller funds; MartsPlaza does not receive customer funds into its own bank account. Separate actual company commission from customer money. | Written funds-flow/account structure and each party's financial/compliance responsibilities, agreements and onboarding conditions. API access alone does not establish custody or licensing responsibilities. | awaiting_reply / not_assessed | Custody decision, release and launch |
+| PLK-02 | Separate buyer and merchant customer balances/authority, including a merchant who also shops; do not confuse customer wallets with MartsPlaza's company wallet. | Customer/account ownership model, supported account types, limits, authorization headers and identifiers for each financial leg. | awaiting_reply / not_assessed | Customer binding and payout/refund adapters |
+| PLK-03 | Release only on satisfactory receipt or eligibility three days after verified delivery/pickup; disputed quantities remain held. Prevent independent early seller claims. | Supported release endpoints, provider-controlled hold/claim rules, timer origin, disputes and automatic claim/release behaviour. Confirm compatibility with provider delivery-window claim rules. | awaiting_reply / not_assessed | Seller release adapter |
+| PLK-04 | Item/quantity holds and partial release/refunds without unnecessarily holding every item. | Supported escrow granularity, exact partial-quantity/amount request schemas, cumulative limits and canonical allocation/correlation. | awaiting_reply / not_assessed | Item-level release/refund integration |
+| PLK-05 | Exact 5% of agreed merchandise before promotion, excluding delivery; eligible waitlist merchant's first 30 days waived; historic locked terms preserved. | Per-sale exact commission/waiver mechanism, company-wallet routing, collection timing and canonical receipts. Explain any alternative to account-wide percentages and sub-minimum collection. | awaiting_reply / not_assessed | Commission routing/collection initiation |
+| PLK-06 | Distinguish provider-only charges, company commission, merchant net, delivery and tax; unknown costs cannot become zero. | Actual quote/fee bases, rounding, VAT/tax fields, fee composition, delivery routing and which parties pay each charge. Identify what the escrow `fee` includes. | awaiting_reply / not_assessed | Checkout and settlement mappings |
+| PLK-07 | Approved refunds credit a provider-held buyer wallet; wallet credit is not bank receipt. Cancellation before dispatch returns the canceled delivery share. | Full held-escrow refund sequence, exact principal/fee/delivery credit fields, customer correlation, account balance and refund ownership contracts. | awaiting_reply / not_assessed | Existing refund-path partner acceptance |
+| PLK-08 | Partial refunds and refunds after release; seller-fault buyers retain full approved entitlement even when replacement is declined. | Supported funding/return sequence after release, seller-balance insufficiency behaviour, item/quantity allocations and exact original-fee top-ups. | awaiting_reply / not_assessed | Deferred refund/recovery paths |
+| PLK-09 | Preserve small owed balances. Bank minimum, standard escrow minimum and wallet-transfer minimum are distinct. Optional store credit is not wallet cash. | Exact minima/units, below-minimum supplement mechanism, aggregation/adjustment options and whether mixed credit/cash can produce a supported checkout. | awaiting_reply / not_assessed | Small protected-refund cash supplement and checkout limits |
+| PLK-10 | MartsPlaza owns platform admission and optional CAC badge. Financial identity/account-ownership requirements must be explicit; name resolution is insufficient. Individuals need not become registered companies merely to sell. | Who performs each check; direct/hosted APIs or accepted external verification providers/evidence; required data/consent, individual/business differences, eligibility, expiry and revocation. Distinguish merchant and refund-buyer requirements. | awaiting_reply / not_assessed | Merchant verification/eligibility integration |
+| PLK-11 | Independently requested withdrawals, confirmed beneficiary and exact fresh fee consent; minimum bank net plus enough funds for the fee. | Quote/intent/execution schemas, limits, VAT, gross debit versus bank net, expiry and beneficiary matching. State which calls reserve/debit funds and which only quote. | awaiting_reply / not_assessed | Seller payout API/adapter and bank acceptance |
+| PLK-12 | Submit once, recover uncertainty by lookup, prevent duplicate transfer/collection; reconcile failures and reversals. | Idempotency guarantees/reference scope, supported lookup keys, unknown/not-found semantics, retry constraints, refund of failed-transfer fees and reversal evidence. | awaiting_reply / not_assessed | Durable release/payout execution mappings |
+| PLK-13 | Signed notifications plus authoritative scoped reads; merchant/customer/order legs must correlate. An accepted request or wallet balance is not proof of bank credit. | Event catalogue, signature/retry/order rules, stable resource IDs, canonical lookup schemas, timestamp meanings and exact states/fields proving wallet receipt, company collection and final bank outcome. | awaiting_reply / not_assessed | Canonical adapters and item 5 evidence |
+| PLK-14 | Monitoring/backpressure must fit actual quota and financial finality; missing webhooks must be recoverable. | Production/test rate and account-capacity limits, recommended polling/batch/statement APIs, consistency windows, reversal horizon/finality and operational outage/escalation support. | awaiting_reply / not_assessed | Monitoring configuration and launch capacity |
+| PLK-15 | Voluntary refunds retain actual non-refundable original charges and only already-collected commission after exact consent. Protected seller-fault fees remain seller-funded. | Refundability of each fee/commission leg, exact funding/debit routes, fee reversals, contractual ability to retain these charges and how historical transactions are represented. | awaiting_reply / not_assessed | Refund fee-policy partner acceptance |
+| PLK-16 | Private evidence, limited sharing and clear processor/operating responsibilities; no assumed test/live equivalence. | Required commercial/data terms, relevant retention/export/rights responsibilities, verification-data handling, key/IP controls, test/live differences and support process. | awaiting_reply / not_assessed | Provider agreement and launch operating contract |
+
+## Existing evidence to use, without overstating it
+
+The starting references are [seller settlement contract gaps](payluk-seller-settlement-contract.md),
+[buyer wallet scope](payluk-buyer-wallet.md), [refund funding questions](payluk-bank-refund-provider-questions.md),
+[merchant bank setup](payluk-seller-bank-setup.md), and the recorded
+[commission polling implementation](payluk-commission-polling.md).
+They distinguish limited sandbox observations/public descriptions from local
+synthetic tests and unconfirmed partner capabilities. These inputs should help
+make follow-ups precise; they do not upgrade any matrix row to accepted.
+The separate refund support draft is historical draft material, not proof that
+its exact text was included in the owner's email.
+
+## Evidence and acceptance rules
+
+Capability states:
+
+- `awaiting_reply`: no answer has been recorded.
+- `clarification_needed`: vague/partial answer, contradictory evidence or missing schema.
+- `documented_supported`: written provider confirmation plus referenced API/contract details.
+- `sandbox_verified`: a scoped sandbox observation also demonstrates the stated behaviour.
+- `documented_unsupported`: explicit provider evidence establishes the limitation. Missing public documentation alone is not proof of this state.
+
+MartsPlaza acceptance is separate: `not_assessed`, `pending_resolution`, or
+`accepted`. For each proposed acceptance, record the original provider evidence,
+endpoint/version/environment, interpretation against the controlling policy,
+limitations, responsible reviewer/role and date. Link sanitized test evidence
+where needed to resolve ambiguity. Never paste credentials, identity numbers,
+bank details or customer payloads into this repository.
+
+A broad “yes, we support marketplaces” or an undocumented SDK flag does not
+confirm all rows. Do not invent requests or infer production behaviour from a
+local mock, a sandbox intent, one successful collection or an aggregate balance.
+Routine engineering choices can proceed within approved requirements. A provider
+limitation that changes fees, custody, release timing, merchant admission or
+buyer protection needs an explicit product decision; it is not resolved by
+silently weakening the requirement.
+
+Use the [response worksheet](payluk-provider-response-template.md) for each row.
+A product change must identify the precise requirement and affected item 3/5
+acceptance, with owner direction recorded. Disabling a necessary launch feature
+does not itself complete the original provider requirement.
+
+## Worked contract checks
+
+These are expected product outcomes, not Payluk confirmations. Fees below are
+illustrative unless an actual provider quote is cited; every amount uses exact
+kobo and the original paid-sale terms.
+
+| Case | Expected outcome to ask Payluk to support |
+| --- | --- |
+| Normal ₦10,000 merchandise sale; no promotion/delivery; provider-only fee quoted as ₦200 | Company commission ₦500; seller entitlement ₦9,300 before an independently quoted withdrawal. |
+| Listed ₦10,000, agreed ₦9,000, merchant promotion ₦1,000; provider-only fee quoted as ₦160 | Buyer pays ₦8,000 merchandise; commission ₦450; seller entitlement ₦7,390. Delivery and tax, if any, remain separate. |
+| Same discounted sale during eligible merchant waiver | Commission ₦0; seller entitlement ₦7,840 using the same illustrative ₦160 provider charge. A global account rate must not charge other merchants incorrectly. |
+| Voluntary ₦10,000 refund with original non-refundable provider fee ₦200 | Wallet net ₦9,800 before commission collection; ₦9,300 if ₦500 company commission was actually collected and retained under the disclosed policy. No universal percentage replaces actual allocations. |
+| Protected seller-fault ₦10,000 refund, provider credits ₦9,800 | Buyer remains owed ₦200 by the seller. Confirm the exact cash funding route; optional buyer-elected same-store credit is an application remedy, not evidence of that transfer. |
+| ₦10,000 clothes + ₦5,000 shoes, delivery ₦1,500; shoes wrong | Protected approved shoes refund includes their ₦500 delivery share: ₦5,500 entitlement. Confirm partial financial execution; this does not presume a carrier refunds its booking. |
+| ₦1,000 goods minus ₦200 accepted store credit | ₦800 cash is below the current observed standard-escrow minimum. Obtain the supported minimum/alternative; never silently round or pretend checkout succeeded. |
+| Buyer requests ₦1,000 reaching their bank | Show fresh quoted fee/VAT, total wallet debit and bank net before consent. The quote/intent is not proof of bank receipt; small balances remain owed/held until a supported withdrawal is possible. |
+| Release, withdrawal or collection call times out | Persist uncertainty, lookup the original operation, reconcile exact parties/amounts and never blindly submit another financial instruction. |
+
+## Item 4 completion boundary
+
+Item 4 can be accepted when the applicable launch rows have adequate written
+partner evidence, reviewed API mappings and resolved incompatibilities against
+the agreed requirements. Any necessary sandbox clarification is separately
+recorded. The provider agreement can be established before implementing all item
+3 adapters; the full real lifecycle/bank acceptance remains item 5. Conversely,
+item 4 acceptance does not make those unfinished adapters implemented or enable
+production by itself.
+
+**Current outcome:** preparation complete; provider response and acceptance are
+pending. No status row is upgraded by creating this matrix.
