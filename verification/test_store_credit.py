@@ -167,6 +167,93 @@ def test_credit_has_same_store_and_buyer_boundary(credited):
         assert credit.balance(db, ctx[2], uuid4())["available_minor"] == 0
 
 
+def test_seller_obligation_survives_reservation_and_cancel_until_actual_payment(
+    credited,
+):
+    from api.modules.commerce import ledger, payouts, seller_obligations
+    from api.v1.app.user.models.user_model import User
+
+    ctx, _ = credited
+    with ctx[0]() as db:
+        values = seller_obligations.assess(db, ctx[3], ctx[1])
+        assert values["cash_refund_owed_minor"] == "0"
+        assert values["store_credit_owed_minor"] == "20000"
+        assert values["store_credit_reserved_minor"] == "0"
+        assert not values["refund_obligations_block_payout"]
+        assert not payouts.unresolved_store(db, ctx[3])
+        assert not seller_obligations.blocks_payout(db, uuid4())
+        summary = ledger.merchant_summary(db, db.get(User, ctx[1]))
+        assert summary["store_credit_owed_minor"] == "20000"
+        assert summary["withdrawals_enabled"] is False
+    order = new_order(credited)
+    with ctx[0].begin() as db:
+        values = seller_obligations.assess(db, ctx[3], ctx[1])
+        assert values["store_credit_owed_minor"] == "20000"
+        assert values["store_credit_reserved_minor"] == "20000"
+        orders.cancel(db, ctx[2], UUID(order["id"]))
+        values = seller_obligations.assess(db, ctx[3], ctx[1])
+        assert values["store_credit_owed_minor"] == "20000"
+        assert values["store_credit_reserved_minor"] == "0"
+    paid = new_order(credited)
+    aid = begin(ctx, paid, quote(paid))
+    observe(ctx, evidence(ctx, aid), now=utcnow() + timedelta(seconds=2))
+    with ctx[0]() as db:
+        values = seller_obligations.assess(db, ctx[3], ctx[1])
+        assert values["store_credit_owed_minor"] == "0"
+        assert not values["refund_obligations_block_payout"]
+        assert not seller_obligations.blocks_payout(db, ctx[3])
+
+
+def test_original_seller_debt_survives_store_owner_change(credited):
+    from api.modules.commerce import seller_obligations
+    from api.v1.app.store.models.store_model import Store
+
+    ctx, _ = credited
+    with ctx[0]() as db:
+        db.get(Store, ctx[3]).owner_id = ctx[2]
+        db.flush()
+        assert (
+            seller_obligations.assess(db, ctx[3], ctx[1])["store_credit_owed_minor"]
+            == "20000"
+        )
+        assert (
+            seller_obligations.assess(db, ctx[3], ctx[2])["store_credit_owed_minor"]
+            == "0"
+        )
+        assert not seller_obligations.blocks_payout(db, ctx[3])
+
+
+def test_outstanding_cash_refund_blocks_internal_payout_before_reservation(shortfall):
+    from api.modules.commerce import payouts
+    from api.v1.app.user.models.user_model import User
+
+    ctx, _, _, _, _ = shortfall
+    now = utcnow()
+    quote = payouts.TrustedPayoutQuote(
+        store_id=ctx[3],
+        provider="payluk",
+        beneficiary_token="synthetic-bank-token",
+        quote_id="synthetic-quote",
+        amount_minor=100000,
+        fee_minor=1000,
+        bank_net_minor=99000,
+        min_amount_minor=1,
+        max_amount_minor=1000000,
+        issued_at=now,
+        expires_at=now + timedelta(minutes=1),
+    )
+    with ctx[0]() as db:
+        with pytest.raises(HTTPException) as refused:
+            payouts.request(
+                db,
+                db.get(User, ctx[1]),
+                payouts.Request(client_id=uuid4(), amount_minor=100000),
+                quote,
+                now=now,
+            )
+        assert "reconciliation" in refused.value.detail
+
+
 def test_review_shows_goods_credit_and_cash_without_consuming(credited):
     ctx, gid = credited
     with ctx[0].begin() as db:
@@ -527,9 +614,13 @@ def test_verified_shortfall_requires_exact_buyer_consent_and_is_not_wallet_cash(
     shortfall,
 ):
     from api.modules.buyer_wallet import service as wallet
+    from api.modules.commerce import seller_obligations
 
     ctx, cfg, reference, oid, ident = shortfall
     with ctx[0].begin() as db:
+        initial = seller_obligations.assess(db, ctx[3], ctx[1])
+        assert initial["cash_refund_owed_minor"] == "20000"
+        assert initial["store_credit_owed_minor"] == "0"
         with pytest.raises(HTTPException):
             credit.accept_shortfall(
                 db, ctx[1], reference, acknowledged=True, expected_minor=20000
@@ -552,6 +643,10 @@ def test_verified_shortfall_requires_exact_buyer_consent_and_is_not_wallet_cash(
             == grant.id
         )
         assert credit.balance(db, ctx[2], ctx[3])["available_minor"] == 20000
+        liabilities = seller_obligations.assess(db, ctx[3], ctx[1])
+        assert liabilities["cash_refund_owed_minor"] == "0"
+        assert liabilities["store_credit_owed_minor"] == "20000"
+        assert not liabilities["refund_obligations_block_payout"]
         assert wallet.totals(db, ctx[2], cfg)["available_minor"] == 980000
         assert wallet.totals(db, ctx[2], cfg)["refund_pending_minor"] == 0
         assert wallet.totals(db, ctx[2], cfg)["same_store_credit_issued_minor"] == 20000
@@ -560,6 +655,13 @@ def test_verified_shortfall_requires_exact_buyer_consent_and_is_not_wallet_cash(
         )
         assert fact.data["store_credit_grant_id"] == str(grant.id)
         assert not fact.data["cash_payment_confirmed"]
+        from api.modules.buyer_wallet.models import WalletRefund
+
+        db.get(WalletRefund, ident).state = "review"
+        db.flush()
+        reviewed = seller_obligations.assess(db, ctx[3], ctx[1])
+        assert reviewed["refund_obligations_require_review"]
+        assert reviewed["refund_obligations_block_payout"]
 
 
 def test_failed_payment_frees_credit_but_late_capture_cannot_reuse_it(credited):
@@ -689,11 +791,13 @@ def test_real_browser_accepts_credit_and_uses_checkout_without_fake_cash(
             limits(route.dependant)
     with ctx[0].begin() as db:
         pair = sessions.create(db, db.get(User, ctx[2]), cfg)
+        merchant_pair = sessions.create(db, db.get(User, ctx[1]), cfg)
         order = db.get(CheckoutOrder, oid)
         line = order.snapshot["items"][0]
         data = {
             "cookieName": sessions.cookie_names(cfg)["access"],
             "access": pair.access,
+            "merchantAccess": merchant_pair.access,
             "order": str(oid),
             "store": str(order.store_id),
             "storeName": order.snapshot["store_name"],

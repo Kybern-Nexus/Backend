@@ -416,6 +416,11 @@ def submission_context(db, payout_id):
 
 
 def unresolved_store(db, store_id):
+    from .seller_obligations import blocks_payout
+
+    if blocks_payout(db, store_id):
+        return True
+
     from .dispute_models import DisputeCase
 
     from .after_sales_models import AfterSaleSettlement, RefundOperation

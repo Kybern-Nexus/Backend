@@ -8,6 +8,7 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
 )
@@ -60,6 +61,7 @@ class StoreCreditUse(Base):
     created_at = Column(DateTime(timezone=True), nullable=False)
     consumed_at = Column(DateTime(timezone=True))
     __table_args__ = (
+        Index("ix_store_credit_use_store_state", "store_id", "state"),
         CheckConstraint(
             "amount_minor>0 AND amount_minor<=9007199254740991 AND state IN ('reserved','released','consumed')",
             name="ck_store_credit_use",

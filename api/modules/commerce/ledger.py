@@ -603,6 +603,9 @@ def merchant_summary(db, user):
     from .payouts import unresolved_store
 
     store = merchant_store(db, user)
+    from .seller_obligations import assess
+
+    obligations = assess(db, store.id, user.id)
     rows = db.execute(
         select(LedgerEntry.account, func.sum(LedgerEntry.amount_minor))
         .join(LedgerJournal, LedgerJournal.id == LedgerEntry.journal_id)
@@ -636,6 +639,7 @@ def merchant_summary(db, user):
     )
     return {
         "store_name": store.store_name,
+        **obligations,
         "currency": "NGN",
         "amount_unit": "kobo_decimal_string",
         "policy": POLICY,

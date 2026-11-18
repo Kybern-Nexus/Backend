@@ -50,3 +50,5 @@ Current refund amendment (18 November 2026): voluntary refunds retain the actual
 original processing fee and only already-collected commission, with exact buyer
 confirmation. Protected seller-fault refunds remain full entitlements. See
 [launch commercial policy](../product/launch-commercial-policy.md) for the controlling rules.
+
+Seller refund-liability projection and payout request/pre-submission fences are now implemented; see [seller refund obligations](seller-refund-obligations.md). Accepted credit remains owed until canonical payment consumes it. This does not enable release or bank execution.
