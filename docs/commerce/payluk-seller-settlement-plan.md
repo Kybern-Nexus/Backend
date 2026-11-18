@@ -9,7 +9,7 @@ Implemented: original-sale/seller/receipt/refund preflight, changed release-inte
 coverage detection, canonical review fences and narrow zero-local-commission
 seller-credit evidence checks. The operator report is read-only and survives
 production session expiration. See [the exact implementation and provider
-questions](payluk-seller-settlement-contract.md). Item 3 remains in progress:
+questions](payluk-seller-settlement-contract.md). Item 3 is currently blocked:
 actual release, commission collection and seller bank withdrawals are outstanding.
 
 Existing foundations: item receipt/release coverage, dispute holds, immutable
@@ -23,7 +23,7 @@ seller wallet ledger.
    refund obligations and exact cumulative quantities before the first call.
 2. Establish provider-supported release and commission routing. Freeze the
    existing sale's agreed 5% pre-promotion basis or eligible 30-day waiver; exclude
-   delivery and reverse commission on refunded quantities. A local journal alone
+   delivery and apply the controlling launch commercial/refund policy. A local journal alone
    must never be represented as collected MartsPlaza revenue.
 3. Reconcile canonical seller credits and platform commission receipts separately;
    only verified eligible proceeds become available. Preserve original fees and
@@ -58,3 +58,7 @@ Canonical merchant commission receipt reconciliation is now implemented as a bou
 Verified notifications for bound commissions now flow through durable update jobs and a bounded catch-up sweep. Pending or conflicting updates fence payout and voluntary refund decisions before background application. This verified-update path is now supplemented by the bound-receipt polling described below; financial write adapters remain disabled. See [commission update handling](payluk-commission-updates.md).
 
 Durable missing-webhook polling for already-bound commission receipts is now implemented with shared request budgeting, deadline-based financial fences, encrypted latest-response proof and bounded recovery. It does not initiate collection or enable release/withdrawal adapters. See [commission polling](payluk-commission-polling.md).
+
+## Current cycle closeout
+
+Available local implementation is rounded off. Item 3 is blocked on the Payluk contract response, not complete. The [closeout](payluk-item-3-closeout.md) records completed scope and the exact remaining release/routing/payout implementation and acceptance. Do not expand this work cycle with more preparatory slices while those contract gaps remain unchanged.

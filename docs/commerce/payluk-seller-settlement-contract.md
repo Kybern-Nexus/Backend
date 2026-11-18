@@ -1,6 +1,6 @@
 # Payluk seller settlement: implementation and contract gap
 
-18 November 2026. Fixed checklist **item 3 remains in progress**. No financial
+18 November 2026. Fixed checklist **item 3 is blocked pending Payluk confirmation**. Available local work is rounded off; see [the closeout](payluk-item-3-closeout.md). No financial
 adapter is registered and no seller release, commission collection or bank
 withdrawal is enabled by this work.
 
@@ -74,7 +74,7 @@ confirms the inspected seller credit's net/fee representation, not MartsPlaza
 commission collection, waiver compliance or the application's release flow.
 Sanitized observations and public source hashes are in the evidence JSON.
 
-## Exact questions for Payluk (draft, not sent)
+## Exact questions for Payluk (clarification email reported sent by owner)
 
 1. What supported API represents the fixed ₦450 commission and per-escrow ₦0
    waiver in the worked case? Please provide the request and canonical settlement
@@ -88,11 +88,9 @@ Sanitized observations and public source hashes are in the evidence JSON.
 4. Can customer claims/release be restricted to MartsPlaza's verified receipt or
    verified-receipt-plus-three-day window? The documented one-day-after-delivery-
    window claim is not our automatic-release rule.
-5. Which canonical customer KYC/BVN and bank verification fields authorize a
-   merchant customer's payout, and which documented flow obtains them? The
-   platform business account's verification is not every seller's verification.
+5. What identity and bank-ownership checks does Payluk require for merchant-customer payouts? Does it provide the APIs/hosted flow, or accept MartsPlaza verification from an external provider? What evidence, eligibility, expiry and revocation contracts apply? MartsPlaza platform/CAC approval is distinct from financial payout eligibility.
 
-Voluntary refunds now follow the owner-approved retained-fee policy; seller-fault funding remains unresolved. No additional fee,
+Voluntary refunds now follow the owner-approved retained-fee policy; exact protected-refund monetary supplements remain partner-dependent; the optional small-shortfall store-credit remedy is implemented. No additional fee,
 waiver, custody, batching or refund policy is inferred here. These questions belong
 to existing checklist item 4; the complete provider-backed lifecycle is item 5.
 
