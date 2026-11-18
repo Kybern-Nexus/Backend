@@ -64,3 +64,16 @@ credit acceptance must not certify wallet/bank cash. Exact monetary supplement
 execution, partial/released refunds, fee/finality/custody contracts and actual
 provider-backed lifecycle remain explicit item 4/5 gates. Item 3 seller release,
 commission collection and withdrawals remains in progress.
+
+### Remote-update merge verification
+
+Merged remote development commits through `505f9a4`, preserving configurable
+Compose bind hosts and port defaults. Additional credit, discovery, media and logo
+verification returned 66 passed, 1 skipped and 2 Elasticsearch index-creation
+failures (`SearchUnavailable`). Repeating the discovery/search group returned
+21 passed and 1 remaining Elasticsearch index-creation failure. The shared
+Elasticsearch node reported green health and 87% disk usage; the index-creation
+timeout remains an environment/search verification limitation, not a passing
+search acceptance result. Credit and logo checks in the merged run passed. The
+previous final 69-check credit/checkout/payment/browser validation remains the
+refund-credit acceptance evidence. No provider financial acceptance is inferred.
