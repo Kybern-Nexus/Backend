@@ -1,0 +1,97 @@
+# Payluk seller settlement: implementation and contract gap
+
+18 November 2026. Fixed checklist **item 3 remains in progress**. No financial
+adapter is registered and no seller release, commission collection or bank
+withdrawal is enabled by this work.
+
+## Implemented
+
+`api/infrastructure/payluk_seller_settlement.py` builds an immutable, read-only
+preflight from the original sealed Payluk order/attempt, frozen ledger terms,
+current seller identity, receipt/quantity coverage and any active release intent.
+It checks existing payment recovery, original-fee/refund obligations, known
+canonical settlement review and changed intent coverage. Commission is read from
+the paid sale; it is never recomputed from today's merchant settings.
+
+The report separates local eligibility from partner acceptance. A full verified
+receipt does not prove that MartsPlaza has collected commission. A provider
+wallet balance does not prove that one order settled or that a bank received
+money. Delivery remains separate from seller proceeds and platform revenue.
+
+A strict evidence validator handles the narrow full-escrow case where the frozen
+local terms owe no MartsPlaza commission and contain no delivery charge. It
+requires original escrow identity/terms, completed—not seller-claimed—status,
+exact successful seller credit, original token/customer/currency and exact net
+and fee. Stale or locally blocked contexts are rejected. Its result is evidence,
+not `TrustedRelease`, a bank receipt or acceptance of the provider fee split.
+Nonzero commission and delivery require separate validated routing contracts.
+
+The builder owns its transaction, preserves buyer/order/attempt lock ordering and
+returns plain immutable values that survive production session expiration. It
+creates no ledger journals, release intents or provider requests.
+
+Internal operator usage, with the existing staging/reconciliation configuration:
+
+```sh
+.venv/bin/python scripts/report_payluk_seller_settlement.py --order-reference MP-EXAMPLE
+```
+
+Use an actual public order reference. The output contains no internal customer,
+item or escrow identifiers, bank details or credentials. This is an operator
+report, not a public endpoint or a substitute for merchant authorization.
+
+## Why automatic commission routing is still blocked
+
+The current public fees documentation describes an account-wide merchant
+commission configured in the Payluk dashboard. The published standard escrow
+creation schema does not expose a per-escrow commission amount or waiver.
+That is a documentation gap requiring partner confirmation, not proof that a
+private capability cannot exist.
+
+MartsPlaza's agreed policy needs both per-merchant 30-day waivers and commission
+on the negotiated price before merchant promotions. Setting the merchant account
+rate globally to 3% cannot implement that faithfully.
+
+Worked acceptance case, assuming Payluk quotes a ₦160 provider-only fee:
+
+| Component | Regular merchant | Eligible waitlist merchant |
+| --- | ---: | ---: |
+| Agreed price before promotion | ₦9,000 | ₦9,000 |
+| Merchant promotion | ₦1,000 | ₦1,000 |
+| Merchandise paid by buyer | ₦8,000 | ₦8,000 |
+| MartsPlaza commission | ₦270 | ₦0 |
+| Quoted provider-only charge | ₦160 | ₦160 |
+| Seller entitlement before bank withdrawal costs | ₦7,570 | ₦7,840 |
+
+Any delivery charge is a separate liability/routing decision. The quoted fee in
+this example is illustrative; implementation must read actual provider amounts.
+The escrow `fee` can include merchant commission, so it must not be treated as a
+provider-only charge while also deducting MartsPlaza commission a second time.
+
+A read-only check of an existing, separately funded synthetic sandbox escrow
+showed a successful seller credit of ₦196,000 with a recorded ₦4,000 fee. That
+confirms the inspected seller credit's net/fee representation, not MartsPlaza
+commission collection, waiver compliance or the application's release flow.
+Sanitized observations and public source hashes are in the evidence JSON.
+
+## Exact questions for Payluk (draft, not sent)
+
+1. What supported API represents the fixed ₦270 commission and per-escrow ₦0
+   waiver in the worked case? Please provide the request and canonical settlement
+   records, or the supported alternative to an account-wide percentage.
+2. How do canonical records distinguish provider-only fees, MartsPlaza commission,
+   seller net and delivery? Which reference/token/customer fields correlate each
+   movement, including commission reversals on refunded quantities?
+3. If collection uses a separate transfer, what route credits MartsPlaza's own
+   merchant wallet, how are sub-minimum amounts handled, and what prevents seller
+   withdrawals or direct claims from consuming uncollected commission?
+4. Can customer claims/release be restricted to MartsPlaza's verified receipt or
+   verified-receipt-plus-three-day window? The documented one-day-after-delivery-
+   window claim is not our automatic-release rule.
+5. Which canonical customer KYC/BVN and bank verification fields authorize a
+   merchant customer's payout, and which documented flow obtains them? The
+   platform business account's verification is not every seller's verification.
+
+The original refund-fee shortfall remains explicitly owner-deferred. No new fee,
+waiver, custody, batching or refund policy is inferred here. These questions belong
+to existing checklist item 4; the complete provider-backed lifecycle is item 5.

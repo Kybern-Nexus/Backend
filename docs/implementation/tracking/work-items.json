@@ -1457,7 +1457,8 @@
         "E-C02-021",
         "E-C02-022",
         "E-C02-023",
-        "E-C02-024"
+        "E-C02-024",
+        "E-C02-025"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1589,10 +1590,17 @@
         "docs/commerce/payluk-buyer-wallet.md",
         "docs/commerce/payluk-seller-settlement-plan.md",
         "frontend:components/commerce/buyer-wallet.tsx",
-        "frontend:app/account/wallet/page.tsx"
+        "frontend:app/account/wallet/page.tsx",
+        "api/infrastructure/payluk_seller_settlement.py",
+        "scripts/report_payluk_seller_settlement.py",
+        "verification/test_payluk_seller_settlement.py",
+        "verification/test_payluk_seller_preflight.py",
+        "docs/commerce/payluk-seller-settlement-contract.md",
+        "docs/implementation/evidence/c-02-seller-preflight-2026-11-18.md",
+        "docs/implementation/evidence/payluk-seller-contract-2026-11-18.json"
       ],
-      "blocker": "Item 1 is complete. Item 2 available staging work now includes full held-escrow refund workers, verified buyer-wallet credits/accounting, bank verification, separately consented fee quotes, reserved withdrawals, durable recovery and late-reversal monitoring with buyer UI. The original escrow-fee shortfall (10000 NGN refund credits 9800 NGN; seller still owes 200 NGN) is explicitly owner-deferred on 18 November. Partial/released-escrow and financial finality/custody contracts remain fixed item 4; actual provider-backed application/bank lifecycle acceptance remains item 5. Integration and buyer payments remain disabled pending those gates.",
-      "next_action": "Proceed with fixed item 3: reuse seller release, commission/waiver journals and payout controls, mapping the Payluk-supported release/commission routing before financial activation. Preserve the explicitly deferred original-fee obligation, without inferring a new fee policy. Follow docs/commerce/payluk-seller-settlement-plan.md and retain the fixed five-item checklist.",
+      "blocker": "Item 1 is complete. Item 2 available staging work now includes full held-escrow refund workers, verified buyer-wallet credits/accounting, bank verification, separately consented fee quotes, reserved withdrawals, durable recovery and late-reversal monitoring with buyer UI. The original escrow-fee shortfall (10000 NGN refund credits 9800 NGN; seller still owes 200 NGN) is explicitly owner-deferred on 18 November. Partial/released-escrow and financial finality/custody contracts remain fixed item 4; actual provider-backed application/bank lifecycle acceptance remains item 5. Integration and buyer payments remain disabled pending those gates. Fixed item 3 now has tested original-sale/seller/receipt/refund preflight and narrow canonical seller-credit evidence. Actual release/commission/withdrawal adapters are not enabled: documented global commission does not establish per-merchant waivers or the agreed pre-promotion basis, and fee composition must be explicit to avoid double charging.",
+      "next_action": "Continue fixed item 3 from its read-only preflight: establish the Payluk per-escrow commission/waiver, fee composition, merchant KYC and receipt-controlled release contracts; then bind durable release, distinct commission receipts and existing seller payout controls. Exact partner questions and worked amounts are in docs/commerce/payluk-seller-settlement-contract.md. Keep the original refund-fee shortfall owner-deferred; item 3 remains in progress, item 4 confirmation and item 5 lifecycle acceptance stay separate.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -5926,6 +5934,24 @@
         "docs/implementation/evidence/c-02-buyer-wallet-2026-11-18.md",
         "docs/commerce/payluk-buyer-wallet.md",
         "docs/commerce/payluk-completion-checklist.md"
+      ]
+    },
+    {
+      "id": "E-C02-025",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-18",
+      "revision": "Backend base 209e985 plus seller preflight/evidence change set",
+      "environment": "Disposable migrated PostgreSQL and isolated Redis; synthetic provider facts; separate read-only sandbox history inspection",
+      "commands": [
+        "Seller preflight/evidence, release orchestration and buyer-wallet suites: 74 passed",
+        "Fresh migration and empty c03h downgrade/re-upgrade passed",
+        "Production-style expired-session preflight, full receipt followed by dispute, refund obligation, changed seller and canonical review fences passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-02-seller-preflight-2026-11-18.md",
+        "docs/implementation/evidence/payluk-seller-contract-2026-11-18.json",
+        "docs/commerce/payluk-seller-settlement-contract.md"
       ]
     }
   ],

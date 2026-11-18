@@ -1,0 +1,37 @@
+{
+  "recorded_at": "2026-11-18",
+  "scope": "Fixed Payluk item 3; read-only discovery, not lifecycle acceptance",
+  "public_sources": [
+    {
+      "url": "https://docs.payluk.ng/concepts/fees-and-settlement",
+      "sha256": "22925fc27d3f31feb3d78253dcd2f4142dee32fb38115f524540bc222dfaea4d"
+    },
+    {
+      "url": "https://docs.payluk.ng/api-reference/escrow/create-escrow",
+      "sha256": "05c77df4022d4d3854a12ff814df14e46c169d0419dc03d82f12f00dd6ef17be"
+    },
+    {
+      "url": "https://docs.payluk.ng/api-reference/merchant-account/get-merchant-transactions",
+      "sha256": "21a6dff2d16f96bd15071fe532b1bc7edd56e1164b7c034978109e47db199e87"
+    },
+    {
+      "url": "https://docs.payluk.ng/api-reference/disputes/buyer-confirm-payment-standard",
+      "sha256": "cde656f9314f7b5055593f21285abac6e1547f8d9c37303e37ba206053e464c7"
+    }
+  ],
+  "sandbox_observation": {
+    "synthetic_customer": true,
+    "read_only": true,
+    "transaction_type": "escrow",
+    "credit_type": "credit",
+    "status": "success",
+    "currency": "NGN",
+    "seller_credit_minor": 19600000,
+    "reported_fee_minor": 400000,
+    "new_release_executed": false,
+    "commission_collection_proven": false,
+    "bank_payment_proven": false
+  },
+  "provider_acceptance": "pending",
+  "original_refund_fee_shortfall": "owner-deferred; unchanged"
+}

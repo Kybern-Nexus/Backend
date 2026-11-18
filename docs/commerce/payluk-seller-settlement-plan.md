@@ -5,6 +5,13 @@ item 2's exact original-fee shortfall and advance after the other available work
 This document records the implementation sequence; no seller release or bank
 withdrawal is enabled by it.
 
+Implemented: original-sale/seller/receipt/refund preflight, changed release-intent
+coverage detection, canonical review fences and narrow zero-local-commission
+seller-credit evidence checks. The operator report is read-only and survives
+production session expiration. See [the exact implementation and provider
+questions](payluk-seller-settlement-contract.md). Item 3 remains in progress:
+actual release, commission collection and seller bank withdrawals are outstanding.
+
 Existing foundations: item receipt/release coverage, dispute holds, immutable
 commission and waiver terms, provider-neutral release intents, proceeds journals,
 merchant KYC/bank controls, payout reservations, uncertain-result recovery and
