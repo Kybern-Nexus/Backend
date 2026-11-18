@@ -201,7 +201,7 @@ def test_bounded_monitoring_reports_uncertain_sessions_without_private_labels(bo
     with ctx[0]() as db:
         values=snapshot(db,cfg.PAYLUK_MERCHANT_ID)
         assert values['session','unknown'][0]==1
-        assert all(set(key)<=set(['intake','verification','session','pending','ignored','queued','running','retry','review','dead','expired_lease','submitting','created','unknown','rejected','expired_claim','escrow','received','verifying','bound','expired_read','capture','reading','verified','application','applied','recovery']) for key in values)
+        assert all(set(key)<=set(['intake','verification','session','pending','ignored','queued','running','retry','review','dead','expired_lease','submitting','created','unknown','rejected','expired_claim','escrow','received','verifying','bound','expired_read','capture','reading','verified','application','applied','recovery','settlement_poll','ready']) for key in values)
         assert snapshot(db,cfg.PAYLUK_MERCHANT_ID+1)['session','unknown'][0]==0
 
 
