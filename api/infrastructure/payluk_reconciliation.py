@@ -71,6 +71,9 @@ def sweep(factory, config, *, limit=25, now=None):
         from api.infrastructure.payluk_commission_updates import sync as sync_commissions
         with factory.begin() as db:
             count += sync_commissions(db, config=config, limit=min(limit, 100), now=now)
+        from api.infrastructure.payluk_commission_poll import sweep as sweep_commission_polls
+        with factory.begin() as db:
+            count += sweep_commission_polls(db, config, limit=min(limit, 100), now=now)
     with factory.begin() as db:
         from api.modules.buyer_wallet.runner import sweep as sweep_wallet
         count += sweep_wallet(db, config, limit=min(limit, 100), now=now)

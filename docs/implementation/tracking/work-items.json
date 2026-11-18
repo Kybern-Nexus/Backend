@@ -1464,7 +1464,8 @@
         "E-C02-028",
         "E-C02-029",
         "E-C02-030",
-        "E-C02-031"
+        "E-C02-031",
+        "E-C02-032"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1632,10 +1633,14 @@
         "api/modules/commerce/commission_safety.py",
         "api/v1/database/migrations/versions/c03p20261118p_commission_resources.py",
         "verification/test_payluk_commission_updates.py",
-        "docs/commerce/payluk-commission-updates.md"
+        "docs/commerce/payluk-commission-updates.md",
+        "api/infrastructure/payluk_commission_poll.py",
+        "api/v1/database/migrations/versions/c03q20261118q_commission_poll.py",
+        "verification/test_payluk_commission_poll.py",
+        "docs/commerce/payluk-commission-polling.md"
       ],
-      "blocker": "Item 1 is complete. Item 2 supported staging/application implementation includes held-escrow refunds, verified buyer-wallet credits, bank verification, exact withdrawal-fee consent, reserved payouts, recovery and late-reversal controls. The owner-approved small protected-refund shortfall remedy is implemented: explicit same-store credit acceptance, original-seller debt, frozen goods/credit/cash checkout, atomic reservation/consumption and refund restoration. Credit is never wallet cash; declined credit and unsupported monetary supplements remain owed/pending. Exact Payluk monetary supplement execution, partial/released-escrow, fee/finality/custody contracts remain item 4; actual provider-backed application/bank acceptance remains item 5. Item 3 has canonical merchant commission receipt reconciliation, durable verified-update processing and catch-up, authenticated identity backfill, pending/review financial-read fences, immutable encrypted evidence and review holds, seller preflight/credit evidence, merchant bank setup, original-seller refund-liability display and unresolved-cash payout request/pre-submission fences, but actual seller release, commission collection and withdrawals remain unfinished. Production/buyer payments stay disabled pending acceptance.",
-      "next_action": "Await the Payluk clarification response reported sent by owner: confirm exact per-sale commission routing/waivers and fee composition, receipt-controlled release, and accepted merchant identity/bank/payout eligibility. Canonical commission receipt reconciliation, durable verified-update handling, bounded local catch-up and pre-worker financial safety reads are implemented. Continue fixed item 3 with supported release/routing, provider polling for missing commission webhooks and seller payouts once contracts are established. Item 2 supported implementation remains complete; items 4/5 provider contracts and actual lifecycle acceptance remain pending. Production/buyer payments stay disabled.",
+      "blocker": "Item 1 is complete. Item 2 supported staging/application implementation includes held-escrow refunds, verified buyer-wallet credits, bank verification, exact withdrawal-fee consent, reserved payouts, recovery and late-reversal controls. The owner-approved small protected-refund shortfall remedy is implemented: explicit same-store credit acceptance, original-seller debt, frozen goods/credit/cash checkout, atomic reservation/consumption and refund restoration. Credit is never wallet cash; declined credit and unsupported monetary supplements remain owed/pending. Exact Payluk monetary supplement execution, partial/released-escrow, fee/finality/custody contracts remain item 4; actual provider-backed application/bank acceptance remains item 5. Item 3 has canonical merchant commission receipt reconciliation, durable verified-update processing/catch-up and bound-receipt GET polling with persisted freshness/review fences, authenticated identity backfill, pending/review financial-read fences, immutable encrypted evidence and review holds, seller preflight/credit evidence, merchant bank setup, original-seller refund-liability display and unresolved-cash payout request/pre-submission fences, but actual seller release, commission collection and withdrawals remain unfinished. Production/buyer payments stay disabled pending acceptance.",
+      "next_action": "Await Payluk clarification to finalize exact per-sale commission routing/waivers and fee composition, receipt-controlled release, and accepted merchant identity/bank/payout eligibility. Bound commission receipt reconciliation, durable verified updates/catch-up and missing-webhook GET polling with persisted financial freshness/review fences are implemented for staging. Complete actual seller release, initial commission routing/collection and withdrawals under fixed item 3 once the supported partner contracts are established. Items 4/5 production capacity, financial finality and real provider lifecycle acceptance remain pending. Production/buyer payments stay disabled.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6099,6 +6104,24 @@
       "report_paths": [
         "docs/implementation/evidence/c-02-commission-updates-2026-11-18.md",
         "docs/commerce/payluk-commission-updates.md",
+        "docs/commerce/payluk-completion-checklist.md"
+      ]
+    },
+    {
+      "id": "E-C02-032",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-18",
+      "revision": "Backend base 3e35781 plus bound commission polling; Frontend unchanged",
+      "environment": "Disposable PostgreSQL, isolated Redis, synthetic merchant GET responses; real database job consumption, no actual provider or AMQP execution",
+      "commands": [
+        "Final combined commission/poll/update/refund/settlement/wallet/credit/seller/payout/settings/isolation suite: 355 passed, 1 opt-in browser case skipped",
+        "Fresh migration to c03q, empty downgrade/re-upgrade and populated monitor downgrade rejection passed",
+        "Focused Ruff, diff checks and Compose config --quiet passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-02-commission-polling-2026-11-18.md",
+        "docs/commerce/payluk-commission-polling.md",
         "docs/commerce/payluk-completion-checklist.md"
       ]
     }

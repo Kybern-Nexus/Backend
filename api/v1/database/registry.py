@@ -132,4 +132,4 @@ from api.infrastructure.payluk_seller_bank_models import PaylukSellerBank, Paylu
 from api.modules.commerce.refund_fee_models import CommissionCollection, RefundFeeConsent  # noqa: F401
 
 from api.modules.commerce.store_credit_models import StoreCredit, StoreCreditUse, StoreCreditEvent  # noqa: F401
-from api.infrastructure.payluk_commission_models import PaylukCommissionObservation  # noqa: F401
+from api.infrastructure.payluk_commission_models import PaylukCommissionObservation, PaylukCommissionPoll  # noqa: F401

@@ -133,3 +133,7 @@ and reconciliation, and is rejected in production. Compose uses
 refunds and separately confirmed buyer withdrawals; it does not solve original
 fee shortfalls or establish partial/released-escrow capabilities. See
 [buyer refund wallet](../commerce/payluk-buyer-wallet.md).
+
+### Bound commission monitoring (staging)
+
+`PAYLUK_STAGING_COMMISSION_POLL_ENABLED` defaults to false and requires staging application/reconciliation. `PAYLUK_COMMISSION_POLL_INTERVAL_SECONDS` defaults to 900; `PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS` to 3600; `PAYLUK_COMMISSION_POLL_WINDOW_SECONDS` to 2592000. Freshness must cover interval plus read timeout. Compose uses matching `MP_` variables in the shared Payluk environment. Existing account-wide request budgeting, leases, timeouts and verification-attempt limits apply. Persisted monitoring holds remain effective if the flag is disabled. See [operational scope](../commerce/payluk-commission-polling.md).

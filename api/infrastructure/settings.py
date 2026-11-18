@@ -144,6 +144,10 @@ class Settings(BaseSettings):
     PAYLUK_STAGING_APPLY_ENABLED: bool = False
     PAYLUK_STAGING_CAPTURE_ENABLED: bool = False
     PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED: bool = False
+    PAYLUK_STAGING_COMMISSION_POLL_ENABLED: bool = False
+    PAYLUK_COMMISSION_POLL_INTERVAL_SECONDS: int = Field(default=900, ge=60, le=86400)
+    PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS: int = Field(default=3600, ge=120, le=172800)
+    PAYLUK_COMMISSION_POLL_WINDOW_SECONDS: int = Field(default=2592000, ge=86400, le=7776000)
     PAYLUK_STAGING_BUYER_WALLET_ENABLED: bool = False
     PAYLUK_STANDARD_MINIMUM_MINOR: int = Field(default=100000, ge=1, le=9007199254740991)
     PAYLUK_TRANSFER_MINIMUM_MINOR: int = Field(default=100000, ge=1, le=9007199254740991)
@@ -276,6 +280,10 @@ class Settings(BaseSettings):
             raise ValueError("Payluk staging application requires capture verification")
         if self.PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
             raise ValueError("Settlement polling requires staging capture verification")
+        if self.PAYLUK_STAGING_COMMISSION_POLL_ENABLED and not self.PAYLUK_STAGING_APPLY_ENABLED:
+            raise ValueError("Commission polling requires staging application")
+        if self.PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS < self.PAYLUK_COMMISSION_POLL_INTERVAL_SECONDS + self.PAYLUK_VERIFICATION_TIMEOUT_SECONDS:
+            raise ValueError("Commission freshness must cover the poll interval and read timeout")
         operational = (
             self.PAYLUK_STAGING_ONBOARDING_ENABLED
             or self.PAYLUK_STAGING_WEBHOOK_ENABLED

@@ -243,3 +243,21 @@ def test_capture_requires_reconciliation_and_feasible_snapshot_window(config):
     with pytest.raises(ValidationError):Settings(**(values | {'PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS':30}))
     with pytest.raises(ValidationError):Settings(**(values | {'PAYLUK_VERIFICATION_MAX_ATTEMPTS':1}))
     with pytest.raises(ValidationError):Settings(**(values | {'PAYLUK_PROFILE_BINDING_KEY':''}))
+
+
+def test_commission_polling_is_off_by_default(config):
+    value = Settings(**config)
+    assert not value.PAYLUK_STAGING_COMMISSION_POLL_ENABLED
+    assert value.PAYLUK_COMMISSION_POLL_INTERVAL_SECONDS == 900
+    assert value.PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS == 3600
+
+
+def test_commission_polling_requires_staging_application(config):
+    with pytest.raises(ValidationError, match="Commission polling requires staging application"):
+        Settings(**config, PAYLUK_STAGING_COMMISSION_POLL_ENABLED=True)
+
+
+def test_commission_polling_rejects_impossible_freshness(config):
+    with pytest.raises(ValidationError, match="Commission freshness"):
+        Settings(**config, PAYLUK_COMMISSION_POLL_INTERVAL_SECONDS=900,
+                 PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS=900)

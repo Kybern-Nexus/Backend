@@ -62,10 +62,9 @@ a financial update; re-enabled sweeps can recover known pending records.
 Production remains rejected by the staging contract. No new service endpoint,
 credential, queue provider or public HTTP financial writer is introduced.
 
-This is automatic handling and catch-up of **verified notifications**, not
-periodic polling of Payluk when a commission webhook is absent. The explicit
+This document covers automatic handling and catch-up of **verified notifications**. Separate [durable commission polling](payluk-commission-polling.md) now refreshes already-bound receipts when a webhook is absent. The explicit
 operator [commission lookup](payluk-commission-reconciliation.md) remains
-available for a fresh canonical read. Missing-webhook monitoring, initial
+available for a fresh canonical read. Initial
 commission routing/discovery, actual seller release, payouts and identity/bank
 eligibility still require the supported partner integration. Provider financial
 finality and the complete real lifecycle remain fixed items 4 and 5.

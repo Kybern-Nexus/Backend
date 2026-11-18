@@ -3,8 +3,12 @@
 from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import aliased
 
+from api.infrastructure.jobs.models import utcnow
 from api.infrastructure.payluk_commission_models import (
     PaylukCommissionObservation as Observation,
+)
+from api.infrastructure.payluk_commission_models import (
+    PaylukCommissionPoll as Poll,
 )
 from api.infrastructure.payluk_execution_models import (
     PaylukVerification as Verification,
@@ -15,8 +19,35 @@ from .order_models import CheckoutOrder
 from .payment_models import PaymentAttempt
 
 
-def pending(db, *, store_id=None, attempt_id=None):
+def pending(db, *, store_id=None, attempt_id=None, now=None):
     """Safety reads survive disabled adapters and changed credential configuration."""
+    if store_id is None and attempt_id is None:
+        raise ValueError("Scope the commission safety read")
+    now = now or utcnow()
+    polling = (
+        select(Poll.id)
+        .join(PaymentAttempt, PaymentAttempt.id == Poll.attempt_id)
+        .join(CheckoutOrder, CheckoutOrder.id == PaymentAttempt.order_id)
+        .where(
+            or_(
+                Poll.state == "review",
+                Poll.fresh_until <= now,
+                Poll.monitor_until <= now,
+                Poll.checked_at.is_not(None)
+                & or_(
+                    Poll.record_digest.is_(None),
+                    Poll.observed_at.is_(None),
+                    Poll.encrypted_record.is_(None),
+                ),
+            )
+        )
+    )
+    if store_id is not None:
+        polling = polling.where(CheckoutOrder.store_id == store_id)
+    if attempt_id is not None:
+        polling = polling.where(Poll.attempt_id == attempt_id)
+    if db.scalar(polling.limit(1)) is not None:
+        return True
     known = aliased(Observation)
     processed = aliased(Observation)
     seen = exists(

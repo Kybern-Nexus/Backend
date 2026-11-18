@@ -1,5 +1,5 @@
 from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll  # noqa: F401
-from api.infrastructure.payluk_commission_models import PaylukCommissionObservation  # noqa: F401
+from api.infrastructure.payluk_commission_models import PaylukCommissionObservation, PaylukCommissionPoll  # noqa: F401
 from api.infrastructure.payluk_order_models import PaylukOrderBinding  # noqa: F401
 from api.modules.buyer_wallet.models import WalletRefund, WalletCredit, WalletBank, WalletWithdrawal, WalletObservation  # noqa: F401
 from api.infrastructure.payluk_seller_bank_models import PaylukSellerBank, PaylukSellerBankAudit, PaylukSellerProfileConsent, PaylukBankDirectory  # noqa: F401
