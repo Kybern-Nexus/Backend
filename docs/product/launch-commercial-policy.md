@@ -127,3 +127,19 @@ MartsPlaza-arranged delivery still launches within Akure; merchant-configured
 delivery and nationwide browsing remain separate. Display advertising, labelled
 sponsored stores/products and promotions remain potential revenue streams, not
 assumed launch revenue or permission to influence Marts's negotiation decisions.
+
+## Owner amendment — same-store refund debt credit (18 November 2026)
+
+A buyer may choose to use a seller-owed protected-refund shortfall against a later
+purchase from the same store. The obligation remains owed until supported cash
+funding or actual credit redemption satisfies it; offering credit does not make
+an incomplete refund complete. This is distinct from Payluk-held wallet cash and
+merchant promotions. Record source, buyer and seller; prevent double spending or
+duplicate cash/credit recovery. Failed payments and refunded later purchases need
+correct reservation release/credit restoration.
+
+The owner's example of ₦1,000 goods minus ₦200 credit leaves ₦800, below the
+current Payluk standard-escrow minimum of ₦1,000. Do not pretend that checkout is
+enabled or silently change the amount. The mixed-payment implementation and
+provider constraints are recorded in [same-store credit](../commerce/refund-store-credit.md).
+No forced future purchase, forfeiture or expiry has been approved.

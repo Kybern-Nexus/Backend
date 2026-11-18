@@ -164,7 +164,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Owner amendment 2026-11-18: 5% pre-promotion agreed merchandise commission, unchanged qualifying 30-day waiver; new disclosed voluntary refunds retain actual original provider fees and only already-collected commission with exact buyer consent. Seller-fault/undelivered remedies remain full entitlements. Historical paid terms stay locked. Provider fee/tax, released/partial refund and collection/custody contracts remain pending; see docs/product/launch-commercial-policy.md.",
+      "next_action": "Owner amendment 2026-11-18: 5% pre-promotion agreed merchandise commission, unchanged qualifying 30-day waiver; new disclosed voluntary refunds retain actual original provider fees and only already-collected commission with exact buyer consent. Seller-fault/undelivered remedies remain full entitlements. Historical paid terms stay locked. Provider fee/tax, released/partial refund and collection/custody contracts remain pending; see docs/product/launch-commercial-policy.md. Owner also approved optional same-store redemption of seller-owed protected-refund shortfalls; it remains unimplemented, separate from wallet cash, with reservation/retry/restoration accounting and the current standard-escrow minimum still to address. See docs/commerce/refund-store-credit.md.",
       "confirmed_pre_dispatch_refund": "Return allocated prepaid delivery on pre-dispatch cancellations. Voluntary refunds may retain disclosed original processing fees and only already-collected commission after buyer confirmation. Seller-fault/deadline remedies preserve full entitlement."
     },
     {
@@ -1607,7 +1607,8 @@
         "api/modules/commerce/refund_fees.py",
         "api/modules/commerce/refund_fee_models.py",
         "verification/test_refund_fee_policy.py",
-        "docs/commerce/refund-fee-policy.md"
+        "docs/commerce/refund-fee-policy.md",
+        "docs/commerce/refund-store-credit.md"
       ],
       "blocker": "Item 1 is complete. Item 2 available staging work now includes full held-escrow refund workers, verified buyer-wallet credits/accounting, bank verification, separately consented fee quotes, reserved withdrawals, durable recovery and late-reversal monitoring with buyer UI. The original escrow-fee shortfall (10000 NGN refund credits 9800 NGN; seller still owes 200 NGN) is explicitly owner-deferred on 18 November. Partial/released-escrow and financial finality/custody contracts remain fixed item 4; actual provider-backed application/bank lifecycle acceptance remains item 5. Integration and buyer payments remain disabled pending those gates. Fixed item 3 now has tested original-sale/seller/receipt/refund preflight and narrow canonical seller-credit evidence. Actual release/commission/withdrawal adapters are not enabled: documented global commission does not establish per-merchant waivers or the agreed pre-promotion basis, and fee composition must be explicit to avoid double charging.",
       "next_action": "Continue fixed item 3 from its read-only preflight: establish the Payluk per-escrow commission/waiver, fee composition, merchant KYC and receipt-controlled release contracts; then bind durable release, distinct commission receipts and existing seller payout controls. Exact partner questions and worked amounts are in docs/commerce/payluk-seller-settlement-contract.md. Keep the original refund-fee shortfall owner-deferred; item 3 remains in progress, item 4 confirmation and item 5 lifecycle acceptance stay separate.",

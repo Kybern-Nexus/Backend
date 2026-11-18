@@ -82,3 +82,10 @@ regressions. Run using the project's isolated PostgreSQL/Redis verification
 environment; tests prohibit actual provider sockets. Frontend validation includes
 TypeScript, focused lint and production build. Live provider/browser acceptance
 belongs to item 5 and must remain separately recorded.
+
+## Optional same-store debt credit
+
+The owner approved applying an outstanding protected-refund shortfall to a later
+purchase from the same store. This is owed seller credit, not verified wallet
+cash. Redemption remains unimplemented and subject to mixed-payment accounting
+and the current escrow minimum. See [the recorded decision](refund-store-credit.md).
