@@ -151,13 +151,25 @@ def apply_record(db, reference, requested_reference, record, config, now):
         .where(Observation.attempt_id == attempt.id, Observation.state == "review")
         .limit(1)
     )
+    from api.infrastructure.payluk_commission_updates import history_requires_review
+
+    history_review = history_requires_review(db, config, provider_id)
     if old:
         if old.attempt_id != attempt.id or old.credential_scope != credential_scope(
             config
         ):
             raise CaptureNeedsReview()
+        if history_review:
+            finance_cases.open_case(
+                db,
+                "settlement",
+                attempt.id,
+                "commission_provider_history_requires_review",
+                financial_hold=True,
+                now=now,
+            )
         return {
-            "state": "review" if prior_review else old.state,
+            "state": "review" if prior_review or history_review else old.state,
             "amount_minor": amount,
             "provider_write": False,
         }
@@ -171,8 +183,23 @@ def apply_record(db, reference, requested_reference, record, config, now):
         and minor_units(details["amount"]) != expected.merchandise_minor
     ):
         reason = "commission_original_amount_mismatch"
+    elif history_review:
+        reason = "commission_provider_history_requires_review"
     elif prior_review:
         reason = "commission_prior_observation_requires_review"
+    if reason is None:
+        from api.modules.commerce.orchestration_models import FinanceCase
+
+        if db.scalar(
+            select(FinanceCase.id)
+            .where(
+                FinanceCase.target_kind == "settlement",
+                FinanceCase.target_id == attempt.id,
+                FinanceCase.financial_hold.is_(True),
+            )
+            .limit(1)
+        ):
+            reason = "commission_prior_financial_hold"
     collection = None
     if reason is None:
         fact = {

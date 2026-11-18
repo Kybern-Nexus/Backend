@@ -52,7 +52,7 @@ def record_collection(db, fact, *, authority=None, now=None):
         if old.fingerprint != hashed:
             reject("Conflicting commission collection receipt")
         return old
-    total = collected(db, item.id)
+    total = recorded_total(db, item.id)
     if total + amount > item.commission_minor:
         reject("Collection exceeds the locked sale commission")
     row = CommissionCollection(
@@ -83,6 +83,15 @@ def collected(db, item_id):
         .limit(1)
     ):
         raise ValueError("Commission collection needs reconciliation")
+    from .commission_safety import pending
+
+    if item and pending(db, attempt_id=item.attempt_id):
+        raise ValueError("Commission update needs reconciliation")
+    return recorded_total(db, item_id)
+
+
+def recorded_total(db, item_id):
+    """Historical receipts, not permission to deduct or make a payout."""
     return int(
         db.scalar(
             select(func.coalesce(func.sum(CommissionCollection.amount_minor), 0)).where(

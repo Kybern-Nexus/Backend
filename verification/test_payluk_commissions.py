@@ -413,6 +413,7 @@ def test_existing_financial_hold_preserves_receipt_for_review(scope):
 def test_populated_commission_evidence_prevents_downgrade(scope):
     from alembic import command
     from alembic.config import Config
+    from alembic.script import ScriptDirectory
     from sqlalchemy import text
 
     apply(scope)
@@ -423,7 +424,7 @@ def test_populated_commission_evidence_prevents_downgrade(scope):
     with scope[0]() as db:
         assert (
             db.scalar(text("SELECT version_num FROM alembic_version"))
-            == "c03o20261118o"
+            == ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
         )
         assert db.scalar(
             select(Observation.id).where(Observation.attempt_id == scope[4])

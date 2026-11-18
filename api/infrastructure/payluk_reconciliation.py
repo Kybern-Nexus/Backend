@@ -63,6 +63,14 @@ def sweep(factory, config, *, limit=25, now=None):
     count += recover_escrows(factory, config, limit=limit, now=now)
     from api.infrastructure.payluk_capture_workflow import sweep_captures
     count += sweep_captures(factory, config, limit=limit, now=now)
+    if config.PAYLUK_STAGING_APPLY_ENABLED:
+        # Projection repair commits before acquiring any commercial order locks.
+        from api.infrastructure.payluk_settlement_guard import backfill_settlements
+        with factory.begin() as db:
+            count += backfill_settlements(db, config=config, limit=min(limit, 100))
+        from api.infrastructure.payluk_commission_updates import sync as sync_commissions
+        with factory.begin() as db:
+            count += sync_commissions(db, config=config, limit=min(limit, 100), now=now)
     with factory.begin() as db:
         from api.modules.buyer_wallet.runner import sweep as sweep_wallet
         count += sweep_wallet(db, config, limit=min(limit, 100), now=now)
@@ -238,6 +246,8 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
             project_settlement(row, intake.event, json.loads(normalized))
             row.state, row.reason, intake.state = "verified", None, "verified"
             jobs.cancel_deadline(db, row.recovery_id)
+            if config.PAYLUK_STAGING_APPLY_ENABLED and intake.event.startswith("payment.commission."):
+                jobs.enqueue(db, "payluk.commission.update", {"verification_id": row.id})
             if config.PAYLUK_STAGING_CAPTURE_ENABLED and intake.event=="payment.escrow.success":
                 jobs.enqueue(db,"payluk.capture.discover",{"intake_id":intake.id})
         elif outcome == "review":

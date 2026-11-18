@@ -35,8 +35,7 @@ refund calculations from treating the disputed commission as a confirmed
 retained charge. Such refund plans return an explicit reconciliation blocker.
 This does not reduce protected seller-fault refund entitlements.
 
-This is an explicit operator lookup, not continuous commission discovery or
-reversal polling. A missing webhook, unqueried reversal, aggregate wallet balance
+The command remains an explicit operator lookup. Verified updates for already-bound commissions now use the durable worker and local catch-up sweep; see [commission update safety](payluk-commission-updates.md). Periodic provider polling when a webhook is absent and automatic initial commission discovery remain unimplemented. A missing webhook, unqueried reversal, aggregate wallet balance
 or a successful local test cannot establish current financial finality. No
 release, commission-routing or payout adapter is registered. The account-wide
 commission configuration still cannot be assumed to implement per-sale waivers
@@ -44,7 +43,7 @@ and pre-promotion commission. Those partner requirements remain open.
 
 ## Operator use
 
-Apply migrations through `c03o20261118o`. Use the existing test credentials,
+Apply migrations through `c03p20261118p` and run the reconciliation worker/sweep so authenticated historical commission projections can be repaired. Use the existing test credentials,
 configured merchant, encryption keyring and profile binding key. Both staging
 reconciliation and staging application must be enabled; production is rejected.
 No additional provider endpoint is hardcoded outside the existing transport.

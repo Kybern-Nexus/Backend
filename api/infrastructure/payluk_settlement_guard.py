@@ -8,6 +8,7 @@ import json
 from decimal import Decimal
 from sqlalchemy import select, or_
 from api.infrastructure.payluk_capture import CaptureNeedsReview
+from api.infrastructure.payluk_api import identifier
 from api.infrastructure.payluk_crypto import open_payload
 from api.infrastructure.payluk_execution_models import PaylukVerification
 from api.infrastructure.payluk_models import PaylukWebhookIntake
@@ -29,6 +30,9 @@ def adverse_for(data, expected):
 def project_settlement(verification, event, data):
     """Derive searchable safety metadata from the authenticated canonical record."""
     details = data.get('escrowDetails')
+    # Older settlement-only projections can identify an adverse order by its
+    # original reference without a transaction ID. Never invent that identity.
+    verification.canonical_resource_id = identifier(data['id']) if data.get('id') is not None else None
     details = details if isinstance(details, dict) else {}
     escrow_id = data.get('id') if event.startswith('escrow.') else details.get('escrowId')
     reference = data.get('reference')
@@ -67,8 +71,10 @@ def backfill_settlements(db, *, config, limit=100):
     staging_config(config, 'PAYLUK_STAGING_RECONCILIATION_ENABLED')
     if type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError('Invalid settlement batch size')
-    rows = db.execute(scoped_query(config).where(
-        PaylukVerification.settlement_projection_version.is_(None)
+    rows = db.execute(scoped_query(config).where(or_(
+        PaylukVerification.settlement_projection_version.is_(None),
+        PaylukWebhookIntake.event.in_({'payment.commission.success', 'payment.commission.failed', 'payment.commission.reversed'})
+        & PaylukVerification.canonical_resource_id.is_(None))
     ).order_by(PaylukVerification.id).limit(limit).with_for_update(of=PaylukVerification, skip_locked=True)).all()
     for intake, verification in rows:
         project_settlement(verification, intake.event, canonical_record(intake, verification, config))

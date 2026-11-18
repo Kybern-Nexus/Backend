@@ -1463,7 +1463,8 @@
         "E-C02-027",
         "E-C02-028",
         "E-C02-029",
-        "E-C02-030"
+        "E-C02-030",
+        "E-C02-031"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1626,10 +1627,15 @@
         "api/v1/database/migrations/versions/c03o20261118o_commission_observations.py",
         "scripts/reconcile_payluk_commission.py",
         "verification/test_payluk_commissions.py",
-        "docs/commerce/payluk-commission-reconciliation.md"
+        "docs/commerce/payluk-commission-reconciliation.md",
+        "api/infrastructure/payluk_commission_updates.py",
+        "api/modules/commerce/commission_safety.py",
+        "api/v1/database/migrations/versions/c03p20261118p_commission_resources.py",
+        "verification/test_payluk_commission_updates.py",
+        "docs/commerce/payluk-commission-updates.md"
       ],
-      "blocker": "Item 1 is complete. Item 2 supported staging/application implementation includes held-escrow refunds, verified buyer-wallet credits, bank verification, exact withdrawal-fee consent, reserved payouts, recovery and late-reversal controls. The owner-approved small protected-refund shortfall remedy is implemented: explicit same-store credit acceptance, original-seller debt, frozen goods/credit/cash checkout, atomic reservation/consumption and refund restoration. Credit is never wallet cash; declined credit and unsupported monetary supplements remain owed/pending. Exact Payluk monetary supplement execution, partial/released-escrow, fee/finality/custody contracts remain item 4; actual provider-backed application/bank acceptance remains item 5. Item 3 has canonical merchant commission receipt reconciliation with immutable encrypted evidence and review fences, seller preflight/credit evidence, merchant bank setup, original-seller refund-liability display and unresolved-cash payout request/pre-submission fences, but actual seller release, commission collection and withdrawals remain unfinished. Production/buyer payments stay disabled pending acceptance.",
-      "next_action": "Await Payluk clarification email response reported sent by owner on 2026-11-18: establish exact per-sale commission routing/waivers and fee composition, receipt-controlled custody/release, and accepted merchant identity/bank/payout eligibility. Continue fixed item 3 integration using existing durable release/payout contracts once supported. Canonical commission receipt reconciliation is implemented as an explicit operator read, not routing/collection initiation or autonomous monitoring. Item 2 supported implementation remains complete; items 4/5 provider contracts and actual lifecycle acceptance remain pending. Production/buyer payments stay disabled.",
+      "blocker": "Item 1 is complete. Item 2 supported staging/application implementation includes held-escrow refunds, verified buyer-wallet credits, bank verification, exact withdrawal-fee consent, reserved payouts, recovery and late-reversal controls. The owner-approved small protected-refund shortfall remedy is implemented: explicit same-store credit acceptance, original-seller debt, frozen goods/credit/cash checkout, atomic reservation/consumption and refund restoration. Credit is never wallet cash; declined credit and unsupported monetary supplements remain owed/pending. Exact Payluk monetary supplement execution, partial/released-escrow, fee/finality/custody contracts remain item 4; actual provider-backed application/bank acceptance remains item 5. Item 3 has canonical merchant commission receipt reconciliation, durable verified-update processing and catch-up, authenticated identity backfill, pending/review financial-read fences, immutable encrypted evidence and review holds, seller preflight/credit evidence, merchant bank setup, original-seller refund-liability display and unresolved-cash payout request/pre-submission fences, but actual seller release, commission collection and withdrawals remain unfinished. Production/buyer payments stay disabled pending acceptance.",
+      "next_action": "Await the Payluk clarification response reported sent by owner: confirm exact per-sale commission routing/waivers and fee composition, receipt-controlled release, and accepted merchant identity/bank/payout eligibility. Canonical commission receipt reconciliation, durable verified-update handling, bounded local catch-up and pre-worker financial safety reads are implemented. Continue fixed item 3 with supported release/routing, provider polling for missing commission webhooks and seller payouts once contracts are established. Item 2 supported implementation remains complete; items 4/5 provider contracts and actual lifecycle acceptance remain pending. Production/buyer payments stay disabled.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6075,6 +6081,24 @@
       "report_paths": [
         "docs/implementation/evidence/c-02-commission-receipts-2026-11-18.md",
         "docs/commerce/payluk-commission-reconciliation.md",
+        "docs/commerce/payluk-completion-checklist.md"
+      ]
+    },
+    {
+      "id": "E-C02-031",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-18",
+      "revision": "Backend base 4632465 plus verified commission update handling; Frontend unchanged",
+      "environment": "Disposable PostgreSQL, isolated Redis, synthetic canonical provider replies and signed notifications; real database outbox/inbox consumer, no actual provider or AMQP execution",
+      "commands": [
+        "Combined commission/update/settlement/refund/wallet/credit/seller/payout regression: 282 passed, 1 opt-in browser case skipped",
+        "Fresh migration to c03p, empty c03h downgrade/re-upgrade and populated commission downgrade rejection passed",
+        "Focused Ruff and diff checks passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/c-02-commission-updates-2026-11-18.md",
+        "docs/commerce/payluk-commission-updates.md",
         "docs/commerce/payluk-completion-checklist.md"
       ]
     }

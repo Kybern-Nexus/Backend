@@ -38,3 +38,5 @@ and advertising. Unexpected or reversed observations are retained for authorized
 financial review, rather than rewriting earlier collection receipts. Access,
 key rotation and archival must follow the approved financial-record schedule;
 this implementation does not invent a retention period or publish raw evidence.
+
+Known commission update processing additionally retains canonical resource identity, source verification/digest, and encrypted failure descriptors when a canonical archive cannot be read. A failure descriptor is review evidence, never a monetary receipt. Queue messages contain local references only; raw provider responses and identifiers are not exported as metric labels or customer-facing names.

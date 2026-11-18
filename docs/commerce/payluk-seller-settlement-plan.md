@@ -54,3 +54,5 @@ confirmation. Protected seller-fault refunds remain full entitlements. See
 Seller refund-liability projection and payout request/pre-submission fences are now implemented; see [seller refund obligations](seller-refund-obligations.md). Accepted credit remains owed until canonical payment consumes it. This does not enable release or bank execution.
 
 Canonical merchant commission receipt reconciliation is now implemented as a bounded operator read, with immutable encrypted evidence and financial review of unexpected outcomes. It does not initiate collection or enable release/payouts. See [the exact supported scope](payluk-commission-reconciliation.md). The owner reports sending the clarification email; provider confirmation remains pending.
+
+Verified notifications for bound commissions now flow through durable update jobs and a bounded catch-up sweep. Pending or conflicting updates fence payout and voluntary refund decisions before background application. This does not implement provider polling when a webhook is absent or enable financial writes. See [commission update handling](payluk-commission-updates.md).

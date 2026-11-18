@@ -22,6 +22,7 @@ class PaylukVerification(Base):
     settlement_projection_version = Column(Integer)
     settlement_escrow_id = Column(String(24))
     settlement_reference = Column(String(100))
+    canonical_resource_id = Column(String(24))
     settlement_adverse = Column(Integer)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
@@ -33,6 +34,7 @@ class PaylukVerification(Base):
         Index("ix_payluk_settlement_unprojected", "intake_id", postgresql_where=text("state='verified' AND settlement_projection_version IS NULL")),
         Index("ix_payluk_settlement_escrow", "settlement_escrow_id", "settlement_adverse"),
         Index("ix_payluk_settlement_reference", "settlement_reference", "settlement_adverse"),
+        Index("ix_payluk_canonical_resource", "canonical_resource_id", "state"),
     )
 
 

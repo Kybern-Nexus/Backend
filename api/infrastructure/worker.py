@@ -65,8 +65,10 @@ from api.infrastructure.payluk_capture_workflow import accept_event as payluk_ca
 from api.infrastructure.payluk_application import accept_event as payluk_apply
 
 from api.infrastructure.payluk_settlement_poll import accept_event as payluk_poll
+from api.infrastructure.payluk_commission_updates import accept_event as payluk_commission
 
 handlers = {
+    "payluk.commission.update": payluk_commission,
     "buyer_wallet.withdraw": lambda db, event: None,
     "buyer_wallet.refund": lambda db, event: None,
     "payluk.settlement.poll": payluk_poll,

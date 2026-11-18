@@ -416,6 +416,10 @@ def submission_context(db, payout_id):
 
 
 def unresolved_store(db, store_id):
+    from .commission_safety import pending as commission_pending
+    if commission_pending(db, store_id=store_id):
+        return True
+
     from .seller_obligations import blocks_payout
 
     if blocks_payout(db, store_id):
