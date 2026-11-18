@@ -115,7 +115,7 @@ def merchant_status(db, user_id, *, at=None):
     matched = db.get(WaitlistEntry, email_digest(user.email))
     result = {
         "policy": POLICY,
-        "standard_commission_basis_points": 300,
+        "standard_commission_basis_points": 500,
         "activated_at": row.activated_at if row else None,
         "waiver_ends_at": None,
         "waiver_active": False,

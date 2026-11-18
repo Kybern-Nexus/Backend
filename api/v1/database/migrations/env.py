@@ -130,3 +130,5 @@ from api.infrastructure.payluk_session_models import PaylukSessionDispatch  # no
 from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch  # noqa: F401
 
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint, PaylukCaptureRead  # noqa: F401
+
+from api.modules.commerce.refund_fee_models import CommissionCollection, RefundFeeConsent  # noqa: F401

@@ -9,8 +9,7 @@ with isolated synthetic customers and test keys:
    both ₦200 and ₦900 for the ₦1,000 minimum; a ₦1,000 intent is accepted.
 3. Bank withdrawal intents reject ₦900 and accept ₦1,000 with ₦10.75 fee.
 
-Our approved policy makes the seller responsible for the original escrow fee and
-the buyer responsible only for the separately disclosed bank withdrawal fee.
+Our amended policy retains actual original processing fees on disclosed voluntary refunds after buyer confirmation. For protected seller-fault refunds, the seller remains responsible for the original escrow fee; the buyer pays only a separate disclosed bank withdrawal fee.
 Please provide the supported API sequence for funding the exact ₦200 shortfall
 without over-debiting the seller or over-crediting the buyer. Is there a direct
 bank refund, a merchant-funded exact balance credit below ₦1,000, or a setting to
@@ -20,8 +19,7 @@ Our owner has approved refunds into the provider-held buyer wallet, with separat
 bank withdrawals. Small credits remain there until the minimum bank amount and
 separately quoted fee can be covered. Please confirm the custodial/customer
 account contract. Wallet credit and bank receipt remain separate financial events.
-The owner has deferred deciding the exact original-fee shortfall mechanism while
-we implement the remaining integration.
+The voluntary-refund policy is resolved; an exact seller-fault original-fee funding mechanism is still required.
 
 Please also confirm the exact refund-credit/withdrawal correlation, final bank
 credit fields, duplicate/unknown-outcome behavior, approval/OTP requirements,

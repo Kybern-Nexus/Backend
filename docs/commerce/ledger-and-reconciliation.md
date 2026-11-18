@@ -13,7 +13,7 @@ checkout line: exact selling quantity, immutable selection, agreed pre-promotion
 commission basis, paid merchandise, confirmed provider fee, buyer/seller tax,
 fulfilment share, commission and seller net. Unknown fees/taxes are never zero.
 
-Commission uses the authoritative funding-time 3% or eligible waitlist waiver
+Commission uses the authoritative funding-time 5% or eligible waitlist waiver
 already locked by C-02. Merchant promotions reduce paid merchandise, not the
 commission basis. Fulfilment is apportioned by the agreed merchandise bases with
 largest fractional remainder and immutable-key tie-breaking. Every kobo is
@@ -145,3 +145,8 @@ Verification uses only isolated/disposable databases:
 ```
 
 See [T-01 completion evidence](../implementation/evidence/t-01-local-ledger.md).
+
+Current refund amendment (18 November 2026): voluntary refunds retain the actual
+original processing fee and only already-collected commission, with exact buyer
+confirmation. Protected seller-fault refunds remain full entitlements. See
+[launch commercial policy](../product/launch-commercial-policy.md) for the controlling rules.

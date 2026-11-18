@@ -36,7 +36,7 @@ protocol is `capture_then_allocate_or_recover`; it is an engineering contract,
 not a claim that Payluk has validated it. The adapter must verify that capability
 before activation. Quote totals include confirmed buyer tax; seller deductions
 must cover commission, provider charges and seller tax. Authoritative funding time
-locks the 3% pre-promotion commission or eligible waitlist waiver.
+locks the 5% pre-promotion commission or eligible waitlist waiver.
 
 `TrustedObservation` is likewise internal and requires canonical, signature-
 verified provider evidence before any real adapter may call it. There is no public
@@ -115,3 +115,8 @@ T-01 now records immutable cash and item-accounting journals from verified C-02
 observations in the same transaction. See [ledger and reconciliation](ledger-and-reconciliation.md).
 Stock coordination still does not itself grant release, custody or fulfilment
 authority; the live provider and later workflow gates remain.
+
+Current refund amendment (18 November 2026): voluntary refunds retain the actual
+original processing fee and only already-collected commission, with exact buyer
+confirmation. Protected seller-fault refunds remain full entitlements. See
+[launch commercial policy](../product/launch-commercial-policy.md) for the controlling rules.

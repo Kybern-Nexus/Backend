@@ -17,7 +17,14 @@ from api.v1.app.enums.enums import StoreStatus
 from api.v1.app.store.models.store_model import Store
 from api.v1.database.db import SessionLocal, get_db
 
-from . import disputes, refund_bank, refund_execution, refund_plans, return_policy
+from . import (
+    disputes,
+    refund_bank,
+    refund_execution,
+    refund_fees,
+    refund_plans,
+    return_policy,
+)
 from .after_sales_models import (
     AfterSaleSettlement,
     RefundOperation,
@@ -123,6 +130,11 @@ def overview(db, user, order_id):
         )
     work = db.get(RefundPreparation, order.id)
     sources = refund_plans.all_sources(db, order)
+    for source in sources:
+        source["fee_confirmation_required"] = bool(
+            source.get("deductions_minor")
+            and not refund_fees.acknowledged(db, order, source)
+        )
     public_fields = {
         "item_id",
         "product_name",
@@ -135,6 +147,9 @@ def overview(db, user, order_id):
         "delivery_minor",
         "buyer_tax_minor",
         "amount_minor",
+        "gross_minor",
+        "retained_provider_fee_minor",
+        "retained_commission_minor",
     }
     if not buyer:
         public_fields.add("commission_reversal_minor")
@@ -311,3 +326,42 @@ def stock_outcome(
     db.commit()
     response.headers.update(PRIVATE)
     return value
+
+
+class ConfirmRefundFees(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_kind: Literal["dispute", "cancellation"]
+    source_id: UUID
+    version: UUID
+    acknowledged: bool = Field(strict=True)
+
+
+@router.post(
+    "/orders/{order_id}/refunds/confirm-fees", dependencies=[Depends(resolution_limit)]
+)
+def confirm_refund_fees(
+    order_id: UUID,
+    body: ConfirmRefundFees,
+    request: Request,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    check_csrf(request, db)
+    order, _ = disputes.access(db, user, order_id)
+    # Serialize with payment, settlement and refund preparation.
+    from .order_models import CheckoutOrder
+
+    db.scalar(
+        select(CheckoutOrder).where(CheckoutOrder.id == order.id).with_for_update()
+    )
+    if user.id != order.buyer_id:
+        reject("Only the buyer can accept refund deductions", 403)
+    plan = refund_plans.scope(db, order, body.source_kind, body.source_id)
+    if not body.acknowledged or str(body.version) != plan["version"]:
+        reject("Refund amounts changed. Review the current breakdown", 409)
+    refund_fees.consent(db, order, plan)
+    refund_execution.enqueue(db, order.id, body.version)
+    db.commit()
+    response.headers.update(PRIVATE)
+    return {"confirmed": True, "version": plan["version"]}

@@ -89,19 +89,18 @@ balance change or signed webhook alone is not authoritative payment proof.
 
 ## Commercial rules that stay in place
 
-- MartsPlaza commission is 3% of each item's agreed negotiated price **before a
+- MartsPlaza commission is 5% of each item's agreed negotiated price **before a
   merchant promotion**, excluding delivery.
 - Eligible waitlist merchants have zero MartsPlaza commission for 30 days from
   first qualifying store activation. Provider charges are not automatically
   waived. Payment-time snapshots lock the agreed commission.
-- Commission reverses proportionally on refunded quantities. Buyers receive the
-  amount actually paid, with the agreed fault-based delivery/return rules.
-- Sellers bear original payment/escrow fees. Owner approval on 2026-11-17
+- Protected refunds reverse commission proportionally. Voluntary refunds retain only already-collected commission and actual non-refundable processing fees after exact buyer confirmation.
+- Sellers bear original fees on sales and protected refunds; disclosed voluntary refunds retain them from the buyer. Owner approval on 2026-11-17
   makes buyers responsible for the dynamically quoted bank withdrawal fee on
   refunds, with exact bank net displayed and explicit confirmation required.
   Original escrow fees cannot be silently passed to the buyer.
 
-**Do not set a global 3% Payluk commission and assume this implements our policy.**
+**Do not set a global 5% Payluk commission and assume this implements our policy.**
 Payluk describes an account-level rate, while our waiver differs per merchant and
 our commission base can differ from the discounted escrow amount. For example,
 a ₦9,000 negotiated price with a ₦1,000 promotion still earns ₦270 commission,
@@ -115,9 +114,9 @@ Suppose merchandise is ₦10,000, there is no promotion/waiver, the courier quot
 | Allocation | Amount |
 | --- | ---: |
 | Buyer pays | ₦11,000 |
-| MartsPlaza 3% commission | ₦300 |
+| MartsPlaza 5% commission | ₦500 |
 | Illustrative Payluk 2% charge | ₦200 |
-| Seller receives before any other confirmed charges | ₦9,500 |
+| Seller receives before any other confirmed charges | ₦9,300 |
 | Delivery allocation | ₦1,000 |
 
 This is **not** the final settlement amount: collection, withdrawal, VAT,
@@ -247,11 +246,15 @@ are no longer a prerequisite to wallet refund credit. The staging wallet module
 now separates verified credits/accounting from independently consented bank
 withdrawals. See [implementation and limits](payluk-buyer-wallet.md).
 
-The observed original-fee shortfall remains: ₦10,000 approved, ₦9,800 credited,
-₦200 still owed by the seller. Show actual available credit and pending shortfall
-separately. Do not quietly reduce the buyer's entitlement or invent wallet money.
-
-The owner explicitly deferred deciding that shortfall on 18 November and
-authorized advancing to item 3. The remaining provider contracts (partial and
+The 18 November voluntary-refund amendment resolves the original fee for newly
+disclosed voluntary cases: ₦9,800 is the entitlement on ₦10,000 when the retained
+fee is ₦200 and commission is uncollected. Protected seller-fault or legacy
+refunds still owe the original full entitlement and require verified funding for
+any shortfall. The remaining provider contracts (partial and
 released-escrow refunds, custody and finality) stay under item 4; actual
 provider-backed lifecycle acceptance stays under item 5. None is marked complete.
+
+Current refund amendment (18 November 2026): voluntary refunds retain the actual
+original processing fee and only already-collected commission, with exact buyer
+confirmation. Protected seller-fault refunds remain full entitlements. See
+[launch commercial policy](../product/launch-commercial-policy.md) for the controlling rules.

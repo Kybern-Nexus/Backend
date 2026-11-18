@@ -366,7 +366,7 @@ def test_acceptance_and_immediate_cancel_have_one_winner(retention_scope):
     assert sum(value is not None for value in result) == 1
 
 
-@pytest.mark.parametrize("rate", [0, 300])
+@pytest.mark.parametrize("rate", [0, 500])
 def test_zero_rounded_commission_still_uses_explicit_locked_rate(
     request, monkeypatch, rate
 ):
@@ -376,7 +376,7 @@ def test_zero_rounded_commission_still_uses_explicit_locked_rate(
     ctx = request.getfixturevalue("chat")
     with ctx[0].begin() as db:
         product = db.get(CatalogProduct, db.get(NegotiationSession, ctx[5]).product_id)
-        product.asking_price_minor = 16
+        product.asking_price_minor = 9
         product.private_minimum_minor = 1
     # Synthetic authoritative eligibility feeds the genuine payment allocation;
     # no historical ledger/commission evidence is rewritten after settlement.
@@ -389,7 +389,7 @@ def test_zero_rounded_commission_still_uses_explicit_locked_rate(
         },
     )
     scope = funded_order(request, fee=0)
-    result, _ = proposed(scope, amount=15)
+    result, _ = proposed(scope, amount=8)
     with ctx[0]() as db:
         row = retention.latest(db, scope[2])
         line = row.terms["items"][0]

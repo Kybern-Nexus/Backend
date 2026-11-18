@@ -50,7 +50,7 @@ private capability cannot exist.
 
 MartsPlaza's agreed policy needs both per-merchant 30-day waivers and commission
 on the negotiated price before merchant promotions. Setting the merchant account
-rate globally to 3% cannot implement that faithfully.
+rate globally to 5% cannot implement that faithfully.
 
 Worked acceptance case, assuming Payluk quotes a ₦160 provider-only fee:
 
@@ -59,9 +59,9 @@ Worked acceptance case, assuming Payluk quotes a ₦160 provider-only fee:
 | Agreed price before promotion | ₦9,000 | ₦9,000 |
 | Merchant promotion | ₦1,000 | ₦1,000 |
 | Merchandise paid by buyer | ₦8,000 | ₦8,000 |
-| MartsPlaza commission | ₦270 | ₦0 |
+| MartsPlaza commission | ₦450 | ₦0 |
 | Quoted provider-only charge | ₦160 | ₦160 |
-| Seller entitlement before bank withdrawal costs | ₦7,570 | ₦7,840 |
+| Seller entitlement before bank withdrawal costs | ₦7,390 | ₦7,840 |
 
 Any delivery charge is a separate liability/routing decision. The quoted fee in
 this example is illustrative; implementation must read actual provider amounts.
@@ -76,7 +76,7 @@ Sanitized observations and public source hashes are in the evidence JSON.
 
 ## Exact questions for Payluk (draft, not sent)
 
-1. What supported API represents the fixed ₦270 commission and per-escrow ₦0
+1. What supported API represents the fixed ₦450 commission and per-escrow ₦0
    waiver in the worked case? Please provide the request and canonical settlement
    records, or the supported alternative to an account-wide percentage.
 2. How do canonical records distinguish provider-only fees, MartsPlaza commission,
@@ -92,6 +92,11 @@ Sanitized observations and public source hashes are in the evidence JSON.
    merchant customer's payout, and which documented flow obtains them? The
    platform business account's verification is not every seller's verification.
 
-The original refund-fee shortfall remains explicitly owner-deferred. No new fee,
+Voluntary refunds now follow the owner-approved retained-fee policy; seller-fault funding remains unresolved. No additional fee,
 waiver, custody, batching or refund policy is inferred here. These questions belong
 to existing checklist item 4; the complete provider-backed lifecycle is item 5.
+
+Current refund amendment (18 November 2026): voluntary refunds retain the actual
+original processing fee and only already-collected commission, with exact buyer
+confirmation. Protected seller-fault refunds remain full entitlements. See
+[launch commercial policy](../product/launch-commercial-policy.md) for the controlling rules.

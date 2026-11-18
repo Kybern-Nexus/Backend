@@ -47,7 +47,21 @@ from verification.test_refund_contracts import (
 pytestmark = pytest.mark.integration
 
 
-def test_verified_cancellation_refund_restores_stock_once(funded, monkeypatch):
+def test_legacy_verified_cancellation_refund_restores_stock_once(request, monkeypatch):
+    # Construct a historical purchase without the new disclosed fee policy;
+    # do not rewrite immutable paid snapshots to bypass today's consent gate.
+    from api.modules.commerce import return_policy
+
+    original = return_policy.snapshot
+
+    def legacy_snapshot(*args, **kwargs):
+        value = original(*args, **kwargs)
+        value.pop("refund_fees", None)
+        return value
+
+    with monkeypatch.context() as patch:
+        patch.setattr(return_policy, "snapshot", legacy_snapshot)
+        funded = request.getfixturevalue("funded")
     import asyncio
     from types import SimpleNamespace
 

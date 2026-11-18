@@ -53,11 +53,12 @@ Recovery uses the existing worker, outbox, deadlines and reconciliation sweep.
 
 ## Explicit exceptions and fixed checklist ownership
 
-- **Item 2 — owner-deferred original fee:** observed ₦10,000 refund credits
-  ₦9,800. Show ₦9,800 available and ₦200 still pending; the seller remains liable.
-  The owner explicitly authorized progressing to item 3 while deciding this.
-  Do not submit an oversized transfer, deduct this fee from the buyer, subsidize
-  it automatically, or mark the full refund complete.
+- **Item 2 — original fee policy amended:** newly disclosed voluntary refunds
+  retain the actual original fee after exact buyer confirmation. A ₦10,000 scope
+  with ₦200 fee and no collected commission has a ₦9,800 wallet entitlement.
+  Protected seller-fault and legacy refunds still owe their full original
+  entitlement; actual credit and outstanding shortfall stay separate. The
+  seller-fault funding route is unresolved. See [current fee policy](refund-fee-policy.md).
 - **Item 4 — provider contract:** partial item/quantity refunds while the remaining
   escrow stays held, refunds after seller release, OTP/approval requirements,
   exact fee/finality/reversal semantics and production custody require explicit
@@ -69,7 +70,7 @@ Recovery uses the existing worker, outbox, deadlines and reconciliation sweep.
 
 ## Development
 
-Apply migrations through `c03j20261118j`. The new environment setting is
+Apply migrations through the current head (`c03l20261118l`). The new environment setting is
 `PAYLUK_STAGING_BUYER_WALLET_ENABLED=false`; Compose maps
 `MP_PAYLUK_STAGING_BUYER_WALLET_ENABLED=false` to API/worker/dispatcher.
 Existing test credentials, merchant scope, encryption/profile keys and capture/
@@ -81,3 +82,10 @@ regressions. Run using the project's isolated PostgreSQL/Redis verification
 environment; tests prohibit actual provider sockets. Frontend validation includes
 TypeScript, focused lint and production build. Live provider/browser acceptance
 belongs to item 5 and must remain separately recorded.
+
+## Optional same-store debt credit
+
+The owner approved applying an outstanding protected-refund shortfall to a later
+purchase from the same store. This is owed seller credit, not verified wallet
+cash. Redemption remains unimplemented and subject to mixed-payment accounting
+and the current escrow minimum. See [the recorded decision](refund-store-credit.md).

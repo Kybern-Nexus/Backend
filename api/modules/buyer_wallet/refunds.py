@@ -1,7 +1,8 @@
 """Approved full-escrow refunds. Partial/released escrows require provider acceptance.
 
 Every external write has a committed fence. Unknown writes are inspected, never
-blindly retried. The original escrow fee remains an outstanding seller liability.
+blindly retried. Voluntary-refund deductions require purchase disclosure and exact buyer consent.
+Legacy and seller-fault fee obligations remain distinct.
 """
 
 from datetime import timedelta
@@ -21,7 +22,7 @@ from api.infrastructure.payluk_order_bindings import (
 )
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.telemetry import observed_async
-from api.modules.commerce import refund_plans
+from api.modules.commerce import refund_fees, refund_plans
 from api.modules.commerce.order_models import CheckoutOrder
 from api.modules.commerce.payment_models import PaymentAttempt
 
@@ -72,6 +73,10 @@ def prepare(db, order, config):
                 RefundOperation.source_id == UUID(plan["source_id"]),
                 RefundOperation.state != "cancelled",
             )
+        ):
+            continue
+        if plan.get("deductions_minor") and not refund_fees.acknowledged(
+            db, order, plan
         ):
             continue
         row = WalletRefund(
@@ -169,7 +174,16 @@ async def run(factory, ident, config, *, api=None):
         ):
             row.state, row.reason = "review", "payment_binding_changed"
             return
-        if row.expected_minor != expected.merchandise_minor + expected.delivery_minor:
+        if plan.get("deductions_minor") and not refund_fees.acknowledged(
+            db, db.get(CheckoutOrder, row.order_id), plan
+        ):
+            row.state, row.reason = "review", "refund_fee_confirmation_required"
+            return
+        if plan.get("retained_commission_minor"):
+            row.state, row.reason = "review", "released_refund_contract_required"
+            return
+        gross = plan.get("gross_minor", row.expected_minor)
+        if gross != expected.merchandise_minor + expected.delivery_minor:
             row.state, row.reason = "review", "partial_refund_contract_required"
             return
         uncertain = row.state in {"unknown", "submitting"}
@@ -327,11 +341,12 @@ async def run(factory, ident, config, *, api=None):
                     data,
                     token=expected.token,
                     customer_id=expected.buyer_id,
-                    expected_minor=row.expected_minor,
+                    expected_minor=gross,
                     merchant_id=config.PAYLUK_MERCHANT_ID,
                 )
                 if (
-                    amount + minor_units(data.get("fee")) != row.expected_minor
+                    amount > row.expected_minor
+                    or amount + minor_units(data.get("fee")) != gross
                     or minor_units(data.get("fee")) != expected.seller_fee_minor
                 ):
                     raise ValueError()

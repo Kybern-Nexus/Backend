@@ -140,7 +140,7 @@ def test_default_policy_does_not_hold_stock_before_confirmation_and_confirms_onc
         assert db.scalar(select(func.count()).select_from(StockAllocation)) == 1
         terms = db.get(PaymentAttempt, aid).settled_terms
         assert terms["commission_locked_at"] == obs.funded_at.isoformat()
-        assert terms["items"][0]["commission_minor"] == 3000
+        assert terms["items"][0]["commission_minor"] == 5000
         assert (
             orders.read(db, ctx[2], UUID(order["id"]))["fulfilment_authorized"] is True
         )
@@ -498,7 +498,7 @@ def test_waiver_is_evaluated_at_actual_funding_not_attempt_creation(scenario):
                 db.get(PaymentAttempt, aid).settled_terms["items"][0][
                     "commission_minor"
                 ]
-                == 3000
+                == 5000
             )
     finally:
         with ctx[0].begin() as db:

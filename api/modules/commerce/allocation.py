@@ -4,7 +4,8 @@ from typing import Literal, Mapping
 from api.modules.catalog.precision import MAX_MONEY
 
 DELIVERY_POLICY = "merchandise-proportional-largest-remainder-v1"
-COMMISSION_POLICY = "launch-item-3pct-half-up-v1"
+STANDARD_COMMISSION_BPS = 500
+COMMISSION_POLICY = "launch-item-5pct-half-up-v2"
 
 
 def money(value: int) -> int:
@@ -38,7 +39,7 @@ def allocate_delivery(fee_minor: int, items: Mapping[str, int]) -> dict[str, int
     return shares
 
 
-def item_commission(merchandise_minor: int, *, waiver_eligible: bool) -> int:
+def item_commission(merchandise_minor: int, *, waiver_eligible: bool, basis_points: int = STANDARD_COMMISSION_BPS) -> int:
     """Caller supplies verified waiver eligibility; never infer activation dates.
 
     Per-item rounding uses rational half-up kobo, matching catalog line rounding.
@@ -47,7 +48,9 @@ def item_commission(merchandise_minor: int, *, waiver_eligible: bool) -> int:
     money(merchandise_minor)
     if type(waiver_eligible) is not bool:
         raise ValueError("Verified explicit waiver eligibility is required")
-    return 0 if waiver_eligible else (merchandise_minor * 3 + 50) // 100
+    if type(basis_points) is not int or basis_points not in {0, 300, 500}:
+        raise ValueError("Unsupported locked commission rate")
+    return 0 if waiver_eligible else (merchandise_minor * basis_points + 5000) // 10000
 
 
 def original_delivery_refund(

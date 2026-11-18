@@ -1,0 +1,25 @@
+# Refund and withdrawal records — privacy notice requirements
+
+MartsPlaza is a product of Kybern Nexus Limited. Refund processing uses purchase
+terms, order items/quantities, cancellation/dispute decisions, the fee breakdown,
+buyer confirmation version/time and canonical partner transaction evidence.
+These records support refund execution, fraud prevention, accounting and dispute
+resolution. They must not be repurposed for public profiles or advertising.
+
+Payluk holds refund-wallet funds. Necessary payment, customer profile and bank
+information is shared with the financial partner to deliver the requested
+service. Full bank details are encrypted; screens use masked digits. Merchants
+cannot read a buyer's full withdrawal bank details. Authorized staff access is
+permissioned and audited. Refund and bank-request responses are private/no-store.
+
+Consent to a particular fee breakdown is a transaction acknowledgement, not
+blanket marketing consent or a substitute for an appropriate data-processing
+basis. Keep the terms the buyer actually saw, rather than replacing old versions.
+Internal account or payment identifiers must not appear as UI labels.
+
+The complete production privacy notice must identify processors and data flows,
+verified legal bases, contact/rights channels, transfer safeguards and the
+approved retention/deletion schedule. Those organization-specific details remain
+launch acceptance work; this document does not invent statutory retention periods
+or represent a complete legal privacy notice. Immutable financial evidence needs
+an authorized archival/deletion process consistent with the final schedule.
