@@ -135,6 +135,11 @@ def totals(db, buyer_id, config):
             WalletRefund.buyer_id == buyer_id, WalletRefund.credential_scope == scope
         )
     )
+    from api.modules.commerce.store_credit_models import StoreCredit
+    elected_credit = db.scalar(select(func.coalesce(func.sum(StoreCredit.amount_minor),0)).join(WalletRefund,StoreCredit.refund_id==WalletRefund.id).where(WalletRefund.buyer_id==buyer_id,WalletRefund.credential_scope==scope))
+    pending -= elected_credit
+    if pending < 0:
+        reject("Refund and store credit require reconciliation",409)
     if reserved > credits:
         reject("Wallet requires financial reconciliation", 409)
     return {
@@ -143,6 +148,7 @@ def totals(db, buyer_id, config):
         "reserved_or_withdrawn_minor": int(reserved),
         "credited_minor": int(credits),
         "refund_pending_minor": int(pending),
+        "same_store_credit_issued_minor": int(elected_credit),
         "minimum_bank_amount_minor": 100000,
         "custodian": "Payluk",
         "withdrawal_fee_paid_by": "buyer",

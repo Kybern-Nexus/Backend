@@ -130,3 +130,5 @@ from api.modules.buyer_wallet.models import WalletRefund, WalletCredit, WalletBa
 from api.infrastructure.payluk_seller_bank_models import PaylukSellerBank, PaylukSellerBankAudit, PaylukBankDirectory  # noqa: F401
 
 from api.modules.commerce.refund_fee_models import CommissionCollection, RefundFeeConsent  # noqa: F401
+
+from api.modules.commerce.store_credit_models import StoreCredit, StoreCreditUse, StoreCreditEvent  # noqa: F401

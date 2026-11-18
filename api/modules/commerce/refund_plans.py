@@ -297,6 +297,8 @@ def scope(db, order, kind, ident, *, now=None):
                 ready = False
                 blocks.append("refund_fee_reconciliation_required")
         selection = item.terms["selection"]
+        credit_basis = selection.get("store_credit_minor", 0)
+        credit_restore = share(credit_basis, prior + qty, item.quantity) - share(credit_basis, prior, item.quantity) if not revision else 0
         plans.append(
             {
                 "item_id": str(item.id),
@@ -306,6 +308,7 @@ def scope(db, order, kind, ident, *, now=None):
                 "refund_quantity": text(qty),
                 "purchased_quantity": text(item.quantity),
                 "reason": reason,
+                "store_credit_restore_minor": credit_restore,
                 "merchandise_minor": merchandise,
                 "commission_reversal_minor": reversal,
                 "delivery_minor": delivery,

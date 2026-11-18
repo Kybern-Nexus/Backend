@@ -117,7 +117,7 @@ def allocations(db, order, quote, at):
             - quote.seller_taxes[key]
         )
         if net < 0:
-            reject("Promotion cannot cover confirmed fees, taxes and commission")
+            reject("Selected credit leaves insufficient cash for confirmed fees, taxes and commission" if order.snapshot.get("store_credit") else "Promotion cannot cover confirmed fees, taxes and commission")
         result.append(
             {
                 "line_key": key,
@@ -180,9 +180,12 @@ def create_attempt(
         )
     ):
         reject("Resolve the existing payment result before retrying")
+    from . import store_credit
+    store_credit.reserve(db, order)
     checked = orders.validate(db, buyer_id, order_id, now=now)
     if checked["status"] != "current":
         reject("Order selections changed; review them before payment")
+    store_credit.validate_reserved(db, order)
     allocations(db, order, quote, now)
     total = order.snapshot["known_total_minor"]
     if total is None:
@@ -553,6 +556,8 @@ def _observe(db, obs: TrustedObservation, *, now=None, capture_recovery_reason=N
         {k: v for k, v in attempt.quote.items() if k != "payable_total_minor"}
     )
     try:
+        from . import store_credit
+        store_credit.validate_reserved(db, order)
         terms = allocations(db, order, quote, obs.funded_at)
         with db.begin_nested():
             allocate_stock(db, order, now)
@@ -582,6 +587,10 @@ def observe(db, obs: TrustedObservation, *, now=None, capture_recovery_reason=No
     if capture_recovery_reason is not None and (capture_recovery_reason != "binding_profile_changed" or obs.provider != "payluk" or obs.outcome != "captured"):
         raise ValueError("Unsupported internal capture recovery instruction")
     result = _observe(db, obs, now=now, capture_recovery_reason=capture_recovery_reason)
+    from . import store_credit
+    observed_attempt = db.scalar(select(PaymentAttempt).where(PaymentAttempt.provider == obs.provider, PaymentAttempt.reference == obs.reference))
+    if observed_attempt:
+        store_credit.payment_result(db, observed_attempt)
     ledger.record_result(db, obs, now=now)
     from . import shipments
     attempt = db.scalar(select(PaymentAttempt).where(PaymentAttempt.provider == obs.provider, PaymentAttempt.reference == obs.reference))

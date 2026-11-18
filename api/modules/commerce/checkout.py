@@ -70,6 +70,8 @@ def prepare(db, ident, body):
         payload.pop(
             "fulfilment"
         )  # Preserve pre-fulfilment command replay compatibility.
+    if not payload["store_credit_minor"]:
+        payload.pop("store_credit_minor")
     if not payload["apply_promotion"]:
         for key in (
             "apply_promotion",
@@ -123,7 +125,7 @@ def prepare(db, ident, body):
     return output(row)
 
 
-def validate_selection(db, ident, body, cart, now):
+def validate_selection(db, ident, body, cart, now, *, credit_order_id=None):
     """Shared live checks; never create a review, order, charge or stock hold."""
     if cart.revision != body.expected_revision:
         reject("Your cart changed. Refresh and review it before checkout.")
@@ -308,6 +310,8 @@ def validate_selection(db, ident, body, cart, now):
         if fulfilment_terms["method"] == "delivery" and fee is not None
         else None
     )
+    from . import store_credit
+    store_credit.apply_review(db, ident, body, snapshot, order_id=credit_order_id)
     return snapshot, expiry
 
 

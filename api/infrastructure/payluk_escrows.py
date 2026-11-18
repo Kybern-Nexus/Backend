@@ -40,7 +40,7 @@ def current(db,buyer_id,attempt_id,config,days):
     scope=credential_scope(config)
     attempt,order=locked_attempt(db,buyer_id,attempt_id)
     _,terms=commercial_context(db,attempt,order,config)
-    if type(days) is not int or not 1<=days<=365 or terms['delivery_minor']!=0 or terms['merchandise_minor']<100000:
+    if type(days) is not int or not 1<=days<=365 or terms['delivery_minor']!=0 or terms['merchandise_minor']<config.PAYLUK_STANDARD_MINIMUM_MINOR:
         raise CaptureNeedsReview()
     terms={**terms,'purpose':escrow_purpose(order)}
     return attempt,order,terms,scope,digest(terms,scope,days)

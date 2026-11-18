@@ -147,6 +147,7 @@ def overview(db, user, order_id):
         "delivery_minor",
         "buyer_tax_minor",
         "amount_minor",
+        "store_credit_restore_minor",
         "gross_minor",
         "retained_provider_fee_minor",
         "retained_commission_minor",
@@ -166,9 +167,13 @@ def overview(db, user, order_id):
         ]
         if buyer:
             operation.pop("fee_minor", None)
+    from sqlalchemy import func
+
     from api.modules.buyer_wallet.models import WalletRefund
     from api.v1.utils.config import settings
 
+    from .store_credit import refund_status
+    from .store_credit_models import StoreCredit
     wallet_refunds = list(
         db.scalars(
             select(WalletRefund)
@@ -176,14 +181,16 @@ def overview(db, user, order_id):
             .order_by(WalletRefund.created_at)
         )
     )
+    restored_credit = int(db.scalar(select(func.coalesce(func.sum(StoreCredit.amount_minor),0)).join(AfterSaleSettlement, StoreCredit.settlement_id == AfterSaleSettlement.id).where(AfterSaleSettlement.order_id == order.id)) or 0)
     return {
+        "store_credit_restored_minor": restored_credit,
         "wallet_refunds": [
             {
                 "reference": r.reference,
                 "state": r.state,
                 "expected_minor": r.expected_minor,
                 "credited_minor": r.credited_minor,
-                "pending_minor": r.expected_minor - r.credited_minor,
+                **refund_status(db, r),
             }
             for r in wallet_refunds
         ],

@@ -28,6 +28,7 @@ class PrepareCheckout(BaseModel):
     expected_totals: dict[UUID, Money] = Field(min_length=1, max_length=100)
     fulfilment: Choice | None = None
 
+    store_credit_minor: int = Field(default=0, strict=True, ge=0, le=MAX_MONEY)
     apply_promotion: bool = False
     expected_promotion_revision: int | None = Field(default=None, strict=True, ge=0)
     expected_discount_minor: int | None = Field(

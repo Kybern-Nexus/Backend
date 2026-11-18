@@ -85,7 +85,7 @@ def output(row, *, db=None):
         "retention_expires_at": (
             row.expires_at + timedelta(days=settings.COMMERCE_RETENTION_DAYS)
         )
-        if not attempts
+        if not attempts and not row.snapshot.get("store_credit")
         else None,
         "payment_ready": False,
         "payment_total_minor": canonical.quote["payable_total_minor"]
@@ -218,6 +218,8 @@ def submit(db, ident, review_id, body):
     )
     db.add(order)
     db.flush()
+    from . import store_credit
+    store_credit.reserve(db, order)
     from .payment_models import OrderAgreement
 
     for item in snapshot["items"]:
@@ -264,6 +266,11 @@ def cancel(db, ident, order_id):
 
         release_order(db, row.id)
         row.status = "expired" if row.expires_at <= utcnow() else "cancelled"
+        from . import store_credit
+        use = db.get(store_credit.StoreCreditUse, row.id)
+        if use:
+            store_credit.lock(db, row.buyer_id)
+            store_credit.release_safe(db, use)
         db.flush()
     return output(row, db=db)
 
@@ -360,7 +367,7 @@ def validate(db, ident, order_id, *, now=None):
         ],
     )
     try:
-        snapshot, _ = checkout.validate_selection(db, ident, body, selection, now)
+        snapshot, _ = checkout.validate_selection(db, ident, body, selection, now, credit_order_id=row.id)
     except HTTPException as error:
         if error.status_code not in {404, 409, 422}:
             raise

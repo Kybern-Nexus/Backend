@@ -23,3 +23,9 @@ approved retention/deletion schedule. Those organization-specific details remain
 launch acceptance work; this document does not invent statutory retention periods
 or represent a complete legal privacy notice. Immutable financial evidence needs
 an authorized archival/deletion process consistent with the final schedule.
+
+Same-store refund credit additionally retains explicit buyer acceptance, the exact
+amount/policy, original seller and refund source, order reservations, consumption
+and restoration events. These are non-cash debt records, separate from Payluk
+wallet balances. Ordinary unpaid-order cleanup must not erase their financial
+evidence; approved archival/rights processes must account for these references.

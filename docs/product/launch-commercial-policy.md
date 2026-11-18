@@ -140,6 +140,6 @@ correct reservation release/credit restoration.
 
 The owner's example of ₦1,000 goods minus ₦200 credit leaves ₦800, below the
 current Payluk standard-escrow minimum of ₦1,000. Do not pretend that checkout is
-enabled or silently change the amount. The mixed-payment implementation and
+enabled or silently change the amount. The implemented mixed-payment flow and remaining
 provider constraints are recorded in [same-store credit](../commerce/refund-store-credit.md).
 No forced future purchase, forfeiture or expiry has been approved.

@@ -74,6 +74,8 @@ def accept_event(db, event):
     if not order or order.status != "paid":
         return
     conditions(db, order)
+    from .store_credit import credit_only_refunds
+    credit_only_refunds(db, order)
     from api.modules.buyer_wallet.refunds import prepare as prepare_wallet
     from api.v1.utils.config import settings
     if prepare_wallet(db, order, settings):
@@ -120,6 +122,8 @@ async def prepare_order(factory, order_id):
             return
         core.expire_unconfirmed(db, order.id)
         conditions(db, order)
+        from .store_credit import credit_only_refunds
+        credit_only_refunds(db, order)
         from api.modules.buyer_wallet.refunds import prepare as prepare_wallet
         from api.v1.utils.config import settings
         if prepare_wallet(db, order, settings):

@@ -436,6 +436,8 @@ def merchant_record(db, order):
             for line in order.snapshot["items"]
         ],
         "known_total_minor": order.snapshot["known_total_minor"],
+        "store_credit": order.snapshot.get("store_credit"),
+        "goods_subtotal_minor": order.snapshot.get("goods_subtotal_minor"),
         "fulfilment": order.snapshot["fulfilment"],
         "tracking": tracking,
         "completion": completion(db, order, tracking, case_summary),

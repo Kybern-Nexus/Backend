@@ -27,8 +27,7 @@ approval, a redirect or an aggregate provider balance.
    encrypted, unique and retained; source amounts and financial fences are
    protected by PostgreSQL triggers.
 4. A balanced order journal reverses the actual credited cash, including available
-   commission, without claiming bank receipt. Full funded refunds settle their
-   quantities; partial credits remain incomplete. A missing accounting source
+   commission, without claiming bank receipt. Full cash refunds settle their quantities; eligible partial cash plus an explicitly accepted same-store debt grant can settle the protected scope without pretending the remainder arrived as cash. Unaccepted partial credits remain incomplete. A missing accounting source
    remains held for reconciliation. Refund orders cannot dispatch or fund seller
    payouts while this separate workflow is outstanding.
 5. The buyer independently resolves and confirms their bank account. Only masked
@@ -87,5 +86,4 @@ belongs to item 5 and must remain separately recorded.
 
 The owner approved applying an outstanding protected-refund shortfall to a later
 purchase from the same store. This is owed seller credit, not verified wallet
-cash. Redemption remains unimplemented and subject to mixed-payment accounting
-and the current escrow minimum. See [the recorded decision](refund-store-credit.md).
+cash. Redemption is implemented with separate goods/cash accounting, atomic reservations, payment outcome fencing and refund restoration, subject to the current escrow minimum. See [the recorded decision](refund-store-credit.md).
