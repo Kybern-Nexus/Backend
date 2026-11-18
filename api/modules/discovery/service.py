@@ -389,22 +389,55 @@ def search(db, base, scope, q, category, store_id, weights, page, size):
         filters.append({"terms": {"store_id": [str(ident) for ident in ids]}})
     if category:
         filters.append({"term": {"category": category}})
+    tokens = [t for t in q.split() if len(t) >= 3][:5]
+    should_clauses = [
+        {
+            "multi_match": {
+                "query": q,
+                "fields": [
+                    "name^4",
+                    "description",
+                    "store_name^1.5",
+                    "store_location",
+                ],
+                "type": "best_fields",
+                "fuzziness": "AUTO",
+                "prefix_length": 1,
+                "boost": 3,
+            }
+        },
+        {
+            "multi_match": {
+                "query": q,
+                "fields": [
+                    "name^3",
+                    "description",
+                    "store_name",
+                ],
+                "type": "phrase_prefix",
+                "boost": 2,
+            }
+        },
+        *(
+            [
+                {
+                    "wildcard": {
+                        "category": {
+                            "value": f"*{token}*",
+                            "case_insensitive": True,
+                            "boost": 1.5,
+                        }
+                    }
+                }
+                for token in tokens
+            ]
+        ),
+    ]
     query = {
         "bool": {
             "filter": filters,
-            "must": [
-                {
-                    "multi_match": {
-                        "query": q,
-                        "fields": [
-                            "name^3",
-                            "description",
-                            "store_name",
-                            "store_location",
-                        ],
-                    }
-                }
-            ],
+            "should": should_clauses,
+            "minimum_should_match": 1,
         }
     }
     if weights:
