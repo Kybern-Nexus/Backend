@@ -5,6 +5,7 @@ from pathlib import Path
 import os
 import warnings
 import re
+from urllib.parse import urlsplit
 from uuid import UUID
 from threading import BoundedSemaphore
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -247,24 +248,33 @@ def discard(ident, *, namespace="catalog"):
             local_path(ident, width, namespace=namespace).unlink(missing_ok=True)
 
 
+def logo_asset_id(logo_url):
+    """Extract a managed-media asset UUID from a store logo URL regardless of origin."""
+    if not logo_url:
+        return None
+    parts = urlsplit(logo_url)
+    if parts.query or parts.fragment:
+        return None
+    match = re.fullmatch(r"/api/v1/media/public/([0-9a-f-]{36})/768\.webp", parts.path)
+    if not match:
+        return None
+    try:
+        return UUID(match.group(1))
+    except ValueError:
+        return None
+
+
 def trusted_logo(db, store):
     """A store logo is an exact owned, active managed-media reference."""
     if not store or not store.logo_url:
         return None
-    match = re.search(
-        r"/api/v1/media/public/([0-9a-f-]{36})/768\.webp$", store.logo_url
-    )
-    try:
-        ident = UUID(match.group(1)) if match else None
-    except ValueError:
-        return None
+    ident = logo_asset_id(store.logo_url)
     asset = db.get(MediaAsset, ident) if ident else None
     if (
         asset
         and asset.product_id is None
         and asset.store_id == store.id
         and asset.state == "public"
-        and store.logo_url == url(asset.id)
     ):
         return url(asset.id)
     return None

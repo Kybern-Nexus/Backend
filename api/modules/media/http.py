@@ -264,7 +264,7 @@ def revoke(ident: UUID, user=Depends(current_user), db: Session = Depends(get_db
 
         store = StoreManager(user).owned(db, asset.store_id)
         asset.state = "revoked"
-        if store.logo_url == service.url(asset.id):
+        if service.logo_asset_id(store.logo_url) == asset.id:
             store.logo_url = None
         db.commit()
         return Response(status_code=204)

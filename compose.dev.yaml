@@ -76,8 +76,8 @@ services:
     restart: unless-stopped
     mem_limit: 64m
     ports:
-    - 127.0.0.1:${MP_MAIL_UI_PORT:-8025}:8025
-    - 127.0.0.1:${MP_MAIL_SMTP_PORT:-1025}:1025
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_MAIL_UI_PORT:-8025}:8025
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_MAIL_SMTP_PORT:-1025}:1025
     logging: *id001
   postgres:
     logging: *id001
@@ -91,7 +91,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
     ports:
-    - 127.0.0.1:${MP_POSTGRES_PORT:-5433}:5432
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_POSTGRES_PORT:-5433}:5432
     volumes:
     - backend-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -112,7 +112,7 @@ services:
     - --appendonly
     - 'yes'
     ports:
-    - 127.0.0.1:${MP_REDIS_PORT:-6378}:6379
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_REDIS_PORT:-6378}:6379
     volumes:
     - backend-redis-data:/data
     healthcheck:
@@ -138,8 +138,8 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
     ports:
-    - 127.0.0.1:${MP_AMQP_PORT:-5672}:5672
-    - 127.0.0.1:${MP_RABBIT_ADMIN_PORT:-15672}:15672
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_AMQP_PORT:-5672}:5672
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_RABBIT_ADMIN_PORT:-15672}:15672
     volumes:
     - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
@@ -165,7 +165,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
     ports:
-    - 127.0.0.1:${MP_SEARCH_PORT:-9200}:9200
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_SEARCH_PORT:-9200}:9200
     volumes:
     - search-data:/usr/share/elasticsearch/data
     healthcheck:
@@ -371,7 +371,7 @@ services:
       SUPPORT_MFA_TTL_SECONDS: ${MP_SUPPORT_MFA_TTL_SECONDS:-900}
       <<: [*pricepal-model-env, *commerce-env, *job-lane-env, *payluk-staging-env]
     ports:
-    - 127.0.0.1:${MP_API_PORT:-8000}:8000
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_API_PORT:-8000}:8000
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -587,7 +587,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
     ports:
-    - 127.0.0.1:${MP_FRONTEND_PORT:-3000}:3000
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_FRONTEND_PORT:-3000}:3000
     depends_on:
       api:
         condition: service_healthy
@@ -615,8 +615,8 @@ services:
     profiles:
     - observability
     ports:
-    - 127.0.0.1:${MP_OTLP_HTTP_PORT:-4318}:4318
-    - 127.0.0.1:${MP_OTLP_GRPC_PORT:-4317}:4317
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_OTLP_HTTP_PORT:-4318}:4318
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_OTLP_GRPC_PORT:-4317}:4317
     environment:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
@@ -700,7 +700,7 @@ services:
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
     ports:
-    - 127.0.0.1:${MP_GRAFANA_PORT:-3001}:3000
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_GRAFANA_PORT:-3001}:3000
     volumes:
     - grafana-data:/var/lib/grafana
     - ./ops/observability/datasources.yaml:/etc/grafana/provisioning/datasources/dev.yaml:ro
