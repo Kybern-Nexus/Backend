@@ -126,3 +126,10 @@ Verified escrow monitoring is opt-in through
 `PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS` (900) and
 `PAYLUK_SETTLEMENT_POLL_WINDOW_SECONDS` (2592000). Compose uses matching `MP_`
 names. See [settlement monitoring](../commerce/payluk-settlement-polling.md).
+
+`PAYLUK_STAGING_BUYER_WALLET_ENABLED` defaults to false, requires staging capture
+and reconciliation, and is rejected in production. Compose uses
+`MP_PAYLUK_STAGING_BUYER_WALLET_ENABLED`. It enables approved full held-escrow
+refunds and separately confirmed buyer withdrawals; it does not solve original
+fee shortfalls or establish partial/released-escrow capabilities. See
+[buyer refund wallet](../commerce/payluk-buyer-wallet.md).

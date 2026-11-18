@@ -1,0 +1,60 @@
+{
+  "recorded_at": "2026-11-17",
+  "scope": "Fixed checklist item 2 \u2014 actual provider blocker, not completion evidence",
+  "environment": "Payluk staging; isolated simulated escrow and synthetic buyer/seller",
+  "refund": {
+    "original_amount_minor": 1000000,
+    "original_seller_fee_minor": 20000,
+    "canonical_status": "REFUNDED",
+    "buyer_wallet_credit_minor": 980000,
+    "credit_correlated_to_original_payment_token": true,
+    "credit_type": "credit",
+    "bank_refund_completed": false
+  },
+  "seller_supplement_intent_probes": [
+    {
+      "amount_ngn": 200,
+      "http_status": 400,
+      "accepted_pending": false,
+      "minimum_1000_error": true
+    },
+    {
+      "amount_ngn": 900,
+      "http_status": 400,
+      "accepted_pending": false,
+      "minimum_1000_error": true
+    },
+    {
+      "amount_ngn": 1000,
+      "http_status": 200,
+      "accepted_pending": true,
+      "minimum_1000_error": false
+    }
+  ],
+  "bank_withdrawal_intent_probes": [
+    {
+      "amount_ngn": 900,
+      "http_status": 400,
+      "accepted_pending": false,
+      "minimum_1000_error": true
+    },
+    {
+      "amount_ngn": 1000,
+      "http_status": 200,
+      "accepted_pending": true,
+      "minimum_1000_error": false
+    }
+  ],
+  "bank_withdrawal_execution_called": false,
+  "policy": "Buyer pays the explicitly quoted bank withdrawal fee; original escrow fees remain seller-borne. No over-debit, silent original-fee deduction or substituted wallet completion is authorized.",
+  "local_validation": {
+    "backend_refund_checks_passed": 36,
+    "frontend_typecheck_lint_and_build": "passed"
+  },
+  "status": "blocked_not_complete",
+  "private_source_digests": [
+    "18e39abd2bd25e6ddb40a023bf34146dd563e1aa298aa946f787007b85de1da5",
+    "5664800bbedc5755132ca7e2694a79a1d8733fa81b58b36d06525fe484bbebaf",
+    "9daa9d5cdff696f8dcd43bfed82518a8d7fa3703ca5e618ea2bf45a01decc768"
+  ]
+}

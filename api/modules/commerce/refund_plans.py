@@ -15,7 +15,7 @@ from .ledger_models import LedgerItem
 from .service import reject
 
 NAMESPACE = UUID("5db6ca6b-2c93-4772-9878-c3d34290d727")
-ACTIVE = {"prepared", "submitting", "unknown", "pending", "needs_review", "succeeded"}
+ACTIVE = {"awaiting_confirmation", "prepared", "submitting", "unknown", "pending", "needs_review", "succeeded"}
 # Product decision, not an adapter's guess. None preserves unknown charges.
 CANCEL_DELIVERY_REFUND = True
 
@@ -193,7 +193,8 @@ def scope(db, order, kind, ident, *, now=None):
                 RefundOperation.order_id == order.id,
                 RefundOperation.state.in_(
                     {
-                        "prepared",
+                        "awaiting_confirmation",
+                    "prepared",
                         "submitting",
                         "unknown",
                         "pending",

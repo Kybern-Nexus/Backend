@@ -1,0 +1,37 @@
+{
+  "recorded_at": "2026-11-17",
+  "scope": "Fixed checklist item 2 provider-contract assessment; not a completed refund integration",
+  "status": "blocked",
+  "provider_writes": false,
+  "sources": [
+    {
+      "url": "https://docs.payluk.ng/api-reference/disputes/resolve-dispute.md",
+      "sha256": "c665126d050d23acc5963fcc986c699db3616f7b31dc31e653579c696d119e85"
+    },
+    {
+      "url": "https://docs.payluk.ng/concepts/dispute-resolution.md",
+      "sha256": "cf3910b15ec9ca989bde24ebfb124fe9c76b8b9d29fdac5a085cc0e5fcf21701"
+    },
+    {
+      "url": "https://docs.payluk.ng/concepts/fees-and-settlement.md",
+      "sha256": "22925fc27d3f31feb3d78253dcd2f4142dee32fb38115f524540bc222dfaea4d"
+    },
+    {
+      "url": "https://docs.payluk.ng/api-reference/payments/create-payment-intent.md",
+      "sha256": "0e03eef2f50fc3f50e9f0e416bf59024cb78f43a6d0bb4b34b8a9ce73d9f20ea"
+    },
+    {
+      "url": "https://docs.payluk.ng/api-reference/payments/verify-payment.md",
+      "sha256": "bf71c90b75c79c79a432c980a26e4192c5351b1a134201da2575b1d997301768"
+    },
+    {
+      "url": "https://docs.payluk.ng/api-reference/payments/get-payment-history.md",
+      "sha256": "f66a60dd2543a648f6ec09ec4ac565a9290b11f7928b29c4316132f69bba2bac"
+    },
+    {
+      "url": "https://docs.payluk.ng/api-reference/payments/verify-account-number.md",
+      "sha256": "f29121c177ad7747327414139daeddff30595df1d34a01a1bb4da8b96ec22ed2"
+    }
+  ],
+  "validation": "Provider-independent refund contract regression results recorded in the implementation tracker; synthetic providers only."
+}

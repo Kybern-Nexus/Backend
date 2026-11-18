@@ -151,7 +151,31 @@ def overview(db, user, order_id):
         ]
         if buyer:
             operation.pop("fee_minor", None)
+    from api.modules.buyer_wallet.models import WalletRefund
+    from api.v1.utils.config import settings
+
+    wallet_refunds = list(
+        db.scalars(
+            select(WalletRefund)
+            .where(WalletRefund.order_id == order.id)
+            .order_by(WalletRefund.created_at)
+        )
+    )
     return {
+        "wallet_refunds": [
+            {
+                "reference": r.reference,
+                "state": r.state,
+                "expected_minor": r.expected_minor,
+                "credited_minor": r.credited_minor,
+                "pending_minor": r.expected_minor - r.credited_minor,
+            }
+            for r in wallet_refunds
+        ],
+        "wallet_refunds_available": bool(
+            settings.PAYLUK_STAGING_BUYER_WALLET_ENABLED
+            and (profile == "payluk" or wallet_refunds)
+        ),
         "sources": sources,
         "operations": operations,
         "bank_verification_available": bool(buyer and profile in refund_bank.ADAPTERS),
@@ -243,6 +267,24 @@ def process_refunds(
     db.commit()
     response.headers.update(PRIVATE)
     return {"recorded": True, "refund_completed": False}
+
+
+@router.post("/orders/{order_id}/refunds/{reference}/confirm-withdrawal")
+def confirm_withdrawal(
+    order_id: UUID,
+    reference: str,
+    body: refund_execution.ConfirmWithdrawal,
+    request: Request,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    recent(request)
+    check_csrf(request, db)
+    value = refund_execution.confirm_withdrawal(db, user.id, order_id, reference, body)
+    db.commit()
+    response.headers.update(PRIVATE)
+    return value
 
 
 class Stock(Prepare):

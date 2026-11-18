@@ -183,8 +183,8 @@ not evidence of support for the full model.
 | DSP-08 | For a return-required refund, funds remain held until seller receipt confirmation. Verified return delivery starts a three-day seller confirmation/report-a-problem window; silence triggers the agreed refund automatically. A reported issue keeps funds held for resolution. |
 | DSP-09 | Explicit seller/platform approval can authorize a refund without return. |
 | DSP-10 | Buyers do not pay return delivery for incorrect, defective, damaged, or materially misrepresented goods; case responsibility is assigned to seller/provider. Change-of-mind costs follow the disclosed merchant policy. |
-| DSP-11 | Buyer supplies bank details through a secure refund form. Validate the bank/account number and show the resolved name for confirmation. Do not collect these in dispute chat. |
-| DSP-12 | The financial partner processes approved refunds directly from held funds to the buyer's confirmed bank account. Submitting bank details does not bypass return or review conditions. |
+| DSP-11 | Refunds credit the buyer’s MartsPlaza wallet held by the financial partner; disclose this before purchase and in the refund flow. Bank details are collected securely only for a separately requested withdrawal, with account-name verification and explicit confirmation. Never collect them in dispute chat. |
+| DSP-12 | Confirm actual provider wallet credit before settling the approved refund entitlement; display any shortfall as pending. Buyer-initiated bank withdrawals require at least ₦1,000 bank net plus the dynamically quoted buyer-paid fee, available confirmed balance, verified bank details and explicit quote consent. Wallet credit is distinct from bank payment, and neither bypasses return or review conditions. |
 
 One dispute can cover several items, but must preserve separate affected amounts
 and quantities. Discounts, delivery charges, commissions, payment fees, and rounding
@@ -353,7 +353,7 @@ the original delivery have distinct confirmation windows.
 | Checkout → fulfilment | Valid stock, paid amount allocation, chosen service/pickup, costs, promised times, and contact/address details. |
 | Handover → release | Buyer-held proof starts the correct item/order confirmation window, not an unverified seller update. |
 | Dispute → ledger | Affected item quantities are held; unaffected amounts can progress. No payout or refund consumes the same funds twice. |
-| Return → refund | Agreed return conditions, verified return, seller response window, review holds, and confirmed buyer bank details. |
+| Return → refund | Agreed return conditions, verified return, seller response window, review holds, and verified credit to the buyer’s provider-held wallet. |
 | Released proceeds → payout | Only available, undisputed proceeds and an eligible verified merchant can enter a partner-processed bank payout. |
 | Purchase → review / repeat visit | Verified review eligibility, immutable original review with follow-ups, and store-private customer context. |
 
@@ -436,7 +436,7 @@ launch scope; they are not silently deferred in this document.
 ### Financial partner and launch feasibility
 
 - Identify a licensed partner supporting actual custody/holding, item-level
-  allocations, delayed/partial release, disputes, refund-to-bank, arbitrary eligible
+  allocations, delayed/partial release, disputes, refund-to-wallet, separately confirmed bank withdrawals, arbitrary eligible
   payout amounts, and required KYC. Confirm whether all are supported in one model.
 - Validate Nigerian legal/regulatory obligations and provider contractual rules.
 - Confirm merchant sales before KYC, verification evidence, supported banks,
@@ -500,7 +500,7 @@ the existing test suite.
 | MP-11 | Verified handover, one item disputed | Hold its affected quantity/amount; other items continue their normal release path. |
 | MP-12 | Dispute unresolved for 48 hours | Escalate to human support; no automatic winner/refund decision. |
 | MP-13 | New evidence accepted during support-decision review window | Keep affected funds held through review. |
-| MP-14 | Return delivered, seller remains silent for three days | Process agreed refund under applicable conditions; buyer bank details are collected securely. |
+| MP-14 | Return delivered, seller remains silent for three days | Process agreed refund under applicable conditions; credit the provider-held buyer wallet after verification; bank details are collected securely only for a subsequent withdrawal. |
 | MP-15 | Seller requests an available partial payout without KYC | Reject payout until KYC and bank verification complete; do not conflate pending with available funds. |
 | MP-16 | Buyer reports poor experience before reviewing | Offer resolution/dispute path without blocking an honest review; later updates are comments, not replacement ratings. |
 | MP-17 | Buyer requests a personalized feed | Use allowed interest/engagement signals, not other stores' private chats or negotiation patterns. |

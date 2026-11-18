@@ -27,6 +27,7 @@ ADAPTERS = {}
 NAMESPACE = UUID("90bcaf94-798e-4f42-b435-d443cbbe6d1b")
 ACTIVE = {
     "prepared",
+    "awaiting_confirmation",
     "submitting",
     "unknown",
     "pending",
@@ -67,6 +68,8 @@ class Quote(BaseModel):
     source_version: UUID
     amount_minor: int = Field(strict=True, gt=0, le=MAX_MONEY)
     fee_minor: int = Field(strict=True, ge=0, le=MAX_MONEY)
+    buyer_withdrawal_fee_minor: int = Field(default=0, strict=True, ge=0, le=MAX_MONEY)
+    confirmation_required: bool = Field(default=False, strict=True)
     funding: list[Funding] = Field(min_length=1, max_length=700)
     provider_fees_refundable: bool = Field(strict=True)
     expires_at: AwareDatetime
@@ -94,6 +97,7 @@ class Submission:
     amount_minor: int
     fee_minor: int
     beneficiary_token: str = field(repr=False)
+    buyer_withdrawal_fee_minor: int = 0
 
 
 class Adapter(Protocol):
@@ -147,11 +151,19 @@ def reserved(db, item_id, account, *, excluding=None):
     item = db.get(LedgerItem, item_id)
     if not item:
         return 0
+    from api.modules.buyer_wallet.models import WalletRefund
+    for wallet_refund in db.scalars(select(WalletRefund).where(WalletRefund.order_id == item.order_id)):
+        if any(line['item_id'] == str(item_id) for line in wallet_refund.plan['items']):
+            # Wallet receipts are not the historical bank-settlement journal.
+            # Keep the source encumbered until its separate accounting bridge
+            # and any outstanding original fee are reconciled.
+            return max(0, balance(db, item_id, account))
     for row in db.scalars(
         select(RefundOperation).where(
             RefundOperation.order_id == item.order_id,
             RefundOperation.state.in_(
                 {
+                    "awaiting_confirmation",
                     "prepared",
                     "submitting",
                     "unknown",
@@ -181,6 +193,8 @@ def reserved(db, item_id, account, *, excluding=None):
 
 
 def validate_funding(db, plan, quote, *, excluding=None):
+    if quote.buyer_withdrawal_fee_minor >= quote.amount_minor:
+        reject("Withdrawal costs must leave a positive bank refund")
     if quote.amount_minor + quote.fee_minor > MAX_MONEY:
         reject("Refund and costs exceed the supported amount")
     if (
@@ -316,13 +330,18 @@ def prepare(db, order_id, bank_id, kind, source_id, quote, client_id, *, now=Non
         funding=[i.model_dump(mode="json") for i in quote.funding],
         amount_minor=quote.amount_minor,
         fee_minor=quote.fee_minor,
-        state="prepared",
+        buyer_withdrawal_fee_minor=quote.buyer_withdrawal_fee_minor,
+        buyer_confirmation_required=quote.confirmation_required or quote.buyer_withdrawal_fee_minor > 0,
+        state="awaiting_confirmation" if quote.confirmation_required or quote.buyer_withdrawal_fee_minor else "prepared",
         created_at=now,
         expires_at=min(quote.expires_at, bank.expires_at),
     )
     db.add(row)
     db.flush()
-    jobs.enqueue(db, "commerce.refund.execute", {"refund_id": row.id})
+    if row.state == "prepared":
+        jobs.enqueue(db, "commerce.refund.execute", {"refund_id": row.id})
+    else:
+        jobs.schedule(db, "commerce.refund.prepare", {"order_id": order.id}, row.expires_at)
     return dto(row)
 
 
@@ -332,7 +351,13 @@ def dto(row):
         "state": row.state,
         "amount_minor": row.amount_minor,
         "fee_minor": row.fee_minor,
-        "buyer_receives_minor": row.amount_minor,
+        "buyer_receives_minor": row.amount_minor - row.buyer_withdrawal_fee_minor,
+        "buyer_withdrawal_fee_minor": row.buyer_withdrawal_fee_minor,
+        "confirmation_required": row.state == "awaiting_confirmation",
+        "quote_version": row.fingerprint,
+        "quote_expires_at": row.expires_at,
+        "quote_expired": utcnow() >= row.expires_at,
+        "bank_resolution_id": str(row.bank_id),
         "source_kind": row.source_kind,
         "source_id": str(row.source_id),
         "created_at": row.created_at,
@@ -348,6 +373,8 @@ def claim(db, ident, *, now=None):
     order, row = locked(db, ident)
     if row.state != "prepared":
         return None
+    if row.buyer_confirmation_required and (not row.buyer_fee_confirmed_at or not row.buyer_fee_confirmation_id):
+        reject("Confirm the current withdrawal fee before execution")
     current = refund_plans.scope(db, order, row.source_kind, row.source_id, now=now)
     latest_bank = refund_bank.latest(db, order.id, order.buyer_id)
     if (
@@ -368,6 +395,8 @@ def claim(db, ident, *, now=None):
         source_version=UUID(row.plan["version"]),
         amount_minor=row.amount_minor,
         fee_minor=row.fee_minor,
+        buyer_withdrawal_fee_minor=row.buyer_withdrawal_fee_minor,
+        confirmation_required=row.buyer_confirmation_required,
         funding=row.funding,
         provider_fees_refundable=any(
             f["account"] == "provider_fees_payable" for f in row.funding
@@ -387,7 +416,7 @@ def claim(db, ident, *, now=None):
     )
     token = refund_bank.secret(db.get(RefundBank, row.bank_id))["beneficiary_token"]
     return Submission(
-        row.provider, row.reference, row.amount_minor, row.fee_minor, token
+        row.provider, row.reference, row.amount_minor, row.fee_minor, token, row.buyer_withdrawal_fee_minor
     )
 
 
@@ -422,6 +451,8 @@ def settlement(db, order, row, fact, now):
             "source_kind": row.source_kind,
             "source_id": str(row.source_id),
             "bank_net_minor": fact.bank_net_minor,
+            "buyer_withdrawal_fee_minor": row.buyer_withdrawal_fee_minor,
+            "buyer_fee_confirmed_at": row.buyer_fee_confirmed_at.isoformat() if row.buyer_fee_confirmed_at else None,
         },
     )
     for line in row.plan["items"]:
@@ -467,7 +498,9 @@ def observe(db, ident, fact, *, now=None):
         )
     )
     if fact.outcome == "succeeded":
-        valid = valid and fact.bank_net_minor == row.amount_minor
+        valid = valid and fact.bank_net_minor == row.amount_minor - row.buyer_withdrawal_fee_minor
+        if row.buyer_confirmation_required:
+            valid = valid and row.buyer_fee_confirmed_at is not None and row.buyer_fee_confirmation_id is not None
     else:
         valid = valid and fact.bank_net_minor == 0
     other = db.scalar(
@@ -547,3 +580,53 @@ def observe(db, ident, fact, *, now=None):
     if fact.outcome == "succeeded":
         enqueue(db, order.id, uuid5(NAMESPACE, "settled:" + str(row.id)))
     return dto(row)
+
+
+class ConfirmWithdrawal(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    client_id: UUID
+    quote_version: str = Field(pattern=r"^[a-f0-9]{64}$")
+    acknowledged: bool = Field(strict=True)
+
+
+def confirm_withdrawal(db, buyer_id, order_id, reference, command, *, now=None):
+    """Buyer consents to the exact server quote. No provider IO or money moves."""
+    now = now or utcnow()
+    order = refund_bank.owned(db, buyer_id, order_id, lock=True)
+    row = db.scalar(select(RefundOperation).where(RefundOperation.order_id == order.id,
+        RefundOperation.reference == reference).with_for_update())
+    if not row: reject("Refund quote unavailable", 404)
+    if now < row.created_at:
+        reject("Refund confirmation cannot precede its quote", 409)
+    if not command.acknowledged or command.quote_version != row.fingerprint:
+        reject("Review and confirm the current refund quote", 409)
+    if row.buyer_fee_confirmation_id:
+        if row.buyer_fee_confirmation_id != command.client_id:
+            reject("This refund quote already has a confirmation", 409)
+        return dto(row)
+    if row.state != "awaiting_confirmation": reject("Refund quote changed; refresh it", 409)
+    other = db.scalar(select(RefundOperation.id).where(RefundOperation.buyer_fee_confirmation_id == command.client_id,
+        RefundOperation.id != row.id).limit(1))
+    if other: reject("Confirmation belongs to another refund", 409)
+    latest = refund_bank.latest(db, order.id, buyer_id)
+    current = refund_plans.scope(db, order, row.source_kind, row.source_id, now=now)
+    if (now >= row.expires_at or not latest or latest.id != row.bank_id or latest.state != "confirmed"
+        or latest.expires_at <= now or not current["eligible"] or current["version"] != row.plan["version"]):
+        row.state = "cancelled"
+        enqueue(db, order.id, command.client_id)
+        db.flush()
+        return dto(row)
+    row.buyer_fee_confirmation_id, row.buyer_fee_confirmed_at = command.client_id, now
+    row.state = "prepared"
+    db.flush()
+    jobs.enqueue(db, "commerce.refund.execute", {"refund_id": row.id})
+    return dto(row)
+
+
+def expire_unconfirmed(db, order_id, *, now=None):
+    now = now or utcnow()
+    rows = list(db.scalars(select(RefundOperation).where(RefundOperation.order_id == order_id,
+        RefundOperation.state == "awaiting_confirmation", RefundOperation.expires_at <= now).with_for_update()))
+    for row in rows: row.state = "cancelled"
+    db.flush()
+    return len(rows)

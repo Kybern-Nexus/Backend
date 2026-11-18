@@ -84,6 +84,8 @@ class StagingAPI:
 
     async def _request(self, method, path, *, customer_id=None, **kwargs):
         headers = {"customer-id": identifier(customer_id)} if customer_id else {}
+        if kwargs.pop('json_content', False):
+            headers['Content-Type'] = 'application/json'
         try:
             async with self.client.stream(method, path, headers=headers, **kwargs) as response:
                 if response.status_code not in {200, 201}:

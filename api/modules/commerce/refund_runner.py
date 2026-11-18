@@ -74,6 +74,10 @@ def accept_event(db, event):
     if not order or order.status != "paid":
         return
     conditions(db, order)
+    from api.modules.buyer_wallet.refunds import prepare as prepare_wallet
+    from api.v1.utils.config import settings
+    if prepare_wallet(db, order, settings):
+        return
     bank = refund_bank.latest(db, order.id, order.buyer_id)
     if (
         not bank
@@ -114,7 +118,12 @@ async def prepare_order(factory, order_id):
         )
         if not order or order.status != "paid":
             return
+        core.expire_unconfirmed(db, order.id)
         conditions(db, order)
+        from api.modules.buyer_wallet.refunds import prepare as prepare_wallet
+        from api.v1.utils.config import settings
+        if prepare_wallet(db, order, settings):
+            return
         bank = refund_bank.latest(db, order.id, order.buyer_id)
         if not bank or bank.state != "confirmed" or bank.expires_at <= utcnow():
             return
@@ -227,7 +236,7 @@ async def execute(factory, ident, *, lookup_only=False):
                 "beneficiary_token"
             ]
             request = core.Submission(
-                row.provider, row.reference, row.amount_minor, row.fee_minor, token
+                row.provider, row.reference, row.amount_minor, row.fee_minor, token, row.buyer_withdrawal_fee_minor
             )
         # The recovery deadline exists even if the process dies outside this block.
         if row.state != "submitting" or lookup_only:

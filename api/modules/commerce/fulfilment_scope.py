@@ -85,7 +85,8 @@ def plan(db, order, *, now=None):
                 RefundOperation.bank_paid_at.is_(None),
                 RefundOperation.state.in_(
                     [
-                        "prepared",
+                        "awaiting_confirmation",
+                    "prepared",
                         "submitting",
                         "unknown",
                         "pending",
@@ -96,6 +97,9 @@ def plan(db, order, *, now=None):
             )
         )
     )
+    from api.modules.buyer_wallet.models import WalletRefund
+    if frozen is None and db.scalar(select(WalletRefund.id).where(WalletRefund.order_id == order.id).limit(1)):
+        refund_pending = True
     return {
         "refund_pending": refund_pending,
         "waiting_for_decision": waiting,

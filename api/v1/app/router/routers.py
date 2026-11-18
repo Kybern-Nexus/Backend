@@ -79,3 +79,5 @@ api_router.include_router(support_router)
 
 from api.infrastructure.payluk_http import router as payluk_staging_router
 api_router.include_router(payluk_staging_router)
+from api.modules.buyer_wallet.http import router as buyer_wallet_router
+api_router.include_router(buyer_wallet_router)

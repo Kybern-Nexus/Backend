@@ -103,7 +103,7 @@ def apply(db, fact, *, authority=None, now=None):
             or result.provider != row.provider
             or result.reference != row.reference
             or result.amount_minor != row.amount_minor
-            or result.bank_net_minor != row.amount_minor
+            or result.bank_net_minor != row.amount_minor - row.buyer_withdrawal_fee_minor
             or result.beneficiary_digest != fact.beneficiary_digest
             or result.observed_at != fact.observed_at
             or (

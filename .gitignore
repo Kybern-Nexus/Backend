@@ -94,3 +94,4 @@ var/public-media/
 
 # Private Payluk staging fixture state, including SQLite recovery sidecars.
 /var/private/payluk/
+/var/private/validation/

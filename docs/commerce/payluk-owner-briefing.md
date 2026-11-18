@@ -96,8 +96,10 @@ balance change or signed webhook alone is not authoritative payment proof.
   waived. Payment-time snapshots lock the agreed commission.
 - Commission reverses proportionally on refunded quantities. Buyers receive the
   amount actually paid, with the agreed fault-based delivery/return rules.
-- Sellers bear provider fees. Seller-fault refunds do not silently deduct
-  non-refundable provider fees from the buyer.
+- Sellers bear original payment/escrow fees. Owner approval on 2026-11-17
+  makes buyers responsible for the dynamically quoted bank withdrawal fee on
+  refunds, with exact bank net displayed and explicit confirmation required.
+  Original escrow fees cannot be silently passed to the buyer.
 
 **Do not set a global 3% Payluk commission and assume this implements our policy.**
 Payluk describes an account-level rate, while our waiver differs per merchant and
@@ -234,3 +236,22 @@ payment execution remains gated by the partner contract and staging evidence.
 
 Implementation details, private fixture commands and earlier staging evidence:
 [Payluk staging runbook](payluk-staging.md).
+
+
+## Refund destination change — 18 November 2026
+
+The owner approved a provider-held buyer wallet as the refund destination, branded
+in MartsPlaza and clearly disclosed. Withdrawal is separately requested and
+confirmed, with a ₦1,000 bank-net minimum plus the buyer-paid fee. Bank details
+are no longer a prerequisite to wallet refund credit. The staging wallet module
+now separates verified credits/accounting from independently consented bank
+withdrawals. See [implementation and limits](payluk-buyer-wallet.md).
+
+The observed original-fee shortfall remains: ₦10,000 approved, ₦9,800 credited,
+₦200 still owed by the seller. Show actual available credit and pending shortfall
+separately. Do not quietly reduce the buyer's entitlement or invent wallet money.
+
+The owner explicitly deferred deciding that shortfall on 18 November and
+authorized advancing to item 3. The remaining provider contracts (partial and
+released-escrow refunds, custody and finality) stay under item 4; actual
+provider-backed lifecycle acceptance stays under item 5. None is marked complete.

@@ -81,8 +81,12 @@ Product-owner approval: 2026-10-26.
   eventual financial/provider protocol; this policy does not assume Payluk
   automatically reverses its platform commission.
 - Sellers bear payment/escrow provider charges on successful sales. For a
-  seller-fault refund, the buyer receives the agreed refund without provider-fee
-  deductions; the seller bears any non-refundable provider charges.
+  seller-fault refund, the seller bears non-refundable original payment/escrow
+  charges. Owner amendment, 2026-11-17: the buyer pays the bank withdrawal fee
+  on all refunds, including seller-fault refunds. Fetch the fee dynamically,
+  show gross refund, all-in withdrawal fee and exact bank net, and obtain explicit
+  buyer confirmation before execution. A changed/expired quote requires fresh
+  confirmation; never deduct the original seller-borne escrow fee as a substitute.
 - Any change-of-mind refund charges must be disclosed before the buyer agrees.
   Exact charges remain dependent on the selected provider contract, not a
   hardcoded estimate.
@@ -162,3 +166,35 @@ so the final refund exhausts the original paid amount/commission without extra
 kobo. Mixed change-of-mind and seller-fault quantities cannot refund all delivery
 automatically. The owning workflow still must authorize, lock, persist and
 deduplicate refunds; these calculations alone do not execute them.
+
+
+## Owner amendment — refunds to buyer wallets (18 November 2026)
+
+Approved refunds credit the buyer's MartsPlaza wallet, with funds held by the
+financial partner (currently Payluk), rather than automatically paying a bank
+account. This destination is disclosed before purchase and again during the
+refund request/resolution. Wallet credit and bank withdrawal are separate events.
+No displayed accounting entry can create funds or substitute for verified
+provider credit. Buyer wallet access and transaction history are buyer-private.
+
+Bank details are required only when the buyer requests a bank withdrawal. They
+may withdraw an eligible amount from confirmed available wallet funds after bank
+verification and confirmation of a fresh provider quote. Minimum amount reaching
+the bank is ₦1,000. The balance must also cover the quoted fee: at the observed
+₦10.75 quote, sending ₦1,000 requires ₦1,010.75 available. Fetch the fee rather
+than hardcoding that example. Show bank amount, fee including applicable VAT,
+total wallet debit and remaining available balance before explicit confirmation.
+Changed/expired quotes or changed bank details require fresh confirmation.
+
+A refund below the withdrawal minimum can still be credited to the wallet and
+remain there until the buyer has enough eligible balance to withdraw. Do not
+mark it as bank-paid, automatically submit a withdrawal, confiscate it, or impose
+an undisclosed alternative. This amendment does not authorize wallet deposits,
+peer transfers, automatic spending or MartsPlaza itself holding customer money.
+
+Original seller-borne payment/escrow fees remain the seller's responsibility.
+The approved gross refund entitlement does not shrink merely because Payluk
+retains its fee. Record only the amount actually credited as available and show
+any outstanding refund amount as pending; do not mark the full refund complete
+until verified credits satisfy the approved entitlement. The exact seller-fee
+shortfall funding route remains a provider blocker, not an approved buyer charge.

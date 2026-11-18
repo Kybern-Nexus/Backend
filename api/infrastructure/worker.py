@@ -67,6 +67,8 @@ from api.infrastructure.payluk_application import accept_event as payluk_apply
 from api.infrastructure.payluk_settlement_poll import accept_event as payluk_poll
 
 handlers = {
+    "buyer_wallet.withdraw": lambda db, event: None,
+    "buyer_wallet.refund": lambda db, event: None,
     "payluk.settlement.poll": payluk_poll,
     "payluk.capture.apply": payluk_apply,
     "payluk.capture": payluk_capture,
@@ -136,6 +138,10 @@ def execute(self, event_id):
             asyncio.run(process_capture(SessionLocal, event_id))
             from api.infrastructure.payluk_settlement_poll import process_event as process_settlement_poll
             asyncio.run(process_settlement_poll(SessionLocal, event_id))
+            from api.modules.buyer_wallet.runner import process_event as process_wallet
+            asyncio.run(process_wallet(SessionLocal, event_id))
+            from api.modules.buyer_wallet.refunds import process_event as process_wallet_refund
+            asyncio.run(process_wallet_refund(SessionLocal, event_id))
         return result
     except Exception:
         # Broker rejection/DLQ plus visibility-timeout recovery remains possible;

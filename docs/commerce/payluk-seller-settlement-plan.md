@@ -1,0 +1,34 @@
+# Payluk fixed checklist item 3 — seller settlement
+
+Started 18 November 2026, following the owner's explicit instruction to defer
+item 2's exact original-fee shortfall and advance after the other available work.
+This document records the implementation sequence; no seller release or bank
+withdrawal is enabled by it.
+
+Existing foundations: item receipt/release coverage, dispute holds, immutable
+commission and waiver terms, provider-neutral release intents, proceeds journals,
+merchant KYC/bank controls, payout reservations, uncertain-result recovery and
+assigned financial review. Reuse those contracts rather than creating a second
+seller wallet ledger.
+
+1. Bind the Payluk seller customer and original escrow to the existing release
+   intent. Recheck receipt/auto-release coverage, outstanding item disputes,
+   refund obligations and exact cumulative quantities before the first call.
+2. Establish provider-supported release and commission routing. Freeze the
+   existing sale's agreed 3% pre-promotion basis or eligible 30-day waiver; exclude
+   delivery and reverse commission on refunded quantities. A local journal alone
+   must never be represented as collected MartsPlaza revenue.
+3. Reconcile canonical seller credits and platform commission receipts separately;
+   only verified eligible proceeds become available. Preserve original fees and
+   the deferred buyer-refund shortfall as seller obligations.
+4. Connect seller-requested amounts to existing KYC, confirmed bank, exact fee
+   quote, reservation, submit-once, lookup and reversal controls. Keep buyer and
+   seller balances and authorities separate even for a merchant who also shops.
+5. Exercise release/commission/withdrawal races, refunds/disputes before submission,
+   retries, timeouts, conflicting receipts and original-account changes. Actual
+   provider lifecycle acceptance remains fixed checklist item 5.
+
+Provider confirmation (item 4) must establish supported commission collection,
+sub-minimum commission handling, item-level custody/release and funds routing.
+Do not assume a merchant dashboard balance or wallet-transfer intent proves
+these capabilities. No new fee policy is inferred from the deferred ₦200 issue.

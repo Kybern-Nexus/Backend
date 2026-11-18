@@ -57,6 +57,9 @@ class Dispatch(BaseModel):
 def paid_scope(db, order):
     if order.status != "paid":
         return None
+    from api.modules.buyer_wallet.models import WalletRefund
+    if db.scalar(select(WalletRefund.id).where(WalletRefund.order_id == order.id).limit(1)):
+        return None
     attempt = db.scalar(
         select(PaymentAttempt).where(
             PaymentAttempt.order_id == order.id, PaymentAttempt.state == "confirmed"

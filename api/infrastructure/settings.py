@@ -144,6 +144,7 @@ class Settings(BaseSettings):
     PAYLUK_STAGING_APPLY_ENABLED: bool = False
     PAYLUK_STAGING_CAPTURE_ENABLED: bool = False
     PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED: bool = False
+    PAYLUK_STAGING_BUYER_WALLET_ENABLED: bool = False
     PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS: int = Field(default=900, ge=60, le=86400)
     PAYLUK_SETTLEMENT_POLL_WINDOW_SECONDS: int = Field(default=2592000, ge=86400, le=7776000)
     PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS: int = Field(default=120, ge=30, le=600)
@@ -258,6 +259,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def payluk_staging_configuration(self):
+        if self.PAYLUK_STAGING_BUYER_WALLET_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
+            raise ValueError('Buyer wallet requires staging capture verification')
         if self.PAYLUK_STAGING_REVIEW_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
             raise ValueError("Payluk staging review requires capture verification")
         if (

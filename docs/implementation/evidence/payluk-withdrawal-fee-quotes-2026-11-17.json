@@ -1,0 +1,50 @@
+{
+  "recorded_at": "2026-11-17T18:25:24.993719+00:00",
+  "environment": "Payluk staging, test keys and synthetic merchant customer",
+  "purpose": "User-authorized withdrawal-fee quote experiment; not a completed refund integration",
+  "currency": "NGN",
+  "quote_rows": [
+    {
+      "bank_transfer_minor": 100000,
+      "withdrawal_fee_minor": 1075,
+      "total_wallet_debit_if_executed_minor": 101075,
+      "intent_status": "pending",
+      "executed": false
+    },
+    {
+      "bank_transfer_minor": 1000000,
+      "withdrawal_fee_minor": 10750,
+      "total_wallet_debit_if_executed_minor": 1010750,
+      "intent_status": "pending",
+      "executed": false
+    },
+    {
+      "bank_transfer_minor": 10000000,
+      "withdrawal_fee_minor": 5375,
+      "total_wallet_debit_if_executed_minor": 10005375,
+      "intent_status": "pending",
+      "executed": false
+    },
+    {
+      "bank_transfer_minor": 1000000,
+      "withdrawal_fee_minor": 10750,
+      "total_wallet_debit_if_executed_minor": 1010750,
+      "intent_status": "pending",
+      "executed": false
+    }
+  ],
+  "bank_withdrawal_execution_called": false,
+  "synthetic_wallet_main_balance_unchanged_after_quotes": true,
+  "setup": "A new dedicated escrow was funded with Payluk Test Bank simulated funds and released to the existing synthetic seller wallet; no real funds or application order were affected.",
+  "limitations": [
+    "Quotes are on top of the requested bank transfer amount, not a tested deduction from a fixed refund budget.",
+    "The 10000 NGN quote was repeated and returned the same 107.50 NGN fee; no complete fee schedule is inferred.",
+    "Production pricing and actual bank credit are not established by pending staging intents.",
+    "Original escrow fees remain separate; buyer withdrawal-fee deduction is proposed, not approved."
+  ],
+  "private_source_digests": [
+    "4507e9563b06789c340b1919f036b4d80029674aaa9752d07ac83c9aca74dc0d",
+    "6c7313332fc421a1abcb678132b7c76b4d215e820b6dacb166510e6353b707e6",
+    "121fe1b9ac22062c8a123878a252069a6c211647dee14d8d8d9485f6b244ced4"
+  ]
+}

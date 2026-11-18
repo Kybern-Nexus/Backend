@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Column,
     DateTime,
@@ -97,6 +98,10 @@ class RefundOperation(Base):
     state = Column(String(24), nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
+    buyer_withdrawal_fee_minor = Column(BigInteger, nullable=False, default=0, server_default="0")
+    buyer_confirmation_required = Column(Boolean, nullable=False, default=False, server_default="false")
+    buyer_fee_confirmation_id = Column(UUID(as_uuid=True))
+    buyer_fee_confirmed_at = Column(DateTime(timezone=True))
     bank_paid_at = Column(DateTime(timezone=True))
     bank_net_minor = Column(BigInteger)
     submitted_at = Column(DateTime(timezone=True))
@@ -107,10 +112,12 @@ class RefundOperation(Base):
     __table_args__ = (
         UniqueConstraint("order_id", "client_id", name="uq_refund_operation_command"),
         UniqueConstraint("provider", "reference", name="uq_refund_reference"),
+        UniqueConstraint("buyer_fee_confirmation_id", name="uq_refund_buyer_fee_confirmation"),
         CheckConstraint(
-            "source_kind IN ('dispute','cancellation','revised_price') AND amount_minor>0 AND fee_minor>=0 AND state IN ('prepared','submitting','unknown','pending','succeeded','failed','needs_review','cancelled')",
+            "source_kind IN ('dispute','cancellation','revised_price') AND amount_minor>0 AND fee_minor>=0 AND state IN ('awaiting_confirmation','prepared','submitting','unknown','pending','succeeded','failed','needs_review','cancelled')",
             name="ck_refund_operation",
         ),
+        CheckConstraint("buyer_withdrawal_fee_minor>=0 AND buyer_withdrawal_fee_minor<amount_minor AND (buyer_confirmation_required OR buyer_withdrawal_fee_minor=0) AND (state NOT IN ('prepared','submitting','unknown','pending','succeeded') OR NOT buyer_confirmation_required OR (buyer_fee_confirmed_at IS NOT NULL AND buyer_fee_confirmation_id IS NOT NULL))", name="ck_refund_buyer_fee_consent"),
         Index(
             "uq_active_refund_source",
             "source_kind",

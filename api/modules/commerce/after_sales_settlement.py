@@ -254,7 +254,7 @@ def finish_kept(db, user, order_id, case_id, *, now=None):
             )
             for op in pending:
                 if any(i["item_id"] == item["item_id"] for i in op.plan["items"]):
-                    if op.state == "prepared":
+                    if op.state in {"prepared", "awaiting_confirmation"}:
                         op.state = "cancelled"
                         db.flush()
                     elif op.state in {

@@ -3,6 +3,21 @@
 Live financial and carrier adapters remain disabled. Synthetic integration
 evidence does not establish Payluk or GIGL compatibility or payment authority.
 
+## Updated destination — 18 November 2026
+
+Approved refunds now credit a provider-held buyer wallet. Bank withdrawal is a
+separate buyer action with a ₦1,000 bank-net minimum and a dynamically quoted,
+explicitly accepted withdrawal fee. Small confirmed refunds can remain in the
+wallet; bank details are not a prerequisite for wallet credit. Full refund
+completion requires the entire approved wallet entitlement to be credited;
+shortfalls remain pending. See `docs/product/launch-commercial-policy.md`.
+
+The existing implementation below is the earlier bank-settlement-based flow and
+local confirmation work. Payluk now uses the separate
+[buyer wallet module](payluk-buyer-wallet.md), with its own credit proof,
+accounting and withdrawal evidence. Historical bank tests alone do not certify
+the wallet flow or actual Payluk bank receipt.
+
 ## Approved policy
 
 Change-of-mind returns default to off. When enabled, the default is seven days
