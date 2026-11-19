@@ -123,8 +123,11 @@ opening for orders with a published product. Closing/reopening does not restart
 the one-time waiver; payment-time locking preserves it through later fulfilment.
 Store activation history requiring review is never assumed eligible or ineligible.
 
-MartsPlaza-arranged delivery still launches within Akure; merchant-configured
-delivery and nationwide browsing remain separate. Display advertising, labelled
+Owner scope clarification, 19 November 2026: MartsPlaza targets Nigeria
+nationwide, including platform delivery eligibility and marketing. Akure is an
+initial operating/test location, not a delivery restriction. Actual courier
+serviceability still requires validated addresses and provider quotes; empty or
+wildcard locality lists do not guarantee a courier for every route. Display advertising, labelled
 sponsored stores/products and promotions remain potential revenue streams, not
 assumed launch revenue or permission to influence Marts's negotiation decisions.
 
