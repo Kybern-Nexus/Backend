@@ -244,6 +244,7 @@ async def banks(factory, actor_id, config, *, api=None):
         if not isinstance(data, list) or not 0 < len(data) <= 1000:
             raise ValueError()
         rows = []
+        seen_codes = set()
         for b in data:
             if (
                 not isinstance(b, dict)
@@ -254,9 +255,10 @@ async def banks(factory, actor_id, config, *, api=None):
                 or not re.fullmatch(r"[a-zA-Z0-9_-]{1,32}", b["code"])
             ):
                 raise ValueError()
+            if b["code"] in seen_codes:
+                continue
+            seen_codes.add(b["code"])
             rows.append({"code": b["code"], "name": b["name"]})
-        if len({r["code"] for r in rows}) != len(rows):
-            raise ValueError()
         await run_in_threadpool(_save_directory, factory, config, rows)
         return rows
     except Exception as exc:

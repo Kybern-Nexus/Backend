@@ -100,9 +100,11 @@ def phone(value):
 
 
 def allowed(city, state, config):
-    return city.casefold() in {
-        x.casefold() for x in config.SHIPPING_ALLOWED_CITIES
-    } and state.casefold() in {x.casefold() for x in config.SHIPPING_ALLOWED_STATES}
+    cities = {x.casefold() for x in config.SHIPPING_ALLOWED_CITIES}
+    states = {x.casefold() for x in config.SHIPPING_ALLOWED_STATES}
+    city_ok = "*" in cities or city.casefold() in cities
+    state_ok = "*" in states or state.casefold() in states
+    return city_ok and state_ok
 
 
 def normalize_address(data, command, config):

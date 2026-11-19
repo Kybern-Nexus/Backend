@@ -10,6 +10,7 @@ from api.infrastructure.jobs.models import utcnow
 from api.modules.catalog import service as catalog
 from api.modules.catalog.models import CatalogProduct, CatalogVariant, CatalogUnit
 from api.modules.catalog.precision import MAX_MONEY, text
+from api.modules.media.service import trusted_gallery
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
 from api.v1.utils.config import settings
@@ -230,6 +231,7 @@ def validate_selection(db, ident, body, cart, now, *, credit_order_id=None):
             reject(
                 "The combined quantity for a product is unavailable. Review your cart."
             )
+        photos = trusted_gallery(db, product) if product else []
         items.append(
             {
                 "key": saved["key"],
@@ -237,6 +239,7 @@ def validate_selection(db, ident, body, cart, now, *, credit_order_id=None):
                 "variant_id": str(variant_id),
                 "unit_id": str(unit_id),
                 "product_name": terms["product_name"] if terms else product.name,
+                "product_image_url": photos[0]["url"] if photos else None,
                 "variant_name": terms["variant_name"]
                 if terms
                 else " · ".join(variant.attributes.values()) or "Standard",
