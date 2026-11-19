@@ -1,11 +1,12 @@
 # Shipbubble address and quote preparation
 
-The merchant flow now uses `/fulfilment/shipping` and `/api/v1/commerce/shipping` with test or live credentials. Test mode has a conditional notice; the old shipping-test URLs remain compatibility aliases. Booking and order binding remain unfinished integration work.
+The merchant flow now uses `/fulfilment/shipping` and `/api/v1/commerce/shipping` with test or live credentials. Test mode has a conditional notice; the old shipping-test URLs remain compatibility aliases. Booking and known-reference recovery are now implemented; see [booking and recovery](shipbubble-booking.md). Order binding remains unfinished integration work.
 
-Shipbubble is the owner's selected shipping integration. This completed slice
-provides merchant-owned **sandbox address validation and courier-rate comparison**.
-It does not book shipments, debit a shipping wallet, add a checkout delivery fee,
-mark goods delivered or release escrow.
+Shipbubble is the owner's selected shipping integration. This document records
+address validation and rate-preparation foundations. The current merchant flow
+also supports booking and known-reference recovery; the booking guide above is
+the current authority for those features. Checkout delivery-fee collection,
+verified receipt and escrow release are separate work.
 
 ## Implemented boundary
 
@@ -36,9 +37,11 @@ implement that contract; business policy does not select a courier SDK directly.
 - Address lifetime defaults to seven days; quote lifetime to fifteen minutes.
   Expired/current-scope addresses are checked before a new quote. Pickup dates
   must be within seven days; after 18:00 WAT, same-day preparation is rejected.
-- The Akure launch configuration permits provider locality labels `Akure` and
-  `Akure South` in Ondo. Ifedore is excluded. These are configurable locality
-  filters, not guarantees that every address in either locality has a live courier.
+- Nigerian addresses are eligible nationwide by default. Empty city/state
+  restriction lists mean no locality restriction. Optional nonempty lists can
+  narrow operations without code changes. Eligibility does not guarantee a
+  courier: actual serviceability and prices come from validated addresses and
+  provider-returned quotes.
 - Returned rates keep customer-listed amount, shipping-wallet debit and VAT as
   separate exact integer-kobo fields. No inferred zero, markup or rounded amount
   becomes financial authority. Pickup and merchant station-dropoff are distinct.
@@ -51,13 +54,13 @@ In private Backend `.env.compose`, set:
 
 ```dotenv
 MP_SHIPPING_PROVIDER=shipbubble
-MP_SHIPPING_SANDBOX_ENABLED=true
+MP_SHIPPING_ENABLED=true
 MP_SHIPBUBBLE_API_KEY=YOUR_SANDBOX_CREDENTIAL
 MP_SHIPBUBBLE_API_BASE_URL=https://api.shipbubble.com/v1
 MP_SHIPPING_ENCRYPTION_KEYS={"v1":"YOUR_BASE64_32_BYTE_KEY"}
 MP_SHIPPING_ACTIVE_KEY_ID=v1
-MP_SHIPPING_ALLOWED_CITIES=["Akure","Akure South"]
-MP_SHIPPING_ALLOWED_STATES=["Ondo"]
+MP_SHIPPING_ALLOWED_CITIES=[]
+MP_SHIPPING_ALLOWED_STATES=[]
 ```
 
 Generate a dedicated key **once**, on your computer, if shipping has no keyring yet:
@@ -108,7 +111,7 @@ so local configuration is still required.
    quantity and dimensions. Values are naira in the UI, kobo internally, weight
    in kg and dimensions in cm. Use accurate measurements.
 5. Request test quotes. The cards show real returned sandbox choices and their
-   separate prices/estimates. There is deliberately no booking/payment button.
+   separate prices/estimates. Explicit-charge booking controls now follow each saved quote; see the booking guide.
    Saved quotes reload from your owned encrypted records, not prototype data.
 6. Refresh preparations to inspect saved results. If categories expire while the
    page is open, reload the page to obtain the current category list. A new quote
@@ -116,7 +119,9 @@ so local configuration is still required.
 
 For contract testing we used public landmark addresses at Akure City Mall and
 Deji's Palace. The provider classified these as Akure and Akure South; it classified
-FUTA as Ifedore, which the launch filter rejected. These observations do not verify
+FUTA as Ifedore, which an earlier Akure-only configuration rejected. That
+restriction has been removed from the default configuration: the marketplace
+targets Nigeria nationwide. These observations do not verify
 courier availability at a particular merchant's store. Do not use a real person's
 contact details or place a booking without appropriate consent.
 
@@ -150,20 +155,20 @@ The new migration refuses to drop populated preparation evidence.
 
 ## Ordered remaining integration
 
-1. **Booking and recovery:** backend-owned selected quote/service, fresh price and
-   availability checks, committed submission fence, exact wallet debit, correlation
-   lookup after timeout and provider-confirmed idempotency/recovery semantics.
+1. **Booking acceptance follow-up:** selected-quote booking and known-reference
+   recovery are implemented. Resolve the actual sandbox fee discrepancy and the
+   provider contract for recovering a create timeout without a reference.
 2. **Tracking and delivery evidence:** signed durable webhook intake, simulator,
    deduplication/out-of-order handling, canonical polling and existing fulfilment
    linkage. A carrier completion event cannot by itself release Payluk escrow.
 3. **Buyer/order integration:** store-owned pickup origin, buyer-owned destination,
    authoritative per-product/package measurements, quote selection bound to frozen
-   order terms and delivery allocation. The current Payluk test checkout still
+   order terms and delivery allocation. The current Payluk checkout still
    excludes delivery fees; a supported provider-backed bridge is required.
 4. **Cancellation/returns and funding:** verify cancellation limits, reverse-shipment
    window, charges/credits, claims, prepaid shipping-wallet cash flow while Payluk
    holds funds, and actual support/reconciliation rules.
-5. **Live acceptance:** separately authorized real Akure lanes, courier availability,
+5. **Live acceptance:** separately authorized real Nigerian lanes, courier availability,
    pickup/delivery/return trials, actual tariffs and insurance/product restrictions.
    Sandbox quotes are not production prices or an operational SLA.
 

@@ -11,7 +11,8 @@ from api.infrastructure.identity.limiting import BrowserRateLimit
 from api.v1.database.db import SessionLocal, get_db
 from api.v1.utils.config import settings
 
-from . import schemas, service
+from . import booking, schemas, service
+from .models import ShippingBooking
 from .models import ShippingOperation
 
 router = APIRouter(tags=["Courier delivery"])
@@ -54,9 +55,21 @@ def overview(
         "store_name": store.store_name,
         "allowed_cities": settings.SHIPPING_ALLOWED_CITIES,
         "allowed_states": settings.SHIPPING_ALLOWED_STATES,
-        "booking_available": False,
+        "booking_available": settings.SHIPPING_BOOKING_ENABLED,
         "checkout_usable": False,
         "operations": [service.view(row, settings) for row in values],
+        "bookings": [
+            booking.view(row, settings)
+            for row in db.scalars(
+                select(ShippingBooking)
+                .where(
+                    ShippingBooking.actor_id == user.id,
+                    ShippingBooking.store_id == store.id,
+                )
+                .order_by(ShippingBooking.created_at.desc())
+                .limit(25)
+            )
+        ],
     }
 
 
@@ -102,6 +115,53 @@ async def address(
     actor = user.id
     db.rollback()
     result = await service.prepare(SessionLocal, actor, "address", body, settings)
+    response.headers.update(PRIVATE)
+    return result
+
+
+@router.post("/quotes/{ident}/book", dependencies=[Depends(limit)])
+async def book(
+    ident: UUID,
+    body: schemas.Book,
+    request: Request,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    enabled()
+    check_csrf(request, db)
+    actor = user.id
+    db.rollback()
+    try:
+        booking.configure(settings)
+    except ValueError:
+        raise HTTPException(
+            404, "Shipping booking is disabled", headers=PRIVATE
+        ) from None
+    result = await booking.book(SessionLocal, actor, ident, body, settings)
+    response.headers.update(PRIVATE)
+    return result
+
+
+@router.post("/bookings/{ident}/refresh", dependencies=[Depends(limit)])
+async def refresh_booking(
+    ident: UUID,
+    request: Request,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    enabled()
+    check_csrf(request, db)
+    actor = user.id
+    db.rollback()
+    try:
+        booking.configure(settings)
+    except ValueError:
+        raise HTTPException(
+            404, "Shipping booking is disabled", headers=PRIVATE
+        ) from None
+    result = await booking.refresh(SessionLocal, actor, ident, settings)
     response.headers.update(PRIVATE)
     return result
 

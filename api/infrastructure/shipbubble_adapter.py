@@ -130,11 +130,14 @@ class ShipbubblePreparation:
 
         if not re.fullmatch(r"SB-[A-Za-z0-9-]{1,90}", reference):
             raise ValueError("Invalid shipment reference")
-        result = await self.request("GET", "shipping/labels/list/" + reference)
-        rows = result.get("results")
+        result = await self.request(
+            "GET", "shipping/labels/list/" + reference, expected=(dict, list)
+        )
+        rows = result if isinstance(result, list) else result.get("results")
         if (
             not isinstance(rows, list)
             or len(rows) != 1
+            or not isinstance(rows[0], dict)
             or rows[0].get("order_id") != reference
         ):
             raise ShippingUnavailable()
@@ -213,15 +216,34 @@ def canonical_shipment(raw):
         and payment.get("status") == "completed"
         and payment.get("currency") == "NGN"
     )
+    debit = None
+    fee = None
+    if isinstance(payment, dict) and payment.get("currency") == "NGN":
+        try:
+            fee = minor_from_major(payment.get("shipping_fee"))
+        except (ValueError, TypeError):
+            pass
+    if paid:
+        try:
+            debit = minor_from_major(payment.get("shipping_fee"))
+        except ValueError:
+            pass  # Retain the booking reference and raw evidence for review.
     return {
         "provider_reference": raw.get("order_id"),
         "status": raw.get("status"),
-        "courier_name": raw.get("courier", {}).get("name"),
-        "origin_address": raw.get("ship_from", {}).get("address"),
-        "destination_address": raw.get("ship_to", {}).get("address"),
-        "wallet_debit_minor": minor_from_major(payment.get("shipping_fee"))
-        if paid
+        "courier_name": raw["courier"].get("name")
+        if isinstance(raw.get("courier"), dict)
         else None,
+        "origin_address": raw["ship_from"].get("address")
+        if isinstance(raw.get("ship_from"), dict)
+        else None,
+        "destination_address": raw["ship_to"].get("address")
+        if isinstance(raw.get("ship_to"), dict)
+        else None,
+        "wallet_debit_minor": debit,
+        "booking_fee_minor": fee,
+        "payment_type": payment.get("type") if isinstance(payment, dict) else None,
+        "payment_status": payment.get("status") if isinstance(payment, dict) else None,
         "currency": payment.get("currency") if isinstance(payment, dict) else None,
         "source": raw,
     }

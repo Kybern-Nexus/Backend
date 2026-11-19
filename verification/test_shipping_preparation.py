@@ -41,6 +41,8 @@ def shipping(catalog):
         update={
             "SHIPPING_PROVIDER": "shipbubble",
             "SHIPPING_ENABLED": True,
+            "SHIPPING_ALLOWED_CITIES": [],
+            "SHIPPING_ALLOWED_STATES": [],
             "SHIPBUBBLE_API_KEY": SecretStr("sb_sandbox_synthetic"),
             "SHIPPING_ENCRYPTION_KEYS": SecretStr(
                 json.dumps({"v1": base64.b64encode(b"7" * 32).decode()})
@@ -57,6 +59,15 @@ def shipping(catalog):
         yield factory, actor, cfg
     finally:
         with factory.begin() as db:
+            from api.modules.shipping.models import ShippingBooking, ShippingBookingRead
+
+            ids = select(ShippingBooking.id).where(ShippingBooking.actor_id == actor)
+            db.execute(
+                delete(ShippingBookingRead).where(
+                    ShippingBookingRead.booking_id.in_(ids)
+                )
+            )
+            db.execute(delete(ShippingBooking).where(ShippingBooking.actor_id == actor))
             db.execute(delete(Operation).where(Operation.actor_id == actor))
             db.execute(delete(Budget).where(Budget.scope == service.scope(cfg)))
 
@@ -66,6 +77,8 @@ class API:
         self.posts = 0
         self.fail = False
         self.city = "Akure"
+        self.state = "Ondo"
+        self.country = "NG"
         self.calls = []
 
     async def close(self):
@@ -83,9 +96,9 @@ class API:
             {
                 "address_code": 100 + self.posts,
                 "formatted_address": body["address"],
-                "country_code": "NG",
+                "country_code": self.country,
                 "city": self.city,
-                "state": "Ondo",
+                "state": self.state,
             }
         )
 
@@ -112,6 +125,22 @@ class API:
                 ],
             }
         )
+
+    async def book(self, body):
+        self.booking = dict(
+            provider_reference="SB-synthetic",
+            courier_name="Synthetic Courier",
+            wallet_debit_minor=140010,
+            currency="NGN",
+            origin_address=body["origin_address"],
+            destination_address=body["destination_address"],
+            status="pending",
+        )
+        return dict(self.booking)
+
+    async def shipment(self, reference):
+        assert reference == "SB-synthetic"
+        return dict(self.booking)
 
 
 def reset(case):
@@ -216,12 +245,24 @@ def test_quotes_preserve_distinct_exact_prices_and_do_not_authorize_checkout(shi
     assert prepare(shipping, "quote", body, api) == value and api.posts == 3
 
 
-def test_provider_returning_other_city_is_review_not_akure_validation(shipping):
+def test_optional_location_restrictions_are_enforced_when_explicitly_configured(
+    shipping,
+):
+    shipping = (
+        shipping[0],
+        shipping[1],
+        shipping[2].model_copy(
+            update={
+                "SHIPPING_ALLOWED_CITIES": ["Akure"],
+                "SHIPPING_ALLOWED_STATES": ["Ondo"],
+            }
+        ),
+    )
     api = API()
     api.city = "Lagos"
     result = prepare(shipping, "address", address(), api)
     assert result["state"] == "review" and "result" not in result
-    assert "outside the configured launch area" in result["message"]
+    assert "outside the configured delivery restrictions" in result["message"]
 
 
 def test_timeout_is_retained_and_never_automatically_resubmitted(shipping):
@@ -235,11 +276,11 @@ def test_timeout_is_retained_and_never_automatically_resubmitted(shipping):
     )
 
 
-def test_consent_and_launch_region_and_disabled_configuration_reject_before_provider(
+def test_consent_and_disabled_configuration_reject_before_provider(
     shipping,
 ):
     api = API()
-    for change in [{"acknowledged": False}, {"city": "Lagos"}]:
+    for change in [{"acknowledged": False}]:
         with pytest.raises(HTTPException):
             prepare(shipping, "address", address(**change), api)
     for change in [
@@ -392,6 +433,13 @@ def test_merchant_browser_validates_addresses_and_compares_quotes(
     factory, actor, cfg = shipping
     cfg = cfg.model_copy(
         update={
+            "SHIPPING_BOOKING_ENABLED": True,
+            "SHIPPING_ALLOWED_CITIES": ["*"],
+            "SHIPPING_ALLOWED_STATES": ["*"],
+        }
+    )
+    cfg = cfg.model_copy(
+        update={
             "CORS_ORIGINS": ["http://127.0.0.1:3011"],
             "SHIPPING_API_MIN_INTERVAL_SECONDS": 1,
         }
@@ -513,3 +561,41 @@ def test_access_revoked_during_provider_call_retains_response_without_disclosing
         assert row.state == "complete" and row.encrypted_response
         assert "Synthetic Street" not in row.encrypted_response
     assert api.posts == 1
+
+
+@pytest.mark.parametrize(
+    "city,state",
+    [("Ikeja", "Lagos"), ("Abuja", "FCT"), ("Kano", "Kano"), ("Ifedore", "Ondo")],
+)
+def test_default_nationwide_policy_accepts_provider_validated_nigerian_locations(
+    shipping, city, state
+):
+    api = API()
+    api.city, api.state = city, state
+    result = prepare(shipping, "address", address(city=city, state=state), api)
+    assert result["state"] == "complete"
+    assert result["result"]["city"] == city and result["result"]["state"] == state
+    assert result["result"]["country"] == "NG"
+
+
+def test_optional_state_filter_does_not_require_a_city_filter(shipping):
+    config = shipping[2].model_copy(update={"SHIPPING_ALLOWED_STATES": ["Lagos"]})
+    assert service.allowed("Ikeja", "Lagos", config)
+    assert service.allowed("Lekki", "Lagos", config)
+    assert not service.allowed("Kano", "Kano", config)
+
+
+def test_owner_wildcard_configuration_allows_nationwide_locations(shipping):
+    config = shipping[2].model_copy(
+        update={"SHIPPING_ALLOWED_CITIES": ["*"], "SHIPPING_ALLOWED_STATES": ["*"]}
+    )
+    assert service.allowed("Ikeja", "Lagos", config)
+    assert service.allowed("Kano", "Kano", config)
+    assert service.allowed("Abuja", "FCT", config)
+
+
+def test_nationwide_default_still_rejects_provider_locations_outside_nigeria(shipping):
+    api = API()
+    api.country = "GH"
+    result = prepare(shipping, "address", address(), api)
+    assert result["state"] == "review"

@@ -100,11 +100,14 @@ def phone(value):
 
 
 def allowed(city, state, config):
-    cities = {x.casefold() for x in config.SHIPPING_ALLOWED_CITIES}
-    states = {x.casefold() for x in config.SHIPPING_ALLOWED_STATES}
-    city_ok = "*" in cities or city.casefold() in cities
-    state_ok = "*" in states or state.casefold() in states
-    return city_ok and state_ok
+    # Both the owner's wildcard configuration and empty defaults are nationwide.
+    cities = {x.strip().casefold() for x in config.SHIPPING_ALLOWED_CITIES}
+    states = {x.strip().casefold() for x in config.SHIPPING_ALLOWED_STATES}
+    return (
+        bool(city.strip() and state.strip())
+        and (not cities or "*" in cities or city.strip().casefold() in cities)
+        and (not states or "*" in states or state.strip().casefold() in states)
+    )
 
 
 def normalize_address(data, command, config):
@@ -117,7 +120,9 @@ def normalize_address(data, command, config):
     if data.get("country") != "NG" or not allowed(
         text(data.get("city"), 100), text(data.get("state"), 100), config
     ):
-        raise OutsideCoverage("Validated address is outside configured launch coverage")
+        raise OutsideCoverage(
+            "Validated address is outside configured delivery restrictions"
+        )
     return {
         "purpose": command.purpose,
         "label": command.label,
@@ -191,7 +196,13 @@ def view(row, config):
         "expired": row.expires_at <= utcnow(),
         "environment": row.environment,
         "sandbox_only": row.environment == "sandbox",
-        "booking_available": False,
+        "booking_available": bool(
+            config.SHIPPING_BOOKING_ENABLED
+            and row.kind == "quote"
+            and row.state == "complete"
+            and row.expires_at > utcnow()
+            and row.scope == scope(config)
+        ),
     }
     original = json.loads(
         crypto.open_text(row.encrypted_request, aad(row, "request"), config)
@@ -202,6 +213,9 @@ def view(row, config):
         value["result"] = json.loads(
             crypto.open_text(row.encrypted_response, aad(row, "response"), config)
         )["public"]
+        value["result"]["booking_available"] = value["booking_available"]
+        for option in value["result"].get("options", []):
+            option["booking_available"] = value["booking_available"]
     elif row.state in {"unknown", "submitting"}:
         value["message"] = (
             "The provider result needs confirmation. This command will not be automatically resubmitted."
@@ -216,7 +230,7 @@ def view(row, config):
         )
         if evidence.get("reason") == "outside_coverage":
             value["message"] = (
-                "The provider validated a location outside the configured launch area. Choose another address; this result cannot be used for a quote."
+                "The provider validated a location outside the configured delivery restrictions. Choose another address; this result cannot be used for a quote."
             )
     return value
 
@@ -279,14 +293,14 @@ async def categories(factory, actor, config, *, adapter=None):
         release(factory, config, lease, cooldown)
 
 
-def quote_request(db, actor, body, config):
+def quote_request(db, actor, body, config, *, require_category=True):
     today = utcnow().astimezone(ZoneInfo(config.SHIPPING_TIMEZONE))
     if not today.date() <= body.pickup_date <= today.date() + timedelta(days=7):
         reject("Choose a pickup date within the next seven days", 422)
     if today.hour >= 18 and body.pickup_date == today.date():
         reject("After 6pm, choose tomorrow or a later pickup date", 422)
     catalog = db.get(Budget, scope(config))
-    if (
+    if require_category and (
         not catalog
         or not catalog.categories_until
         or catalog.categories_until <= utcnow()
@@ -313,7 +327,7 @@ def quote_request(db, actor, body, config):
         reject("Choose a validated pickup address and a separate destination")
     for item in [first, last]:
         if not allowed(item["public"]["city"], item["public"]["state"], config):
-            reject("Address is outside the configured launch area")
+            reject("Address is outside the configured delivery restrictions")
     return {
         "origin_reference": first["raw"]["provider_reference"],
         "destination_reference": last["raw"]["provider_reference"],
@@ -358,9 +372,7 @@ async def prepare(factory, actor, kind, body, config, *, adapter=None):
             return view(old, config)
         if kind == "address":
             if not allowed(body.city, body.state, config):
-                reject(
-                    "Delivery is limited to the configured Akure launch area", 422
-                )
+                reject("Delivery is limited to the configured delivery areas", 422)
             name = " ".join(x for x in [user.first_name, user.last_name] if x)
             if not name or not user.email:
                 reject("Complete your account name and email first", 422)

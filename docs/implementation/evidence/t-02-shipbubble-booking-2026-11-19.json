@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-19",
+  "scope": "Nationwide Nigerian preparation; selected-quote booking and known-reference recovery",
+  "owner_updates": {
+    "backend": "c8ea870 (includes d5a1306)",
+    "frontend": "73291b6 (includes c1d6d6e)",
+    "preserved": "Wildcard shipping regions, bank directory deduplication, checkout trusted images and fulfilment UI improvements; legacy order-image projection and order-history thumbnails",
+    "correction": "Narrow invalid-UUID handling in image projection; database failures are not silently treated as missing images."
+  },
+  "implemented": [
+    "Credential-selected shared test/live flow",
+    "Empty locality lists and [\"*\"] both permit Nigerian localities nationwide",
+    "Merchant confirmation of exact shipping-wallet debit",
+    "Durable per-quote submit fence and immutable encrypted response/read evidence",
+    "Stored-reference-only canonical refresh, no automatic POST retry",
+    "Named courier booking history and normal merchant UI"
+  ],
+  "validation": [
+    "Merged backend regression: 133 passed, 1 browser opt-in skipped",
+    "Merged final targeted shipping checks and browser: 48 passed",
+    "Frontend production build, TypeScript and focused lint passed",
+    "Fresh migration and empty rollback/reapply passed",
+    "After latest owner commits: checkout/order, Payluk checkout and booking regressions: 45 passed, 1 browser opt-in skipped; latest frontend production build passed."
+  ],
+  "actual_provider": {
+    "environment": "sandbox",
+    "booking_submissions": 1,
+    "automatic_resubmissions": 0,
+    "creation_debit_minor": 33550,
+    "lookup_fee_minor": 7500,
+    "same_reference_courier_addresses": true,
+    "acceptance": "review: create/lookup fee conflict retained, not silently accepted",
+    "live_funds_or_shipments": false
+  },
+  "remaining": [
+    "Provider clarification of sandbox fee conflict",
+    "Recovery contract for a create timeout without a returned reference",
+    "Signed durable tracking and order/item/receipt linkage",
+    "Buyer checkout and Payluk delivery-fee bridge",
+    "Prepaid shipping funding/reconciliation and cancellation/returns acceptance",
+    "Actual Nigerian courier-route acceptance"
+  ],
+  "documentation": [
+    "docs/commerce/shipbubble-booking.md",
+    "docs/commerce/shipbubble-preparation.md"
+  ]
+}

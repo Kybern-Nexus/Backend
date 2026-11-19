@@ -137,8 +137,8 @@ class Settings(BaseSettings):
     SHIPBUBBLE_API_BASE_URL: str = "https://api.shipbubble.com/v1"
     SHIPPING_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
     SHIPPING_ACTIVE_KEY_ID: str = "v1"
-    SHIPPING_ALLOWED_CITIES: list[str] = Field(default_factory=lambda: ["Akure", "Akure South"])
-    SHIPPING_ALLOWED_STATES: list[str] = Field(default_factory=lambda: ["Ondo"])
+    SHIPPING_ALLOWED_CITIES: list[str] = Field(default_factory=list)
+    SHIPPING_ALLOWED_STATES: list[str] = Field(default_factory=list)
     SHIPPING_TIMEZONE: str = "Africa/Lagos"
     SHIPPING_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
     SHIPPING_API_MIN_INTERVAL_SECONDS: float = Field(default=2, ge=1, le=60)
@@ -294,8 +294,8 @@ class Settings(BaseSettings):
             ShipbubbleConfig(self.SHIPBUBBLE_API_KEY.get_secret_value(),self.SHIPBUBBLE_API_BASE_URL)
             keys(self)
             ZoneInfo(self.SHIPPING_TIMEZONE)
-            if not self.SHIPPING_ALLOWED_CITIES or not self.SHIPPING_ALLOWED_STATES:
-                raise ValueError('Explicit shipping coverage must be configured')
+            if any(not value.strip() for value in self.SHIPPING_ALLOWED_CITIES + self.SHIPPING_ALLOWED_STATES):
+                raise ValueError('Shipping coverage restrictions cannot contain blank names')
         return self
 
     @model_validator(mode="after")

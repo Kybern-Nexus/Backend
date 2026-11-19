@@ -90,11 +90,12 @@ def output(row, *, db=None):
                     enriched_items.append(item)
                     continue
                 try:
-                    product = db.get(CatalogProduct, UUID(str(item["product_id"])))
-                    photos = trusted_gallery(db, product) if product else []
-                    photo_url = photos[0]["url"] if photos else None
-                except Exception:
-                    photo_url = None
+                    product_id = UUID(str(item["product_id"]))
+                except (ValueError, TypeError):
+                    product_id = None
+                product = db.get(CatalogProduct, product_id) if product_id else None
+                photos = trusted_gallery(db, product) if product else []
+                photo_url = photos[0]["url"] if photos else None
                 enriched_items.append({**item, "product_image_url": photo_url})
             snapshot = {**snapshot, "items": enriched_items}
 
