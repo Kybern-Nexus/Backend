@@ -77,12 +77,32 @@ def output(row, *, db=None):
     status = effective_status(row)
     case_summary = disputes.summary(db, row) if db is not None else None
     from .order_completion import project as completion
+    from api.modules.catalog.models import CatalogProduct
+    from api.modules.media.service import trusted_gallery
+
+    snapshot = row.snapshot
+    if db is not None and isinstance(snapshot, dict) and isinstance(snapshot.get("items"), list):
+        raw_items = snapshot["items"]
+        if any(not item.get("product_image_url") for item in raw_items):
+            enriched_items = []
+            for item in raw_items:
+                if item.get("product_image_url") or not item.get("product_id"):
+                    enriched_items.append(item)
+                    continue
+                try:
+                    product = db.get(CatalogProduct, UUID(str(item["product_id"])))
+                    photos = trusted_gallery(db, product) if product else []
+                    photo_url = photos[0]["url"] if photos else None
+                except Exception:
+                    photo_url = None
+                enriched_items.append({**item, "product_image_url": photo_url})
+            snapshot = {**snapshot, "items": enriched_items}
 
     return {
         "id": str(row.id),
         "reference": row.reference,
         "status": status,
-        "snapshot": row.snapshot,
+        "snapshot": snapshot,
         "created_at": row.created_at,
         "expires_at": row.expires_at,
         "retention_expires_at": (
