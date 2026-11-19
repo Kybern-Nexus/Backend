@@ -83,3 +83,12 @@ def test_network_failure_does_not_export_exception_body():
         transport=httpx.MockTransport(unavailable),
     )
     assert not result["read_access_verified"] and "PRIVATE" not in json.dumps(result)
+
+
+@pytest.mark.parametrize("prefix,environment", [("sb_sandbox_", "sandbox"), ("sb_prod_", "live")])
+def test_runtime_supports_both_key_modes_with_the_shared_provider_origin(prefix, environment):
+    from api.infrastructure.shipbubble import ShipbubbleConfig
+
+    configured = ShipbubbleConfig(prefix + "synthetic")
+    assert configured.environment == environment
+    assert "synthetic" not in repr(configured)

@@ -40,7 +40,7 @@ def shipping(catalog):
     cfg = settings.model_copy(
         update={
             "SHIPPING_PROVIDER": "shipbubble",
-            "SHIPPING_SANDBOX_ENABLED": True,
+            "SHIPPING_ENABLED": True,
             "SHIPBUBBLE_API_KEY": SecretStr("sb_sandbox_synthetic"),
             "SHIPPING_ENCRYPTION_KEYS": SecretStr(
                 json.dumps({"v1": base64.b64encode(b"7" * 32).decode()})
@@ -243,9 +243,7 @@ def test_consent_and_launch_region_and_disabled_configuration_reject_before_prov
         with pytest.raises(HTTPException):
             prepare(shipping, "address", address(**change), api)
     for change in [
-        {"SHIPPING_SANDBOX_ENABLED": False},
-        {"ENVIRONMENT": "production"},
-        {"SHIPBUBBLE_API_KEY": SecretStr("sb_prod_forbidden")},
+        {"SHIPPING_ENABLED": False},
     ]:
         with pytest.raises(ValueError):
             asyncio.run(

@@ -13,6 +13,7 @@ from sqlalchemy import select, text
 
 from api.infrastructure import payluk_budget as budget
 from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_api import (
     CanonicalRecord,
     PaylukAPIUnavailable,
@@ -106,7 +107,7 @@ def apply_record(db, reference, requested_reference, record, config, now):
         or data.get("reference") != requested_reference
         or data.get("transactionType") != "commission"
         or data.get("creditType") != "credit"
-        or data.get("environment", "test") != "test"
+        or data.get("environment", provider_environment(config)) != provider_environment(config)
         or (
             "merchantId" in data
             and (
@@ -205,7 +206,7 @@ def apply_record(db, reference, requested_reference, record, config, now):
         fact = {
             "provider": "payluk",
             "item_id": str(item.id),
-            "reference": f"payluk:test:{config.PAYLUK_MERCHANT_ID}:{provider_id}",
+            "reference": f"payluk:{provider_environment(config)}:{config.PAYLUK_MERCHANT_ID}:{provider_id}",
             "amount_minor": amount,
             "collected_at": collected_at,
             "credential_scope": credential_scope(config),

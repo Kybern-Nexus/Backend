@@ -1,7 +1,19 @@
 """Durable two-read capture verification; no financial application authority."""
 from uuid import uuid4
-from sqlalchemy import Column, String, Text, Integer, DateTime, ForeignKey, UniqueConstraint, CheckConstraint, Index
+
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
+
 from api.v1.database.db import Base
 
 

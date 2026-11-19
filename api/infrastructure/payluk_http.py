@@ -1,4 +1,4 @@
-"""Explicitly enabled staging callback; acknowledgement means durable intake only."""
+"""Explicitly enabled provider callback; acknowledgement means durable intake only."""
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -11,7 +11,7 @@ from api.infrastructure.payluk_webhooks import InvalidPaylukWebhook
 from api.v1.database import db as database
 from api.v1.utils.config import settings
 
-router = APIRouter(prefix="/api/v1/integrations/payluk/staging", include_in_schema=False)
+router = APIRouter(include_in_schema=False)
 HEADERS = {"Cache-Control": "no-store, private"}
 
 

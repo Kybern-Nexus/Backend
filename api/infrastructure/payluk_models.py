@@ -3,8 +3,16 @@
 from uuid import uuid4
 
 from sqlalchemy import (
-    BigInteger, CheckConstraint, Column, DateTime, ForeignKey, Index,
-    Integer, String, Text, UniqueConstraint,
+    BigInteger,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -29,7 +37,7 @@ class PaylukCustomerBinding(Base):
     __table_args__ = (
         UniqueConstraint("environment", "merchant_id", "user_id", name="uq_payluk_binding_owner"),
         UniqueConstraint("environment", "merchant_id", "customer_id", name="uq_payluk_binding_customer"),
-        CheckConstraint("environment='test' AND merchant_id>0", name="ck_payluk_binding_scope"),
+        CheckConstraint("environment IN ('test','live') AND merchant_id>0", name="ck_payluk_binding_scope"),
         CheckConstraint("state IN ('claimed','verified','review')", name="ck_payluk_binding_state"),
         CheckConstraint("state!='verified' OR (customer_id IS NOT NULL AND verified_at IS NOT NULL)", name="ck_payluk_binding_verified"),
     )
@@ -52,7 +60,7 @@ class PaylukWebhookIntake(Base):
         UniqueConstraint("environment", "merchant_id", "semantic_key", "payload_digest", name="uq_payluk_intake_delivery"),
         Index("ix_payluk_intake_pending", "state", "created_at", "id"),
         Index("ix_payluk_intake_semantic", "environment", "merchant_id", "semantic_key"),
-        CheckConstraint("environment='test' AND merchant_id>0", name="ck_payluk_intake_scope"),
+        CheckConstraint("environment IN ('test','live') AND merchant_id>0", name="ck_payluk_intake_scope"),
         CheckConstraint("state IN ('pending','ignored','review','verified')", name="ck_payluk_intake_state"),
         CheckConstraint("duplicates>=0", name="ck_payluk_intake_duplicates"),
     )

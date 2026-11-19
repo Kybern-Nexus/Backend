@@ -294,7 +294,7 @@ def verify_uncommissioned_credit(
             or transaction.get("currency") != "NGN"
             or transaction.get("customerId", terms.expected.seller_id)
             != terms.expected.seller_id
-            or transaction.get("environment", "test") != "test"
+            or transaction.get("environment", terms.expected.environment) != terms.expected.environment
             or (
                 "merchantId" in transaction
                 and (

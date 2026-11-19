@@ -1,6 +1,16 @@
 """Immutable provenance for a staging payment attempt; no funding authority."""
-from sqlalchemy import Column, String, BigInteger, DateTime, ForeignKey, Text, UniqueConstraint, CheckConstraint
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
+
 from api.v1.database.db import Base
 
 
@@ -18,6 +28,6 @@ class PaylukOrderBinding(Base):
     created_at = Column(DateTime(timezone=True), nullable=False)
     __table_args__ = (
         UniqueConstraint("environment", "merchant_id", "escrow_id", name="uq_payluk_order_escrow"),
-        CheckConstraint("environment='test' AND merchant_id>0", name="ck_payluk_order_scope"),
+        CheckConstraint("environment IN ('test','live') AND merchant_id>0", name="ck_payluk_order_scope"),
         CheckConstraint("buyer_binding_id!=seller_binding_id", name="ck_payluk_order_parties"),
     )

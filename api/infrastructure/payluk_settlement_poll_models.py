@@ -1,6 +1,16 @@
 """Latest canonical escrow monitoring evidence; never a refund receipt."""
-from sqlalchemy import Column, String, Text, Integer, DateTime, ForeignKey, CheckConstraint, Index
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import UUID
+
 from api.v1.database.db import Base
 
 

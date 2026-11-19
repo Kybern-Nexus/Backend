@@ -7,7 +7,7 @@ import httpx
 
 from api.modules.shipping.provider import ShippingUnavailable
 
-from .shipbubble import SandboxConfig
+from .shipbubble import ShipbubbleConfig
 
 
 def unique(pairs):
@@ -25,7 +25,7 @@ def invalid(value):
 
 class ShipbubblePreparation:
     def __init__(self, config, *, transport=None):
-        source = SandboxConfig(
+        source = ShipbubbleConfig(
             config.SHIPBUBBLE_API_KEY.get_secret_value(), config.SHIPBUBBLE_API_BASE_URL
         )
         self.client = httpx.AsyncClient(
@@ -110,6 +110,36 @@ class ShipbubblePreparation:
         raw = await self.request("POST", "shipping/fetch_rates", body=request)
         return canonical_rates(raw)
 
+    async def book(self, body):
+        selection = body["selection"]
+        raw = await self.request(
+            "POST",
+            "shipping/labels",
+            body={
+                "request_token": body["quote_token"],
+                "courier_id": selection["courier_id"],
+                "service_code": selection["service_code"],
+                "is_cod_label": False,
+                "duties_paid": False,
+            },
+        )
+        return canonical_shipment(raw)
+
+    async def shipment(self, reference):
+        import re
+
+        if not re.fullmatch(r"SB-[A-Za-z0-9-]{1,90}", reference):
+            raise ValueError("Invalid shipment reference")
+        result = await self.request("GET", "shipping/labels/list/" + reference)
+        rows = result.get("results")
+        if (
+            not isinstance(rows, list)
+            or len(rows) != 1
+            or rows[0].get("order_id") != reference
+        ):
+            raise ShippingUnavailable()
+        return canonical_shipment(rows[0])
+
 
 def canonical_address(raw):
     if (
@@ -148,6 +178,10 @@ def canonical_rates(raw):
             raise ValueError("Invalid courier fields")
         options.append(
             {
+                "booking_parameters": {
+                    "courier_id": item["courier_id"],
+                    "service_code": item["service_code"],
+                },
                 "provider_reference": str(item["courier_id"])
                 + ":"
                 + item["service_code"],
@@ -165,3 +199,29 @@ def canonical_rates(raw):
             }
         )
     return {"token": raw["request_token"], "options": options, "source": raw}
+
+
+def canonical_shipment(raw):
+    from api.modules.shipping.money import minor_from_major
+
+    if not isinstance(raw, dict):
+        raise ValueError("Invalid shipment")
+    payment = raw.get("payment")
+    paid = (
+        isinstance(payment, dict)
+        and payment.get("type") == "wallet"
+        and payment.get("status") == "completed"
+        and payment.get("currency") == "NGN"
+    )
+    return {
+        "provider_reference": raw.get("order_id"),
+        "status": raw.get("status"),
+        "courier_name": raw.get("courier", {}).get("name"),
+        "origin_address": raw.get("ship_from", {}).get("address"),
+        "destination_address": raw.get("ship_to", {}).get("address"),
+        "wallet_debit_minor": minor_from_major(payment.get("shipping_fee"))
+        if paid
+        else None,
+        "currency": payment.get("currency") if isinstance(payment, dict) else None,
+        "source": raw,
+    }

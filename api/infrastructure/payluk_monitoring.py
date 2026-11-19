@@ -1,19 +1,24 @@
 """Bounded read-only counts/ages; no customer, merchant, money or payload labels."""
 
-from time import perf_counter
 from datetime import timedelta
+from time import perf_counter
+
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from api.infrastructure import telemetry
 from api.infrastructure.jobs.models import utcnow
-from api.infrastructure.payluk_models import PaylukWebhookIntake
+from api.infrastructure.payluk import provider_environment
+from api.infrastructure.payluk_capture_models import (
+    PaylukCaptureApplication,
+    PaylukCaptureCheckpoint,
+)
+from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
 from api.infrastructure.payluk_execution_models import PaylukVerification
+from api.infrastructure.payluk_models import PaylukWebhookIntake
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_session_models import PaylukSessionDispatch
-from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
 from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll
-from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint, PaylukCaptureApplication
 
 BUCKETS = (("intake", "pending"), ("intake", "review"), ("intake", "ignored")) + tuple(
     ("verification", state) for state in ("queued", "running", "retry", "review", "dead", "expired_lease")
@@ -24,7 +29,7 @@ BUCKETS = (("intake", "pending"), ("intake", "review"), ("intake", "ignored")) +
     ("settlement_poll", state) for state in ("ready", "reading", "review", "expired_lease"))
 
 
-def snapshot(db, merchant_id, *, now=None, lease_seconds=60):
+def snapshot(db, merchant_id, *, now=None, lease_seconds=60, environment="test"):
     now = now or utcnow()
     values = {}
     for operation, model, source, timestamp, scope in [
@@ -49,7 +54,7 @@ def snapshot(db, merchant_id, *, now=None, lease_seconds=60):
                 condition = model.state == state
             expressions.extend([func.count().filter(condition), func.min(timestamp).filter(condition)])
         row = db.execute(select(*expressions).select_from(source).where(
-            scope.environment == "test", scope.merchant_id == merchant_id,
+            scope.environment == environment, scope.merchant_id == merchant_id,
         )).one()
         for i, state in enumerate(states):
             values[operation, state] = (int(row[i * 2]), max(0, (now - row[i * 2 + 1]).total_seconds()) if row[i * 2 + 1] else 0)
@@ -66,7 +71,7 @@ def refresh(factory, runtime, config):
         with telemetry.span("payluk.collect"), factory.begin() as db:
             db.execute(text("SET TRANSACTION READ ONLY"))
             db.execute(text("SELECT set_config('statement_timeout', :timeout, true)"), {"timeout": str(config.FINANCE_METRICS_QUERY_TIMEOUT_MS)})
-            values = snapshot(db, config.PAYLUK_MERCHANT_ID, lease_seconds=config.PAYLUK_VERIFICATION_LEASE_SECONDS)
+            values = snapshot(db, config.PAYLUK_MERCHANT_ID, lease_seconds=config.PAYLUK_VERIFICATION_LEASE_SECONDS, environment=provider_environment(config))
         runtime.payluk_work = values
         runtime.payluk_collection_ok, runtime.payluk_updated_at = True, perf_counter()
         return True

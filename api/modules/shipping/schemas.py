@@ -49,3 +49,8 @@ class Quote(Command):
     package_items: list[PackageItem] = Field(min_length=1, max_length=20)
     dimensions_cm: Dimensions
     service_type: Literal["pickup", "dropoff"] = "pickup"
+
+
+class Book(Command):
+    option_id: UUID
+    expected_wallet_debit_minor: int = Field(strict=True, ge=0, le=9007199254740991)

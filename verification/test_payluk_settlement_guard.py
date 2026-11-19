@@ -7,7 +7,7 @@ import pytest
 from api.infrastructure.payluk_capture import CaptureNeedsReview
 from api.infrastructure import payluk_settlement_guard as guard
 
-EXPECTED = NS(escrow_id='a' * 24, reference='mp-' + 'b' * 32)
+EXPECTED = NS(environment='test', escrow_id='a' * 24, reference='mp-' + 'b' * 32)
 
 
 @pytest.mark.parametrize('data,blocked', [

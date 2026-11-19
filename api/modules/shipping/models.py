@@ -13,12 +13,13 @@ from api.v1.database.db import Base
 
 
 class ShippingOperation(Base):
-    __tablename__ = "shipping_sandbox_operations"
+    __tablename__ = "shipping_operations"
     id = Column(UUID(as_uuid=True), primary_key=True)
     actor_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     store_id = Column(UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False)
     client_id = Column(UUID(as_uuid=True), nullable=False)
     kind = Column(String(16), nullable=False)
+    environment = Column(String(8), nullable=False, default="sandbox")
     scope = Column(String(64), nullable=False)
     digest = Column(String(64), nullable=False)
     state = Column(String(16), nullable=False)
@@ -47,3 +48,48 @@ class ShippingBudget(Base):
     lease_until = Column(DateTime(timezone=True))
     categories = Column(JSONB)
     categories_until = Column(DateTime(timezone=True))
+
+
+class ShippingBooking(Base):
+    __tablename__ = "shipping_bookings"
+    id = Column(UUID(as_uuid=True), primary_key=True)
+    environment = Column(String(8), nullable=False)
+    quote_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("shipping_operations.id"),
+        nullable=False,
+        unique=True,
+    )
+    actor_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    store_id = Column(UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False)
+    client_id = Column(UUID(as_uuid=True), nullable=False)
+    option_id = Column(UUID(as_uuid=True), nullable=False)
+    scope = Column(String(64), nullable=False)
+    digest = Column(String(64), nullable=False)
+    state = Column(String(16), nullable=False)
+    provider_id = Column(String(100))
+    encrypted_request = Column(Text, nullable=False)
+    encrypted_response = Column(Text)
+    encrypted_latest = Column(Text)
+    read_claim = Column(UUID(as_uuid=True))
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    checked_at = Column(DateTime(timezone=True))
+    __table_args__ = (
+        UniqueConstraint("scope", "provider_id", name="uq_shipping_sandbox_shipment"),
+        UniqueConstraint("actor_id", "client_id", name="uq_shipping_booking_command"),
+        CheckConstraint(
+            "state IN ('submitting','submitted','verified','unknown','rejected','review')",
+            name="ck_shipping_booking_state",
+        ),
+    )
+
+
+class ShippingBookingRead(Base):
+    __tablename__ = "shipping_booking_reads"
+    id = Column(UUID(as_uuid=True), primary_key=True)
+    booking_id = Column(
+        UUID(as_uuid=True), ForeignKey("shipping_bookings.id"), nullable=False
+    )
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    outcome = Column(String(16), nullable=False)
+    encrypted_response = Column(Text)

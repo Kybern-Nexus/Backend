@@ -1,4 +1,4 @@
-"""Explicit nonproduction checkout. Aggregate sandbox fees are not launch tariffs."""
+"""Shared Payluk checkout with durable submission and canonical quote checks."""
 
 import asyncio
 import json
@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from api.infrastructure import payluk_budget as budget
 from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_api import (
     PaylukAPIUnavailable,
     StagingAPI,
@@ -44,7 +45,10 @@ from api.v1.app.user.models.user_model import User
 
 
 def enabled(config):
-    return staging_config(config, "PAYLUK_SANDBOX_CHECKOUT_ENABLED")
+    provider = staging_config(config, "PAYLUK_SANDBOX_CHECKOUT_ENABLED")
+    if provider.environment == "live" and not config.PAYLUK_FINANCIAL_TERMS_ACCEPTED:
+        raise ValueError("Payluk financial terms require accepted provider confirmation")
+    return provider
 
 
 def binding(db, user_id, config):
@@ -52,15 +56,15 @@ def binding(db, user_id, config):
     row = db.scalar(
         select(PaylukCustomerBinding).where(
             PaylukCustomerBinding.user_id == user_id,
-            PaylukCustomerBinding.environment == "test",
+            PaylukCustomerBinding.environment == provider_environment(config),
             PaylukCustomerBinding.merchant_id == config.PAYLUK_MERCHANT_ID,
             PaylukCustomerBinding.state == "verified",
         )
     )
     if not eligible_user(user) or not row:
-        reject("Buyer and merchant must finish Payluk test profile setup first")
+        reject("Buyer and merchant must finish Payluk profile setup first")
     if row.profile_digest != profile_digest(user_profile(user), user_id, config):
-        reject("Payment profile changed. Review your Payluk test profile setup")
+        reject("Payment profile changed. Review your Payluk profile setup")
     return row
 
 
@@ -74,11 +78,11 @@ def context(db, buyer, order_id, config):
         or items[0]["total_minor"] < config.PAYLUK_STANDARD_MINIMUM_MINOR
     ):
         reject(
-            "Test checkout needs one order line, no delivery charge or store credit, and at least ₦1,000"
+            "Checkout needs one order line, no delivery charge or store credit, and at least ₦1,000"
         )
     merchant = db.get(Store, order.store_id).owner_id
     if merchant == buyer:
-        reject("Use a separate buyer account to test your store")
+        reject("Use a separate buyer account to pay your store")
     customers = [binding(db, uid, config) for uid in (buyer, merchant)]
     if customers[0].customer_id == customers[1].customer_id:
         reject("Buyer and merchant payment profiles must be different")
@@ -108,7 +112,7 @@ async def advance(
         if row:
             if row.context_digest != digest or row.credential_scope != scope:
                 reject(
-                    "Test checkout context changed; the existing payment needs review"
+                    "Checkout context changed; the existing payment needs review"
                 )
             # One durable checkout per order, irrespective of a refreshed browser client key.
             if row.state in {"submitting", "unknown", "review"}:
@@ -123,7 +127,7 @@ async def advance(
                 reject("Order is no longer available for payment")
             validation = orders.validate(db, buyer, order_id)
             if validation["status"] != "current":
-                reject("Review order availability before test payment")
+                reject("Review order availability before payment")
             lease, _due = budget.reserve(db, config)
             if not lease:
                 return {
@@ -178,7 +182,7 @@ async def advance(
                 row.encrypted_response = seal(data.encode(), aad(row), config)
         return {
             "state": "preparing" if state == "received" else state,
-            "message": "Test escrow prepared. Continue to verify its quote."
+            "message": "Payment prepared. Continue to verify its quote."
             if state == "received"
             else "Checkout result needs review. No automatic resubmission.",
         }
@@ -190,7 +194,7 @@ async def advance(
             if row.attempt_id:
                 return {
                     "state": "preparing",
-                    "message": "Continue the existing test checkout.",
+                    "message": "Continue the existing checkout.",
                 }
             saved = json.loads(open_payload(row.encrypted_response, aad(row), config))
             lease, _due = budget.reserve(db, config)
@@ -220,7 +224,7 @@ async def advance(
             if row.attempt_id:
                 return {
                     "state": "preparing",
-                    "message": "Continue the existing test checkout.",
+                    "message": "Continue the existing checkout.",
                 }
             if row.context_digest != digest or row.credential_scope != scope:
                 reject("Checkout changed; review required")
@@ -235,7 +239,7 @@ async def advance(
             # are a test assumption, not production fee/tax contract acceptance.
             quote = payments.TrustedCheckoutQuote(
                 provider="payluk",
-                quote_id="sandbox-" + str(order_id),
+                quote_id="payluk-" + str(order_id),
                 protocol="capture_then_allocate_or_recover",
                 expires_at=min(order.expires_at, utcnow() + timedelta(minutes=15)),
                 provider_fees={key: fee},
@@ -251,7 +255,7 @@ async def advance(
             dispatch = PaylukEscrowDispatch(
                 attempt_id=attempt_id,
                 merchant_id=config.PAYLUK_MERCHANT_ID,
-                environment="test",
+                environment=provider_environment(config),
                 credential_scope=scope,
                 command_digest=command,
                 claim_id=uuid4(),
@@ -271,7 +275,7 @@ async def advance(
             row.attempt_id, row.state = attempt_id, "bound"
         return {
             "state": "preparing",
-            "message": "Quote verified. Continue to open Payluk Test Bank checkout.",
+            "message": "Quote verified. Continue to open Payluk checkout.",
         }
     with factory() as db:
         attempt = db.get(PaymentAttempt, attempt_id)
@@ -296,7 +300,7 @@ async def advance(
                 "session": session.session,
                 "public_key": config.PAYLUK_PUBLIC_KEY.get_secret_value(),
                 "widget_url": config.PAYLUK_CHECKOUT_WIDGET_URL,
-                "message": "Payluk sandbox only. No real payment. Close checkout and refresh the order for canonical confirmation.",
+                "message": "Close checkout and refresh the order to confirm your payment status.",
             }
     return {
         "state": "preparing" if result["state"] == "deferred" else result["state"],

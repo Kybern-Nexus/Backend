@@ -131,7 +131,8 @@ class Settings(BaseSettings):
     ]
     CONVERSATION_ENCRYPTION_KEYS: SecretStr = SecretStr("")
     SHIPPING_PROVIDER: Literal["disabled", "shipbubble"] = "disabled"
-    SHIPPING_SANDBOX_ENABLED: bool = False
+    SHIPPING_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("SHIPPING_ENABLED", "SHIPPING_SANDBOX_ENABLED"))
+    SHIPPING_BOOKING_ENABLED: bool = True
     SHIPBUBBLE_API_KEY: SecretStr = SecretStr("")
     SHIPBUBBLE_API_BASE_URL: str = "https://api.shipbubble.com/v1"
     SHIPPING_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
@@ -149,25 +150,26 @@ class Settings(BaseSettings):
     PAYLUK_SECRET_KEY: SecretStr = SecretStr("")
     PAYLUK_PUBLIC_KEY: SecretStr = SecretStr("")
     PAYLUK_MERCHANT_ID: int = Field(default=0, ge=0, le=9223372036854775807)
-    PAYLUK_SANDBOX_CHECKOUT_ENABLED: bool = False
+    PAYLUK_SANDBOX_CHECKOUT_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_CHECKOUT_ENABLED", "PAYLUK_SANDBOX_CHECKOUT_ENABLED"))
+    PAYLUK_FINANCIAL_TERMS_ACCEPTED: bool = False
     PAYLUK_CHECKOUT_WIDGET_URL: str = "https://checkout.payluk.ng/escrow-checkout.min.js"
-    PAYLUK_STAGING_ONBOARDING_ENABLED: bool = False
-    PAYLUK_STAGING_WEBHOOK_ENABLED: bool = False
-    PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED: bool = False
-    PAYLUK_STAGING_RECONCILIATION_ENABLED: bool = False
-    PAYLUK_STAGING_REVIEW_ENABLED: bool = False
+    PAYLUK_STAGING_ONBOARDING_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_ONBOARDING_ENABLED", "PAYLUK_STAGING_ONBOARDING_ENABLED"))
+    PAYLUK_STAGING_WEBHOOK_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_WEBHOOK_ENABLED", "PAYLUK_STAGING_WEBHOOK_ENABLED"))
+    PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_WEBHOOK_DISCOVERY_ENABLED", "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED"))
+    PAYLUK_STAGING_RECONCILIATION_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_RECONCILIATION_ENABLED", "PAYLUK_STAGING_RECONCILIATION_ENABLED"))
+    PAYLUK_STAGING_REVIEW_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_REVIEW_ENABLED", "PAYLUK_STAGING_REVIEW_ENABLED"))
     PAYLUK_REVIEW_MAX_REVERIFICATIONS: int = Field(default=3, ge=1, le=10)
-    PAYLUK_STAGING_APPLY_ENABLED: bool = False
-    PAYLUK_STAGING_CAPTURE_ENABLED: bool = False
-    PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED: bool = False
-    PAYLUK_STAGING_COMMISSION_POLL_ENABLED: bool = False
+    PAYLUK_STAGING_APPLY_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_APPLY_ENABLED", "PAYLUK_STAGING_APPLY_ENABLED"))
+    PAYLUK_STAGING_CAPTURE_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_CAPTURE_ENABLED", "PAYLUK_STAGING_CAPTURE_ENABLED"))
+    PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_SETTLEMENT_POLL_ENABLED", "PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED"))
+    PAYLUK_STAGING_COMMISSION_POLL_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_COMMISSION_POLL_ENABLED", "PAYLUK_STAGING_COMMISSION_POLL_ENABLED"))
     PAYLUK_COMMISSION_POLL_INTERVAL_SECONDS: int = Field(default=900, ge=60, le=86400)
     PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS: int = Field(default=3600, ge=120, le=172800)
     PAYLUK_COMMISSION_POLL_WINDOW_SECONDS: int = Field(default=2592000, ge=86400, le=7776000)
-    PAYLUK_STAGING_BUYER_WALLET_ENABLED: bool = False
+    PAYLUK_STAGING_BUYER_WALLET_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_BUYER_WALLET_ENABLED", "PAYLUK_STAGING_BUYER_WALLET_ENABLED"))
     PAYLUK_STANDARD_MINIMUM_MINOR: int = Field(default=100000, ge=1, le=9007199254740991)
     PAYLUK_TRANSFER_MINIMUM_MINOR: int = Field(default=100000, ge=1, le=9007199254740991)
-    PAYLUK_STAGING_SELLER_BANK_ENABLED: bool = False
+    PAYLUK_STAGING_SELLER_BANK_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_SELLER_BANK_ENABLED", "PAYLUK_STAGING_SELLER_BANK_ENABLED"))
     PAYLUK_SELLER_BANK_TTL_SECONDS: int = Field(default=86400, ge=300, le=604800)
     PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS: int = Field(default=900, ge=60, le=86400)
     PAYLUK_SETTLEMENT_POLL_WINDOW_SECONDS: int = Field(default=2592000, ge=86400, le=7776000)
@@ -283,17 +285,17 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def shipping_configuration(self):
-        if self.SHIPPING_SANDBOX_ENABLED:
-            from api.infrastructure.shipbubble import SandboxConfig
+        if self.SHIPPING_ENABLED:
+            from api.infrastructure.shipbubble import ShipbubbleConfig
             from api.modules.shipping.crypto import keys
             from zoneinfo import ZoneInfo
-            if self.ENVIRONMENT == "production" or self.SHIPPING_PROVIDER != "shipbubble":
-                raise ValueError("Shipping sandbox requires a nonproduction provider selection")
-            SandboxConfig(self.SHIPBUBBLE_API_KEY.get_secret_value(), self.SHIPBUBBLE_API_BASE_URL)
+            if self.SHIPPING_PROVIDER != 'shipbubble':
+                raise ValueError('Select an available shipping provider')
+            ShipbubbleConfig(self.SHIPBUBBLE_API_KEY.get_secret_value(),self.SHIPBUBBLE_API_BASE_URL)
             keys(self)
             ZoneInfo(self.SHIPPING_TIMEZONE)
             if not self.SHIPPING_ALLOWED_CITIES or not self.SHIPPING_ALLOWED_STATES:
-                raise ValueError("Explicit shipping coverage must be configured")
+                raise ValueError('Explicit shipping coverage must be configured')
         return self
 
     @model_validator(mode="after")
@@ -348,15 +350,13 @@ class Settings(BaseSettings):
                 "Payluk discovery must run without operational integration flags"
             )
         if operational or discovery:
-            from api.infrastructure.payluk import StagingConfig
+            from api.infrastructure.payluk import PaylukConfig, StagingConfig
 
-            if self.ENVIRONMENT == "production" or (
-                operational and self.PAYLUK_MERCHANT_ID <= 0
-            ):
+            if operational and self.PAYLUK_MERCHANT_ID <= 0:
                 raise ValueError(
-                    "Payluk staging requires a nonproduction environment and merchant scope"
+                    "Payluk requires a configured merchant scope"
                 )
-            StagingConfig(
+            (StagingConfig if discovery else PaylukConfig)(
                 self.PAYLUK_SECRET_KEY.get_secret_value(),
                 self.PAYLUK_PUBLIC_KEY.get_secret_value(),
                 self.PAYLUK_API_BASE_URL,

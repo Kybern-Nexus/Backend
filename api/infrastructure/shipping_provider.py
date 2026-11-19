@@ -2,14 +2,14 @@
 
 import hashlib
 
-from .shipbubble import SandboxConfig
+from .shipbubble import ShipbubbleConfig
 from .shipbubble_adapter import ShipbubblePreparation
 
 
 def validate_provider(config):
     if config.SHIPPING_PROVIDER != "shipbubble":
         raise ValueError("Shipping provider is disabled or unavailable")
-    SandboxConfig(
+    ShipbubbleConfig(
         config.SHIPBUBBLE_API_KEY.get_secret_value(), config.SHIPBUBBLE_API_BASE_URL
     )
 
@@ -28,3 +28,10 @@ def provider_scope(config):
             + config.SHIPBUBBLE_API_KEY.get_secret_value()
         ).encode()
     ).hexdigest()
+
+
+def provider_environment(config):
+    validate_provider(config)
+    return ShipbubbleConfig(
+        config.SHIPBUBBLE_API_KEY.get_secret_value(), config.SHIPBUBBLE_API_BASE_URL
+    ).environment

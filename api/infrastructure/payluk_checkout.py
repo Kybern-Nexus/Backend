@@ -1,13 +1,18 @@
 """Official SDK session contract on the checkout host: publishable key only."""
 
-from dataclasses import dataclass, field
 import json
 import re
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 import httpx
 
-from api.infrastructure.payluk_api import payment_token, identifier, unique_object, invalid_constant
+from api.infrastructure.payluk_api import (
+    identifier,
+    invalid_constant,
+    payment_token,
+    unique_object,
+)
 
 
 class CheckoutUnavailable(RuntimeError):

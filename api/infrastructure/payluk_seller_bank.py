@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 
 from api.infrastructure import payluk_budget as budget
 from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_api import StagingAPI
 from api.infrastructure.payluk_crypto import keyring, open_payload, seal
 from api.infrastructure.payluk_customers import CustomerProfile
@@ -91,7 +92,7 @@ def customer(db, user, config):
     row = db.scalar(
         select(PaylukCustomerBinding).where(
             PaylukCustomerBinding.user_id == user.id,
-            PaylukCustomerBinding.environment == "test",
+            PaylukCustomerBinding.environment == provider_environment(config),
             PaylukCustomerBinding.merchant_id == config.PAYLUK_MERCHANT_ID,
         )
     )

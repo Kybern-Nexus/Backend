@@ -6,9 +6,12 @@ settlement evidence. Corrupt evidence and unprojected historical verification fa
 import hashlib
 import json
 from decimal import Decimal
-from sqlalchemy import select, or_
-from api.infrastructure.payluk_capture import CaptureNeedsReview
+
+from sqlalchemy import or_, select
+
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_api import identifier
+from api.infrastructure.payluk_capture import CaptureNeedsReview
 from api.infrastructure.payluk_crypto import open_payload
 from api.infrastructure.payluk_execution_models import PaylukVerification
 from api.infrastructure.payluk_models import PaylukWebhookIntake
@@ -57,10 +60,10 @@ def canonical_record(intake, verification, config):
     return data
 
 
-def scoped_query(config):
+def scoped_query(config, environment):
     return select(PaylukWebhookIntake, PaylukVerification).join(
         PaylukVerification, PaylukVerification.intake_id == PaylukWebhookIntake.id
-    ).where(PaylukWebhookIntake.environment == 'test',
+    ).where(PaylukWebhookIntake.environment == environment,
         PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID,
         PaylukWebhookIntake.state == 'verified', PaylukVerification.state == 'verified')
 
@@ -71,7 +74,7 @@ def backfill_settlements(db, *, config, limit=100):
     staging_config(config, 'PAYLUK_STAGING_RECONCILIATION_ENABLED')
     if type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError('Invalid settlement batch size')
-    rows = db.execute(scoped_query(config).where(or_(
+    rows = db.execute(scoped_query(config, provider_environment(config)).where(or_(
         PaylukVerification.settlement_projection_version.is_(None),
         PaylukWebhookIntake.event.in_({'payment.commission.success', 'payment.commission.failed', 'payment.commission.reversed'})
         & PaylukVerification.canonical_resource_id.is_(None))
@@ -82,13 +85,15 @@ def backfill_settlements(db, *, config, limit=100):
 
 
 def ensure_no_adverse_settlement(db, expected, *, config):
-    from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll as Poll
     from api.infrastructure.payluk_order_models import PaylukOrderBinding as Binding
+    from api.infrastructure.payluk_settlement_poll_models import (
+        PaylukSettlementPoll as Poll,
+    )
     if db.scalar(select(Poll.attempt_id).join(Binding).where(
-        Binding.escrow_id == expected.escrow_id, Binding.environment == "test",
+        Binding.escrow_id == expected.escrow_id, Binding.environment == expected.environment,
         Binding.merchant_id == config.PAYLUK_MERCHANT_ID, Poll.state == "review").limit(1)):
         raise CaptureNeedsReview()
-    base = scoped_query(config)
+    base = scoped_query(config, expected.environment)
     # Never silently skip encrypted history created before this projection.
     unknown = db.execute(base.where(PaylukVerification.settlement_projection_version.is_(None)).limit(1)).first()
     if unknown:

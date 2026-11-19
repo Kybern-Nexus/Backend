@@ -4,28 +4,42 @@ No HTTP/automatic dispatch entry point exists. Single-line, zero-delivery/zero-t
 scope only; fee/waiver/refund/receipt policy acceptance is still required.
 """
 import asyncio
-from datetime import timedelta
 import hashlib
 import json
+from datetime import timedelta
 from uuid import uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from api.infrastructure.jobs.models import utcnow
 from api.infrastructure import payluk_budget as budget
-from api.infrastructure.payluk_api import StagingAPI, CanonicalRecord, PaylukAPIUnavailable, identifier, payment_token
+from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk import provider_environment
+from api.infrastructure.payluk_api import (
+    CanonicalRecord,
+    PaylukAPIUnavailable,
+    StagingAPI,
+    identifier,
+    payment_token,
+)
 from api.infrastructure.payluk_capture import CaptureNeedsReview
-from api.infrastructure.payluk_crypto import seal, open_payload
-from api.infrastructure.payluk_json import canonical
-from api.infrastructure.payluk_order_bindings import locked_attempt, commercial_context, credential_scope, bind_attempt, load_expected, escrow_purpose
-from api.infrastructure.payluk_order_models import PaylukOrderBinding
+from api.infrastructure.payluk_crypto import open_payload, seal
 from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
+from api.infrastructure.payluk_json import canonical
+from api.infrastructure.payluk_order_bindings import (
+    bind_attempt,
+    commercial_context,
+    credential_scope,
+    escrow_purpose,
+    load_expected,
+    locked_attempt,
+)
+from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_persistence import staging_config
 from api.infrastructure.telemetry import observed_async
-from api.modules.commerce.payment_models import PaymentAttempt
 from api.modules.commerce.order_models import CheckoutOrder
+from api.modules.commerce.payment_models import PaymentAttempt
 
 
 def aad(row):
@@ -56,10 +70,10 @@ def finish_lock(db,attempt_id):
 def recover_escrows(factory,config,*,now=None,limit=25):
     if not config.PAYLUK_STAGING_RECONCILIATION_ENABLED:return 0
     scope=credential_scope(config);now=now or utcnow()
-    from sqlalchemy import or_, and_
+    from sqlalchemy import and_, or_
     with factory.begin() as db:
         rows=list(db.scalars(select(PaylukEscrowDispatch).where(
-            PaylukEscrowDispatch.environment=='test',PaylukEscrowDispatch.merchant_id==config.PAYLUK_MERCHANT_ID,
+            PaylukEscrowDispatch.environment==provider_environment(config),PaylukEscrowDispatch.merchant_id==config.PAYLUK_MERCHANT_ID,
             PaylukEscrowDispatch.credential_scope==scope,
             or_(and_(PaylukEscrowDispatch.state=='submitting',PaylukEscrowDispatch.submitted_at<=now-timedelta(seconds=config.PAYLUK_VERIFICATION_LEASE_SECONDS)),
                 and_(PaylukEscrowDispatch.state=='verifying',PaylukEscrowDispatch.read_until<=now))
@@ -86,7 +100,7 @@ async def dispatch_escrow(factory,buyer_id,attempt_id,*,max_delivery_days,config
         lease,due=budget.reserve(db,config,now=now)
         if lease is None:return {'state':'deferred','not_before':due.isoformat()}
         claim=uuid4()
-        db.add(PaylukEscrowDispatch(attempt_id=attempt_id,merchant_id=config.PAYLUK_MERCHANT_ID,environment='test',
+        db.add(PaylukEscrowDispatch(attempt_id=attempt_id,merchant_id=config.PAYLUK_MERCHANT_ID,environment=provider_environment(config),
             credential_scope=scope,command_digest=command,claim_id=claim,state='submitting',max_delivery_days=max_delivery_days,
             read_attempts=0,submitted_at=now,updated_at=now))
     owned=adapter is None;api=adapter or StagingAPI(provider)

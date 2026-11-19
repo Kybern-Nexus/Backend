@@ -1,15 +1,23 @@
 """Bound canonical adverse outcomes open review, never reverse accounting."""
 from uuid import uuid5
-from sqlalchemy import select, or_
+
+from sqlalchemy import or_, select
+
 from api.infrastructure.jobs.models import utcnow
-from api.infrastructure.payluk_execution_models import PaylukVerification as Verification
+from api.infrastructure.payluk import provider_environment
+from api.infrastructure.payluk_execution_models import (
+    PaylukVerification as Verification,
+)
 from api.infrastructure.payluk_models import PaylukWebhookIntake as Intake
-from api.infrastructure.payluk_order_models import PaylukOrderBinding as Binding
 from api.infrastructure.payluk_order_bindings import credential_scope
-from api.infrastructure.payluk_settlement_guard import canonical_record, project_settlement
-from api.modules.commerce.payment_models import PaymentAttempt
-from api.modules.commerce.orchestration_models import FinanceCaseEvent
+from api.infrastructure.payluk_order_models import PaylukOrderBinding as Binding
+from api.infrastructure.payluk_settlement_guard import (
+    canonical_record,
+    project_settlement,
+)
 from api.modules.commerce import finance_cases, ledger
+from api.modules.commerce.orchestration_models import FinanceCaseEvent
+from api.modules.commerce.payment_models import PaymentAttempt
 
 
 def sync(db, *, config, limit=25):
@@ -33,10 +41,10 @@ def sync(db, *, config, limit=25):
             Binding.attempt_id.in_(select(PaymentAttempt.id).where(
                 PaymentAttempt.reference == Verification.settlement_reference,
                 PaymentAttempt.provider == 'payluk'))))
-        .where(Intake.environment == 'test', Intake.merchant_id == config.PAYLUK_MERCHANT_ID,
+        .where(Intake.environment == provider_environment(config), Intake.merchant_id == config.PAYLUK_MERCHANT_ID,
             Intake.state == 'verified', Verification.state == 'verified',
             Verification.settlement_projection_version == 1, Verification.settlement_adverse == 1,
-            Binding.environment == 'test', Binding.merchant_id == config.PAYLUK_MERCHANT_ID,
+            Binding.environment == provider_environment(config), Binding.merchant_id == config.PAYLUK_MERCHANT_ID,
             Binding.credential_scope == scope, ~recorded)
         .order_by(Verification.created_at, Verification.id).limit(limit)).all()
     count = 0

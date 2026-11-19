@@ -10,9 +10,9 @@ def digest(value):
     return sha256(canonical(value).encode()).hexdigest()
 
 
-def credit(data, *, token, customer_id, expected_minor, merchant_id=None):
+def credit(data, *, token, customer_id, expected_minor, merchant_id=None, environment="test"):
     """Only the exact successful escrow credit is spendable; fee is not cash."""
-    if not isinstance(data, dict):
+    if environment not in {"test", "live"} or not isinstance(data, dict):
         raise ValueError("Invalid wallet credit")
     ident = identifier(data.get("id"))
     details = data.get("escrowDetails")
@@ -23,7 +23,7 @@ def credit(data, *, token, customer_id, expected_minor, merchant_id=None):
         or data.get("creditType") != "credit"
         or data.get("status") != "success"
         or data.get("currency") != "NGN"
-        or ("environment" in data and data["environment"] != "test")
+        or ("environment" in data and data["environment"] != environment)
         or ("merchantId" in data and data["merchantId"] != merchant_id)
         or data.get("customerId", customer_id) != customer_id
     ):
@@ -44,8 +44,9 @@ def withdrawal(
     provider_id=None,
     fee_minor=None,
     merchant_id=None,
+    environment="test",
 ):
-    if not isinstance(data, dict):
+    if environment not in {"test", "live"} or not isinstance(data, dict):
         raise ValueError("Invalid withdrawal evidence")
     ident = identifier(data.get("id"))
     details = data.get("withdrawalDetails")
@@ -54,7 +55,7 @@ def withdrawal(
         or data.get("transactionType") != "withdrawal"
         or data.get("creditType") != "debit"
         or data.get("currency") != "NGN"
-        or ("environment" in data and data["environment"] != "test")
+        or ("environment" in data and data["environment"] != environment)
         or ("merchantId" in data and data["merchantId"] != merchant_id)
         or data.get("customerId", customer_id) != customer_id
         or provider_id is not None

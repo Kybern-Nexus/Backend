@@ -1,10 +1,10 @@
 """Durable read-only provider verification. Never creates financial authority."""
 
 import asyncio
-from datetime import timedelta
-from decimal import Decimal
 import hashlib
 import json
+from datetime import timedelta
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -12,13 +12,22 @@ from sqlalchemy.dialects.postgresql import insert
 
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import OutboxEvent, PersistedDeadline, utcnow
-from api.infrastructure.telemetry import observed_async
-from api.infrastructure.payluk_api import StagingAPI, PaylukAPIUnavailable, identifier, minor_units
+from api.infrastructure.payluk import provider_environment
+from api.infrastructure.payluk_api import (
+    PaylukAPIUnavailable,
+    StagingAPI,
+    identifier,
+    minor_units,
+)
 from api.infrastructure.payluk_crypto import seal
-from api.infrastructure.payluk_execution_models import PaylukAPIBudget, PaylukVerification
+from api.infrastructure.payluk_execution_models import (
+    PaylukAPIBudget,
+    PaylukVerification,
+)
 from api.infrastructure.payluk_json import canonical
 from api.infrastructure.payluk_models import PaylukCustomerBinding, PaylukWebhookIntake
 from api.infrastructure.payluk_persistence import read_notification, staging_config
+from api.infrastructure.telemetry import observed_async
 
 EVENTS = {"payluk.verify", "payluk.recover"}
 TERMINAL = {"verified", "review", "dead"}
@@ -68,10 +77,14 @@ def sweep(factory, config, *, limit=25, now=None):
         from api.infrastructure.payluk_settlement_guard import backfill_settlements
         with factory.begin() as db:
             count += backfill_settlements(db, config=config, limit=min(limit, 100))
-        from api.infrastructure.payluk_commission_updates import sync as sync_commissions
+        from api.infrastructure.payluk_commission_updates import (
+            sync as sync_commissions,
+        )
         with factory.begin() as db:
             count += sync_commissions(db, config=config, limit=min(limit, 100), now=now)
-        from api.infrastructure.payluk_commission_poll import sweep as sweep_commission_polls
+        from api.infrastructure.payluk_commission_poll import (
+            sweep as sweep_commission_polls,
+        )
         with factory.begin() as db:
             count += sweep_commission_polls(db, config, limit=min(limit, 100), now=now)
     with factory.begin() as db:
@@ -79,12 +92,14 @@ def sweep(factory, config, *, limit=25, now=None):
         count += sweep_wallet(db, config, limit=min(limit, 100), now=now)
         from api.modules.buyer_wallet.refunds import sweep as sweep_wallet_refunds
         count += sweep_wallet_refunds(db, config, limit=min(limit, 100), now=now)
-        from api.infrastructure.payluk_settlement_poll import sweep as sweep_settlement_polls
+        from api.infrastructure.payluk_settlement_poll import (
+            sweep as sweep_settlement_polls,
+        )
         count += sweep_settlement_polls(db, config, limit=min(limit, 100), now=now)
         from api.infrastructure.payluk_settlement_cases import sync as sync_settlements
         count += sync_settlements(db, config=config, limit=min(limit, 100))
         rows = list(db.scalars(select(PaylukWebhookIntake).where(
-            PaylukWebhookIntake.environment == "test", PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID,
+            PaylukWebhookIntake.environment == provider_environment(config), PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID,
             PaylukWebhookIntake.state == "pending",
         ).order_by(PaylukWebhookIntake.created_at, PaylukWebhookIntake.id).limit(limit).with_for_update(skip_locked=True)))
         for intake in rows:
@@ -164,7 +179,7 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
             return "irrelevant"
         intake = db.scalar(select(PaylukWebhookIntake).where(PaylukWebhookIntake.id == row.intake_id).with_for_update())
         row = db.get(PaylukVerification, row.id, with_for_update=True, populate_existing=True)
-        if intake.environment != "test" or intake.merchant_id != config.PAYLUK_MERCHANT_ID:
+        if intake.environment != provider_environment(config) or intake.merchant_id != config.PAYLUK_MERCHANT_ID:
             return "unavailable"
         if row.state in TERMINAL:
             return row.state
@@ -184,7 +199,7 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
                 merchant_leg = intake.event.split(".")[1] in {"commission", "delivery"}
                 customer_id = None if merchant_leg else received.get("customerId")
                 if not merchant_leg and not db.scalar(select(PaylukCustomerBinding.id).where(
-                    PaylukCustomerBinding.environment == "test", PaylukCustomerBinding.merchant_id == config.PAYLUK_MERCHANT_ID,
+                    PaylukCustomerBinding.environment == provider_environment(config), PaylukCustomerBinding.merchant_id == config.PAYLUK_MERCHANT_ID,
                     PaylukCustomerBinding.customer_id == customer_id, PaylukCustomerBinding.state == "verified",
                 )):
                     raise ValueError()

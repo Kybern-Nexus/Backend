@@ -1,14 +1,13 @@
-"""Bounded staging transport and exact-money provider reads; no retrying writes."""
+"""Bounded provider transport and exact-money provider reads; no retrying writes."""
 
-from dataclasses import dataclass, field
-from decimal import Decimal, InvalidOperation
 import json
 import re
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 
 import httpx
 
-from api.infrastructure.payluk import StagingConfig
-
+from api.infrastructure.payluk import PaylukConfig
 
 MAX_MINOR = 9007199254740991
 
@@ -71,7 +70,7 @@ class CanonicalRecord:
 
 
 class StagingAPI:
-    def __init__(self, config: StagingConfig, *, transport=None):
+    def __init__(self, config: PaylukConfig, *, transport=None):
         self.client = httpx.AsyncClient(
             base_url=config.base_url.rstrip("/"),
             headers={"Authorization": "Bearer " + config.secret_key, "Accept": "application/json"},

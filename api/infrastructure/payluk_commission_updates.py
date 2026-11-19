@@ -7,6 +7,7 @@ from sqlalchemy import exists, select, true
 from sqlalchemy.orm import aliased
 
 from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_api import CanonicalRecord
 from api.infrastructure.payluk_capture import CaptureNeedsReview
 from api.infrastructure.payluk_commission_models import (
@@ -40,7 +41,7 @@ def verified(config):
         select(Intake, Verification)
         .join(Verification, Verification.intake_id == Intake.id)
         .where(
-            Intake.environment == "test",
+            Intake.environment == provider_environment(config),
             Intake.merchant_id == config.PAYLUK_MERCHANT_ID,
             Intake.event.in_(EVENTS),
             Intake.state == "verified",
@@ -56,7 +57,7 @@ def history_requires_review(db, config, provider_id):
         select(Verification.id)
         .join(Intake, Intake.id == Verification.intake_id)
         .where(
-            Intake.environment == "test",
+            Intake.environment == provider_environment(config),
             Intake.merchant_id == config.PAYLUK_MERCHANT_ID,
             Intake.event.in_(EVENTS),
             Verification.canonical_resource_id == provider_id,

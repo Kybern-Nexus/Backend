@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from api.infrastructure.payluk import StagingConfig
+from api.infrastructure.payluk import PaylukConfig
 
 
 class PaylukUnavailable(RuntimeError):
@@ -60,7 +60,7 @@ class CustomerIdentity:
 
 
 class StagingCustomers:
-    def __init__(self, config: StagingConfig, *, transport=None):
+    def __init__(self, config: PaylukConfig, *, transport=None):
         self.client = httpx.Client(
             base_url=config.base_url.rstrip("/"),
             headers={"Authorization": "Bearer " + config.secret_key},

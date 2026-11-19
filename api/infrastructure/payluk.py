@@ -1,49 +1,60 @@
 """Read-only Payluk staging discovery. Not a payment or settlement adapter."""
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Mapping
-from urllib.parse import urlsplit
 
 import httpx
 
 
 @dataclass(frozen=True)
-class StagingConfig:
+class PaylukConfig:
+    """Shared runtime credentials; key mode selects reviewed provider origins."""
+
     secret_key: str = field(repr=False)
     public_key: str = field(repr=False)
+    base_url: str | None = None
+    checkout_base_url: str | None = None
+
+    @property
+    def environment(self):
+        return "test" if self.secret_key.startswith("sk_test_") else "live"
+
+    def __post_init__(self):
+        mode = None
+        for candidate in ("test", "live"):
+            if self.secret_key.startswith(f"sk_{candidate}_"):
+                mode = candidate
+        if mode is None:
+            raise ValueError("Invalid Payluk credential mode")
+        for key, prefix in ((self.secret_key, f"sk_{mode}_"), (self.public_key, f"pk_{mode}_")):
+            if (not key.startswith(prefix) or len(key) <= len(prefix)
+                    or not key.isascii() or not key.isprintable()
+                    or any(c.isspace() for c in key)):
+                raise ValueError("Payluk keys must have matching valid environments")
+        origins = (
+            ("base_url", "https://staging.api.payluk.ng" if mode == "test" else "https://api.payluk.ng"),
+            ("checkout_base_url", "https://staging.live.payluk.ng" if mode == "test" else "https://live.payluk.ng"),
+        )
+        for name, expected in origins:
+            value = getattr(self, name)
+            if value is None:
+                object.__setattr__(self, name, expected)
+            elif value not in (expected, expected + "/"):
+                raise ValueError("Payluk endpoint does not match credential environment")
+
+
+@dataclass(frozen=True)
+class StagingConfig(PaylukConfig):
+    """Compatibility config for explicitly test-only diagnostic commands."""
+
     base_url: str = "https://staging.api.payluk.ng"
     checkout_base_url: str = "https://staging.live.payluk.ng"
 
     def __post_init__(self):
-        # This discovery tool must never send a credential to a production or
-        # arbitrary host. Production wiring requires its own accepted contract.
-        parsed = urlsplit(self.base_url)
-        if (
-            parsed.scheme != "https"
-            or parsed.netloc != "staging.api.payluk.ng"
-            or parsed.path not in {"", "/"}
-            or parsed.query
-            or parsed.fragment
-        ):
-            raise ValueError("Payluk discovery requires the staging origin")
-        checkout = urlsplit(self.checkout_base_url)
-        if (
-            checkout.scheme != "https" or checkout.netloc != "staging.live.payluk.ng"
-            or checkout.path not in {"", "/"} or checkout.query or checkout.fragment
-        ):
-            raise ValueError("Payluk checkout requires the staging origin")
-        for key, prefix in [
-            (self.secret_key, "sk_test_"), (self.public_key, "pk_test_")
-        ]:
-            if (
-                not key.startswith(prefix)
-                or len(key) <= len(prefix)
-                or not key.isascii()
-                or not key.isprintable()
-                or any(c.isspace() for c in key)
-            ):
-                raise ValueError("Payluk discovery requires test keys")
+        super().__post_init__()
+        if self.environment != "test":
+            raise ValueError("Payluk discovery requires test keys")
 
     @classmethod
     def from_mapping(cls, values: Mapping[str, str]):
@@ -104,3 +115,16 @@ def probe_staging(config: StagingConfig, *, transport=None) -> dict:
         "read_access_verified": all(check["read_access"] for check in checks),
         "payment_execution_enabled": False,
     }
+
+
+def runtime_config(settings):
+    """Validated runtime identity shared by every provider operation."""
+    return PaylukConfig(
+        settings.PAYLUK_SECRET_KEY.get_secret_value(),
+        settings.PAYLUK_PUBLIC_KEY.get_secret_value(),
+        settings.PAYLUK_API_BASE_URL, settings.PAYLUK_CHECKOUT_BASE_URL,
+    )
+
+
+def provider_environment(settings):
+    return runtime_config(settings).environment

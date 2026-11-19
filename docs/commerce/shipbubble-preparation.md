@@ -1,5 +1,7 @@
 # Shipbubble address and quote preparation
 
+The merchant flow now uses `/fulfilment/shipping` and `/api/v1/commerce/shipping` with test or live credentials. Test mode has a conditional notice; the old shipping-test URLs remain compatibility aliases. Booking and order binding remain unfinished integration work.
+
 Shipbubble is the owner's selected shipping integration. This completed slice
 provides merchant-owned **sandbox address validation and courier-rate comparison**.
 It does not book shipments, debit a shipping wallet, add a checkout delivery fee,

@@ -1,20 +1,36 @@
 """Trusted maintenance-only re-verification. No HTTP or manual funding decision."""
 import hashlib
 import re
-from uuid import UUID, uuid4
 from datetime import timedelta
-from api.infrastructure.payluk_order_models import PaylukOrderBinding
-from sqlalchemy import select, func
+from uuid import UUID, uuid4
+
+from sqlalchemy import func, select
+
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_capture import CaptureNeedsReview
-from api.infrastructure.payluk_capture_workflow import configure, rotate, wake, RUN
-from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint as Checkpoint, PaylukCaptureApplication as Application
-from api.infrastructure.payluk_order_bindings import historical_expected, locked_historical_attempt, credential_scope
-from api.infrastructure.payluk_review_models import PaylukReverificationAudit as Audit
-from api.modules.commerce.payment_models import PaymentAttempt, PaymentReceipt, PaymentRecovery
-from api.modules.commerce.order_models import CheckoutOrder
+from api.infrastructure.payluk_capture_models import (
+    PaylukCaptureApplication as Application,
+)
+from api.infrastructure.payluk_capture_models import (
+    PaylukCaptureCheckpoint as Checkpoint,
+)
+from api.infrastructure.payluk_capture_workflow import RUN, configure, rotate, wake
 from api.infrastructure.payluk_json import canonical
+from api.infrastructure.payluk_order_bindings import (
+    credential_scope,
+    historical_expected,
+    locked_historical_attempt,
+)
+from api.infrastructure.payluk_order_models import PaylukOrderBinding
+from api.infrastructure.payluk_review_models import PaylukReverificationAudit as Audit
+from api.modules.commerce.order_models import CheckoutOrder
+from api.modules.commerce.payment_models import (
+    PaymentAttempt,
+    PaymentReceipt,
+    PaymentRecovery,
+)
 
 REASONS = {'provider_recovered', 'stale_evidence', 'investigation_complete'}
 
@@ -37,7 +53,7 @@ def request_reverification(db, attempt_id, *, command_id, expected_generation, o
     attempt, order = locked_historical_attempt(db, owner, attempt_id)
     checkpoint = db.get(Checkpoint, attempt_id, with_for_update=True, populate_existing=True)
     binding = db.get(PaylukOrderBinding, attempt_id)
-    if not binding or binding.environment != "test" or binding.merchant_id != config.PAYLUK_MERCHANT_ID:
+    if not binding or binding.environment != provider_environment(config) or binding.merchant_id != config.PAYLUK_MERCHANT_ID:
         raise CaptureNeedsReview()
     previous = db.get(Audit, command_id)
     if previous:

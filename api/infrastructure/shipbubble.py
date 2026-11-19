@@ -7,7 +7,7 @@ import httpx
 
 
 @dataclass(frozen=True)
-class SandboxConfig:
+class ShipbubbleConfig:
     api_key: str = field(repr=False)
     base_url: str = "https://api.shipbubble.com/v1"
 
@@ -20,14 +20,29 @@ class SandboxConfig:
             or url.query
             or url.fragment
         ):
-            raise ValueError("Shipbubble sandbox requires the official API origin")
+            raise ValueError("Shipbubble requires the official API origin")
+        prefix = "sb_sandbox_" if self.api_key.startswith("sb_sandbox_") else "sb_prod_"
         if (
-            not self.api_key.startswith("sb_sandbox_")
-            or len(self.api_key) <= len("sb_sandbox_")
+            not self.api_key.startswith(prefix)
+            or len(self.api_key) <= len(prefix)
             or not self.api_key.isascii()
             or not self.api_key.isprintable()
-            or any(char.isspace() for char in self.api_key)
+            or any(c.isspace() for c in self.api_key)
         ):
+            raise ValueError("A valid Shipbubble credential is required")
+
+    @property
+    def environment(self):
+        return "sandbox" if self.api_key.startswith("sb_sandbox_") else "live"
+
+
+@dataclass(frozen=True)
+class SandboxConfig(ShipbubbleConfig):
+    """The standalone read-only sandbox diagnostic remains deliberately restricted."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.environment != "sandbox":
             raise ValueError("Shipbubble discovery requires a sandbox credential")
 
 

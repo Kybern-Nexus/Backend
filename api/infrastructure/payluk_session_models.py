@@ -1,6 +1,15 @@
 """One durable checkout-session submission per bound staging payment attempt."""
-from sqlalchemy import Column, String, Text, DateTime, ForeignKey, CheckConstraint, Index
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import UUID
+
 from api.v1.database.db import Base
 
 

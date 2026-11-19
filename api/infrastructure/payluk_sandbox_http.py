@@ -1,4 +1,4 @@
-"""Authenticated explicit-consent Payluk sandbox entry points; never live keys."""
+"""Authenticated shared Payluk checkout with explicit profile-sharing consent."""
 
 from typing import Literal
 from uuid import UUID
@@ -17,7 +17,7 @@ from api.infrastructure.payluk_persistence import onboard_customer
 from api.v1.database.db import SessionLocal, get_db
 from api.v1.utils.config import settings
 
-router = APIRouter(prefix="/api/v1/commerce/payluk-test", tags=["Payluk sandbox"])
+router = APIRouter(tags=["Payluk checkout"])
 limit = BrowserRateLimit(times=12, minutes=1)
 
 
@@ -26,14 +26,14 @@ def enabled():
         service.enabled(settings)
     except ValueError:
         raise HTTPException(
-            404, "Payluk test checkout is disabled", headers=PRIVATE
+            404, "Payluk checkout is disabled", headers=PRIVATE
         ) from None
 
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra="forbid")
     acknowledged: StrictBool
-    notice_version: Literal["martsplaza-payluk-sandbox-v1"]
+    notice_version: Literal["martsplaza-payluk-v1", "martsplaza-payluk-sandbox-v1"]
     phone: str | None = Field(default=None, pattern=r"^\+?[0-9]{10,14}$", repr=False)
 
 
@@ -58,7 +58,7 @@ def profile_status(
         state = "verified"
     except (ValueError, HTTPException):
         pass
-    return {"enabled": True, "state": state, "phone_required": not bool(user.phone)}
+    return {"enabled": True, "state": state, "phone_required": not bool(user.phone), "environment": service.provider_environment(settings)}
 
 
 @router.post("/profile", dependencies=[Depends(limit)])
@@ -73,7 +73,7 @@ async def enroll(
     check_csrf(request, db)
     if body.acknowledged is not True:
         raise HTTPException(
-            422, "Confirm the Payluk test data-sharing notice", headers=PRIVATE
+            422, "Confirm the Payluk data-sharing notice", headers=PRIVATE
         )
     actor = user.id
     if body.phone:
@@ -137,7 +137,7 @@ async def advance(
     check_csrf(request, db)
     if body.acknowledged is not True:
         raise HTTPException(
-            422, "Acknowledge the sandbox payment notice before continuing", headers=PRIVATE
+            422, "Acknowledge the payment notice before continuing", headers=PRIVATE
         )
     actor = user.id
     db.rollback()
@@ -148,7 +148,7 @@ async def advance(
     except ValueError:
         raise HTTPException(
             409,
-            "Test checkout could not be verified. No automatic resubmission; review the existing order.",
+            "Checkout could not be verified. No automatic resubmission; review the existing order.",
             headers=PRIVATE,
         ) from None
     response.headers.update(PRIVATE)

@@ -4,26 +4,32 @@ No HTTP endpoint calls this. Provider escrow creation, account request budgeting
 financial-policy acceptance and order funding bridge remain separate gates.
 """
 import asyncio
-from datetime import timedelta
 import hashlib
 import json
+from datetime import timedelta
 from uuid import uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from api.infrastructure.jobs.models import utcnow
 from api.infrastructure import payluk_budget as budget
-from api.infrastructure.telemetry import observed_async
+from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_capture import CaptureNeedsReview
-from api.infrastructure.payluk_checkout import StagingCheckout, CheckoutUnavailable, CheckoutSession, return_origin_scope
-from api.infrastructure.payluk_crypto import seal, open_payload
-from api.infrastructure.payluk_order_bindings import load_expected, credential_scope
+from api.infrastructure.payluk_checkout import (
+    CheckoutSession,
+    CheckoutUnavailable,
+    StagingCheckout,
+    return_origin_scope,
+)
+from api.infrastructure.payluk_crypto import open_payload, seal
+from api.infrastructure.payluk_order_bindings import credential_scope, load_expected
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
-from api.infrastructure.payluk_session_models import PaylukSessionDispatch
 from api.infrastructure.payluk_persistence import staging_config
-from api.modules.commerce.payment_models import PaymentAttempt
+from api.infrastructure.payluk_session_models import PaylukSessionDispatch
+from api.infrastructure.telemetry import observed_async
 from api.modules.commerce.order_models import CheckoutOrder
+from api.modules.commerce.payment_models import PaymentAttempt
 
 
 def command_digest(binding, expected, config):
@@ -47,7 +53,7 @@ def recover_sessions(factory,config,*,limit=25,now=None):
     scope=credential_scope(config);now=now or utcnow()
     with factory.begin() as db:
         rows=list(db.scalars(select(PaylukSessionDispatch).join(PaylukOrderBinding).where(
-            PaylukOrderBinding.environment=='test',PaylukOrderBinding.merchant_id==config.PAYLUK_MERCHANT_ID,
+            PaylukOrderBinding.environment==provider_environment(config),PaylukOrderBinding.merchant_id==config.PAYLUK_MERCHANT_ID,
             PaylukOrderBinding.credential_scope==scope,PaylukSessionDispatch.state=='submitting',
             PaylukSessionDispatch.submitted_at<=now-timedelta(seconds=config.PAYLUK_VERIFICATION_LEASE_SECONDS)
         ).order_by(PaylukSessionDispatch.submitted_at).limit(limit).with_for_update(of=PaylukSessionDispatch,skip_locked=True)))

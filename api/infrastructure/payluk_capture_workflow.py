@@ -1,30 +1,50 @@
 """Default-off durable capture reads; verification never moves stock or money."""
-from dataclasses import asdict
-from datetime import timedelta, timezone
-from decimal import Decimal
 import asyncio
 import hashlib
 import json
+from dataclasses import asdict
+from datetime import timedelta, timezone
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import select
+
+from api.infrastructure import payluk_budget as budget
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import OutboxEvent, PersistedDeadline, utcnow
-from api.infrastructure import payluk_budget as budget
-from api.infrastructure.payluk_api import StagingAPI, CanonicalRecord, PaylukAPIUnavailable, identifier
-from api.infrastructure.payluk_capture import CaptureNeedsReview, validate_escrow_snapshot, validate_capture
-from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint as Checkpoint, PaylukCaptureRead as Read
-from api.infrastructure.payluk_crypto import seal, open_payload
-from api.infrastructure.payluk_json import canonical
-from api.infrastructure.payluk_order_bindings import load_expected, historical_expected, historical_create_digest, credential_scope, locked_historical_attempt
-from api.infrastructure.payluk_order_models import PaylukOrderBinding
-from api.infrastructure.payluk_persistence import staging_config, read_notification
-from api.infrastructure.payluk_models import PaylukWebhookIntake, PaylukCustomerBinding
+from api.infrastructure.payluk import provider_environment
+from api.infrastructure.payluk_api import (
+    CanonicalRecord,
+    PaylukAPIUnavailable,
+    StagingAPI,
+    identifier,
+)
+from api.infrastructure.payluk_capture import (
+    CaptureNeedsReview,
+    validate_capture,
+    validate_escrow_snapshot,
+)
+from api.infrastructure.payluk_capture_models import (
+    PaylukCaptureCheckpoint as Checkpoint,
+)
+from api.infrastructure.payluk_capture_models import PaylukCaptureRead as Read
+from api.infrastructure.payluk_crypto import open_payload, seal
 from api.infrastructure.payluk_execution_models import PaylukVerification
+from api.infrastructure.payluk_json import canonical
+from api.infrastructure.payluk_models import PaylukCustomerBinding, PaylukWebhookIntake
+from api.infrastructure.payluk_order_bindings import (
+    credential_scope,
+    historical_create_digest,
+    historical_expected,
+    load_expected,
+    locked_historical_attempt,
+)
+from api.infrastructure.payluk_order_models import PaylukOrderBinding
+from api.infrastructure.payluk_persistence import read_notification, staging_config
 from api.infrastructure.telemetry import observed_async
-from api.modules.commerce.payment_models import PaymentAttempt
 from api.modules.commerce.order_models import CheckoutOrder
+from api.modules.commerce.payment_models import PaymentAttempt
 
 RUN='payluk.capture'
 DISCOVER='payluk.capture.discover'
@@ -179,9 +199,11 @@ async def step_capture(factory,buyer_id,attempt_id,*,config,adapter=None,now=Non
                 binding=db.get(PaylukOrderBinding,attempt_id)
                 if row.context_digest!=binding.context_digest or row.credential_scope!=credential_scope(config):raise CaptureNeedsReview()
                 if phase=='escrow':
-                    from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
+                    from api.infrastructure.payluk_escrow_models import (
+                        PaylukEscrowDispatch,
+                    )
                     created=db.get(PaylukEscrowDispatch,attempt_id)
-                    if (not created or created.environment!='test' or created.merchant_id!=config.PAYLUK_MERCHANT_ID
+                    if (not created or created.environment!=provider_environment(config) or created.merchant_id!=config.PAYLUK_MERCHANT_ID
                         or created.credential_scope!=row.credential_scope or historical_create_digest(db,buyer_id,attempt_id,config,created.max_delivery_days)!=created.command_digest
                         or type(record.data.get('maxDelivery')) is not int or record.data['maxDelivery']!=created.max_delivery_days
                         or record.data.get('deliveryTimeline')!='days'):raise CaptureNeedsReview()
@@ -208,7 +230,9 @@ async def step_capture(factory,buyer_id,attempt_id,*,config,adapter=None,now=Non
                         encoded=evidence_json(evidence);row.evidence_digest=hashlib.sha256(encoded.encode()).hexdigest();row.verified_at=finished
                         row.encrypted_evidence=seal(encoded.encode(),evidence_aad(row),config)
                         row.state='verified';row.reason=None;jobs.cancel_deadline(db,row.recovery_id)
-                        from api.infrastructure.payluk_application import queue_application
+                        from api.infrastructure.payluk_application import (
+                            queue_application,
+                        )
                         queue_application(db,row,config=config,now=finished)
                         return {'state':'verified'}
                 delay = max(config.PAYLUK_API_MIN_INTERVAL_SECONDS, config.PAYLUK_CAPTURE_PENDING_INTERVAL_SECONDS) if row.reason == 'awaiting_funding' else config.PAYLUK_API_MIN_INTERVAL_SECONDS
@@ -262,7 +286,7 @@ def discover_bound_captures(factory, config, *, limit=25, now=None):
             .join(PaymentAttempt, PaymentAttempt.id == PaylukOrderBinding.attempt_id)
             .join(CheckoutOrder, CheckoutOrder.id == PaymentAttempt.order_id)
             .outerjoin(Checkpoint, Checkpoint.attempt_id == PaylukOrderBinding.attempt_id)
-            .where(PaylukOrderBinding.environment == 'test',
+            .where(PaylukOrderBinding.environment == provider_environment(config),
                 PaylukOrderBinding.merchant_id == config.PAYLUK_MERCHANT_ID,
                 PaylukOrderBinding.credential_scope == scope,
                 PaymentAttempt.provider == 'payluk',
@@ -297,7 +321,7 @@ def sweep_captures(factory,config,*,limit=25,now=None):
     count=discover_bound_captures(factory,config,limit=min(limit,100),now=now)
     with factory.begin() as db:
         rows=list(db.scalars(select(Checkpoint).join(PaylukOrderBinding).where(
-            PaylukOrderBinding.environment=='test',PaylukOrderBinding.merchant_id==config.PAYLUK_MERCHANT_ID,
+            PaylukOrderBinding.environment==provider_environment(config),PaylukOrderBinding.merchant_id==config.PAYLUK_MERCHANT_ID,
             Checkpoint.credential_scope==scope,Checkpoint.state.in_(['pending','reading'])
         ).order_by(Checkpoint.next_at).limit(limit).with_for_update(of=Checkpoint,skip_locked=True)))
         for row in rows:
@@ -327,13 +351,13 @@ def discover(db,intake_id,*,config):
     intake=db.get(PaylukWebhookIntake,intake_id)
     verification=db.scalar(select(PaylukVerification).where(PaylukVerification.intake_id==intake_id))
     if (not intake or intake.event!='payment.escrow.success' or intake.state!='verified' or not verification or verification.state!='verified'
-        or intake.environment!='test' or intake.merchant_id!=config.PAYLUK_MERCHANT_ID):return
+        or intake.environment!=provider_environment(config) or intake.merchant_id!=config.PAYLUK_MERCHANT_ID):return
     aad=f'payluk:canonical:v1:{verification.id}:{intake.id}:{verification.canonical_digest}'
     raw=open_payload(verification.encrypted_canonical,aad,config)
     if hashlib.sha256(raw).hexdigest()!=verification.canonical_digest:raise CaptureNeedsReview()
     data=json.loads(raw,parse_float=Decimal);received=json.loads(read_notification(intake,config),parse_float=Decimal)['data']
     candidate=db.scalar(select(PaymentAttempt).join(PaylukOrderBinding).where(PaymentAttempt.provider=='payluk',
-        PaymentAttempt.reference==data.get('reference'),PaylukOrderBinding.environment=='test',PaylukOrderBinding.merchant_id==config.PAYLUK_MERCHANT_ID))
+        PaymentAttempt.reference==data.get('reference'),PaylukOrderBinding.environment==provider_environment(config),PaylukOrderBinding.merchant_id==config.PAYLUK_MERCHANT_ID))
     if not candidate:return
     binding=db.get(PaylukOrderBinding,candidate.id);buyer_binding=db.get(PaylukCustomerBinding,binding.buyer_binding_id)
     owner=db.get(CheckoutOrder,candidate.order_id).buyer_id

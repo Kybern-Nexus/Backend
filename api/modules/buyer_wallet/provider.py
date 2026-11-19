@@ -1,4 +1,4 @@
-"""Staging-only, exact-money withdrawal adapter. Creating an intent is not payment."""
+"""Shared exact-money withdrawal adapter. Creating an intent is not payment."""
 
 from decimal import Decimal
 

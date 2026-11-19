@@ -1,5 +1,7 @@
 # Payluk completion checklist
 
+Current configuration: [shared Payluk runtime](payluk-runtime-configuration.md). Historical staging/test-only descriptions below record earlier validation; they do not define a separate production implementation.
+
 The five agreed items are fixed. Progress within an item does not create a new
 numbered item. An unfinished item remains in progress; provider blockers are
 reported explicitly. Status: 18 November 2026. Live payments remain disabled; explicit sandbox checkout is opt-in.

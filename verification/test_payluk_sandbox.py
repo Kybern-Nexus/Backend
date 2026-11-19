@@ -250,7 +250,7 @@ def test_unknown_create_is_never_retried(sandbox):
     assert api.creates == 1
 
 
-def test_nonowner_and_disabled_and_production_cannot_submit(sandbox):
+def test_nonowner_and_disabled_cannot_submit(sandbox):
     api = API(sandbox)
     with pytest.raises(HTTPException):
         advance(sandbox, api, buyer=uuid4())
@@ -261,12 +261,6 @@ def test_nonowner_and_disabled_and_production_cannot_submit(sandbox):
             config=sandbox[2].model_copy(
                 update={"PAYLUK_SANDBOX_CHECKOUT_ENABLED": False}
             ),
-        )
-    with pytest.raises(ValueError):
-        advance(
-            sandbox,
-            api,
-            config=sandbox[2].model_copy(update={"ENVIRONMENT": "production"}),
         )
     assert api.creates == 0
 
@@ -299,7 +293,7 @@ def test_profile_changes_block_resume_without_second_escrow(sandbox):
     assert api.creates == 1
 
 
-def test_live_credentials_never_reach_provider(sandbox):
+def test_mixed_credentials_never_reach_provider(sandbox):
     api = API(sandbox)
     with pytest.raises(ValueError):
         advance(
@@ -325,7 +319,7 @@ def test_cookie_route_requires_csrf_and_exact_test_acknowledgement(
 
     ctx, oid, cfg = sandbox
     app = FastAPI()
-    app.include_router(http.router)
+    app.include_router(http.router, prefix="/api/v1/commerce/payluk")
     app.dependency_overrides[current_user] = lambda: SimpleNamespace(id=ctx[2])
 
     def database():
@@ -354,7 +348,7 @@ def test_cookie_route_requires_csrf_and_exact_test_acknowledgement(
 
     monkeypatch.setattr(http, "check_csrf", csrf)
     with TestClient(app) as client:
-        path = f"/api/v1/commerce/payluk-test/orders/{oid}/continue"
+        path = f"/api/v1/commerce/payluk/orders/{oid}/continue"
         body = {"client_id": str(uuid4()), "acknowledged": True}
         assert client.post(path, json=body).status_code == 403
         headers = {"X-CSRF-Token": "synthetic-csrf"}
@@ -571,3 +565,40 @@ def test_unfunded_escrow_claim_survives_unpaid_order_retention(sandbox):
         assert result["unpaid_orders"] == 0
         assert service.orders.output(order, db=db)['retention_expires_at'] is None
         assert db.get(PaylukSandboxCheckout, sandbox[1]) is not None
+
+
+def test_application_deployment_mode_does_not_change_test_provider_flow(sandbox):
+    api = API(sandbox)
+    result = advance(sandbox, api, config=sandbox[2].model_copy(update={"ENVIRONMENT": "production"}))
+    assert result["state"] == "preparing"
+    assert api.creates == 1
+
+
+def test_live_mode_uses_identical_checkout_and_seals_live_scope(sandbox):
+    ctx, oid, cfg = sandbox
+    cfg = cfg.model_copy(update={
+        "PAYLUK_SECRET_KEY": SecretStr("sk_live_synthetic"),
+        "PAYLUK_PUBLIC_KEY": SecretStr("pk_live_synthetic"),
+        "PAYLUK_API_BASE_URL": "https://api.payluk.ng",
+        "PAYLUK_CHECKOUT_BASE_URL": "https://live.payluk.ng",
+        "PAYLUK_FINANCIAL_TERMS_ACCEPTED": True,
+    })
+    with ctx[0].begin() as db:
+        for binding in db.scalars(select(PaylukCustomerBinding).where(
+            PaylukCustomerBinding.user_id.in_([ctx[1], ctx[2]]))):
+            binding.environment = "live"
+            user = db.get(User, binding.user_id)
+            binding.profile_digest = profile_digest(user_profile(user), user.id, cfg)
+    api = API((ctx, oid, cfg))
+    api.data["environment"] = "live"
+    assert advance(sandbox, api, config=cfg)["state"] == "preparing"
+    assert advance(sandbox, api, config=cfg)["state"] == "preparing"
+    result = advance(sandbox, api, config=cfg)
+    assert result["state"] == "ready" and result["public_key"] == "pk_live_synthetic"
+    assert advance(sandbox, api, config=cfg)["session"] == result["session"]
+    assert api.creates == 1
+    from api.infrastructure.payluk_order_models import PaylukOrderBinding
+    with ctx[0]() as db:
+        checkout = db.get(PaylukSandboxCheckout, oid)
+        assert db.get(PaylukOrderBinding, checkout.attempt_id).environment == "live"
+        assert db.get(CheckoutOrder, oid).status == "payment_pending"

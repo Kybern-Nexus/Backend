@@ -6,11 +6,16 @@ claims, or call payments.observe. Its result remains evidence until that bridge
 is implemented and financial-policy acceptance is recorded.
 """
 
-from dataclasses import dataclass, field
-from datetime import datetime, timezone, timedelta
 import re
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 
-from api.infrastructure.payluk_api import identifier, payment_token, minor_units, MAX_MINOR
+from api.infrastructure.payluk_api import (
+    MAX_MINOR,
+    identifier,
+    minor_units,
+    payment_token,
+)
 
 
 class CaptureNeedsReview(ValueError):
@@ -30,13 +35,15 @@ class ExpectedCapture:
     seller_fee_minor: int
     created_at: datetime
     merchant_id: int
+    environment: str = "test"
 
     def __post_init__(self):
         for value in [self.escrow_id, self.buyer_id, self.seller_id]:
             identifier(value)
         payment_token(self.token)
         if (
-            type(self.merchant_id) is not int or not 0 < self.merchant_id <= 9223372036854775807
+            self.environment not in {"test", "live"}
+            or type(self.merchant_id) is not int or not 0 < self.merchant_id <= 9223372036854775807
             or self.buyer_id == self.seller_id
             or not isinstance(self.reference, str)
             or not re.fullmatch(r"mp-[a-f0-9]{32}", self.reference)
@@ -88,7 +95,7 @@ def validate_escrow_snapshot(expected, escrow, *, now, allow_pending=False):
         # Some provider reads omit these fields. When present they must agree
         # with the identities used for the authenticated read requests.
         for data in [escrow]:
-            if "environment" in data and data["environment"] != "test":
+            if "environment" in data and data["environment"] != expected.environment:
                 raise CaptureNeedsReview()
             if "merchantId" in data and (type(data["merchantId"]) is not int or data["merchantId"] != expected.merchant_id):
                 raise CaptureNeedsReview()
@@ -122,7 +129,7 @@ def validate_capture(expected, escrow, transaction, *, now):
         if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
             raise CaptureNeedsReview()
         funded_at=validate_escrow_snapshot(expected,escrow,now=now)
-        if "environment" in transaction and transaction["environment"]!="test":raise CaptureNeedsReview()
+        if "environment" in transaction and transaction["environment"]!=expected.environment:raise CaptureNeedsReview()
         if "merchantId" in transaction and (type(transaction["merchantId"]) is not int or transaction["merchantId"]!=expected.merchant_id):raise CaptureNeedsReview()
         details = transaction.get("escrowDetails")
         charge = identifier(transaction.get("id"))

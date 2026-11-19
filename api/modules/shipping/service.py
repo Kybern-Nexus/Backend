@@ -1,4 +1,4 @@
-"""Owned encrypted sandbox preparations; quotes never authorize checkout or dispatch."""
+"""Owned encrypted shipping preparations; quotes never authorize checkout or dispatch."""
 
 import hashlib
 import json
@@ -14,6 +14,7 @@ from api.infrastructure.identity.http import PRIVATE
 from api.infrastructure.jobs.models import utcnow
 from api.infrastructure.shipping_provider import (
     adapter_for,
+    provider_environment,
     provider_scope,
     validate_provider,
 )
@@ -36,8 +37,8 @@ def reject(message, code=409):
 
 
 def configure(config):
-    if not config.SHIPPING_SANDBOX_ENABLED or config.ENVIRONMENT == "production":
-        raise ValueError("Shipping sandbox is disabled")
+    if not config.SHIPPING_ENABLED:
+        raise ValueError("Shipping is disabled")
     validate_provider(config)
     crypto.keys(config)
 
@@ -186,7 +187,8 @@ def view(row, config):
         "created_at": row.created_at,
         "expires_at": row.expires_at,
         "expired": row.expires_at <= utcnow(),
-        "sandbox_only": True,
+        "environment": row.environment,
+        "sandbox_only": row.environment == "sandbox",
         "booking_available": False,
     }
     original = json.loads(
@@ -326,7 +328,7 @@ async def prepare(factory, actor, kind, body, config, *, adapter=None):
     configure(config)
     if body.acknowledged is not True:
         reject(
-            "Confirm permission to share the test shipping details and use validation credits",
+            "Confirm permission to share the shipping details and use validation credits",
             422,
         )
     with factory.begin() as db:
@@ -355,7 +357,7 @@ async def prepare(factory, actor, kind, body, config, *, adapter=None):
         if kind == "address":
             if not allowed(body.city, body.state, config):
                 reject(
-                    "Test shipping is limited to the configured Akure launch area", 422
+                    "Delivery is limited to the configured Akure launch area", 422
                 )
             name = " ".join(x for x in [user.first_name, user.last_name] if x)
             if not name or not user.email:
@@ -380,6 +382,7 @@ async def prepare(factory, actor, kind, body, config, *, adapter=None):
             store_id=store.id,
             client_id=body.client_id,
             kind=kind,
+            environment=provider_environment(config),
             scope=scope(config),
             digest=digest,
             state="submitting",
@@ -407,6 +410,8 @@ async def prepare(factory, actor, kind, body, config, *, adapter=None):
             public = normalize_address(raw, body, config)
         else:
             public, _ = normalize_rates(raw, ident, body.service_type)
+        public["environment"] = provider_environment(config)
+        public["sandbox_only"] = provider_environment(config) == "sandbox"
         response = encoded({"raw": raw, "public": public})
         state = "complete"
     except ShippingUnavailable as error:

@@ -12,18 +12,24 @@ from dataclasses import asdict
 from sqlalchemy import select
 
 from api.infrastructure.jobs.models import utcnow
-from api.infrastructure.payluk_capture import ExpectedCapture, CaptureNeedsReview
-from api.infrastructure.payluk_crypto import seal, open_payload
+from api.infrastructure.payluk import provider_environment
+from api.infrastructure.payluk_api import identifier, minor_units, payment_token
+from api.infrastructure.payluk_capture import CaptureNeedsReview, ExpectedCapture
+from api.infrastructure.payluk_crypto import open_payload, seal
 from api.infrastructure.payluk_models import PaylukCustomerBinding
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
-from api.infrastructure.payluk_persistence import staging_config, eligible_user, user_profile, profile_digest
-from api.infrastructure.payluk_api import identifier, payment_token, minor_units
+from api.infrastructure.payluk_persistence import (
+    eligible_user,
+    profile_digest,
+    staging_config,
+    user_profile,
+)
 from api.modules.commerce import orders, payments
 from api.modules.commerce.order_models import CheckoutOrder
 from api.modules.commerce.payment_models import PaymentAttempt
+from api.v1.app.enums.enums import RoleType
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
-from api.v1.app.enums.enums import RoleType
 
 
 def credential_scope(config):
@@ -53,7 +59,7 @@ def commercial_context(db, attempt, order, config):
     for user_id in [order.buyer_id,merchant]:
         user=db.get(User,user_id)
         binding=db.scalar(select(PaylukCustomerBinding).where(
-            PaylukCustomerBinding.environment=='test',PaylukCustomerBinding.merchant_id==config.PAYLUK_MERCHANT_ID,
+            PaylukCustomerBinding.environment==provider_environment(config),PaylukCustomerBinding.merchant_id==config.PAYLUK_MERCHANT_ID,
             PaylukCustomerBinding.user_id==user_id,PaylukCustomerBinding.state=='verified'))
         if (not eligible_user(user) or not binding
             or user_id==merchant and user.role!=RoleType.MERCHANT
@@ -90,8 +96,10 @@ def escrow_purpose(order):
 def context(db, attempt, order, token, escrow_id, config):
     identities,terms=commercial_context(db,attempt,order,config)
     expected=ExpectedCapture(escrow_id,token,identities[0].customer_id,identities[1].customer_id,
-        terms['reference'],terms['merchandise_minor'],terms['delivery_minor'],terms['seller_fee_minor'],attempt.created_at,config.PAYLUK_MERCHANT_ID)
-    payload=asdict(expected);payload['created_at']=expected.created_at.isoformat()
+        terms['reference'],terms['merchandise_minor'],terms['delivery_minor'],terms['seller_fee_minor'],attempt.created_at,config.PAYLUK_MERCHANT_ID,provider_environment(config))
+    payload=asdict(expected)
+    if expected.environment == 'test':payload.pop('environment')
+    payload['created_at']=expected.created_at.isoformat()
     payload['order_digest']=terms['order_digest']
     encoded=json.dumps(payload,sort_keys=True,separators=(',',':'))
     return expected,identities,encoded
@@ -128,7 +136,7 @@ def bind_attempt(db,buyer_id,attempt_id,escrow,*,config,now=None):
             or minor_units(data.get('additionalFee'))!=expected.delivery_minor
             or minor_units(data.get('fee'))!=expected.seller_fee_minor):
             raise CaptureNeedsReview()
-        for key,value in [('environment','test'),('merchantId',config.PAYLUK_MERCHANT_ID),('sellerId',expected.seller_id)]:
+        for key,value in [('environment',provider_environment(config)),('merchantId',config.PAYLUK_MERCHANT_ID),('sellerId',expected.seller_id)]:
             if key in data and (data[key]!=value or key=='merchantId' and type(data[key]) is not int):
                 raise CaptureNeedsReview()
         digest=hashlib.sha256(encoded.encode()).hexdigest()
@@ -143,10 +151,11 @@ def bind_attempt(db,buyer_id,attempt_id,escrow,*,config,now=None):
         # Human-readable descriptions are not unique correlation keys. Require
         # the committed create response for this exact backend attempt instead.
         from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
-        from api.infrastructure.payluk_escrows import aad as create_aad, current as create_context
+        from api.infrastructure.payluk_escrows import aad as create_aad
+        from api.infrastructure.payluk_escrows import current as create_context
         created=db.get(PaylukEscrowDispatch,attempt_id)
         if (not created or created.state not in {'received','verifying'}
-            or created.environment!='test' or created.merchant_id!=config.PAYLUK_MERCHANT_ID
+            or created.environment!=provider_environment(config) or created.merchant_id!=config.PAYLUK_MERCHANT_ID
             or created.credential_scope!=scope
             or create_context(db,buyer_id,attempt_id,config,created.max_delivery_days)[4]!=created.command_digest):
             raise CaptureNeedsReview()
@@ -155,7 +164,7 @@ def bind_attempt(db,buyer_id,attempt_id,escrow,*,config,now=None):
             or type(data.get('maxDelivery')) is not int or data['maxDelivery']!=created.max_delivery_days
             or data.get('deliveryTimeline')!='days'):
             raise CaptureNeedsReview()
-        row=PaylukOrderBinding(attempt_id=attempt.id,merchant_id=config.PAYLUK_MERCHANT_ID,environment='test',escrow_id=expected.escrow_id,
+        row=PaylukOrderBinding(attempt_id=attempt.id,merchant_id=config.PAYLUK_MERCHANT_ID,environment=provider_environment(config),escrow_id=expected.escrow_id,
             buyer_binding_id=identities[0].id,seller_binding_id=identities[1].id,credential_scope=scope,context_digest=digest,created_at=now)
         row.encrypted_context=seal(encoded.encode(),aad(row),config)
         db.add(row);db.flush()
@@ -173,7 +182,7 @@ def load_expected(db,buyer_id,attempt_id,*,config):
         scope=credential_scope(config)
         attempt,order=locked_attempt(db,buyer_id,attempt_id)
         row=db.get(PaylukOrderBinding,attempt_id)
-        if not row or row.credential_scope!=scope or row.merchant_id!=config.PAYLUK_MERCHANT_ID or row.environment!='test':
+        if not row or row.credential_scope!=scope or row.merchant_id!=config.PAYLUK_MERCHANT_ID or row.environment!=provider_environment(config):
             raise CaptureNeedsReview()
         raw=open_payload(row.encrypted_context,aad(row),config)
         if hashlib.sha256(raw).hexdigest()!=row.context_digest:
@@ -213,7 +222,7 @@ def historical_expected(db, buyer_id, attempt_id, *, config):
         scope = credential_scope(config)
         attempt, order = locked_historical_attempt(db, buyer_id, attempt_id)
         row = db.get(PaylukOrderBinding, attempt_id)
-        if not row or row.environment != 'test' or row.merchant_id != config.PAYLUK_MERCHANT_ID or row.credential_scope != scope:
+        if not row or row.environment != provider_environment(config) or row.merchant_id != config.PAYLUK_MERCHANT_ID or row.credential_scope != scope:
             raise CaptureNeedsReview()
         raw = open_payload(row.encrypted_context, aad(row), config)
         if hashlib.sha256(raw).hexdigest() != row.context_digest:
@@ -225,6 +234,7 @@ def historical_expected(db, buyer_id, attempt_id, *, config):
             raise CaptureNeedsReview()
         saved['created_at'] = datetime.fromisoformat(saved['created_at'])
         expected = ExpectedCapture(**saved)
+        if expected.environment != row.environment:raise CaptureNeedsReview()
         quote = payments.TrustedCheckoutQuote.model_validate({k: v for k, v in attempt.quote.items() if k != 'payable_total_minor'})
         items = order.snapshot['items']
         if (attempt.provider != 'payluk' or quote.provider != 'payluk'
@@ -240,7 +250,7 @@ def historical_expected(db, buyer_id, attempt_id, *, config):
             raise CaptureNeedsReview()
         for binding_id, customer_id in [(row.buyer_binding_id, expected.buyer_id), (row.seller_binding_id, expected.seller_id)]:
             customer = db.get(PaylukCustomerBinding, binding_id)
-            if (not customer or customer.environment != 'test' or customer.merchant_id != config.PAYLUK_MERCHANT_ID
+            if (not customer or customer.environment != provider_environment(config) or customer.merchant_id != config.PAYLUK_MERCHANT_ID
                 or customer.customer_id != customer_id or binding_id == row.buyer_binding_id and customer.user_id != order.buyer_id):
                 raise CaptureNeedsReview()
         return expected

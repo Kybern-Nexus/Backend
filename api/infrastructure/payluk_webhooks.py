@@ -4,10 +4,10 @@ import hashlib
 import hmac
 import json
 import re
-from decimal import Decimal
 from dataclasses import dataclass, field
+from decimal import Decimal
 
-from api.infrastructure.payluk import StagingConfig
+from api.infrastructure.payluk import PaylukConfig
 
 
 class InvalidPaylukWebhook(ValueError):
@@ -37,7 +37,7 @@ def _invalid_constant(value):
 
 
 def _authenticate_staging_notification(
-    config: StagingConfig, raw_body: bytes, signature: str, *, merchant_id: int | None, discovery=False,
+    config: PaylukConfig, raw_body: bytes, signature: str, *, merchant_id: int | None, discovery=False,
 ) -> AuthenticatedNotification:
     """Require raw-byte HMAC, matching staging environment and merchant scope.
 
@@ -68,7 +68,7 @@ def _authenticate_staging_notification(
         data, event = payload.get("data"), payload.get("event")
         if (
             not isinstance(data, dict)
-            or data.get("environment") != "test"
+            or data.get("environment") != config.environment
             or type(data.get("merchantId")) is not int
             or not 0 < data["merchantId"] <= 9223372036854775807
             or (not discovery and data["merchantId"] != merchant_id)

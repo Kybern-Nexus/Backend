@@ -112,7 +112,7 @@ class WalletCredit(Base):
             name="uq_wallet_credit_provider",
         ),
         CheckConstraint(
-            "environment='test' AND merchant_id>0 AND amount_minor>0",
+            "environment IN ('test','live') AND merchant_id>0 AND amount_minor>0",
             name="ck_wallet_credit_scope",
         ),
     )

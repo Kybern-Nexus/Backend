@@ -10,8 +10,15 @@ from sqlalchemy import select
 from api.infrastructure.jobs.models import utcnow
 from api.infrastructure.payluk_capture import CaptureNeedsReview
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint
-from api.infrastructure.payluk_capture_workflow import configure, load_capture_evidence, scoped_snapshot
-from api.infrastructure.payluk_order_bindings import locked_historical_attempt, load_expected
+from api.infrastructure.payluk_capture_workflow import (
+    configure,
+    load_capture_evidence,
+    scoped_snapshot,
+)
+from api.infrastructure.payluk_order_bindings import (
+    load_expected,
+    locked_historical_attempt,
+)
 from api.modules.commerce import payments
 
 
@@ -54,12 +61,13 @@ def apply_capture(db, buyer_id, attempt_id, *, config, now=None):
     # fulfilment. Preserve known money as a refund obligation instead of issuing
     # stock/proceeds to an ineligible or changed identity.
     from fastapi import HTTPException
-    from api.infrastructure.payluk_order_models import PaylukOrderBinding
+
     from api.infrastructure.payluk_models import PaylukCustomerBinding
-    from api.modules.commerce.payment_models import PaymentAttempt
+    from api.infrastructure.payluk_order_models import PaylukOrderBinding
     from api.modules.commerce.order_models import CheckoutOrder
-    from api.v1.app.user.models.user_model import User
+    from api.modules.commerce.payment_models import PaymentAttempt
     from api.v1.app.store.models.store_model import Store
+    from api.v1.app.user.models.user_model import User
     binding = db.get(PaylukOrderBinding, attempt_id)
     seller = db.get(PaylukCustomerBinding, binding.seller_binding_id)
     # Match onboarding's user-before-binding lock order. Keep seller eligibility
@@ -88,8 +96,10 @@ def queue_application(db, checkpoint, *, config, now=None):
     if not config.PAYLUK_STAGING_APPLY_ENABLED:
         return None
     configure(config)
-    from api.infrastructure.payluk_capture_models import PaylukCaptureApplication as Application
     from api.infrastructure.jobs import service as jobs
+    from api.infrastructure.payluk_capture_models import (
+        PaylukCaptureApplication as Application,
+    )
     if checkpoint.state != 'verified' or not checkpoint.evidence_digest:
         raise CaptureNeedsReview()
     existing = db.get(Application, checkpoint.attempt_id)
@@ -118,10 +128,14 @@ def queue_application(db, checkpoint, *, config, now=None):
 def accept_event(db, event, *, config=None, now=None):
     """Inbox receipt, decision and commerce effects share the consume transaction."""
     from uuid import UUID
+
     from fastapi import HTTPException
-    from api.infrastructure.payluk_capture_models import PaylukCaptureApplication as Application
-    from api.modules.commerce.payment_models import PaymentAttempt
+
+    from api.infrastructure.payluk_capture_models import (
+        PaylukCaptureApplication as Application,
+    )
     from api.modules.commerce.order_models import CheckoutOrder
+    from api.modules.commerce.payment_models import PaymentAttempt
     if config is None:
         from api.v1.utils.config import settings
         config = settings

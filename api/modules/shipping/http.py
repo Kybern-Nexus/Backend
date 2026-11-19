@@ -1,4 +1,4 @@
-"""Cookie/CSRF merchant sandbox preparation. No booking or payment authority."""
+"""Cookie/CSRF merchant shipping preparation. No booking or payment authority."""
 
 from uuid import UUID
 
@@ -14,7 +14,7 @@ from api.v1.utils.config import settings
 from . import schemas, service
 from .models import ShippingOperation
 
-router = APIRouter(prefix="/api/v1/commerce/shipping-test", tags=["Shipping sandbox"])
+router = APIRouter(tags=["Courier delivery"])
 limit = BrowserRateLimit(times=10, minutes=1)
 
 
@@ -23,7 +23,7 @@ def enabled():
         service.configure(settings)
     except ValueError:
         raise HTTPException(
-            404, "Shipping sandbox is disabled", headers=PRIVATE
+            404, "Courier delivery is disabled", headers=PRIVATE
         ) from None
 
 
@@ -32,7 +32,7 @@ def overview(
     response: Response, user=Depends(current_user), db: Session = Depends(get_db)
 ):
     response.headers.update(PRIVATE)
-    if not settings.SHIPPING_SANDBOX_ENABLED:
+    if not settings.SHIPPING_ENABLED:
         return {"enabled": False}
     enabled()
     _, store = service.owner(db, user.id)
@@ -50,7 +50,7 @@ def overview(
     return {
         "enabled": True,
         "provider": settings.SHIPPING_PROVIDER.capitalize(),
-        "environment": "sandbox",
+        "environment": service.provider_environment(settings),
         "store_name": store.store_name,
         "allowed_cities": settings.SHIPPING_ALLOWED_CITIES,
         "allowed_states": settings.SHIPPING_ALLOWED_STATES,

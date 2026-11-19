@@ -137,3 +137,5 @@ from api.infrastructure.payluk_commission_models import PaylukCommissionObservat
 from api.infrastructure.payluk_sandbox_models import PaylukSandboxCheckout  # noqa: F401
 
 from api.modules.shipping.models import ShippingOperation, ShippingBudget  # noqa: F401
+
+from api.modules.shipping.models import ShippingBooking, ShippingBookingRead  # noqa: F401

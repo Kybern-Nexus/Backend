@@ -1,4 +1,4 @@
-"""Staging identity fences and encrypted notification inbox; no money movement."""
+"""Provider identity fences and encrypted notification inbox; no money movement."""
 
 import hashlib
 import hmac
@@ -10,15 +10,24 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
 from api.infrastructure.jobs.models import utcnow
-from api.infrastructure.payluk import StagingConfig
-from api.infrastructure.payluk_customers import (
-    CustomerIdentity, CustomerProfile, PaylukUnavailable, StagingCustomers,
+from api.infrastructure.payluk import (
+    StagingConfig,
+    provider_environment,
+    runtime_config,
 )
 from api.infrastructure.payluk_crypto import open_payload, seal
+from api.infrastructure.payluk_customers import (
+    CustomerIdentity,
+    CustomerProfile,
+    PaylukUnavailable,
+    StagingCustomers,
+)
 from api.infrastructure.payluk_json import canonical
 from api.infrastructure.payluk_models import PaylukCustomerBinding, PaylukWebhookIntake
 from api.infrastructure.payluk_webhooks import (
-    InvalidPaylukWebhook, authenticate_staging_notification, discover_staging_notification,
+    InvalidPaylukWebhook,
+    authenticate_staging_notification,
+    discover_staging_notification,
 )
 from api.v1.app.enums.enums import RoleType
 from api.v1.app.user.models.user_model import User
@@ -39,14 +48,16 @@ def staging_config(config, flag):
     discovery = flag == "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED"
     if (
         not getattr(config, flag, False)
-        or config.ENVIRONMENT == "production"
         or (not discovery and (type(config.PAYLUK_MERCHANT_ID) is not int
         or not 0 < config.PAYLUK_MERCHANT_ID <= 9223372036854775807))
         or (discovery and any(getattr(config, name, False) for name in (
             "PAYLUK_STAGING_ONBOARDING_ENABLED", "PAYLUK_STAGING_WEBHOOK_ENABLED", "PAYLUK_STAGING_RECONCILIATION_ENABLED", "PAYLUK_STAGING_CAPTURE_ENABLED")))
     ):
-        raise ValueError("Payluk staging is unavailable")
-    return StagingConfig(
+        raise ValueError("Payluk integration is unavailable")
+    provider_type = StagingConfig if discovery else None
+    if provider_type is None:
+        return runtime_config(config)
+    return provider_type(
         config.PAYLUK_SECRET_KEY.get_secret_value(),
         config.PAYLUK_PUBLIC_KEY.get_secret_value(), config.PAYLUK_API_BASE_URL,
         config.PAYLUK_CHECKOUT_BASE_URL,
@@ -68,7 +79,7 @@ def profile_digest(profile, user_id, config):
     if len(key) < 32:
         raise ValueError("Payluk profile binding is unavailable")
     binding = json.dumps(
-        {"version": 1, "environment": "test", "merchant": config.PAYLUK_MERCHANT_ID,
+        {"version": 1, "environment": provider_environment(config), "merchant": config.PAYLUK_MERCHANT_ID,
          "user": str(user_id), "profile": profile.body()},
         sort_keys=True, separators=(",", ":"),
     )
@@ -100,13 +111,13 @@ def onboard_customer(factory, *, actor_id, user_id, consent_version, config, ada
             return {"state": "profile_required"}
         digest = profile_digest(profile, user_id, config)
         row = db.scalar(select(PaylukCustomerBinding).where(
-            PaylukCustomerBinding.environment == "test",
+            PaylukCustomerBinding.environment == provider_environment(config),
             PaylukCustomerBinding.merchant_id == config.PAYLUK_MERCHANT_ID,
             PaylukCustomerBinding.user_id == user_id,
         ).with_for_update())
         if row is None:
             row = PaylukCustomerBinding(
-                id=uuid4(), environment="test", merchant_id=config.PAYLUK_MERCHANT_ID,
+                id=uuid4(), environment=provider_environment(config), merchant_id=config.PAYLUK_MERCHANT_ID,
                 user_id=user_id, profile_digest=digest, consent_version=consent_version,
                 consent_at=utcnow(), state="claimed",
             )
@@ -218,10 +229,10 @@ def record_notification(factory, *, raw_body, signature, config):
     with factory.begin() as db:
         # Serialize a semantic event across processes; transaction scoped, and
         # independent of untrusted textual IDs or SQL interpolation.
-        lock_bytes = hashlib.sha256(f"payluk:test:{config.PAYLUK_MERCHANT_ID}:{semantic}".encode()).digest()[:8]
+        lock_bytes = hashlib.sha256(f"payluk:{provider_environment(config)}:{config.PAYLUK_MERCHANT_ID}:{semantic}".encode()).digest()[:8]
         db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": int.from_bytes(lock_bytes, "big", signed=True)})
         existing = list(db.scalars(select(PaylukWebhookIntake).where(
-            PaylukWebhookIntake.environment == "test",
+            PaylukWebhookIntake.environment == provider_environment(config),
             PaylukWebhookIntake.merchant_id == config.PAYLUK_MERCHANT_ID,
             PaylukWebhookIntake.semantic_key == semantic,
         ).with_for_update()))
@@ -237,7 +248,7 @@ def record_notification(factory, *, raw_body, signature, config):
         for row in existing:
             row.state = "review"
         row = PaylukWebhookIntake(
-            id=uuid4(), environment="test", merchant_id=config.PAYLUK_MERCHANT_ID,
+            id=uuid4(), environment=provider_environment(config), merchant_id=config.PAYLUK_MERCHANT_ID,
             event=notification.event, semantic_key=semantic, payload_digest=digest,
             state=state, duplicates=0, created_at=now, last_seen_at=now,
         )
@@ -254,6 +265,6 @@ def record_notification(factory, *, raw_body, signature, config):
 def read_notification(row, config):
     flag = "PAYLUK_STAGING_RECONCILIATION_ENABLED" if getattr(config, "PAYLUK_STAGING_RECONCILIATION_ENABLED", False) else "PAYLUK_STAGING_WEBHOOK_ENABLED"
     staging_config(config, flag)
-    if row.environment != "test" or row.merchant_id != config.PAYLUK_MERCHANT_ID:
+    if row.environment != provider_environment(config) or row.merchant_id != config.PAYLUK_MERCHANT_ID:
         raise ValueError("Payluk intake content is unavailable")
     return open_payload(row.encrypted_payload, intake_binding(row), config)

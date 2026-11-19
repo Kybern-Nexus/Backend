@@ -1,10 +1,23 @@
 """Leased read-only reconciliation and a distributed staging API call budget."""
 
 from uuid import uuid4
-from sqlalchemy import Column, String, Text, DateTime, Integer, BigInteger, ForeignKey, CheckConstraint, Index, text
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
-from api.v1.database.db import Base
+
 from api.infrastructure.jobs.models import utcnow
+from api.v1.database.db import Base
 
 
 class PaylukVerification(Base):

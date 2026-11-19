@@ -225,6 +225,7 @@ async def run(factory, ident, config, *, api=None):
                 provider_id=row.provider_id,
                 fee_minor=row.fee_minor,
                 merchant_id=config.PAYLUK_MERCHANT_ID,
+                environment=provider_config.environment,
             )
             if row.confirmed_at is None:
                 if state != "pending" or row.amount_minor + fee > row.reserved_minor:

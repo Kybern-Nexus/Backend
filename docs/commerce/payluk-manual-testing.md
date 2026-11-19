@@ -1,5 +1,7 @@
 # Payluk sandbox: owner testing guide
 
+Current configuration: [shared Payluk runtime](payluk-runtime-configuration.md). Historical staging/test-only descriptions below record earlier validation; they do not define a separate production implementation.
+
 Updated 18 November 2026. Pull **both Backend and Frontend development branches**.
 This enables test-key experimentation, not production payments. No real money
 moves through Payluk Test Bank. Use separate buyer and merchant test accounts.

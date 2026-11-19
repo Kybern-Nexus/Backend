@@ -1,6 +1,7 @@
 """Immutable maintenance audit, retained independently of operational row cleanup."""
-from sqlalchemy import Column, String, Text, DateTime, UniqueConstraint
+from sqlalchemy import Column, DateTime, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
+
 from api.v1.database.db import Base
 
 

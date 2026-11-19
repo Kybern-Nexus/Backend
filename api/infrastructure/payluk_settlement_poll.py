@@ -2,30 +2,43 @@
 import asyncio
 import hashlib
 import json
+from datetime import timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
-from datetime import timedelta, timezone
 from uuid import UUID, uuid4, uuid5
+
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from api.infrastructure.telemetry import observed_async
+
+from api.infrastructure import payluk_budget as budget
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import OutboxEvent, utcnow
-from api.infrastructure import payluk_budget as budget
-from fastapi import HTTPException
-from api.infrastructure.payluk_persistence import staging_config
-from api.infrastructure.payluk_api import StagingAPI, CanonicalRecord, PaylukAPIUnavailable
-from api.infrastructure.payluk_capture import validate_escrow_snapshot, validate_capture
+from api.infrastructure.payluk import provider_environment
+from api.infrastructure.payluk_api import (
+    CanonicalRecord,
+    PaylukAPIUnavailable,
+    StagingAPI,
+)
+from api.infrastructure.payluk_capture import validate_capture, validate_escrow_snapshot
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint
-from api.infrastructure.payluk_order_models import PaylukOrderBinding as Binding
-from api.infrastructure.payluk_order_bindings import historical_expected, credential_scope, locked_historical_attempt
-from api.infrastructure.payluk_crypto import seal, open_payload
+from api.infrastructure.payluk_crypto import open_payload, seal
 from api.infrastructure.payluk_json import canonical
-from api.infrastructure.payluk_settlement_poll_models import PaylukSettlementPoll as Poll
-from api.modules.commerce.order_models import CheckoutOrder
-from api.modules.commerce.payment_models import PaymentAttempt
+from api.infrastructure.payluk_order_bindings import (
+    credential_scope,
+    historical_expected,
+    locked_historical_attempt,
+)
+from api.infrastructure.payluk_order_models import PaylukOrderBinding as Binding
+from api.infrastructure.payluk_persistence import staging_config
+from api.infrastructure.payluk_settlement_poll_models import (
+    PaylukSettlementPoll as Poll,
+)
+from api.infrastructure.telemetry import observed_async
 from api.modules.commerce import finance_cases, ledger
 from api.modules.commerce.orchestration_models import FinanceCaseEvent
+from api.modules.commerce.order_models import CheckoutOrder
+from api.modules.commerce.payment_models import PaymentAttempt
 
 EVENT = 'payluk.settlement.poll'
 
@@ -58,14 +71,14 @@ def sweep(db, config, *, limit=25, now=None):
     scope = credential_scope(config)
     candidates = db.scalars(select(Binding).join(PaylukCaptureCheckpoint,
         PaylukCaptureCheckpoint.attempt_id == Binding.attempt_id).outerjoin(Poll, Poll.attempt_id == Binding.attempt_id)
-        .where(Binding.environment == 'test', Binding.merchant_id == config.PAYLUK_MERCHANT_ID,
+        .where(Binding.environment == provider_environment(config), Binding.merchant_id == config.PAYLUK_MERCHANT_ID,
             Binding.credential_scope == scope, PaylukCaptureCheckpoint.state == 'verified', Poll.attempt_id.is_(None))
         .order_by(Binding.created_at, Binding.attempt_id).limit(limit))
     for binding in candidates:
         db.execute(insert(Poll).values(attempt_id=binding.attempt_id, credential_scope=scope,
             context_digest=binding.context_digest, state='ready', attempts=0, phase='escrow', record_phase='escrow', next_at=now, created_at=now)
             .on_conflict_do_nothing())
-    rows = db.scalars(select(Poll).join(Binding).where(Binding.environment == 'test',
+    rows = db.scalars(select(Poll).join(Binding).where(Binding.environment == provider_environment(config),
         Binding.merchant_id == config.PAYLUK_MERCHANT_ID, Poll.credential_scope == scope,
         Poll.state.in_(['ready', 'reading']), Poll.next_at <= now)
         .order_by(Poll.next_at, Poll.attempt_id).limit(limit).with_for_update(of=Poll, skip_locked=True))
@@ -178,7 +191,9 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
                     if hashlib.sha256(saved).hexdigest() != row.escrow_digest: raise ValueError()
                     escrow = json.loads(saved, parse_float=Decimal)
                     evidence = validate_capture(expected, escrow, record.data, now=finished)
-                    from api.infrastructure.payluk_capture_workflow import scoped_snapshot
+                    from api.infrastructure.payluk_capture_workflow import (
+                        scoped_snapshot,
+                    )
                     checkpoint = db.get(PaylukCaptureCheckpoint, ident)
                     if (not checkpoint or checkpoint.state != 'verified'
                         or checkpoint.context_digest != row.context_digest

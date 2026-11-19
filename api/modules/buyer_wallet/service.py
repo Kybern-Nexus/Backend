@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_crypto import open_payload
 from api.infrastructure.payluk_models import PaylukCustomerBinding
 from api.infrastructure.payluk_order_bindings import credential_scope
@@ -78,7 +79,7 @@ def binding(db, user, config):
     row = db.scalar(
         select(PaylukCustomerBinding).where(
             PaylukCustomerBinding.user_id == user.id,
-            PaylukCustomerBinding.environment == "test",
+            PaylukCustomerBinding.environment == provider_environment(config),
             PaylukCustomerBinding.merchant_id == config.PAYLUK_MERCHANT_ID,
         )
     )

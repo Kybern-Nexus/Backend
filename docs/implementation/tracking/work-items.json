@@ -47,7 +47,7 @@
     {
       "id": "release",
       "title": "7. Release evidence and operational readiness",
-      "milestone": "G-01\u2013G-08 have accountable, current evidence before production launch."
+      "milestone": "G-01–G-08 have accountable, current evidence before production launch."
     }
   ],
   "baseline_records": [
@@ -86,7 +86,7 @@
         "E-C02-004",
         "E-C02-005"
       ],
-      "next_action": "Review Payluk written custody/release, customer/account, verification/payout, canonical-finality and production-capacity responses against PLK-01\u201304, PLK-10\u201314 and PLK-16 in docs/commerce/payluk-provider-acceptance-matrix.md. Capture/coordinator, approved local UI, durable monitoring and local safeguards are implemented; actual seller release/routing/payout adapters and real provider lifecycle acceptance remain pending. Local/sandbox evidence does not establish partner acceptance."
+      "next_action": "Review Payluk written custody/release, customer/account, verification/payout, canonical-finality and production-capacity responses against PLK-01–04, PLK-10–14 and PLK-16 in docs/commerce/payluk-provider-acceptance-matrix.md. Capture/coordinator, approved local UI, durable monitoring and local safeguards are implemented; actual seller release/routing/payout adapters and real provider lifecycle acceptance remain pending. Local/sandbox evidence does not establish partner acceptance."
     },
     {
       "id": "DEC-02",
@@ -167,7 +167,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Owner amendment 2026-11-18: 5% pre-promotion agreed merchandise commission, unchanged qualifying 30-day waiver; new disclosed voluntary refunds retain actual original provider fees and only already-collected commission with exact buyer consent. Seller-fault/undelivered remedies remain full entitlements. Historical paid terms stay locked. Provider fee/tax, released/partial refund and collection/custody contracts remain pending; see docs/product/launch-commercial-policy.md. Owner also approved optional same-store redemption of seller-owed protected-refund shortfalls; the supported sub-minimum remedy is implemented, separate from wallet cash, with exact consent, atomic reservation/retry/restoration accounting and the standard-escrow minimum enforced. Exact live monetary supplement and other partner acceptance remain item 4/5 gates. See docs/commerce/refund-store-credit.md. Use PLK-05\u201309 and PLK-15 in docs/commerce/payluk-provider-acceptance-matrix.md to review the pending partner answer; retain 5% pre-promotion commission, eligible waitlist waiver, exact voluntary deductions and protected seller-fault entitlement unless the owner explicitly changes policy.",
+      "next_action": "Owner amendment 2026-11-18: 5% pre-promotion agreed merchandise commission, unchanged qualifying 30-day waiver; new disclosed voluntary refunds retain actual original provider fees and only already-collected commission with exact buyer consent. Seller-fault/undelivered remedies remain full entitlements. Historical paid terms stay locked. Provider fee/tax, released/partial refund and collection/custody contracts remain pending; see docs/product/launch-commercial-policy.md. Owner also approved optional same-store redemption of seller-owed protected-refund shortfalls; the supported sub-minimum remedy is implemented, separate from wallet cash, with exact consent, atomic reservation/retry/restoration accounting and the standard-escrow minimum enforced. Exact live monetary supplement and other partner acceptance remain item 4/5 gates. See docs/commerce/refund-store-credit.md. Use PLK-05–09 and PLK-15 in docs/commerce/payluk-provider-acceptance-matrix.md to review the pending partner answer; retain 5% pre-promotion commission, eligible waitlist waiver, exact voluntary deductions and protected seller-fault entitlement unless the owner explicitly changes policy.",
       "confirmed_pre_dispatch_refund": "Return allocated prepaid delivery on pre-dispatch cancellations. Voluntary refunds may retain disclosed original processing fees and only already-collected commission after buyer confirmation. Seller-fault/deadline remedies preserve full entitlement."
     },
     {
@@ -210,7 +210,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Owner-approved exact allocation, frozen financial snapshots, commission arithmetic and supported local ledger/refund paths are implemented. Existing paid terms stay locked. The amended commercial policy retains actual original fees and only already-collected commission on disclosed voluntary refunds; protected seller-fault refunds remain full entitlements. Confirm provider-only fee/commission/delivery/tax composition and exact partial/refund mappings against PLK-04\u201309 and PLK-15 in docs/commerce/payluk-provider-acceptance-matrix.md before payable launch; unknown provider costs are not zero."
+      "next_action": "Owner-approved exact allocation, frozen financial snapshots, commission arithmetic and supported local ledger/refund paths are implemented. Existing paid terms stay locked. The amended commercial policy retains actual original fees and only already-collected commission on disclosed voluntary refunds; protected seller-fault refunds remain full entitlements. Confirm provider-only fee/commission/delivery/tax composition and exact partial/refund mappings against PLK-04–09 and PLK-15 in docs/commerce/payluk-provider-acceptance-matrix.md before payable launch; unknown provider costs are not zero."
     },
     {
       "id": "DEC-13",
@@ -1472,7 +1472,8 @@
         "E-C02-033",
         "E-C02-034",
         "E-C02-035",
-        "E-C02-036"
+        "E-C02-036",
+        "E-C02-037"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1657,10 +1658,16 @@
         "verification/test_payluk_sandbox.py",
         "frontend:components/commerce/payluk-test-checkout.tsx",
         "frontend:app/payments/test/page.tsx",
-        "docs/commerce/payluk-manual-testing.md"
+        "docs/commerce/payluk-manual-testing.md",
+        "docs/implementation/provider-integration-standard.md",
+        "docs/commerce/local-provider-migrations.md",
+        "verification/test_payluk_runtime_config.py",
+        "api/v1/database/migrations/versions/c03s20261119c_payluk_environment_scope.py",
+        "verification/test_payluk_environment_migration.py",
+        "docs/commerce/payluk-runtime-configuration.md"
       ],
       "blocker": "Payluk item 3 current local work cycle is rounded off. Supported staging receipt/refund/credit/bank-setup/proceeds, commission reconciliation/update/polling and provider-neutral release/payout safeguards are implemented with evidence. Actual Payluk seller release, exact per-sale commission routing/collection initiation and merchant eligibility/payout API/adapter wiring remain unimplemented, blocked by the requested partner schemas and financial responsibilities. The owner has sent the clarification email; no response is accepted yet. Item 4 partner agreement and item 5 complete real lifecycle/bank acceptance remain pending. Item 3 is not marked fully complete and its remaining implementation has not been reassigned to items 4/5. Live payments remain disabled. Explicit nonproduction test-key checkout is separately opt-in; see the sandbox manual testing guide.",
-      "next_action": "Owner can enable the explicit test-key checkout and supported wallet/bank/profile paths using docs/commerce/payluk-manual-testing.md. Sandbox one-line/no-delivery checkout wiring and synthetic UI/API validation do not establish actual provider collection/refund/bank acceptance. Gather correlated provider-backed owner results for item 5, review the pending item 4 response, and then implement remaining item 3 seller release, exact commission routing and merchant withdrawal adapters. Keep live payments disabled; do not infer launch financial policy from aggregate sandbox fees or assumed zero additional taxes.",
+      "next_action": "Shared configurable Payluk runtime is implemented: matching keys/endpoints select test/live through the same customer and worker paths; historical records remain scoped. See docs/commerce/payluk-runtime-configuration.md and docs/implementation/provider-integration-standard.md. Continue fixed items 3/4/5: accept the requested partner financial/custody/KYC/commission response, implement unsupported seller release/commission/payout capabilities, and perform actual provider-backed lifecycle acceptance. Live checkout remains gated by accepted financial terms; supported one-line/no-delivery limitations apply in both modes.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1833,10 +1840,11 @@
         "verification/test_shipping_preparation.py",
         "frontend:components/commerce/shipping-test.tsx",
         "frontend:app/(seller)/fulfilment/shipping-test/page.tsx",
-        "docs/commerce/shipbubble-preparation.md"
+        "docs/commerce/shipbubble-preparation.md",
+        "docs/implementation/provider-integration-standard.md"
       ],
       "blocker": "Provider-independent fulfilment remains implemented; Shipbubble merchant sandbox address/rate preparation now exists. Remaining provider integration: fenced booking/recovery, signed tracking and receipt linkage, buyer/order binding and supported payment delivery-fee bridge. Operational acceptance still needs actual Akure pickup/quotes/pilot, prepaid shipping funding versus Payluk escrow, cancellation/return costs and provider evidence. Existing partial-handover policy constraints remain unchanged. Sandbox preparation is not launch verification.",
-      "next_action": "Shipping preference is now Shipbubble. Address/rate sandbox preparation and merchant UI are implemented and separately evidenced; next add selected-quote booking/recovery and signed tracking. Buyer/order-bound delivery quotes and Payluk delivery-fee integration remain subsequent work. Live Akure operations, funding/cancellation/return contracts, proof and archival remain DEC-03 gates. No shipment/debit or financial release authority is enabled by preparation. See docs/commerce/shipbubble-preparation.md.",
+      "next_action": "Shipbubble preparation now uses the shared /fulfilment/shipping screen and /api/v1/commerce/shipping API with credential-selected test/live mode. Next finish fenced selected-quote booking/recovery and signed tracking, then buyer/order binding and supported Payluk delivery-fee bridge. Actual Akure pickup, funding/cancellation/return costs and delivery-proof acceptance remain DEC-03 gates. No booking or financial release is enabled by address/rate preparation.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3346,7 +3354,7 @@
         "TST-*"
       ],
       "acceptance_criteria": [
-        "Complete G-01\u2013G-08 with accountable owners and current evidence.",
+        "Complete G-01–G-08 with accountable owners and current evidence.",
         "Validate financial/delivery arrangements, policies, support coverage and reviewed residual risks.",
         "Record separate production release approval; tracker completion alone does not authorize launch."
       ],
@@ -3356,7 +3364,7 @@
       "evidence_refs": [],
       "implementation_refs": [],
       "blocker": "Full completion requires unfinished tasks R-02, R-03, R-04. Unresolved decisions: DEC-01, DEC-03, DEC-07, DEC-08. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Complete G-01\u2013G-08 with accountable owners and current evidence.",
+      "next_action": "Complete G-01–G-08 with accountable owners and current evidence.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -4134,11 +4142,11 @@
       "revision": "Backend de61230 and Frontend a50788b plus pending changes; exact reviewed source hashes in e-01-completion-source-snapshot.json",
       "environment": "Managed cloud spec594; isolated backend_verify, Redis15, RabbitMQ and Elasticsearch; real synthetic merchant/buyer browser accounts",
       "commands": [
-        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 523 passed (54.97s)",
-        ".venv/bin/python scripts/verify_discovery_migration.py \u2014 fresh/guarded upgrade and downgrade passed",
-        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack \u2014 passed",
-        "npm run lint:baseline \u2014 unchanged four existing errors/one warning; no new findings",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 25 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py — 523 passed (54.97s)",
+        ".venv/bin/python scripts/verify_discovery_migration.py — fresh/guarded upgrade and downgrade passed",
+        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack — passed",
+        "npm run lint:baseline — unchanged four existing errors/one warning; no new findings",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 25 passed",
         "Ruff F; reviewed-source SHA256; git diff --check; ignored environment and credential-pattern checks; independent final review"
       ],
       "result": "passed",
@@ -4154,9 +4162,9 @@
       "revision": "Frontend 3d354c9 and Backend d4d1354 plus pending follow-up; exact source hashes in e-01-feed-card-source-snapshot.json",
       "environment": "Managed cloud; isolated real PostgreSQL/Redis/Elasticsearch APIs and synthetic merchant/buyer browser accounts",
       "commands": [
-        "npm run build -- --webpack with inherited CA \u2014 passed",
-        "npm run lint:baseline \u2014 unchanged four existing errors/one warning",
-        "Full browser suite \u2014 25 passed; final five focused real-service browser cases \u2014 passed",
+        "npm run build -- --webpack with inherited CA — passed",
+        "npm run lint:baseline — unchanged four existing errors/one warning",
+        "Full browser suite — 25 passed; final five focused real-service browser cases — passed",
         "Read approved repository handover; dark card visual inspection; git diff --check and tracker validation"
       ],
       "result": "passed",
@@ -4172,8 +4180,8 @@
       "revision": "Backend d4d1354 plus pending financial calculation slice; source hashes in c-01-financial-calculation-source-snapshot.json",
       "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ verification; no live payment or carrier",
       "commands": [
-        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short \u2014 10 passed",
-        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 534 passed in 55.17s",
+        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short — 10 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py — 534 passed in 55.17s",
         "Ruff F and formatting on changed runtime/tests; git diff --check; tracker validation"
       ],
       "result": "passed",
@@ -4189,8 +4197,8 @@
       "revision": "Backend d4d1354 plus pending approved financial calculation changes; final hashes in c-01-discount-refund-source-snapshot.json",
       "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ; no live payment or shipping activation",
       "commands": [
-        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short \u2014 15 passed",
-        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 539 passed in 58.13s",
+        ".venv/bin/python -m pytest verification/test_commerce_allocation.py -q --tb=short — 15 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py — 539 passed in 58.13s",
         "Ruff F/format, git diff --check and tracker validation"
       ],
       "result": "passed",
@@ -4206,13 +4214,13 @@
       "revision": "Backend d4d1354 / Frontend 3d354c9 plus pending changes; exact final reviewed source hashes in c-01-launch-benefits-source-snapshot.json",
       "environment": "Managed cloud spec628; isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ and synthetic real-service browser accounts; no payment/carrier activation",
       "commands": [
-        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 547 passed",
-        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_merchant_benefits.py -q --tb=short \u2014 final 9 passed",
-        ".venv/bin/python scripts/verify_benefit_migration.py \u2014 passed",
-        ".venv/bin/python scripts/verify_checkout_migration.py and scripts/verify_discovery_migration.py \u2014 passed at scoped predecessor schema heads",
-        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack \u2014 passed",
-        "npm run lint:baseline \u2014 unchanged four existing errors/one warning",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 25 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py — 547 passed",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_merchant_benefits.py -q --tb=short — final 9 passed",
+        ".venv/bin/python scripts/verify_benefit_migration.py — passed",
+        ".venv/bin/python scripts/verify_checkout_migration.py and scripts/verify_discovery_migration.py — passed at scoped predecessor schema heads",
+        "NODE_EXTRA_CA_CERTS=\"$CODEX_PROXY_CERT\" npm run build -- --webpack — passed",
+        "npm run lint:baseline — unchanged four existing errors/one warning",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 25 passed",
         "Ruff F, git diff --check, tracker/source hashes/credential-pattern checks"
       ],
       "result": "passed",
@@ -4228,10 +4236,10 @@
       "revision": "Backend d33cec4 plus local financial-review snapshot slice; Frontend c352a0b unchanged; exact source hashes in c-01-financial-review-source-snapshot.json",
       "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ, synthetic real-service browser users; no Payluk/GIGL activation",
       "commands": [
-        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_checkout_financial_terms.py -q --tb=short \u2014 5 passed",
-        ".venv/bin/python scripts/run_local_broker_verification.py \u2014 553 passed in 65.05s",
-        ".venv/bin/python scripts/verify_financial_terms_migration.py \u2014 passed",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 25 passed",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest verification/test_checkout_financial_terms.py -q --tb=short — 5 passed",
+        ".venv/bin/python scripts/run_local_broker_verification.py — 553 passed in 65.05s",
+        ".venv/bin/python scripts/verify_financial_terms_migration.py — passed",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 25 passed",
         "Changed-runtime/test/script Ruff F; tracker, whitespace, source and credential-pattern checks"
       ],
       "result": "passed",
@@ -4247,15 +4255,15 @@
       "revision": "Backend d33cec4 and Frontend c352a0b plus local financial review and merchant promotion slices; current exact source hashes in c-01-promotion-source-snapshot.json",
       "environment": "Isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ, synthetic merchant/buyer browser accounts; provider activation deferred",
       "commands": [
-        "Focused merchant promotions integration \u2014 7 passed",
-        "scripts/run_local_broker_verification.py \u2014 560 passed in 58.35s",
-        "scripts/verify_promotions_migration.py \u2014 passed",
-        "scripts/verify_financial_terms_migration.py \u2014 passed at c01f head",
-        "Frontend npm run build -- --webpack \u2014 passed",
-        "Frontend npm run lint:baseline \u2014 unchanged 4 errors/1 warning; no new findings",
-        "Targeted real-service catalog/fulfilment/gallery/promotion browser flow \u2014 4 passed",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 26 passed in 2.6m",
-        "Changed-source Ruff F, whitespace, source hashes and credential-pattern checks; 320/390/1440px overflow and screenshot inspection \u2014 passed"
+        "Focused merchant promotions integration — 7 passed",
+        "scripts/run_local_broker_verification.py — 560 passed in 58.35s",
+        "scripts/verify_promotions_migration.py — passed",
+        "scripts/verify_financial_terms_migration.py — passed at c01f head",
+        "Frontend npm run build -- --webpack — passed",
+        "Frontend npm run lint:baseline — unchanged 4 errors/1 warning; no new findings",
+        "Targeted real-service catalog/fulfilment/gallery/promotion browser flow — 4 passed",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 26 passed in 2.6m",
+        "Changed-source Ruff F, whitespace, source hashes and credential-pattern checks; 320/390/1440px overflow and screenshot inspection — passed"
       ],
       "result": "passed",
       "report_paths": [
@@ -4270,13 +4278,13 @@
       "revision": "Backend d33cec4 / Frontend c352a0b plus local C-01 completion; exact final source hashes in c-01-local-completion-source-snapshot.json",
       "environment": "Isolated local PostgreSQL/Redis/Elasticsearch/RabbitMQ; synthetic cookie-authenticated merchant/buyer browsers; no provider activation",
       "commands": [
-        "scripts/run_local_broker_verification.py \u2014 582 passed in 96.59s",
-        "Focused unpaid-order and enabled-SDK telemetry verification \u2014 32 passed",
-        "scripts/verify_checkout_order_migration.py \u2014 fresh/empty roundtrip, immutability/lifecycle, referenced-review guard, expiry index and populated rollback refusal passed at c01h",
-        "npm run build -- --webpack \u2014 passed; npm run lint:baseline \u2014 unchanged 4 prior errors/1 warning, no new findings",
-        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 \u2014 27 passed in 2.7m",
-        "COMMERCE_RETENTION_DAYS=7 targeted real-service merchant/catalog/fulfilment/discovery/gallery/promotion/order browser flow \u2014 8 passed in 1.2m",
-        "Compose config --quiet, preserved-port/config propagation checks, Ruff F, whitespace, source hashes, ignored env/credential-pattern and screenshot/320/390/1440px checks \u2014 passed"
+        "scripts/run_local_broker_verification.py — 582 passed in 96.59s",
+        "Focused unpaid-order and enabled-SDK telemetry verification — 32 passed",
+        "scripts/verify_checkout_order_migration.py — fresh/empty roundtrip, immutability/lifecycle, referenced-review guard, expiry index and populated rollback refusal passed at c01h",
+        "npm run build -- --webpack — passed; npm run lint:baseline — unchanged 4 prior errors/1 warning, no new findings",
+        "MARTSPLAZA_BROWSER_INTEGRATION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --max-failures=1 — 27 passed in 2.7m",
+        "COMMERCE_RETENTION_DAYS=7 targeted real-service merchant/catalog/fulfilment/discovery/gallery/promotion/order browser flow — 8 passed in 1.2m",
+        "Compose config --quiet, preserved-port/config propagation checks, Ruff F, whitespace, source hashes, ignored env/credential-pattern and screenshot/320/390/1440px checks — passed"
       ],
       "result": "passed",
       "report_paths": [
@@ -4291,10 +4299,10 @@
       "revision": "Backend 0a91fea plus local reservation foundation (exact hashes in c-02-reservation-source-snapshot.json); Frontend 381eab7 unchanged. Both C-01 checkpoints pushed before this slice.",
       "environment": "Isolated PostgreSQL/Redis/Elasticsearch/RabbitMQ; internal-only hold tests, no provider/AI calls, no public activation",
       "commands": [
-        "Focused reservation/real-SDK telemetry \u2014 24 passed in 3.62s",
-        "scripts/run_local_broker_verification.py \u2014 595 passed in 92.35s",
-        "scripts/verify_stock_reservation_migration.py \u2014 fresh/empty roundtrip, immutable audit/terms, lifecycle guard, populated rollback refusal and parent cleanup passed",
-        "Changed-runtime/test/script Ruff F; Compose preserved-port/config propagation; whitespace and credential-pattern/source hash checks \u2014 passed"
+        "Focused reservation/real-SDK telemetry — 24 passed in 3.62s",
+        "scripts/run_local_broker_verification.py — 595 passed in 92.35s",
+        "scripts/verify_stock_reservation_migration.py — fresh/empty roundtrip, immutable audit/terms, lifecycle guard, populated rollback refusal and parent cleanup passed",
+        "Changed-runtime/test/script Ruff F; Compose preserved-port/config propagation; whitespace and credential-pattern/source hash checks — passed"
       ],
       "result": "passed",
       "report_paths": [
@@ -6269,6 +6277,23 @@
       "report_paths": [
         "docs/implementation/evidence/t-02-shipbubble-preparation-2026-11-19.json",
         "docs/commerce/shipbubble-preparation.md"
+      ]
+    },
+    {
+      "id": "E-C02-037",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-19",
+      "revision": "Backend base 1ef7e1b / Frontend base 9c0374c; shared runtime environment correction",
+      "environment": "Disposable PostgreSQL and real UI/API browser checks with synthetic provider transports; no live funds",
+      "commands": [
+        "Broad Payluk/wallet/settings regression and focused correction reruns",
+        "Fresh migration, empty rollback/reapply and live-row downgrade guard",
+        "Frontend production build, TypeScript, focused lint, Compose and tracking checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/provider-runtime-environments-2026-11-19.json",
+        "docs/commerce/payluk-runtime-configuration.md"
       ]
     }
   ],

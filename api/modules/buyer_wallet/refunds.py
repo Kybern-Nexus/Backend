@@ -13,6 +13,7 @@ from sqlalchemy import select
 from api.infrastructure import payluk_budget as budget
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import OutboxEvent, utcnow
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_api import minor_units
 from api.infrastructure.payluk_crypto import seal
 from api.infrastructure.payluk_json import canonical
@@ -259,7 +260,7 @@ async def run(factory, ident, config, *, api=None):
                     or data["totalQuantity"] != 1
                     or data.get("buyerId", expected.buyer_id) != expected.buyer_id
                     or data.get("sellerId", expected.seller_id) != expected.seller_id
-                    or data.get("environment", "test") != "test"
+                    or data.get("environment", expected.environment) != expected.environment
                     or (
                         "merchantId" in data
                         and (
@@ -343,6 +344,7 @@ async def run(factory, ident, config, *, api=None):
                     customer_id=expected.buyer_id,
                     expected_minor=gross,
                     merchant_id=config.PAYLUK_MERCHANT_ID,
+                    environment=expected.environment,
                 )
                 if (
                     amount > row.expected_minor
@@ -352,7 +354,7 @@ async def run(factory, ident, config, *, api=None):
                     raise ValueError()
                 saved = db.scalar(
                     select(WalletCredit).where(
-                        WalletCredit.environment == "test",
+                        WalletCredit.environment == provider_environment(config),
                         WalletCredit.merchant_id == config.PAYLUK_MERCHANT_ID,
                         WalletCredit.provider_id == provider_id,
                     )
@@ -366,7 +368,7 @@ async def run(factory, ident, config, *, api=None):
                         refund_id=row.id,
                         buyer_id=row.buyer_id,
                         binding_id=buyer_binding,
-                        environment="test",
+                        environment=provider_environment(config),
                         merchant_id=config.PAYLUK_MERCHANT_ID,
                         provider_id=provider_id,
                         amount_minor=amount,

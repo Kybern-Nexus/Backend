@@ -1,6 +1,17 @@
 """Submission and canonical binding provenance for a staging escrow create."""
-from sqlalchemy import Column, String, Text, DateTime, BigInteger, Integer, ForeignKey, CheckConstraint, Index
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import UUID
+
 from api.v1.database.db import Base
 
 
@@ -21,7 +32,7 @@ class PaylukEscrowDispatch(Base):
     submitted_at=Column(DateTime(timezone=True),nullable=False)
     updated_at=Column(DateTime(timezone=True),nullable=False)
     __table_args__=(
-        CheckConstraint("environment='test' AND merchant_id>0",name='ck_payluk_escrow_scope'),
+        CheckConstraint("environment IN ('test','live') AND merchant_id>0",name='ck_payluk_escrow_scope'),
         CheckConstraint("state IN ('submitting','received','verifying','bound','unknown','review')",name='ck_payluk_escrow_dispatch_state'),
         CheckConstraint('max_delivery_days>=1 AND max_delivery_days<=365 AND read_attempts>=0',name='ck_payluk_escrow_dispatch_limits'),
         CheckConstraint("state NOT IN ('received','verifying','bound') OR encrypted_response IS NOT NULL",name='ck_payluk_escrow_response'),

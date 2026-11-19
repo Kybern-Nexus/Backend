@@ -1,7 +1,7 @@
 """Stable lossless JSON for signed provider facts and encrypted snapshots."""
 
-from decimal import Decimal
 import json
+from decimal import Decimal
 
 
 def canonical(value):

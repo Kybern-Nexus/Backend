@@ -14,6 +14,7 @@ from api.infrastructure.payluk_execution_models import (
     PaylukVerification as Verification,
 )
 from api.infrastructure.payluk_models import PaylukWebhookIntake as Intake
+from api.infrastructure.payluk_order_models import PaylukOrderBinding
 
 from .order_models import CheckoutOrder
 from .payment_models import PaymentAttempt
@@ -72,7 +73,7 @@ def pending(db, *, store_id=None, attempt_id=None, now=None):
         .join(PaymentAttempt, PaymentAttempt.id == known.attempt_id)
         .join(CheckoutOrder, CheckoutOrder.id == PaymentAttempt.order_id)
         .where(
-            Intake.environment == "test",
+            Intake.environment == select(PaylukOrderBinding.environment).where(PaylukOrderBinding.attempt_id == known.attempt_id).correlate(known).scalar_subquery(),
             Intake.state.in_({"verified", "review"}),
             Verification.state.in_({"verified", "review"}),
             Intake.event.in_(
