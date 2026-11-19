@@ -1,4 +1,4 @@
-"""Cookie/CSRF merchant shipping preparation. No booking or payment authority."""
+"""Cookie/CSRF merchant shipping preparation, booking and canonical refresh."""
 
 from uuid import UUID
 
@@ -11,8 +11,8 @@ from api.infrastructure.identity.limiting import BrowserRateLimit
 from api.v1.database.db import SessionLocal, get_db
 from api.v1.utils.config import settings
 
-from . import booking, schemas, service
-from .models import ShippingBooking
+from . import booking, schemas, service, tracking
+from .models import ShippingBooking, ShippingTrackingCursor
 from .models import ShippingOperation
 
 router = APIRouter(tags=["Courier delivery"])
@@ -43,10 +43,35 @@ def overview(
             .where(
                 ShippingOperation.actor_id == user.id,
                 ShippingOperation.store_id == store.id,
+                ShippingOperation.scope == service.scope(settings),
             )
             .order_by(ShippingOperation.created_at.desc())
             .limit(25)
         )
+    )
+    bookings = list(
+        db.scalars(
+            select(ShippingBooking)
+            .where(
+                ShippingBooking.actor_id == user.id,
+                ShippingBooking.store_id == store.id,
+                ShippingBooking.scope == service.scope(settings),
+            )
+            .order_by(ShippingBooking.created_at.desc())
+            .limit(25)
+        )
+    )
+    cursors = (
+        {
+            row.booking_id: row
+            for row in db.scalars(
+                select(ShippingTrackingCursor).where(
+                    ShippingTrackingCursor.booking_id.in_([row.id for row in bookings])
+                )
+            )
+        }
+        if bookings
+        else {}
     )
     return {
         "enabled": True,
@@ -59,16 +84,13 @@ def overview(
         "checkout_usable": False,
         "operations": [service.view(row, settings) for row in values],
         "bookings": [
-            booking.view(row, settings)
-            for row in db.scalars(
-                select(ShippingBooking)
-                .where(
-                    ShippingBooking.actor_id == user.id,
-                    ShippingBooking.store_id == store.id,
-                )
-                .order_by(ShippingBooking.created_at.desc())
-                .limit(25)
-            )
+            {
+                **booking.view(row, settings),
+                "tracking": tracking.view(
+                    db, row, settings, cursor=cursors.get(row.id)
+                ),
+            }
+            for row in bookings
         ],
     }
 
@@ -156,7 +178,7 @@ async def refresh_booking(
     actor = user.id
     db.rollback()
     try:
-        booking.configure(settings)
+        service.configure(settings)
     except ValueError:
         raise HTTPException(
             404, "Shipping booking is disabled", headers=PRIVATE

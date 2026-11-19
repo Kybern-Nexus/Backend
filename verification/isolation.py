@@ -82,6 +82,8 @@ def isolated_environment(source):
         "SHIPPING_ENABLED": "false",
         "SHIPPING_SANDBOX_ENABLED": "false",
         "SHIPPING_BOOKING_ENABLED": "false",
+        "SHIPPING_TRACKING_ENABLED": "false",
+        "SHIPPING_WEBHOOK_ENABLED": "false",
         "SHIPPING_ENCRYPTION_KEYS": "{}",
         "PAYLUK_SANDBOX_CHECKOUT_ENABLED": "false",
         "PAYLUK_PUBLIC_KEY": "",

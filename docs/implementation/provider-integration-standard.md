@@ -63,7 +63,7 @@ financial contract acceptance setting, not by an alternative implementation.
 
 | Provider | Finding | Required correction / acceptance |
 | --- | --- | --- |
-| Shipbubble | Preparation used a test-specific route/screen and sandbox-only configuration. | Neutral configuration, routes and screen are implemented, with persisted environment and conditional test notice. Selected-quote booking and known-reference recovery are now implemented; see docs/commerce/shipbubble-booking.md. Tracking and checkout linkage remain unfinished integration work; the actual sandbox fee discrepancy remains under review. |
+| Shipbubble | Preparation used a test-specific route/screen and sandbox-only configuration. | Neutral configuration, routes and screen are implemented, with persisted environment and conditional test notice. Selected-quote booking and known-reference recovery are now implemented; see docs/commerce/shipbubble-booking.md. Signed tracking and catch-up now use the same environment-selected flow. Actual callback acceptance and checkout/order linkage remain pending; the sandbox fee discrepancy remains under review. |
 | Payluk | Runtime previously rejected live keys and hardcoded test identity. | Shared configuration now propagates mode through onboarding, profiles, checkout, webhooks, verification, wallets, polling and commission evidence. The normal customer screen supports both modes; old routes are aliases. Legacy encrypted records retain their byte-compatible test contexts. Independent settlement safety reads use the bound payment environment without requiring current credentials. Provider contract and lifecycle acceptance remain pending. |
 
 Payluk's environment correction does not require a different integration after its

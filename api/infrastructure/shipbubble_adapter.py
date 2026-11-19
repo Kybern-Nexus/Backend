@@ -1,4 +1,4 @@
-"""Bounded sandbox Shipbubble preparation transport; no retrying address POSTs."""
+"""Bounded Shipbubble transport shared by test and live; writes are never retried."""
 
 import json
 from decimal import Decimal

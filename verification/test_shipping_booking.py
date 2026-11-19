@@ -80,6 +80,21 @@ def ready(shipping):
             ids = select(ShippingBooking.id).where(
                 ShippingBooking.actor_id == shipping[1]
             )
+            from api.modules.shipping.models import (
+                ShippingTrackingCursor,
+                ShippingWebhookIntake,
+            )
+
+            db.execute(
+                delete(ShippingWebhookIntake).where(
+                    ShippingWebhookIntake.booking_id.in_(ids)
+                )
+            )
+            db.execute(
+                delete(ShippingTrackingCursor).where(
+                    ShippingTrackingCursor.booking_id.in_(ids)
+                )
+            )
             db.execute(
                 delete(ShippingBookingRead).where(
                     ShippingBookingRead.booking_id.in_(ids)

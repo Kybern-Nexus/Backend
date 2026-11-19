@@ -158,9 +158,11 @@ The new migration refuses to drop populated preparation evidence.
 1. **Booking acceptance follow-up:** selected-quote booking and known-reference
    recovery are implemented. Resolve the actual sandbox fee discrepancy and the
    provider contract for recovering a create timeout without a reference.
-2. **Tracking and delivery evidence:** signed durable webhook intake, simulator,
-   deduplication/out-of-order handling, canonical polling and existing fulfilment
-   linkage. A carrier completion event cannot by itself release Payluk escrow.
+2. **Tracking acceptance and delivery evidence:** signed intake, deduplication,
+   canonical jobs/polling and merchant tracking status are implemented; see
+   [tracking and setup](shipbubble-tracking.md). Actual provider callback acceptance
+   and order/verified-handover linkage remain. A carrier completion event cannot
+   by itself release Payluk escrow.
 3. **Buyer/order integration:** store-owned pickup origin, buyer-owned destination,
    authoritative per-product/package measurements, quote selection bound to frozen
    order terms and delivery allocation. The current Payluk checkout still

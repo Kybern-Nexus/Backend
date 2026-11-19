@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-19",
+  "scope": "Signed Shipbubble intake, durable canonical jobs, catch-up and courier-status presentation",
+  "bases": {
+    "backend": "45bff88",
+    "frontend": "b63e323"
+  },
+  "validation": [
+    "Backend shipping/jobs/settings/fulfilment/checkout regression: 152 passed",
+    "Shipping and Payluk browser/API regression: 98 passed",
+    "Final scope-isolation and shipping browser regression: 66 passed",
+    "Fresh migration and empty rollback/reapply passed; populated evidence downgrade rejected",
+    "Merged frontend production build, TypeScript, focused lint, Compose configuration, tracker/release checks passed"
+  ],
+  "boundaries": [
+    "Notifications never directly mutate delivery/receipt/payment state",
+    "Raw signature checked before parsing; encrypted scoped inbox and fingerprint deduplication",
+    "Canonical reads use references recorded by our owned booking, not browser or webhook adoption",
+    "Callbacks racing booking persistence may link only after the owned create records that reference",
+    "Global account pacing, durable leases, backoff and missed-event/crash catch-up",
+    "Carrier status is separate from verified buyer receipt and escrow release",
+    "Current-scope courier lists exclude old test/account records"
+  ],
+  "actual_provider_callback_acceptance": "Pending configured public HTTPS callback and application-created sandbox booking; no provider-sent webhook or actual delivery claimed by these local/synthetic checks.",
+  "known_provider_gap": "The earlier actual sandbox create/lookup shipping fees still differ; review is retained.",
+  "remaining": [
+    "Real callback/simulator acceptance",
+    "Order/item and verified-handover linkage",
+    "Buyer delivery selection and supported Payluk delivery-fee bridge",
+    "Funding, cancellation/returns and actual Nigerian route acceptance"
+  ],
+  "docs": [
+    "docs/commerce/shipbubble-tracking.md",
+    "docs/commerce/shipbubble-booking.md"
+  ]
+}

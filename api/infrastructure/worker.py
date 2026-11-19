@@ -69,6 +69,7 @@ from api.infrastructure.payluk_commission_updates import accept_event as payluk_
 from api.infrastructure.payluk_commission_poll import accept_event as payluk_commission_poll
 
 handlers = {
+    "shipping.track": lambda db, event: None,
     "payluk.commission.poll": payluk_commission_poll,
     "payluk.commission.update": payluk_commission,
     "buyer_wallet.withdraw": lambda db, event: None,
@@ -148,6 +149,8 @@ def execute(self, event_id):
             asyncio.run(process_wallet(SessionLocal, event_id))
             from api.modules.buyer_wallet.refunds import process_event as process_wallet_refund
             asyncio.run(process_wallet_refund(SessionLocal, event_id))
+            from api.modules.shipping.tracking import process_event as process_shipping
+            asyncio.run(process_shipping(SessionLocal, event_id))
         return result
     except Exception:
         # Broker rejection/DLQ plus visibility-timeout recovery remains possible;

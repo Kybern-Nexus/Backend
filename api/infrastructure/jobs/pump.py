@@ -131,6 +131,8 @@ def main():
                 if time.monotonic() >= next_reservation_sweep:
                     from api.infrastructure.payluk_reconciliation import sweep as sweep_payluk
                     sweep_payluk(SessionLocal, settings)
+                    from api.modules.shipping.tracking import sweep as sweep_shipping
+                    sweep_shipping(SessionLocal, settings)
                     from api.modules.commerce.reservations import expire_due
 
                     with SessionLocal.begin() as db:

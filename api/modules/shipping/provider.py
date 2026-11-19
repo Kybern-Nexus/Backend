@@ -1,4 +1,4 @@
-"""Shipping contract: no booking or financial operations in this preparation adapter."""
+"""Provider-neutral shipping preparation and booking contracts."""
 
 from typing import Protocol
 

@@ -110,9 +110,10 @@
       "evidence_refs": [
         "E-T02-002",
         "E-T02-003",
-        "E-T02-004"
+        "E-T02-004",
+        "E-T02-005"
       ],
-      "next_action": "Owner clarified nationwide Nigerian delivery/marketing on 2026-11-19; Akure is an initial operating/test location, not a locality restriction. Both empty locality lists and owner-configured [\"*\"] are unrestricted by application policy; actual courier serviceability still requires provider quotes. Shipbubble booking and scoped recovery are implemented. A real sandbox create/lookup fee discrepancy remains under review. Next implement signed tracking, order/item binding and the Payluk delivery-fee bridge; confirm prepaid funding, cancellations/returns and real Nigerian routes before operational acceptance. See docs/commerce/shipbubble-booking.md. DEC-03 remains open."
+      "next_action": "Nationwide NG eligibility and wildcard/empty-list configuration are retained. Booking/recovery, signed callback intake and canonical tracking/catch-up are implemented. Obtain real callback acceptance after configuring the public HTTPS URL, resolve the earlier sandbox fee discrepancy, and confirm courier-route, prepaid funding, cancellation/return and verified-handover contracts before operational acceptance. Next implement order/item and buyer checkout/payment linkage. See docs/commerce/shipbubble-tracking.md. DEC-03 remains open."
     },
     {
       "id": "DEC-04",
@@ -1807,7 +1808,8 @@
         "E-T02-001",
         "E-T02-002",
         "E-T02-003",
-        "E-T02-004"
+        "E-T02-004",
+        "E-T02-005"
       ],
       "implementation_refs": [
         "api/modules/commerce/shipment_models.py",
@@ -1846,10 +1848,16 @@
         "docs/implementation/provider-integration-standard.md",
         "api/modules/shipping/booking.py",
         "verification/test_shipping_booking.py",
-        "docs/commerce/shipbubble-booking.md"
+        "docs/commerce/shipbubble-booking.md",
+        "api/modules/shipping/tracking.py",
+        "api/modules/shipping/webhook.py",
+        "api/modules/shipping/report.py",
+        "api/v1/database/migrations/versions/t02e20261119d_shipping_tracking.py",
+        "verification/test_shipping_tracking.py",
+        "docs/commerce/shipbubble-tracking.md"
       ],
-      "blocker": "Nationwide address/rate preparation and selected-quote booking/scoped recovery are implemented; tracking and order/payment linkage remain. The actual sandbox create response matches the selected 33,550-kobo debit but the same shipment lookup reports 7,500 kobo; this remains review, with no duplicate booking or inferred financial authority. DEC-03 still needs operational, funding/cancellation/return and actual Nigerian route acceptance. Existing partial-handover policy constraints remain unchanged.",
-      "next_action": "Complete signed Shipbubble tracking, order/item linkage, verified handover and buyer checkout/payment delivery-fee integration. Preserve nationwide NG scope; [\"*\"] and empty city/state lists both allow nationwide localities. Booking/recovery now retains submit-once evidence and mismatched fees for review. Resolve the actual sandbox create/lookup fee discrepancy with Shipbubble; confirm funding/cancellation/returns and real route acceptance under DEC-03.",
+      "blocker": "Booking/recovery and signed canonical tracking are implemented. Order/item/receipt linkage and buyer checkout/payment delivery-fee integration remain. Actual provider callback acceptance needs the configured public HTTPS endpoint and an application-created sandbox booking. Earlier actual sandbox create/lookup fees still conflict (33,550 versus 7,500 kobo) and remain review. Funding/cancellation/return and actual Nigerian route acceptance remain DEC-03 gates.",
+      "next_action": "Implement store/order/item shipment binding, buyer delivery quote selection, verified-handover linkage and the supported Payluk delivery-fee bridge. Signed Shipbubble intake, canonical tracking jobs, retry/catch-up polling and courier status UI are implemented. Configure a public HTTPS Shipbubble callback and perform actual provider-sent sandbox callback acceptance. Preserve nationwide NG scope and current-account filtering. Resolve sandbox create/lookup fee discrepancy, funding/cancellation/return contracts and real Nigerian route acceptance under DEC-03.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6318,6 +6326,25 @@
       "report_paths": [
         "docs/implementation/evidence/t-02-shipbubble-booking-2026-11-19.json",
         "docs/commerce/shipbubble-booking.md"
+      ]
+    },
+    {
+      "id": "E-T02-005",
+      "task_id": "T-02",
+      "recorded_at": "2026-11-19",
+      "revision": "Backend base 45bff88 / Frontend base b63e323; signed canonical shipping tracking",
+      "environment": "Disposable PostgreSQL, actual HTTP/cookie/CSRF browser contracts and durable outbox/worker services with signed synthetic callbacks/provider transports; no live delivery or funds",
+      "commands": [
+        "Backend regression: 152 passed",
+        "Shipping and Payluk browser/API: 98 passed",
+        "Final shipping/scope/browser regression: 66 passed",
+        "Fresh migration and empty rollback/reapply, populated downgrade guard",
+        "Frontend build/TypeScript/lint, Compose/tracking/release and secret checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-02-shipbubble-tracking-2026-11-19.json",
+        "docs/commerce/shipbubble-tracking.md"
       ]
     }
   ],

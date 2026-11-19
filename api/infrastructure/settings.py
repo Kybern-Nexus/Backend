@@ -133,6 +133,10 @@ class Settings(BaseSettings):
     SHIPPING_PROVIDER: Literal["disabled", "shipbubble"] = "disabled"
     SHIPPING_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("SHIPPING_ENABLED", "SHIPPING_SANDBOX_ENABLED"))
     SHIPPING_BOOKING_ENABLED: bool = True
+    SHIPPING_TRACKING_ENABLED: bool = True
+    SHIPPING_WEBHOOK_ENABLED: bool = True
+    SHIPPING_TRACKING_INTERVAL_SECONDS: int = Field(default=900, ge=60, le=86400)
+    SHIPPING_TRACKING_WINDOW_SECONDS: int = Field(default=7776000, ge=86400, le=31536000)
     SHIPBUBBLE_API_KEY: SecretStr = SecretStr("")
     SHIPBUBBLE_API_BASE_URL: str = "https://api.shipbubble.com/v1"
     SHIPPING_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")

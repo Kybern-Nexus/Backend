@@ -95,3 +95,6 @@ api_router.include_router(payluk_sandbox_router, prefix="/api/v1/commerce/payluk
 from api.modules.shipping.http import router as shipping_test_router
 api_router.include_router(shipping_test_router, prefix="/api/v1/commerce/shipping")
 api_router.include_router(shipping_test_router, prefix="/api/v1/commerce/shipping-test", include_in_schema=False)
+
+from api.modules.shipping.webhook import router as shipbubble_webhook_router
+api_router.include_router(shipbubble_webhook_router)

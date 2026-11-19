@@ -3,6 +3,8 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    Integer,
+    Index,
     String,
     Text,
     UniqueConstraint,
@@ -76,6 +78,7 @@ class ShippingBooking(Base):
     checked_at = Column(DateTime(timezone=True))
     __table_args__ = (
         UniqueConstraint("scope", "provider_id", name="uq_shipping_sandbox_shipment"),
+        Index("ix_shipping_booking_tracking_scope", "scope", "created_at"),
         UniqueConstraint("actor_id", "client_id", name="uq_shipping_booking_command"),
         CheckConstraint(
             "state IN ('submitting','submitted','verified','unknown','rejected','review')",
@@ -93,3 +96,50 @@ class ShippingBookingRead(Base):
     created_at = Column(DateTime(timezone=True), nullable=False)
     outcome = Column(String(16), nullable=False)
     encrypted_response = Column(Text)
+
+
+class ShippingTrackingCursor(Base):
+    __tablename__ = "shipping_tracking_cursors"
+    booking_id = Column(
+        UUID(as_uuid=True), ForeignKey("shipping_bookings.id"), primary_key=True
+    )
+    state = Column(String(16), nullable=False)
+    due_at = Column(DateTime(timezone=True), nullable=False)
+    notified_at = Column(DateTime(timezone=True))
+    lease_id = Column(UUID(as_uuid=True))
+    lease_until = Column(DateTime(timezone=True))
+    event_id = Column(UUID(as_uuid=True), ForeignKey("outbox_events.id"))
+    failures = Column(Integer, nullable=False, default=0)
+    checked_at = Column(DateTime(timezone=True))
+    succeeded_at = Column(DateTime(timezone=True))
+    __table_args__ = (
+        Index("ix_shipping_tracking_due", "due_at", "state"),
+        CheckConstraint(
+            "state IN ('queued','reading','idle') AND failures>=0",
+            name="ck_shipping_tracking_cursor",
+        ),
+    )
+
+
+class ShippingWebhookIntake(Base):
+    __tablename__ = "shipping_webhook_intake"
+    id = Column(UUID(as_uuid=True), primary_key=True)
+    scope = Column(String(64), nullable=False)
+    environment = Column(String(8), nullable=False)
+    digest = Column(String(64), nullable=False)
+    event = Column(String(96), nullable=False)
+    provider_id = Column(String(100))
+    booking_id = Column(UUID(as_uuid=True), ForeignKey("shipping_bookings.id"))
+    state = Column(String(16), nullable=False)
+    encrypted_payload = Column(Text, nullable=False)
+    duplicates = Column(Integer, nullable=False, default=0)
+    received_at = Column(DateTime(timezone=True), nullable=False)
+    last_seen_at = Column(DateTime(timezone=True), nullable=False)
+    __table_args__ = (
+        UniqueConstraint("scope", "digest", name="uq_shipping_webhook_delivery"),
+        Index("ix_shipping_webhook_reference", "scope", "provider_id"),
+        CheckConstraint(
+            "state IN ('matched','unmatched','ignored') AND duplicates>=0",
+            name="ck_shipping_webhook_state",
+        ),
+    )

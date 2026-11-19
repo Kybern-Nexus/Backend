@@ -66,7 +66,8 @@ while the UI uses the provider's human-readable `formatted_address`.
 
 ## Remaining integration work
 
-Signed webhooks and automatic tracking; order/item linkage and verified handover;
+Signed webhooks and automatic tracking are now implemented; see
+[tracking and setup](shipbubble-tracking.md). Remaining: order/item linkage and verified handover;
 buyer delivery selection and the Payluk delivery-charge bridge; platform prepaid
 shipping funding/reconciliation; cancellation/return costs and actual Nigerian route/pickup
 acceptance. Booking scope here is one saved quote. Cross-quote physical-package

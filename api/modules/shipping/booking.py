@@ -44,7 +44,35 @@ def owned(db, actor, ident, config):
 
 def view(row, config):
     request = payload(row, config)
+    latest = row.encrypted_latest or row.encrypted_response
+    data = (
+        json.loads(
+            crypto.open_text(
+                latest,
+                aad(row, "latest" if row.encrypted_latest else "response"),
+                config,
+            )
+        )
+        if latest
+        else {}
+    )
+    status = (
+        str(data.get("status", "")).strip().lower().replace("-", "_").replace(" ", "_")
+    )
+    labels = {
+        "pending": "Awaiting courier confirmation",
+        "confirmed": "Courier confirmed",
+        "picked_up": "Carrier reports pickup",
+        "in_transit": "In transit",
+        "delivered": "Carrier reports delivery",
+        "completed": "Carrier reports delivery",
+        "cancelled": "Cancelled",
+        "canceled": "Cancelled",
+        "failed": "Carrier reports a failed shipment",
+        "returned": "Carrier reports a return",
+    }
     return {
+        "courier_status": labels.get(status, "Status unavailable"),
         "id": str(row.id),
         "quote_id": str(row.quote_id),
         "option_id": str(row.option_id),
@@ -245,12 +273,17 @@ async def book(factory, actor, quote_id, command, config, *, adapter=None):
 
 
 @observed_async("shipping.refresh")
-async def refresh(factory, actor, ident, config, *, adapter=None):
-    configure(config)
+async def _refresh(factory, actor, ident, config, *, adapter=None):
+    service.configure(config)
     with factory.begin() as db:
-        db.get(User, actor, with_for_update=True, populate_existing=True)
-        row = owned(db, actor, ident, config)
-        if row.scope != service.scope(config) or not row.provider_id:
+        if actor is not None:
+            db.get(User, actor, with_for_update=True, populate_existing=True)
+        row = (
+            owned(db, actor, ident, config)
+            if actor is not None
+            else db.get(Booking, ident)
+        )
+        if not row or row.scope != service.scope(config) or not row.provider_id:
             service.reject(
                 "A known booking reference in the current provider account is required for recovery"
             )
@@ -300,4 +333,18 @@ async def refresh(factory, actor, ident, config, *, adapter=None):
                     service.encoded(raw), aad(row, "latest"), config
                 )
     with factory() as db:
-        return view(owned(db, actor, ident, config), config)
+        row = (
+            owned(db, actor, ident, config)
+            if actor is not None
+            else db.get(Booking, ident)
+        )
+        return {**view(row, config), "refresh_outcome": outcome}
+
+
+async def refresh(factory, actor, ident, config, *, adapter=None):
+    return await _refresh(factory, actor, ident, config, adapter=adapter)
+
+
+async def refresh_system(factory, ident, config, *, adapter=None):
+    """Internal scoped lookup only; never exposed as a caller-selectable HTTP mode."""
+    return await _refresh(factory, None, ident, config, adapter=adapter)
