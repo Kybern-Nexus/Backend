@@ -1,5 +1,9 @@
 # Shipbubble sandbox onboarding
 
+Update: address/rate preparation and the merchant screen are now implemented.
+Use [the preparation guide](shipbubble-preparation.md) for configuration and testing.
+The discovery observations below remain read-only access evidence.
+
 The owner supplied a sandbox credential. It is stored only in private Backend
 `.env`, `.env.compose` and `shipbubble.staging.env` files, mode 0600. They are
 ignored by Git. Raw account responses are under ignored `var/private/shipbubble/`.
@@ -17,7 +21,7 @@ wallet balance, delivery price, real pickup or booking success. The sandbox
 entries must not become live courier listings in MartsPlaza.
 
 No address validation credit was spent, wallet funded or shipment booked. The
-shipping adapter is not activated; the current Payluk checkout still excludes
+booking adapter is not activated; the current Payluk checkout still excludes
 platform-delivery fees pending actual shipping quote integration.
 
 ## Repeat the read-only check locally
@@ -48,7 +52,7 @@ prints access/status counts without provider response bodies or monetary data.
 A successful check exits 0, failed access exits 1, and invalid private config
 exits 2. All operations are read-only; no automatic retries or funding occurs.
 
-## Next implementation and acceptance work
+## Original onboarding sequence (address/rate preparation now implemented)
 
 1. Add a configurable shipping adapter and isolated persisted address/quote
    workflow. Capture permission to share merchant/buyer names, contact details and

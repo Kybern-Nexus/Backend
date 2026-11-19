@@ -2,7 +2,8 @@
 
 Reviewed 18 November 2026. Public-document review only: no account created, keys
 used, paid quote requested, shipment booked or operational acceptance claimed.
-The owner is considering Shipbubble; this is not a final provider switch.
+At review time the owner was considering Shipbubble. On 19 November the owner
+selected Shipbubble as the preferred integration; live activation remains pending.
 DEC-03 remains open and MartsPlaza-provided launch delivery stays Akure-first.
 
 ## Recommendation

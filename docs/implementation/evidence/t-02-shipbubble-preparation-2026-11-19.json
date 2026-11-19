@@ -1,0 +1,33 @@
+{
+  "recorded_at": "2026-11-19",
+  "revision": "Backend base 4bd86d4 and Frontend base 4dd146d; shipping sandbox preparation slice",
+  "provider_evidence": {
+    "environment": "Actual Shipbubble sandbox API with synthetic contact fields and public-landmark addresses",
+    "categories": 11,
+    "origin_locality": "Akure",
+    "central_destination_locality": "Akure South",
+    "excluded_destination_locality": "Ifedore",
+    "pickup_quote_options": 2,
+    "canonical_normalization": "passed against privately retained provider responses",
+    "booking_submitted": false,
+    "wallet_funding_submitted": false,
+    "live_serviceability_verified": false,
+    "prices_are_live_tariffs": false
+  },
+  "application_evidence": {
+    "fresh_upgrade_and_empty_roundtrip": "passed",
+    "frontend_types_focused_lint_and_production_build": "passed",
+    "browser_viewports": [
+      1440,
+      390
+    ],
+    "browser_financial_authority": "none; no booking or checkout delivery fee enabled",
+    "final_focused_suite": "55 passed including real browser journey, access-revocation evidence retention and existing fulfilment/checkout regressions"
+  },
+  "limitations": [
+    "Merchant-owned sandbox planning, not buyer/order quote binding",
+    "No booking, debit, signed shipment webhook, live tracking or delivery proof integration yet",
+    "Current Payluk test checkout still excludes delivery fees",
+    "Live pilot, funding/cancellation/return contracts and production archival remain pending"
+  ]
+}

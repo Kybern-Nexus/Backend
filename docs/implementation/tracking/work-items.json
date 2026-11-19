@@ -108,9 +108,10 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [
-        "E-T02-002"
+        "E-T02-002",
+        "E-T02-003"
       ],
-      "next_action": "Shipbubble sandbox credential supplied by owner; courier and wallet GET checks returned HTTP 200 with three sandbox courier entries. This verifies access only, not live Akure availability or shipping execution. See docs/commerce/shipbubble-sandbox.md and docs/research/shipbubble-vs-gigl-2026-11-18.md. Next implement consented address/rate workflow and provider-neutral quote integration, then fenced booking, signed intake and tracking. Confirm marketplace/shipping-only terms, live Akure pickup/quotes, prefunding versus Payluk escrow, return/cancellation limits and delivery proof before live activation. DEC-03 remains open; direct GIGL remains an alternative."
+      "next_action": "Owner selected Shipbubble as the preferred shipping integration on 2026-11-19. Merchant sandbox address validation/rate comparison is implemented; actual test API returned 11 categories, accepted Akure/Akure South locality labels and two pickup quote choices. Ifedore stays outside launch coverage. Sandbox choices are not live tariffs or real serviceability. Next implement fenced booking/recovery and signed tracking, then buyer/order-bound quote selection and supported Payluk delivery-fee bridge. Confirm prepaid-wallet funding, cancellation/return limits, receipt evidence, goods/claims and actual Akure pilot before live activation. See docs/commerce/shipbubble-preparation.md. DEC-03 stays open for operational acceptance."
     },
     {
       "id": "DEC-04",
@@ -1796,7 +1797,8 @@
       ],
       "evidence_refs": [
         "E-T02-001",
-        "E-T02-002"
+        "E-T02-002",
+        "E-T02-003"
       ],
       "implementation_refs": [
         "api/modules/commerce/shipment_models.py",
@@ -1818,10 +1820,23 @@
         "api/infrastructure/shipbubble.py",
         "scripts/check_shipbubble_sandbox.py",
         "verification/test_shipbubble_sandbox.py",
-        "docs/commerce/shipbubble-sandbox.md"
+        "docs/commerce/shipbubble-sandbox.md",
+        "api/modules/shipping/service.py",
+        "api/modules/shipping/schemas.py",
+        "api/modules/shipping/models.py",
+        "api/modules/shipping/crypto.py",
+        "api/modules/shipping/provider.py",
+        "api/infrastructure/shipbubble_adapter.py",
+        "api/infrastructure/shipping_provider.py",
+        "api/modules/shipping/http.py",
+        "api/v1/database/migrations/versions/t02c20261119a_shipping_preparation.py",
+        "verification/test_shipping_preparation.py",
+        "frontend:components/commerce/shipping-test.tsx",
+        "frontend:app/(seller)/fulfilment/shipping-test/page.tsx",
+        "docs/commerce/shipbubble-preparation.md"
       ],
-      "blocker": "Provider-independent T-02 lifecycle is implemented. Deferred acceptance: DEC-03 GIGL real Akure quotes/serviceability/booking and authenticated carrier evidence; E-05 evidenced external push/email delivery, background reminders and unacknowledged-readiness escalation; T-05 actual refund execution/eligible stock restoration; T-03/T-04 confirmation, disputes and financial release. No fake carrier/refund/release success is enabled. DEC-06 partial handover policy is still open: T-04 proof now covers the exact final uncanceled quantities in one store order; separate partial shipment/code windows are not enabled.",
-      "next_action": "Continue the Shipbubble sandbox address/quote workflow after verified read-only API access. No booking/coverage/receipt evidence is accepted yet. Preserve existing merchant-arranged delivery and pickup rules. See docs/commerce/shipbubble-sandbox.md. Actual carrier activation, fees, cash flow, return/cancellation and verified receipt contracts remain DEC-03 gates.",
+      "blocker": "Provider-independent fulfilment remains implemented; Shipbubble merchant sandbox address/rate preparation now exists. Remaining provider integration: fenced booking/recovery, signed tracking and receipt linkage, buyer/order binding and supported payment delivery-fee bridge. Operational acceptance still needs actual Akure pickup/quotes/pilot, prepaid shipping funding versus Payluk escrow, cancellation/return costs and provider evidence. Existing partial-handover policy constraints remain unchanged. Sandbox preparation is not launch verification.",
+      "next_action": "Shipping preference is now Shipbubble. Address/rate sandbox preparation and merchant UI are implemented and separately evidenced; next add selected-quote booking/recovery and signed tracking. Buyer/order-bound delivery quotes and Payluk delivery-fee integration remain subsequent work. Live Akure operations, funding/cancellation/return contracts, proof and archival remain DEC-03 gates. No shipment/debit or financial release authority is enabled by preparation. See docs/commerce/shipbubble-preparation.md.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6236,6 +6251,24 @@
         "docs/implementation/evidence/t-02-shipbubble-access-2026-11-19.json",
         "docs/commerce/shipbubble-sandbox.md",
         "docs/research/shipbubble-vs-gigl-2026-11-18.md"
+      ]
+    },
+    {
+      "id": "E-T02-003",
+      "task_id": "T-02",
+      "recorded_at": "2026-11-19",
+      "revision": "Backend base 4bd86d4 / Frontend base 4dd146d; Shipbubble address/rate preparation and merchant test screen",
+      "environment": "Actual sandbox contract probes with synthetic contacts/public landmarks; separate disposable PostgreSQL/Redis real UI/API tests with synthetic provider adapter",
+      "commands": [
+        "Actual sandbox: 11 categories; Akure/Akure South address validation and two pickup rate choices; Ifedore rejected by configured launch filter",
+        "Fresh migration and empty downgrade/re-upgrade passed",
+        "Final integration/browser/fulfilment/checkout checks: 55 passed, including revoked-access response retention",
+        "Frontend production build, TypeScript, focused lint and Compose configuration checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-02-shipbubble-preparation-2026-11-19.json",
+        "docs/commerce/shipbubble-preparation.md"
       ]
     }
   ],

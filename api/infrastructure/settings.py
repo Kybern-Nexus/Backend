@@ -130,6 +130,20 @@ class Settings(BaseSettings):
         "web.push.apple.com",
     ]
     CONVERSATION_ENCRYPTION_KEYS: SecretStr = SecretStr("")
+    SHIPPING_PROVIDER: Literal["disabled", "shipbubble"] = "disabled"
+    SHIPPING_SANDBOX_ENABLED: bool = False
+    SHIPBUBBLE_API_KEY: SecretStr = SecretStr("")
+    SHIPBUBBLE_API_BASE_URL: str = "https://api.shipbubble.com/v1"
+    SHIPPING_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
+    SHIPPING_ACTIVE_KEY_ID: str = "v1"
+    SHIPPING_ALLOWED_CITIES: list[str] = Field(default_factory=lambda: ["Akure", "Akure South"])
+    SHIPPING_ALLOWED_STATES: list[str] = Field(default_factory=lambda: ["Ondo"])
+    SHIPPING_TIMEZONE: str = "Africa/Lagos"
+    SHIPPING_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
+    SHIPPING_API_MIN_INTERVAL_SECONDS: float = Field(default=2, ge=1, le=60)
+    SHIPPING_ADDRESS_TTL_SECONDS: int = Field(default=604800, ge=300, le=2592000)
+    SHIPPING_QUOTE_TTL_SECONDS: int = Field(default=900, ge=60, le=3600)
+
     PAYLUK_API_BASE_URL: str = "https://staging.api.payluk.ng"
     PAYLUK_CHECKOUT_BASE_URL: str = "https://staging.live.payluk.ng"
     PAYLUK_SECRET_KEY: SecretStr = SecretStr("")
@@ -266,6 +280,21 @@ class Settings(BaseSettings):
                     "Media endpoints must be origins without paths or query"
                 )
         return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def shipping_configuration(self):
+        if self.SHIPPING_SANDBOX_ENABLED:
+            from api.infrastructure.shipbubble import SandboxConfig
+            from api.modules.shipping.crypto import keys
+            from zoneinfo import ZoneInfo
+            if self.ENVIRONMENT == "production" or self.SHIPPING_PROVIDER != "shipbubble":
+                raise ValueError("Shipping sandbox requires a nonproduction provider selection")
+            SandboxConfig(self.SHIPBUBBLE_API_KEY.get_secret_value(), self.SHIPBUBBLE_API_BASE_URL)
+            keys(self)
+            ZoneInfo(self.SHIPPING_TIMEZONE)
+            if not self.SHIPPING_ALLOWED_CITIES or not self.SHIPPING_ALLOWED_STATES:
+                raise ValueError("Explicit shipping coverage must be configured")
+        return self
 
     @model_validator(mode="after")
     def payluk_staging_configuration(self):
