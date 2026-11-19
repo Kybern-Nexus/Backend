@@ -77,6 +77,7 @@ def isolated_environment(source):
         "GOOGLE_REDIRECT_URI": "",
         "PAYSTACK_SECRET_KEY": "",
         "PAYLUK_SECRET_KEY": "",
+        "SHIPBUBBLE_API_KEY": "",
         "PAYLUK_SANDBOX_CHECKOUT_ENABLED": "false",
         "PAYLUK_PUBLIC_KEY": "",
         "PAYLUK_API_BASE_URL": "https://staging.api.payluk.ng",

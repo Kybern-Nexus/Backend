@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-18. Plan: 0.3.0. Current focus: **C-02 — Reservation and stock/payment race protocol**.
+Snapshot updated: 2026-11-19. Plan: 0.3.0. Current focus: **T-02 — Delivery, pickup and verified handover**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Blocked: Payluk item 3 current local work cycle is rounded off. Supported staging receipt/refund/credit/bank-setup/proceeds, commission reconciliation/update/polling and provider-neutral release/payout safeguards are implemented with evidence. Actual Payluk seller release, exact per-sale commission routing/collection initiation and merchant eligibility/payout API/adapter wiring remain unimplemented, blocked by the requested partner schemas and financial responsibilities. The owner has sent the clarification email; no response is accepted yet. Item 4 partner agreement and item 5 complete real lifecycle/bank acceptance remain pending. Item 3 is not marked fully complete and its remaining implementation has not been reassigned to items 4/5. Live payments remain disabled. Explicit nonproduction test-key checkout is separately opt-in; see the sandbox manual testing guide..
+Needs C-01; Resolve DEC-03, DEC-06.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -124,7 +124,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | --- | --- | --- | --- |
 | DEC-01 — Financial partner custody, stock/payment protocol and operation capabilities | open / Unassigned (product/provider/legal) | Review Payluk written custody/release, customer/account, verification/payout, canonical-finality and production-capacity responses against PLK-01–04, PLK-10–14 and PLK-16 in docs/commerce/payluk-provider-acceptance-matrix.md. Capture/coordinator, approved local UI, durable monitoring and local safeguards are implemented; actual seller release/routing/payout adapters and real provider lifecycle acceptance remain pending. Local/sandbox evidence does not establish partner acceptance. | C-02, T-01, T-03, T-04, T-05, R-01, R-05 |
 | DEC-02 — Exact catalog money and quantity representation | resolved / Codex (engineering implementer) | NGN integer kobo (BIGINT, bounded to exact browser JSON integer range), NUMERIC(24,6) quantities/conversions capped at 10^12, no float/truncated conversion, rational half-up asking-line and ceiling private-floor rounding. Product price basis is explicit and custom measures require merchant facts. Financial allocations are separated into open DEC-12. | D-02, C-01, C-02, T-01, T-05 |
-| DEC-03 — Akure launch delivery and handover/return evidence | open / Unassigned (product/provider) | Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. GIGL preferred. Public BASIC/CLASS plans and prepaid-wallet model documented; no fixed Akure tariff verified. Confirm intra-Akure merchant pickup (Akure omitted from published pickup-city list), actual quotes/fees, API wallet debit timing, return costs and receipt evidence. Coordinate prepaid-carrier cash flow with Payluk escrow; Akure launch scope unchanged. | T-02, R-01, R-05 |
+| DEC-03 — Akure launch delivery and handover/return evidence | open / Unassigned (product/provider) | Shipbubble sandbox credential supplied by owner; courier and wallet GET checks returned HTTP 200 with three sandbox courier entries. This verifies access only, not live Akure availability or shipping execution. See docs/commerce/shipbubble-sandbox.md and docs/research/shipbubble-vs-gigl-2026-11-18.md. Next implement consented address/rate workflow and provider-neutral quote integration, then fenced booking, signed intake and tracking. Confirm marketplace/shipping-only terms, live Akure pickup/quotes, prefunding versus Payluk escrow, return/cancellation limits and delivery proof before live activation. DEC-03 remains open; direct GIGL remains an alternative. | T-02, R-01, R-05 |
 | DEC-04 — Conversation model adapter and evaluation | resolved / Codex (engineering selection delegated by user) | Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md. | P-02 |
 | DEC-05 — Negotiation policy details and seller-offer confirmation | resolved / Codex (engineering implementer within approved product authority) | D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md. | D-04, P-01 |
 | DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | T-02 implements elapsed 24-hour days and explicit buyer acknowledgment of a durable in-app readiness notice as the safe current collection trigger; external delivery evidence belongs to E-05. Current handover verifies all paid store-order items and records exact item links. Confirm separate partial shipment/collection codes and confirmation windows before enabling them; return/food/review semantics remain for affected modules. | T-02, T-03, T-04, T-05, E-02 |
@@ -517,7 +517,7 @@ Repositories: backend, frontend. Requirements: FUL-*, PAY-02, PAY-04.
 
 Scenarios: MP-07, MP-08, MP-10.
 
-Next action: Obtain GIGL activation for signed sandbox/live acceptance. E-05 will deliver readiness/reminders externally with delivery evidence; until then explicit buyer in-app acknowledgment starts collection. T-05 consumes durable cancellation/refund requests; T-03 consumes exact verified handover/item proof for guarded confirmation/release. Continue next independent module T-03 without declaring T-02 launch-verified.
+Next action: Continue the Shipbubble sandbox address/quote workflow after verified read-only API access. No booking/coverage/receipt evidence is accepted yet. Preserve existing merchant-arranged delivery and pickup rules. See docs/commerce/shipbubble-sandbox.md. Actual carrier activation, fees, cash flow, return/cancellation and verified receipt contracts remain DEC-03 gates.
 
 Acceptance:
 
@@ -529,8 +529,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/commerce/shipment_models.py, api/modules/commerce/shipments.py, api/modules/commerce/payments.py, api/modules/commerce/orders.py, api/v1/database/migrations/versions/t02a20261026a_fulfilment_scope.py, verification/test_order_fulfilment.py, scripts/verify_fulfilment_migration.py, scripts/browser_verification.py, docs/commerce/fulfilment-foundation.md, docs/implementation/evidence/t-02-fulfilment-foundation.md, api/modules/commerce/shipment_http.py, api/modules/commerce/shipment_lifecycle.py, api/v1/database/migrations/versions/t02b20261027b_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle_http.py, scripts/migrate_fulfilment_verification.py
-Evidence: E-T02-001
+Implementation references: api/modules/commerce/shipment_models.py, api/modules/commerce/shipments.py, api/modules/commerce/payments.py, api/modules/commerce/orders.py, api/v1/database/migrations/versions/t02a20261026a_fulfilment_scope.py, verification/test_order_fulfilment.py, scripts/verify_fulfilment_migration.py, scripts/browser_verification.py, docs/commerce/fulfilment-foundation.md, docs/implementation/evidence/t-02-fulfilment-foundation.md, api/modules/commerce/shipment_http.py, api/modules/commerce/shipment_lifecycle.py, api/v1/database/migrations/versions/t02b20261027b_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle_http.py, scripts/migrate_fulfilment_verification.py, api/infrastructure/shipbubble.py, scripts/check_shipbubble_sandbox.py, verification/test_shipbubble_sandbox.py, docs/commerce/shipbubble-sandbox.md
+Evidence: E-T02-001, E-T02-002
 
 ### T-03
 

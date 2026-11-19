@@ -1,0 +1,18 @@
+{
+  "recorded_at": "2026-11-19",
+  "environment": "Actual Shipbubble sandbox key; read-only authenticated API probes",
+  "checks": [
+    {"check": "couriers", "http_status": 200, "read_access": true},
+    {"check": "wallet", "http_status": 200, "read_access": true}
+  ],
+  "sandbox_courier_count": 3,
+  "verification": "11 automated transport/configuration/privacy checks passed",
+  "booking_execution_enabled": false,
+  "live_serviceability_verified": false,
+  "financial_submission": false,
+  "limitations": [
+    "No address validation, rate quote, booking, cancellation, return or webhook simulator call yet",
+    "No actual Akure lane, live fee, pickup, delivery proof or reliability acceptance",
+    "No wallet funding, real shipment or final logistics-provider switch"
+  ]
+}

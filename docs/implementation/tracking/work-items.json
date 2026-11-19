@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-18",
-  "current_focus": "C-02",
+  "last_updated": "2026-11-19",
+  "current_focus": "T-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -107,8 +107,10 @@
       "owner_role": "product/provider",
       "owner": null,
       "resolution": null,
-      "evidence_refs": [],
-      "next_action": "Provider verification and activation explicitly deferred by the user on 2026-10-26; continue independent local implementation. GIGL preferred. Public BASIC/CLASS plans and prepaid-wallet model documented; no fixed Akure tariff verified. Confirm intra-Akure merchant pickup (Akure omitted from published pickup-city list), actual quotes/fees, API wallet debit timing, return costs and receipt evidence. Coordinate prepaid-carrier cash flow with Payluk escrow; Akure launch scope unchanged."
+      "evidence_refs": [
+        "E-T02-002"
+      ],
+      "next_action": "Shipbubble sandbox credential supplied by owner; courier and wallet GET checks returned HTTP 200 with three sandbox courier entries. This verifies access only, not live Akure availability or shipping execution. See docs/commerce/shipbubble-sandbox.md and docs/research/shipbubble-vs-gigl-2026-11-18.md. Next implement consented address/rate workflow and provider-neutral quote integration, then fenced booking, signed intake and tracking. Confirm marketplace/shipping-only terms, live Akure pickup/quotes, prefunding versus Payluk escrow, return/cancellation limits and delivery proof before live activation. DEC-03 remains open; direct GIGL remains an alternative."
     },
     {
       "id": "DEC-04",
@@ -1793,7 +1795,8 @@
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
       "evidence_refs": [
-        "E-T02-001"
+        "E-T02-001",
+        "E-T02-002"
       ],
       "implementation_refs": [
         "api/modules/commerce/shipment_models.py",
@@ -1811,10 +1814,14 @@
         "api/v1/database/migrations/versions/t02b20261027b_fulfilment_lifecycle.py",
         "verification/test_fulfilment_lifecycle.py",
         "verification/test_fulfilment_lifecycle_http.py",
-        "scripts/migrate_fulfilment_verification.py"
+        "scripts/migrate_fulfilment_verification.py",
+        "api/infrastructure/shipbubble.py",
+        "scripts/check_shipbubble_sandbox.py",
+        "verification/test_shipbubble_sandbox.py",
+        "docs/commerce/shipbubble-sandbox.md"
       ],
       "blocker": "Provider-independent T-02 lifecycle is implemented. Deferred acceptance: DEC-03 GIGL real Akure quotes/serviceability/booking and authenticated carrier evidence; E-05 evidenced external push/email delivery, background reminders and unacknowledged-readiness escalation; T-05 actual refund execution/eligible stock restoration; T-03/T-04 confirmation, disputes and financial release. No fake carrier/refund/release success is enabled. DEC-06 partial handover policy is still open: T-04 proof now covers the exact final uncanceled quantities in one store order; separate partial shipment/code windows are not enabled.",
-      "next_action": "Obtain GIGL activation for signed sandbox/live acceptance. E-05 will deliver readiness/reminders externally with delivery evidence; until then explicit buyer in-app acknowledgment starts collection. T-05 consumes durable cancellation/refund requests; T-03 consumes exact verified handover/item proof for guarded confirmation/release. Continue next independent module T-03 without declaring T-02 launch-verified.",
+      "next_action": "Continue the Shipbubble sandbox address/quote workflow after verified read-only API access. No booking/coverage/receipt evidence is accepted yet. Preserve existing merchant-arranged delivery and pickup rules. See docs/commerce/shipbubble-sandbox.md. Actual carrier activation, fees, cash flow, return/cancellation and verified receipt contracts remain DEC-03 gates.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6212,6 +6219,23 @@
       "report_paths": [
         "docs/implementation/evidence/c-02-sandbox-checkout-2026-11-18.md",
         "docs/commerce/payluk-manual-testing.md"
+      ]
+    },
+    {
+      "id": "E-T02-002",
+      "task_id": "T-02",
+      "recorded_at": "2026-11-19",
+      "revision": "Backend base d7b8ec1; Shipbubble read-only discovery foundation and comparison research",
+      "environment": "Actual sandbox read-only API access; synthetic MockTransport for automated safety checks. No shipment or financial execution.",
+      "commands": [
+        "scripts/check_shipbubble_sandbox.py: actual courier and wallet reads both HTTP 200; three sandbox entries",
+        "pytest verification/test_shipbubble_sandbox.py: 11 passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/t-02-shipbubble-access-2026-11-19.json",
+        "docs/commerce/shipbubble-sandbox.md",
+        "docs/research/shipbubble-vs-gigl-2026-11-18.md"
       ]
     }
   ],
