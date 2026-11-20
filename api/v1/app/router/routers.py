@@ -88,9 +88,9 @@ api_router.include_router(seller_bank_router)
 from api.modules.commerce.store_credit_http import router as store_credit_router
 api_router.include_router(store_credit_router)
 
-from api.infrastructure.payluk_sandbox_http import router as payluk_sandbox_router
-api_router.include_router(payluk_sandbox_router, prefix="/api/v1/commerce/payluk")
-api_router.include_router(payluk_sandbox_router, prefix="/api/v1/commerce/payluk-test", include_in_schema=False)
+from api.infrastructure.payluk_checkout_http import router as payluk_checkout_router
+api_router.include_router(payluk_checkout_router, prefix="/api/v1/commerce/payluk")
+api_router.include_router(payluk_checkout_router, prefix="/api/v1/commerce/payluk-test", include_in_schema=False)
 
 from api.modules.shipping.http import router as shipping_test_router
 api_router.include_router(shipping_test_router, prefix="/api/v1/commerce/shipping")

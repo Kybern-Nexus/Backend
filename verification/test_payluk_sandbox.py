@@ -312,7 +312,7 @@ def test_cookie_route_requires_csrf_and_exact_test_acknowledgement(
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from types import SimpleNamespace
-    from api.infrastructure import payluk_sandbox_http as http
+    from api.infrastructure import payluk_checkout_http as http
     from api.infrastructure.identity.http import current_user
     from api.v1.database.db import get_db
     from api.infrastructure.identity.limiting import BrowserRateLimit
@@ -387,7 +387,7 @@ def test_browser_prepares_bound_checkout_without_accepting_widget_success(
     import api.v1.utils.config as configuration
     from api.infrastructure.identity import http as auth, sessions
     from api.infrastructure.identity.limiting import BrowserRateLimit
-    from api.infrastructure import payluk_sandbox_http as http
+    from api.infrastructure import payluk_checkout_http as http
     from api.v1.app.router.routers import api_router
     from api.v1.database.db import get_db
 

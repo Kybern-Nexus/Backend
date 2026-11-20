@@ -137,6 +137,11 @@ def output(row, *, db=None):
         "fulfilment_authorized": bool(
             tracking and tracking["merchant_actions_available"]
         ),
+        "payment_expires_at": (
+            attempts[0].expires_at.isoformat()
+            if attempts and row.status == "payment_pending"
+            else None
+        ),
         "payment_status": (
             next(
                 (attempt.state for attempt in attempts if attempt.state == "confirmed"),
@@ -283,13 +288,41 @@ def read(db, ident, order_id):
 
 def cancel(db, ident, order_id):
     row = owned(db, ident, order_id, lock=True)
-    if row.status in {"payment_pending", "paid", "refund_required"}:
+    if row.status in {"paid", "refund_required"}:
         reject("Payment needs confirmation before this order can be cancelled.")
+    attempt_expired = False
+    if row.status == "payment_pending":
+        now = utcnow()
+        from .payment_models import PaymentAttempt, PaymentRecovery
+
+        attempts = db.scalars(
+            select(PaymentAttempt)
+            .where(PaymentAttempt.order_id == row.id)
+            .with_for_update()
+        ).all()
+        attempt_expired = bool(attempts) and all(a.expires_at <= now for a in attempts)
+        if row.expires_at > now and not attempt_expired:
+            reject("Payment needs confirmation before this order can be cancelled.")
+        if any(
+            a.state in {"confirmed", "refund_required", "refunded", "review"}
+            for a in attempts
+        ):
+            reject("Payment needs confirmation before this order can be cancelled.")
+        for attempt in attempts:
+            if attempt.state in {"created", "pending", "unknown"}:
+                attempt.state = "failed"
+                orphan = db.get(PaymentRecovery, (attempt.id, "system:unconfirmed"))
+                if orphan and orphan.state == "open":
+                    orphan.state = "resolved"
+                    orphan.resolved_at = now
+        row.status = "unpaid"
+        db.flush()
     if row.status == "unpaid":
         from .reservations import release_order
 
         release_order(db, row.id)
-        row.status = "expired" if row.expires_at <= utcnow() else "cancelled"
+        now = utcnow()
+        row.status = "expired" if row.expires_at <= now or attempt_expired else "cancelled"
         from . import store_credit
         use = db.get(store_credit.StoreCreditUse, row.id)
         if use:

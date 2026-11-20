@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -12,8 +13,17 @@ from api.infrastructure import payluk_budget as budget
 from api.infrastructure import payluk_sandbox as service
 from api.infrastructure.identity.http import PRIVATE, check_csrf, current_user
 from api.infrastructure.identity.limiting import BrowserRateLimit
+from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk_application import apply_capture
+from api.infrastructure.payluk_capture_models import (
+    PaylukCaptureApplication,
+    PaylukCaptureCheckpoint,
+)
+from api.infrastructure.payluk_capture_workflow import step_capture
 from api.infrastructure.payluk_customers import CustomerProfile
 from api.infrastructure.payluk_persistence import onboard_customer
+from api.modules.commerce import orders
+from api.modules.commerce.payment_models import PaymentAttempt
 from api.v1.database.db import SessionLocal, get_db
 from api.v1.utils.config import settings
 
@@ -145,11 +155,99 @@ async def advance(
         result = await service.advance(
             SessionLocal, actor, order_id, body.client_id, settings
         )
-    except ValueError:
+    except ValueError as exc:
+        detail = (
+            "This order's payment window has expired. Add the items back to your cart to place a new order."
+            if "expired" in str(exc).lower()
+            else "Checkout could not be verified. No automatic resubmission; review the existing order."
+        )
         raise HTTPException(
             409,
-            "Checkout could not be verified. No automatic resubmission; review the existing order.",
+            detail,
             headers=PRIVATE,
         ) from None
+    response.headers.update(PRIVATE)
+    return result
+
+
+@router.post("/orders/{order_id}/sync", dependencies=[Depends(limit)])
+async def sync_order(
+    order_id: UUID,
+    request: Request,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    enabled()
+    check_csrf(request, db)
+    order = orders.owned(db, user.id, order_id)
+    if order.status in {"paid", "cancelled", "refund_required", "fulfilled", "completed"}:
+        response.headers.update(PRIVATE)
+        return orders.read(db, user.id, order_id)
+
+    attempt = db.scalar(
+        select(PaymentAttempt)
+        .where(
+            PaymentAttempt.order_id == order_id,
+            PaymentAttempt.provider == "payluk",
+        )
+        .order_by(PaymentAttempt.created_at.desc(), PaymentAttempt.id.desc())
+    )
+    if not attempt or attempt.state == "confirmed":
+        response.headers.update(PRIVATE)
+        return orders.read(db, user.id, order_id)
+
+    checkpoint = db.get(PaylukCaptureCheckpoint, attempt.id)
+    if not checkpoint or checkpoint.state == "review":
+        response.headers.update(PRIVATE)
+        return orders.read(db, user.id, order_id)
+
+    now = utcnow()
+    if checkpoint.state != "verified":
+        with SessionLocal.begin() as transaction:
+            cp = transaction.get(PaylukCaptureCheckpoint, attempt.id, with_for_update=True)
+            if cp and cp.state not in {"verified", "review"}:
+                if cp.state == "reading" and cp.lease_until and cp.lease_until <= now:
+                    cp.state = "pending"
+                    cp.claim_id = None
+                    cp.lease_until = None
+                if cp.state == "pending":
+                    cp.next_at = now
+
+        try:
+            await step_capture(SessionLocal, user.id, attempt.id, config=settings)
+        except Exception:
+            pass
+
+        with SessionLocal() as transaction:
+            cp = transaction.get(PaylukCaptureCheckpoint, attempt.id)
+            needs_step_2 = bool(cp and cp.phase == "payment" and cp.state == "pending")
+
+        if needs_step_2:
+            with SessionLocal.begin() as transaction:
+                cp = transaction.get(PaylukCaptureCheckpoint, attempt.id, with_for_update=True)
+                if cp and cp.state == "pending":
+                    cp.next_at = utcnow()
+            try:
+                await step_capture(SessionLocal, user.id, attempt.id, config=settings)
+            except Exception:
+                pass
+
+    with SessionLocal.begin() as transaction:
+        cp = transaction.get(PaylukCaptureCheckpoint, attempt.id, with_for_update=True)
+        if cp and cp.state == "verified":
+            try:
+                apply_capture(transaction, user.id, attempt.id, config=settings, now=utcnow())
+                app_row = transaction.get(PaylukCaptureApplication, attempt.id)
+                if app_row:
+                    app_row.state = "applied"
+                    app_row.reason = None
+                    app_row.updated_at = utcnow()
+            except Exception:
+                pass
+
+    with SessionLocal() as transaction:
+        result = orders.read(transaction, user.id, order_id)
+
     response.headers.update(PRIVATE)
     return result
