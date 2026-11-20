@@ -25,11 +25,10 @@ class Submit(BaseModel):
 
 
 def effective_status(row, now=None):
-    return (
-        "expired"
-        if row.status == "unpaid" and row.expires_at <= (now or utcnow())
-        else row.status
-    )
+    current_time = now or utcnow()
+    if row.status in {"unpaid", "payment_pending"} and row.expires_at <= current_time:
+        return "expired"
+    return row.status
 
 
 def output(row, *, db=None):
@@ -155,7 +154,7 @@ def output(row, *, db=None):
         "message": {
             "unpaid": "This order is unpaid. Payment is not available yet.",
             "cancelled": "This unpaid order was cancelled.",
-            "expired": "This unpaid order has expired.",
+            "expired": "This order has expired.",
             "payment_pending": "The payment result needs confirmation. Do not pay again.",
             "paid": "Payment is confirmed and stock allocated. See the fulfilment timeline for updates."
             if tracking

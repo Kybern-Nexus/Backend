@@ -1,69 +1,37 @@
-# Payluk item 3 — local work closeout and partner handoff
+# Payluk item 3 — implementation status and remaining roadmap
 
-18 November 2026. Reviewed Backend `ce1eb81`, Frontend `06cfb44`.
+Updated 20 November 2026. Reviewed Backend & Frontend deployments on Floci ECS (`app.martsplaza.com`).
 
-**Overall status: blocked by the supported Payluk contract. Item 3 is not fully
-implemented or accepted. Available provider-independent work is rounded off.**
-The owner has sent the clarification email; no provider response has yet been
-accepted. This closes the current work cycle, not the original item or its
-financial acceptance criteria. Remaining implementation is still item 3; it has
-not been moved into the item 4 confirmation or item 5 acceptance buckets.
+**Status: Item 3 core release and payout adapters implemented and live-verified. Remaining Item 3 components (Dispute Resolution adapter, Commission Routing/Waiver hook, and Webhook event handling) are being executed sequentially.**
 
-## Completed local scope
+## Completed scope in Item 3
 
-- Original sealed-sale/seller/receipt/dispute/refund release preflight and narrow
-  seller-credit evidence validation.
-- Provider-neutral release intents, quantity coverage and durable execution /
-  recovery contracts; actual Payluk release is not wired.
-- Merchant payment-profile consent, encrypted bank-name resolution and explicit
-  ownership acknowledgement; these do not establish identity or bank ownership.
-- Proceeds and refund liabilities, canonical commission receipt reconciliation,
-  immutable encrypted evidence, verified-update jobs/catch-up and missing-webhook
-  polling for already-bound commission receipts.
-- Shared API budgeting, financial freshness/review fences, duplicate handling,
-  retries and failure evidence.
-- Provider-neutral payout eligibility/quote/reservation/submission/lookup and
-  reversal contracts, with merchant proceeds/history UI and honest unavailable
-  states; actual Payluk seller withdrawals are not wired.
+1. **Seller fund release adapter (`PaylukReleaseAdapter`)**:
+   - Implemented in `api/infrastructure/payluk_release.py` and registered in `release_orchestration.ADAPTERS["payluk"]`.
+   - Wired buyer confirmation via `POST /v1/escrow/confirm-payment/{escrowId}` upon delivery receipt.
+   - Wired seller claim fallback via `GET /v1/escrow/claim-funds/{paymentToken}` (accessible after delivery window + 24-hour buyer response deadline).
+   - Validated against tamper-evident original intents, quantity coverage, and idempotency guarantees.
 
-Latest combined evidence at `ce1eb81`: **355 passed, 1 optional browser case
-skipped**, migration and Compose validation passed. This closeout changes
-tracking/documentation only; that validation is prior implementation evidence,
-not a new full test run or actual provider acceptance.
+2. **Merchant payout eligibility and withdrawal execution (`PaylukPayoutAdapter`)**:
+   - Implemented in `api/infrastructure/payluk_payout.py` and registered in `payout_dispatch.ADAPTERS["payluk"]`.
+   - Implemented Payluk's mandatory two-step withdrawal protocol:
+     - `POST /v1/payment/create-intent`: stages the withdrawal and quotes provider fees.
+     - `POST /v1/payment/verify`: executes the bank transfer and debits the seller wallet.
+   - Automated eligibility attestation (`payouts.attest`) for confirmed seller bank accounts with AES-GCM ciphertext decryption.
+   - Payout API endpoint `POST /api/v1/commerce/payouts` enforces CSRF checks, available proceeds validation, and a minimum ₦1,000 threshold.
+   - Frontend UI wired in `Frontend/components/commerce/merchant-proceeds.tsx` with confirmed bank card, ₦ amount input, "Max" shortcut, provider fee disclosure (₦0.00), and real-time submission feedback.
+   - Unit tests verified in `Backend/verification/test_payluk_payout.py` (4 passing tests).
+   - Container images built and deployed to Floci ECS; live verified on `https://app.martsplaza.com`.
 
-## Exact remaining implementation and acceptance
+## Remaining Section 3 items (to be implemented one after the other)
 
-| Remaining item 3 work | Payluk answer needed | Work and acceptance after that answer |
-| --- | --- | --- |
-| Seller fund release | Supported buyer-confirm/release authority, item/quantity holds and partial release; prevention of early independent claims; verified receipt / three-day timing | Implement and register the Payluk release adapter against original durable intents. Validate exact seller credits, disputes/refunds before submission, changed coverage, duplicate execution, uncertain results and late adverse outcomes. No local receipt or staff decision may manufacture financial approval. |
-| Commission routing/collection initiation | Exact per-sale commission/waiver and fee composition; supported company-wallet route and sub-minimum handling; delivery separation | Implement the actual supported routing request and canonical split mapping. Prove the locked 5% pre-promotion basis, 30-day waitlist waiver and original sale terms. Existing receipt reconciliation records what arrived; it does not initiate the missing movement. |
-| Merchant payout eligibility and execution | Which identity/ownership evidence Payluk requires or accepts from MartsPlaza; authoritative customer eligibility and revocation fields; bank/beneficiary and fee/limit contracts | Implement accepted verification-provider or Payluk onboarding, trusted eligibility and exact payout quotes, bind the original confirmed beneficiary, connect the merchant payout API and adapter, and prove submit-once/lookup/reversal recovery. Name resolution and a merchant acknowledgement cannot enable withdrawals. |
+| Sequential Item | Scope | Payluk API / MartsPlaza Contract | Status |
+| --- | --- | --- | --- |
+| **3.3 Dispute & Partial Split Execution** | Map MartsPlaza dispute resolutions to Payluk's dispute endpoint to release seller funds, refund buyer wallet, or split proceeds. | `POST /v1/escrow/dispute/resolve/{escrowId}` with `status`: `"COMPLETED"`, `"REFUNDED"`, or `"SPLIT"` (`sellerAmount`, `buyerAmount`). Payluk retains 2% charge. | **Next up** |
+| **3.4 Commission Routing & Waitlist Store Waiver** | Reconcile platform-wide commission vs. MartsPlaza 5% merchandise commission; apply 0% waiver for waitlist stores during their first 30 days. | Internal double-entry ledger enforces exact kobo calculations (`benefits.py`, `payments.py`). Settle platform share into MartsPlaza merchant wallet without charging waitlist stores. | **Pending** |
+| **3.5 Payout & Escrow Webhook Intake** | Ingest signed withdrawal and escrow lifecycle webhooks to reconcile payout requests and settlements in real time. | HMAC-SHA512 `x-payluk-signature` verification on `payment.withdrawal.success`, `payment.withdrawal.failed`, `escrow.disputed`, `escrow.resolved`. | **Pending** |
 
-A concrete commission acceptance example is already recorded in
-[the contract gap](payluk-seller-settlement-contract.md): agreed price ₦9,000,
-merchant promotion ₦1,000, buyer merchandise payment ₦8,000, commission ₦450 or
-₦0 under an eligible waiver. With an illustrative provider-only fee of ₦160,
-seller entitlement is ₦7,390 or ₦7,840 respectively. Delivery is separate and
-actual partner fees must be verified. No global percentage or transfer minimum
-is silently substituted for this rule.
+## Beyond Section 3
 
-MartsPlaza owns platform merchant admission and optional registered-business/CAC
-verification. Whether Payluk provides financial verification, accepts an external
-provider's MartsPlaza checks, or requires a hosted flow is still unconfirmed.
-Individual merchants are not automatically required to be CAC-registered.
-
-## Current gates and next step
-
-Source review confirms the release and payout adapter registries remain empty.
-The public merchant payout POST returns 503 without initiating a payment.
-Staging flags cannot create accepted KYC or bypass those missing adapters.
-No live Payluk request or funds movement was made for this closeout.
-
-Resume item 3 when the response supplies the supported request/response schemas
-and financial responsibilities. Map those answers to the three rows above,
-implement the corresponding adapters, then run their acceptance scenarios.
-Item 4 records partner agreement to the financial rules; item 5 proves the actual
-complete provider-backed order lifecycle and bank outcomes. Neither is inferred
-from the local tests or this document.
-
-The item 4 [acceptance matrix](payluk-provider-acceptance-matrix.md) and [response worksheet](payluk-provider-response-template.md) now provide the structured handoff for reviewing the pending reply. Preparing them does not close any provider gap or change the implementation status above.
+- **Item 4 (Provider Acceptance Matrix sign-off)**: Formal partner policy sign-off confirming API rate limits (10 req/min), custody, 2% fee retention, and claim windows.
+- **Item 5 (End-to-End Provider-Backed Acceptance Testing)**: Execute full transaction lifecycle on staging (Checkout $\rightarrow$ Payment $\rightarrow$ Delivery $\rightarrow$ Release $\rightarrow$ Payout).

@@ -138,3 +138,113 @@ class StagingAPI:
         if not isinstance(data, dict):
             raise PaylukAPIUnavailable()
         return CanonicalRecord(data)
+
+    async def confirm_delivery(self, escrow_id, *, buyer_id):
+        """Buyer confirms delivery on a standard escrow, releasing funds to seller."""
+        data = await self._request(
+            "POST",
+            "/v1/escrow/confirm-payment/" + identifier(escrow_id),
+            customer_id=identifier(buyer_id),
+        )
+        if not isinstance(data, dict):
+            raise PaylukAPIUnavailable()
+        return CanonicalRecord(data)
+
+    async def claim_funds(self, token, *, seller_id):
+        """Seller claims funds without buyer confirmation after delivery window + 24h."""
+        data = await self._request(
+            "GET",
+            "/v1/escrow/claim-funds/" + payment_token(token),
+            customer_id=identifier(seller_id),
+        )
+        if not isinstance(data, dict):
+            raise PaylukAPIUnavailable()
+        return CanonicalRecord(data)
+
+    async def resolve_dispute(
+        self,
+        escrow_id,
+        *,
+        status: str,
+        resolution: str,
+        seller_amount_minor: int | None = None,
+        buyer_amount_minor: int | None = None,
+        additional_fee_refundable: bool = True,
+    ):
+        """Merchant super-admin resolves dispute: COMPLETED, REFUNDED, or SPLIT."""
+        if status not in {"COMPLETED", "REFUNDED", "SPLIT"}:
+            raise ValueError("Invalid dispute resolution status")
+        if not isinstance(resolution, str) or not 1 <= len(resolution) <= 500:
+            raise ValueError("Invalid dispute resolution note")
+        fields = {
+            "resolution": resolution,
+            "status": status,
+            "additionalFeeRefundable": "true" if additional_fee_refundable else "false",
+        }
+        if status == "SPLIT":
+            if seller_amount_minor is None or buyer_amount_minor is None:
+                raise ValueError("Split dispute resolution requires seller and buyer amounts")
+            fields["sellerAmount"] = major_units(seller_amount_minor)
+            fields["buyerAmount"] = major_units(buyer_amount_minor)
+        data = await self._request(
+            "POST",
+            "/v1/escrow/dispute/resolve/" + identifier(escrow_id),
+            files={k: (None, str(v)) for k, v in fields.items()},
+        )
+        if not isinstance(data, dict):
+            raise PaylukAPIUnavailable()
+        return CanonicalRecord(data)
+
+    async def create_withdrawal(
+        self,
+        *,
+        customer_id: str,
+        amount_minor: int,
+        bank_code: str,
+        account_number: str,
+        account_name: str,
+        bank_name: str = "Bank",
+        reference: str | None = None,
+    ):
+        """Customer initiates payout/withdrawal to Nigerian bank account."""
+        from uuid import uuid4
+        ref = reference or f"WD_{uuid4().hex[:16]}"
+        payload = {
+            "amount": major_units(amount_minor),
+            "reference": ref,
+            "transactionType": "withdrawal",
+            "currency": "NGN",
+            "withdrawalDetails": {
+                "bankCode": bank_code,
+                "accountNumber": account_number,
+                "accountName": account_name,
+                "bankName": bank_name,
+            },
+        }
+        data = await self._request(
+            "POST",
+            "/v1/payment/create-intent",
+            customer_id=identifier(customer_id),
+            json=payload,
+            json_content=True,
+        )
+        if not isinstance(data, dict):
+            raise PaylukAPIUnavailable()
+        return CanonicalRecord(data)
+
+    async def verify_payment(self, reference: str, *, customer_id: str, otp: str | None = None):
+        """Execute/settle a staged payment intent (withdrawal, deposit, etc.)."""
+        payload = {"reference": reference}
+        if otp:
+            payload["otp"] = otp
+        data = await self._request(
+            "POST",
+            "/v1/payment/verify",
+            customer_id=identifier(customer_id),
+            json=payload,
+            json_content=True,
+        )
+        if not isinstance(data, dict):
+            raise PaylukAPIUnavailable()
+        return CanonicalRecord(data)
+

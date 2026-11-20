@@ -156,11 +156,38 @@ async def advance(
             SessionLocal, actor, order_id, body.client_id, settings
         )
     except ValueError as exc:
-        detail = (
-            "This order's payment window has expired. Add the items back to your cart to place a new order."
-            if "expired" in str(exc).lower()
-            else "Checkout could not be verified. No automatic resubmission; review the existing order."
-        )
+        is_expired = False
+        is_paid = False
+        try:
+            with SessionLocal() as db_check:
+                ord_row = db_check.get(CheckoutOrder, order_id)
+                if ord_row:
+                    if ord_row.status in {"paid", "completed"}:
+                        is_paid = True
+                    elif ord_row.expires_at <= utcnow() or ord_row.status in {"expired", "cancelled"}:
+                        is_expired = True
+                    else:
+                        att = db_check.scalar(
+                            select(PaymentAttempt)
+                            .where(PaymentAttempt.order_id == order_id)
+                            .order_by(PaymentAttempt.created_at.desc(), PaymentAttempt.id.desc())
+                            .limit(1)
+                        )
+                        if att and (att.expires_at <= utcnow() or att.state == "confirmed"):
+                            if att.state == "confirmed":
+                                is_paid = True
+                            else:
+                                is_expired = True
+        except Exception:
+            pass
+
+        if is_paid:
+            detail = "This order's payment has already been confirmed. Refresh payment status to view the updated order."
+        elif is_expired or "expired" in str(exc).lower():
+            detail = "This order's payment window has expired. Add the items back to your cart to place a new order."
+        else:
+            detail = "Checkout could not be verified. No automatic resubmission; review the existing order."
+
         raise HTTPException(
             409,
             detail,

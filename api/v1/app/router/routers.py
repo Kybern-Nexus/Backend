@@ -91,6 +91,8 @@ api_router.include_router(store_credit_router)
 from api.infrastructure.payluk_checkout_http import router as payluk_checkout_router
 api_router.include_router(payluk_checkout_router, prefix="/api/v1/commerce/payluk")
 api_router.include_router(payluk_checkout_router, prefix="/api/v1/commerce/payluk-test", include_in_schema=False)
+import api.infrastructure.payluk_release  # noqa: F401
+import api.infrastructure.payluk_payout  # noqa: F401
 
 from api.modules.shipping.http import router as shipping_test_router
 api_router.include_router(shipping_test_router, prefix="/api/v1/commerce/shipping")

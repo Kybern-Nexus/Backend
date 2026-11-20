@@ -12,13 +12,19 @@ from fastapi_limiter import FastAPILimiter
 # from api.redis.redis_client import create_index
 
 # Setup CORS origins
-# ORIGINS = settings.CORS_ORIGINS if settings.CORS_ORIGINS else [
-#     "http://localhost",
-#     "http://localhost:8000",
-#     "http://localhost:3000"
-# ]
+def _normalize_origins(origins):
+    normalized = set()
+    for o in origins or []:
+        if isinstance(o, str):
+            normalized.add(o.rstrip("/"))
+            normalized.add(o.rstrip("/") + "/")
+    fe_url = getattr(settings, "FRONTEND_URL", None)
+    if fe_url and isinstance(fe_url, str):
+        normalized.add(fe_url.rstrip("/"))
+        normalized.add(fe_url.rstrip("/") + "/")
+    return sorted(normalized)
 
-ORIGINS = settings.CORS_ORIGINS
+ORIGINS = _normalize_origins(settings.CORS_ORIGINS)
 
 
 from api.infrastructure.diagnostics import configure_logging, DiagnosticMiddleware

@@ -81,6 +81,114 @@ def test_provider_error_redirect_or_ambiguous_payload_is_not_retried_or_echoed(s
     assert len(calls) == 1
 
 
+def test_confirm_delivery_uses_post_and_buyer_customer_id():
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        assert request.method == "POST"
+        assert request.url.path == "/v1/escrow/confirm-payment/" + ("c" * 24)
+        assert request.headers["customer-id"] == "b" * 24
+        return httpx.Response(200, json={"status": 200, "data": {"id": "c" * 24, "status": "COMPLETED"}})
+
+    async def run():
+        adapter = api(handle)
+        try:
+            record = await adapter.confirm_delivery("c" * 24, buyer_id="b" * 24)
+            assert record.data["status"] == "COMPLETED"
+        finally:
+            await adapter.close()
+
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
+def test_claim_funds_uses_get_and_seller_customer_id():
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        assert request.method == "GET"
+        assert request.url.path == "/v1/escrow/claim-funds/PY_synthetic_token"
+        assert request.headers["customer-id"] == "d" * 24
+        return httpx.Response(200, json={"status": 200, "data": {"paymentToken": "PY_synthetic_token", "status": "CLAIMED"}})
+
+    async def run():
+        adapter = api(handle)
+        try:
+            record = await adapter.claim_funds("PY_synthetic_token", seller_id="d" * 24)
+            assert record.data["status"] == "CLAIMED"
+        finally:
+            await adapter.close()
+
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
+def test_resolve_dispute_omits_customer_id_and_sends_multipart():
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        assert request.method == "POST"
+        assert request.url.path == "/v1/escrow/dispute/resolve/" + ("e" * 24)
+        assert "customer-id" not in request.headers
+        assert b'name="status"\r\n\r\nREFUNDED' in request.content
+        assert b'name="resolution"\r\n\r\nOrder cancelled before dispatch' in request.content
+        assert b'name="additionalFeeRefundable"\r\n\r\ntrue' in request.content
+        return httpx.Response(200, json={"status": 200, "data": {"id": "e" * 24, "status": "REFUNDED"}})
+
+    async def run():
+        adapter = api(handle)
+        try:
+            record = await adapter.resolve_dispute(
+                "e" * 24,
+                status="REFUNDED",
+                resolution="Order cancelled before dispatch",
+                additional_fee_refundable=True,
+            )
+            assert record.data["status"] == "REFUNDED"
+        finally:
+            await adapter.close()
+
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
+def test_create_withdrawal_sends_json_intent_with_customer_id():
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        assert request.method == "POST"
+        assert request.url.path == "/v1/payment/create-intent"
+        assert request.headers["customer-id"] == "a" * 24
+        body = json.loads(request.content)
+        assert body["transactionType"] == "withdrawal"
+        assert body["amount"] == "15000.00"
+        assert body["withdrawalDetails"]["bankCode"] == "058"
+        assert body["withdrawalDetails"]["accountNumber"] == "0123456789"
+        return httpx.Response(201, json={"status": 201, "data": {"reference": body["reference"]}})
+
+    async def run():
+        adapter = api(handle)
+        try:
+            record = await adapter.create_withdrawal(
+                customer_id="a" * 24,
+                amount_minor=1500000,
+                bank_code="058",
+                account_number="0123456789",
+                account_name="Test Merchant",
+                bank_name="GTBank",
+            )
+            assert "reference" in record.data
+        finally:
+            await adapter.close()
+
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
 def test_unfunded_escrow_uses_seller_fee_policy_exact_ngn_and_single_quantity():
     calls = []
 

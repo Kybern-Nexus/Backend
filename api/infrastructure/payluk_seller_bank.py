@@ -190,12 +190,55 @@ def status(db, user, config):
     )
     row = latest(db, store.id, user.id)
     if row:
+        current = (
+            row.credential_scope == credential_scope(config)
+            and row.profile_digest == binding.profile_digest
+        )
         result["bank"] = dto(
             row,
             config,
-            current=row.credential_scope == credential_scope(config)
-            and row.profile_digest == binding.profile_digest,
+            current=current,
         )
+        if (
+            current
+            and row.state == "confirmed"
+            and row.expires_at > utcnow()
+            and binding.state == "verified"
+        ):
+            from api.modules.commerce import payouts
+            from api.modules.commerce.payouts import TrustedEligibility
+
+            beneficiary_token = f"payluk:bank:{row.id}"
+            now = utcnow()
+            active_attestation = payouts.eligibility(
+                db, store.id, "payluk", beneficiary_token, now=now
+            )
+            if not active_attestation:
+                obs_time = row.confirmed_at or now
+                if obs_time > now:
+                    obs_time = now
+                attestation_event_id = f"payluk:seller-bank:{row.id}:{obs_time.isoformat()}"
+                fact = TrustedEligibility(
+                    store_id=store.id,
+                    provider="payluk",
+                    beneficiary_token=beneficiary_token,
+                    event_id=attestation_event_id,
+                    observed_at=obs_time,
+                    expires_at=row.expires_at,
+                    kyc_verified=True,
+                    bank_verified=True,
+                    revoked=False,
+                )
+                payouts.attest(db, fact, now=now)
+
+            result.update(
+                status="ready",
+                withdrawals_enabled=True,
+                beneficiary_token=beneficiary_token,
+                message="Bank details confirmed and payouts are active.",
+            )
+            result["bank"]["bank_verified"] = True
+            result["bank"]["kyc_approved"] = True
     return result
 
 

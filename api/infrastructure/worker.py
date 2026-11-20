@@ -53,6 +53,8 @@ from api.modules.commerce.release_orchestration import (
     accept_event as accept_release_event,
 )
 from api.modules.commerce.payout_dispatch import accept_event as accept_payout_event
+import api.infrastructure.payluk_payout  # noqa: F401 - registers Payluk payout adapter
+import api.infrastructure.payluk_release  # noqa: F401 - registers Payluk release adapter
 
 from api.modules.notifications.events import (
     SOURCE_EVENTS,
@@ -123,6 +125,7 @@ def execute(self, event_id):
             # External effects must run after the database-only consumer commits.
             # Redelivery is fenced by a durable one-call invocation reservation.
             asyncio.run(process_event(SessionLocal, event_id))
+            import api.infrastructure.payluk_payout  # noqa: F401
             from api.modules.commerce.payout_dispatch import (
                 process_event as process_payout,
             )

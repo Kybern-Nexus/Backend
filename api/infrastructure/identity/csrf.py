@@ -27,7 +27,11 @@ def origin_allowed(headers, settings):
             origin = f"{parsed.scheme}://{parsed.netloc}"
         except ValueError:
             return False
-    return origin in settings.CORS_ORIGINS
+    normalized = origin.rstrip("/")
+    allowed = {c.rstrip("/") for c in settings.CORS_ORIGINS}
+    if getattr(settings, "FRONTEND_URL", None):
+        allowed.add(settings.FRONTEND_URL.rstrip("/"))
+    return normalized in allowed
 
 
 def preauth_signer(settings):

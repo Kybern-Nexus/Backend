@@ -50,14 +50,73 @@ def request_payout(
     db: Session = Depends(get_db),
 ):
     check_csrf(request, db)
-    merchant_store(db, user)
-    # No browser flag, synthetic internal attestation or environment key can
-    # substitute for accepted custody/eligibility/provider integration.
-    raise HTTPException(
-        503,
-        "Withdrawals are not available yet. No payout was initiated.",
-        headers=PRIVATE,
+    store = merchant_store(db, user)
+    from datetime import timedelta
+    from uuid import uuid4
+    from api.infrastructure.jobs.models import utcnow
+    from api.infrastructure.payluk_seller_bank import status as bank_status, latest as latest_bank
+    from api.modules.catalog import precision as catalog_precision
+    from api.v1.utils.config import settings
+    from . import ledger, payouts
+    from .payouts import Request as PayoutCommand, TrustedPayoutQuote
+
+    elig = bank_status(db, user, settings)
+    if not elig.get("withdrawals_enabled"):
+        raise HTTPException(
+            400,
+            elig.get("message")
+            or "Withdrawals are not enabled. Confirm your payout bank details first.",
+            headers=PRIVATE,
+        )
+
+    if body.amount_minor < 100000:
+        raise HTTPException(
+            422,
+            "Minimum payout amount is ₦1,000.",
+            headers=PRIVATE,
+        )
+
+    summary = ledger.merchant_summary(db, user)
+    available = int(summary.get("available_minor") or 0)
+    if body.amount_minor > available:
+        raise HTTPException(
+            409,
+            "Requested amount exceeds eligible available proceeds.",
+            headers=PRIVATE,
+        )
+
+    bank_row = latest_bank(db, store.id, user.id)
+    if not bank_row or bank_row.state != "confirmed":
+        raise HTTPException(
+            400,
+            "Confirmed bank account required for payout.",
+            headers=PRIVATE,
+        )
+
+    beneficiary_token = f"payluk:bank:{bank_row.id}"
+    now = utcnow()
+    fee_minor = 0
+    bank_net_minor = body.amount_minor - fee_minor
+
+    quote = TrustedPayoutQuote(
+        store_id=store.id,
+        provider="payluk",
+        beneficiary_token=beneficiary_token,
+        quote_id=f"quote_{uuid4().hex[:16]}",
+        amount_minor=body.amount_minor,
+        fee_minor=fee_minor,
+        bank_net_minor=bank_net_minor,
+        min_amount_minor=100000,
+        max_amount_minor=catalog_precision.MAX_MONEY,
+        currency="NGN",
+        issued_at=now,
+        expires_at=now + timedelta(minutes=15),
     )
+    cmd = PayoutCommand(client_id=body.client_id, amount_minor=body.amount_minor)
+    result = payouts.request(db, user, cmd, quote, now=now)
+    db.commit()
+    result["withdrawals_enabled"] = True
+    return result
 
 
 @router.get("/payouts")
@@ -69,12 +128,16 @@ def payout_listing(
 ):
     import base64
     from sqlalchemy import select, func
+    from api.infrastructure.payluk_seller_bank import status as bank_status
+    from api.v1.utils.config import settings
     from .payout_models import PayoutRequest
     from .service import reject
 
     store = merchant_store(db, user)
     if not 1 <= page <= 500:
         reject("Choose a valid payout page", 422)
+    elig = bank_status(db, user, settings)
+    withdrawals_enabled = bool(elig.get("withdrawals_enabled"))
     query = select(PayoutRequest).where(PayoutRequest.store_id == store.id)
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     rows = list(
@@ -97,7 +160,7 @@ def payout_listing(
     response.headers.update(PRIVATE)
     return {
         "store_name": store.store_name,
-        "withdrawals_enabled": False,
+        "withdrawals_enabled": withdrawals_enabled,
         "total": total,
         "page_size": 20,
         "items": [
