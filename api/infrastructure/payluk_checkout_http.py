@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from api.infrastructure import payluk_budget as budget
-from api.infrastructure import payluk_sandbox as service
+from api.infrastructure import payluk_checkout_service as service
 from api.infrastructure.identity.http import PRIVATE, check_csrf, current_user
 from api.infrastructure.identity.limiting import BrowserRateLimit
 from api.infrastructure.jobs.models import utcnow

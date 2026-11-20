@@ -17,18 +17,30 @@ class WalletAPI(StagingAPI):
             params={"page": page, "limit": 100},
         )
 
-    async def refund(self, escrow_id):
+    async def refund(
+        self,
+        escrow_id,
+        *,
+        status: str = "REFUNDED",
+        resolution: str = "Approved MartsPlaza order refund",
+        seller_amount_minor: int | None = None,
+        buyer_amount_minor: int | None = None,
+        additional_fee_refundable: bool = True,
+    ):
+        fields = {
+            "resolution": resolution,
+            "status": status,
+            "additionalFeeRefundable": "true" if additional_fee_refundable else "false",
+        }
+        if status == "SPLIT":
+            if seller_amount_minor is None or buyer_amount_minor is None:
+                raise ValueError("Split dispute resolution requires seller and buyer amounts")
+            fields["sellerAmount"] = major_units(seller_amount_minor)
+            fields["buyerAmount"] = major_units(buyer_amount_minor)
         return await self._request(
             "POST",
             "/v1/escrow/dispute/resolve/" + escrow_id,
-            files={
-                k: (None, v)
-                for k, v in {
-                    "resolution": "Approved MartsPlaza order refund",
-                    "status": "REFUNDED",
-                    "additionalFeeRefundable": "true",
-                }.items()
-            },
+            files={k: (None, str(v)) for k, v in fields.items()},
         )
 
     async def dispute(self, token, customer_id):

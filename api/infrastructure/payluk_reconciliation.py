@@ -268,6 +268,7 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
                 jobs.enqueue(db, "payluk.commission.update", {"verification_id": row.id})
             if config.PAYLUK_STAGING_CAPTURE_ENABLED and intake.event=="payment.escrow.success":
                 jobs.enqueue(db,"payluk.capture.discover",{"intake_id":intake.id})
+            dispatch_verified_lifecycle(db, intake.event, json.loads(normalized))
         elif outcome == "review":
             row.state, row.reason, intake.state = "review", "canonical_mismatch", "review"
             jobs.cancel_deadline(db, row.recovery_id)
@@ -280,3 +281,82 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
             else:
                 recovery(db, row, finished_at + timedelta(seconds=max(retry_after, min(3600, 30 * 2 ** row.attempts))))
         return row.state
+
+
+def dispatch_verified_lifecycle(db, event_name: str, canonical_data: dict):
+    """Trigger immediate downstream commerce reconciliation for verified webhook events."""
+    if not isinstance(canonical_data, dict):
+        return
+    if event_name.startswith("payment.withdrawal."):
+        ref = canonical_data.get("reference")
+        if not isinstance(ref, str) or not ref:
+            return
+        from api.modules.commerce.payout_models import PayoutRequest
+
+        payout = db.scalar(
+            select(PayoutRequest).where(
+                PayoutRequest.provider == "payluk",
+                PayoutRequest.reference == ref,
+            )
+        )
+        if payout and (
+            payout.state not in {"succeeded", "reversed"}
+            and not (payout.state == "failed" and payout.restored_at is not None)
+        ):
+            jobs.enqueue(db, "commerce.payout.recover", {"payout_id": payout.id})
+        return
+
+    if event_name in {
+        "escrow.completed",
+        "escrow.claimed",
+        "escrow.disputed",
+        "escrow.refunded",
+        "escrow.split",
+    }:
+        escrow_id = canonical_data.get("id")
+        token = canonical_data.get("paymentToken")
+        if not escrow_id and not token:
+            return
+        from api.infrastructure.payluk_order_models import PaylukOrderBinding
+        from api.modules.commerce.payment_models import PaymentAttempt
+
+        query = select(PaylukOrderBinding)
+        if escrow_id:
+            query = query.where(PaylukOrderBinding.escrow_id == escrow_id)
+        else:
+            query = query.where(PaylukOrderBinding.token == token)
+        binding = db.scalar(query)
+        if not binding:
+            return
+        attempt = db.get(PaymentAttempt, binding.attempt_id)
+        if not attempt:
+            return
+
+        if event_name in {"escrow.completed", "escrow.claimed"}:
+            from api.modules.commerce.ledger_models import LedgerItem
+            from api.modules.commerce.orchestration_models import ReleaseIntent
+
+            intents = db.scalars(
+                select(ReleaseIntent)
+                .join(LedgerItem, LedgerItem.id == ReleaseIntent.item_id)
+                .where(
+                    LedgerItem.order_id == attempt.order_id,
+                    ReleaseIntent.provider == "payluk",
+                    ReleaseIntent.state.in_(
+                        {"unknown", "pending", "submitting", "waiting_provider"}
+                    ),
+                )
+            ).all()
+            for intent in intents:
+                jobs.enqueue(db, "commerce.release.recover", {"intent_id": intent.id})
+        else:
+            from api.modules.buyer_wallet.models import WalletRefund
+
+            refunds = db.scalars(
+                select(WalletRefund).where(
+                    WalletRefund.attempt_id == attempt.id,
+                    WalletRefund.state.in_({"queued", "unknown", "reading", "submitting"}),
+                )
+            ).all()
+            for refund in refunds:
+                jobs.enqueue(db, "buyer_wallet.refund", {"refund_id": refund.id})

@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from api.v1.database.db import Base
 
 
-class PaylukSandboxCheckout(Base):
+class PaylukOrderCheckout(Base):
     __tablename__ = "payluk_sandbox_checkouts"
     order_id = Column(
         UUID(as_uuid=True), ForeignKey("commerce_checkout_orders.id"), primary_key=True

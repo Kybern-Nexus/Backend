@@ -11,6 +11,7 @@ from api.infrastructure import payluk_budget as budget
 from api.infrastructure.jobs.models import utcnow
 from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_api import (
+    PaylukAPIRetryable,
     PaylukAPIUnavailable,
     StagingAPI,
     identifier,
@@ -35,7 +36,7 @@ from api.infrastructure.payluk_persistence import (
     staging_config,
     user_profile,
 )
-from api.infrastructure.payluk_sandbox_models import PaylukSandboxCheckout as Checkout
+from api.infrastructure.payluk_checkout_models import PaylukOrderCheckout as Checkout
 from api.infrastructure.payluk_sessions import dispatch_session, read_session
 from api.modules.commerce import orders, payments
 from api.modules.commerce.payment_models import PaymentAttempt
@@ -151,7 +152,7 @@ async def advance(
             )
     if phase == "create":
         api = adapter or StagingAPI(provider)
-        data, state, cooldown = None, "unknown", 0
+        data, state, cooldown, retryable = None, "unknown", 0, False
         try:
             record = await asyncio.wait_for(
                 api.create_standard(
@@ -166,6 +167,9 @@ async def advance(
             identifier(record.data.get("id"))
             payment_token(record.data.get("paymentToken"))
             state = "received"
+        except PaylukAPIRetryable as error:
+            cooldown = error.retry_after
+            retryable = True
         except PaylukAPIUnavailable as error:
             cooldown = error.retry_after
         except Exception:  # noqa: BLE001 -- preserve the committed one-POST fence
@@ -177,6 +181,12 @@ async def advance(
         with factory.begin() as db:
             orders.owned(db, buyer, order_id, lock=True)
             row = db.get(Checkout, order_id, with_for_update=True)
+            if retryable and row is not None and row.encrypted_response is None:
+                db.delete(row)
+                return {
+                    "state": "preparing",
+                    "message": "Provider is busy with another operation. Please try again in a few seconds.",
+                }
             row.state = state
             if data is not None:
                 row.encrypted_response = seal(data.encode(), aad(row), config)

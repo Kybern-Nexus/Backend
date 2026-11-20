@@ -34,10 +34,12 @@ from api.infrastructure.payluk_order_bindings import (
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_persistence import staging_config
 from api.infrastructure.telemetry import observed_async
-from api.modules.commerce import finance_cases, refund_fees
+from api.modules.commerce import benefits, finance_cases, refund_fees
+from api.modules.commerce.allocation import item_commission
 from api.modules.commerce.ledger_models import LedgerItem
 from api.modules.commerce.order_models import CheckoutOrder
 from api.modules.commerce.payment_models import PaymentAttempt
+from api.v1.app.store.models.store_model import Store
 
 
 def configure(config):
@@ -174,10 +176,22 @@ def apply_record(db, reference, requested_reference, record, config, now):
             "amount_minor": amount,
             "provider_write": False,
         }
+    waiver_rebate = False
+    if item.commission_minor == 0 and amount > 0:
+        order = db.get(CheckoutOrder, attempt.order_id)
+        store = db.get(Store, order.store_id) if order else None
+        if store:
+            benefit = benefits.merchant_status(db, store.owner_id, at=paid_at)
+            standard_amount = item_commission(
+                expected.merchandise_minor, waiver_eligible=False
+            )
+            if benefit.get("waiver_active") and amount == standard_amount:
+                waiver_rebate = True
+
     reason = None
     if data.get("currency") != "NGN" or fee or data.get("status") != "success":
         reason = "commission_canonical_outcome_requires_review"
-    elif not amount or amount != item.commission_minor:
+    elif not waiver_rebate and (not amount or amount != item.commission_minor):
         reason = "commission_does_not_match_locked_sale"
     elif (
         "amount" in details
@@ -202,7 +216,7 @@ def apply_record(db, reference, requested_reference, record, config, now):
         ):
             reason = "commission_prior_financial_hold"
     collection = None
-    if reason is None:
+    if reason is None and not waiver_rebate:
         fact = {
             "provider": "payluk",
             "item_id": str(item.id),
@@ -240,7 +254,12 @@ def apply_record(db, reference, requested_reference, record, config, now):
     observation.encrypted_record = seal(raw, aad(observation), config)
     db.add(observation)
     db.flush()
-    return {"state": observation.state, "amount_minor": amount, "provider_write": False}
+    return {
+        "state": observation.state,
+        "amount_minor": amount,
+        "waived_commission_minor": amount if waiver_rebate else 0,
+        "provider_write": False,
+    }
 
 
 @observed_async("payluk.commission.reconcile")

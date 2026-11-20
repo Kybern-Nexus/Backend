@@ -134,7 +134,7 @@ from api.modules.commerce.refund_fee_models import CommissionCollection, RefundF
 from api.modules.commerce.store_credit_models import StoreCredit, StoreCreditUse, StoreCreditEvent  # noqa: F401
 from api.infrastructure.payluk_commission_models import PaylukCommissionObservation, PaylukCommissionPoll  # noqa: F401
 
-from api.infrastructure.payluk_sandbox_models import PaylukSandboxCheckout  # noqa: F401
+from api.infrastructure.payluk_checkout_models import PaylukOrderCheckout  # noqa: F401
 
 from api.modules.shipping.models import ShippingOperation, ShippingBudget  # noqa: F401
 

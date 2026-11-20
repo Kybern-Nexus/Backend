@@ -33,13 +33,13 @@ from api.infrastructure.payluk_api import CanonicalRecord
 from api.infrastructure.payluk_checkout import CheckoutSession
 from api.infrastructure.payluk_models import PaylukCustomerBinding
 from api.infrastructure.payluk_persistence import user_profile, profile_digest
-from api.infrastructure.payluk_sandbox_models import PaylukSandboxCheckout
+from api.infrastructure.payluk_checkout_models import PaylukOrderCheckout as PaylukSandboxCheckout
 from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
 from api.infrastructure.payluk_session_models import PaylukSessionDispatch
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_capture_models import PaylukCaptureCheckpoint
 from api.infrastructure.payluk_execution_models import PaylukAPIBudget
-from api.infrastructure import payluk_sandbox as service
+from api.infrastructure import payluk_checkout_service as service
 from api.modules.commerce.payment_models import PaymentAttempt
 from api.modules.commerce.order_models import CheckoutOrder
 from api.v1.app.user.models.user_model import User

@@ -184,9 +184,17 @@ async def run(factory, ident, config, *, api=None):
             row.state, row.reason = "review", "released_refund_contract_required"
             return
         gross = plan.get("gross_minor", row.expected_minor)
-        if gross != expected.merchandise_minor + expected.delivery_minor:
+        total_escrow_minor = expected.merchandise_minor + expected.delivery_minor
+        if not 0 < gross <= total_escrow_minor:
             row.state, row.reason = "review", "partial_refund_contract_required"
             return
+        is_partial = gross < total_escrow_minor
+        pool_minor = expected.merchandise_minor - expected.seller_fee_minor
+        buyer_split_minor = min(row.expected_minor, pool_minor)
+        seller_split_minor = pool_minor - buyer_split_minor
+        delivery_refundable = any(
+            item.get("delivery_minor", 0) > 0 for item in plan.get("items", [])
+        )
         uncertain = row.state in {"unknown", "submitting"}
         action = "inspect" if uncertain else row.phase
         lease, due = budget.reserve(db, config, now=now)
@@ -220,7 +228,17 @@ async def run(factory, ident, config, *, api=None):
             )
             data = {}
         elif action == "resolve":
-            await client.refund(expected.escrow_id)
+            if is_partial:
+                await client.refund(
+                    expected.escrow_id,
+                    status="SPLIT",
+                    resolution="Approved MartsPlaza partial order refund",
+                    seller_amount_minor=seller_split_minor,
+                    buyer_amount_minor=buyer_split_minor,
+                    additional_fee_refundable=delivery_refundable,
+                )
+            else:
+                await client.refund(expected.escrow_id)
             data = {}
         elif action == "credit":
             data = await client.history_page(expected.buyer_id, credit_page)
@@ -278,6 +296,7 @@ async def run(factory, ident, config, *, api=None):
                     "DISPUTED": "seller_response",
                     "INVESTIGATING": "resolve",
                     "REFUNDED": "credit",
+                    "SPLIT": "credit",
                 }.get(data.get("status"))
                 if not phase:
                     raise ValueError()

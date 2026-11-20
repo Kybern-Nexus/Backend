@@ -34,9 +34,9 @@ def effective_status(row, now=None):
 def output(row, *, db=None):
     from . import reservations, shipments, receipts, disputes
     from .payment_models import PaymentAttempt, PaymentRecovery
-    from api.infrastructure.payluk_sandbox_models import PaylukSandboxCheckout
+    from api.infrastructure.payluk_checkout_models import PaylukOrderCheckout
 
-    sandbox_claim = db.get(PaylukSandboxCheckout, row.id) if db is not None else None
+    sandbox_claim = db.get(PaylukOrderCheckout, row.id) if db is not None else None
 
     tracking = shipments.view(db, row) if db is not None else None
     holds = reservations.order_summary(db, row) if db is not None else []

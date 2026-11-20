@@ -18,6 +18,12 @@ class PaylukAPIUnavailable(RuntimeError):
         self.retry_after = min(3600, max(5, retry_after))
 
 
+class PaylukAPIRetryable(PaylukAPIUnavailable):
+    """Definitive pre-write rejection (423 Locked / 429 Rate Limit); safe to retry."""
+
+    pass
+
+
 def minor_units(value):
     """Payluk uses naira. Reject floats/bools/rounding instead of guessing kobo."""
     if type(value) not in {str, int, Decimal}:
@@ -92,6 +98,8 @@ class StagingAPI:
                         retry = int(response.headers.get("retry-after", "60"))
                     except ValueError:
                         retry = 60
+                    if response.status_code in {423, 429}:
+                        raise PaylukAPIRetryable(retry_after=min(retry, 15))
                     raise PaylukAPIUnavailable(retry_after=retry)
                 raw = bytearray()
                 async for chunk in response.aiter_bytes(chunk_size=4096):
@@ -116,11 +124,15 @@ class StagingAPI:
             raise ValueError("Invalid provider reference")
         path = "/v1/payment/history" if customer_id else "/v1/merchant/transactions"
         data = await self._request("GET", path, customer_id=customer_id, params={"reference": reference})
-        # The filtered API contract returns a flat array, never the first item
-        # from an unfiltered page. Zero/multiple matches are uncertainty.
-        if not isinstance(data, list) or len(data) != 1 or not isinstance(data[0], dict) or data[0].get("reference") != reference:
+        if isinstance(data, dict) and isinstance(data.get("data"), list):
+            items = [item for item in data["data"] if isinstance(item, dict) and item.get("reference") == reference]
+        elif isinstance(data, list):
+            items = data
+        else:
             raise PaylukAPIUnavailable()
-        return CanonicalRecord(data[0])
+        if len(items) != 1 or not isinstance(items[0], dict) or items[0].get("reference") != reference:
+            raise PaylukAPIUnavailable()
+        return CanonicalRecord(items[0])
 
     async def create_standard(self, *, seller_id, amount_minor, purpose, max_delivery_days=7):
         """Low-level staging contract probe. Caller commits its create fence first.
