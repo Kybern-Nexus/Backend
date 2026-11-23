@@ -211,7 +211,10 @@ async def run(factory, ident, config, *, api=None):
             wake(
                 db,
                 row,
-                utcnow() + timedelta(seconds=max(30, getattr(error, "retry_after", 0))),
+                utcnow()
+                + timedelta(
+                    seconds=max(7 if error is None else 30, getattr(error, "retry_after", 0))
+                ),
             )
             return
         service.retain_observation(db, row, action, data, config)

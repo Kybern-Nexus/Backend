@@ -102,8 +102,8 @@ def prepare(db, order, config):
     return True
 
 
-def wake(db, row):
-    row.next_at = utcnow() + timedelta(seconds=60)
+def wake(db, row, *, delay_seconds=60):
+    row.next_at = utcnow() + timedelta(seconds=delay_seconds)
     # A sweep recovers a committed claim even if this deadline is lost/dead.
     jobs.schedule(db, RUN, {"refund_id": row.id}, row.next_at)
 
@@ -422,7 +422,7 @@ async def run(factory, ident, config, *, api=None):
         except (ValueError, TypeError, KeyError):
             row.state, row.reason = "review", "provider_evidence_mismatch"
         if row.state == "queued":
-            wake(db, row)
+            wake(db, row, delay_seconds=7)
 
 
 async def process_event(factory, event_id, config=None):

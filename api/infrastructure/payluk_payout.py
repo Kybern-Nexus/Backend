@@ -74,11 +74,21 @@ class PaylukPayoutAdapter:
                 timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
             )
 
+            if owned:
+                await asyncio.sleep(6.2)
+
             verify_res = await asyncio.wait_for(
                 api.verify_payment(request.reference, customer_id=customer_id),
                 timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
             )
             data = verify_res.data
+            if owned and "status" not in data:
+                await asyncio.sleep(6.2)
+                tx_res = await asyncio.wait_for(
+                    api.transaction(request.reference, customer_id=customer_id),
+                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
+                data = tx_res.data
             status = str(data.get("status", "")).lower()
             if status in {"success", "succeeded", "completed"}:
                 outcome = "succeeded"
@@ -93,7 +103,8 @@ class PaylukPayoutAdapter:
             raw_updated = data.get("updatedAt") or data.get("createdAt")
             if raw_updated:
                 try:
-                    observed_at = datetime.fromisoformat(str(raw_updated).replace("Z", "+00:00"))
+                    parsed = datetime.fromisoformat(str(raw_updated).replace("Z", "+00:00"))
+                    observed_at = max(now, min(parsed, utcnow())) if owned else parsed
                 except Exception:
                     observed_at = now
 
@@ -130,11 +141,12 @@ class PaylukPayoutAdapter:
             fee_minor = payout.fee_minor
             bank_net_minor = payout.bank_net_minor
             currency = payout.currency
+            created_at = getattr(payout, "created_at", None)
 
         try:
-            customer_id, _ = self._resolve_details(beneficiary_token)
+            customer_id, bank_info = self._resolve_details(beneficiary_token)
         except Exception:
-            customer_id = None
+            customer_id, bank_info = None, None
 
         if self.adapter:
             api = self.adapter
@@ -145,12 +157,51 @@ class PaylukPayoutAdapter:
             owned = True
 
         try:
-            record = await asyncio.wait_for(
-                api.transaction(reference, customer_id=customer_id),
-                timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-            )
+            try:
+                record = await asyncio.wait_for(
+                    api.transaction(reference, customer_id=customer_id),
+                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
+            except PaylukAPIUnavailable:
+                if not owned or not customer_id or not bank_info:
+                    raise
+                await asyncio.wait_for(
+                    api.create_withdrawal(
+                        customer_id=customer_id,
+                        amount_minor=bank_net_minor,
+                        bank_code=bank_info["bankCode"],
+                        account_number=bank_info["accountNumber"],
+                        account_name=bank_info["accountName"],
+                        bank_name=bank_info.get("bankName", "Bank"),
+                        reference=reference,
+                    ),
+                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
+                await asyncio.sleep(6.2)
+                await asyncio.wait_for(
+                    api.verify_payment(reference, customer_id=customer_id),
+                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
+                await asyncio.sleep(6.2)
+                record = await asyncio.wait_for(
+                    api.transaction(reference, customer_id=customer_id),
+                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
             data = record.data
             status = str(data.get("status", "")).lower()
+            if owned and status == "pending" and customer_id:
+                await asyncio.sleep(6.2)
+                await asyncio.wait_for(
+                    api.verify_payment(reference, customer_id=customer_id),
+                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
+                await asyncio.sleep(6.2)
+                record = await asyncio.wait_for(
+                    api.transaction(reference, customer_id=customer_id),
+                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
+                data = record.data
+                status = str(data.get("status", "")).lower()
             if status in {"success", "succeeded", "completed"}:
                 outcome = "succeeded"
             elif status in {"failed", "rejected"}:
@@ -164,7 +215,12 @@ class PaylukPayoutAdapter:
             raw_updated = data.get("updatedAt") or data.get("createdAt")
             if raw_updated:
                 try:
-                    observed_at = datetime.fromisoformat(str(raw_updated).replace("Z", "+00:00"))
+                    parsed = datetime.fromisoformat(str(raw_updated).replace("Z", "+00:00"))
+                    observed_at = (
+                        max(created_at, min(parsed, utcnow()))
+                        if owned and created_at
+                        else parsed
+                    )
                 except Exception:
                     observed_at = now
 

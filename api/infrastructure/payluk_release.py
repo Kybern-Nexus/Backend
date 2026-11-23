@@ -78,6 +78,10 @@ class PaylukReleaseAdapter:
                     "outcome": "failed",
                     "observed_at": now,
                 }
+            intent = db.scalar(
+                select(ReleaseIntent).where(ReleaseIntent.reference == submission.reference)
+            )
+            submitted_at = (intent.submitted_at if intent and intent.submitted_at else None) or now
             escrow_id = binding.escrow_id
             buyer_customer_id = buyer.customer_id
 
@@ -90,7 +94,7 @@ class PaylukReleaseAdapter:
             owned = True
         try:
             try:
-                record = await asyncio.wait_for(
+                await asyncio.wait_for(
                     api.confirm_delivery(escrow_id, buyer_id=buyer_customer_id),
                     timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
                 )
@@ -100,21 +104,18 @@ class PaylukReleaseAdapter:
             except Exception:
                 outcome = "pending"
 
-            from datetime import datetime
-            record_updated = None
-            if isinstance(record.data, dict) and record.data.get("updatedAt"):
-                try:
-                    record_updated = datetime.fromisoformat(record.data["updatedAt"].replace("Z", "+00:00"))
-                except Exception:
-                    record_updated = None
-
-            observed_at = max(now, min(record_updated, utcnow())) if record_updated else now
+            observed_at = submitted_at
+            event_id = (
+                f"payluk:release:{escrow_id}"
+                if outcome == "approved"
+                else f"payluk:release:pending:{submission.reference}"
+            )
             approval = None
             if outcome == "approved":
                 from api.modules.commerce.item_release import TrustedRelease
                 approval = TrustedRelease(
                     provider="payluk",
-                    event_id=f"payluk:release:{escrow_id}",
+                    event_id=event_id,
                     operation_id=f"payluk:release:{submission.reference}",
                     item_id=submission.item_id,
                     coverage_version=submission.coverage_version,
@@ -127,7 +128,7 @@ class PaylukReleaseAdapter:
             return {
                 "provider": "payluk",
                 "reference": submission.reference,
-                "event_id": f"payluk:release:{escrow_id}",
+                "event_id": event_id,
                 "outcome": outcome,
                 "observed_at": observed_at,
                 "approval": approval,
@@ -150,6 +151,7 @@ class PaylukReleaseAdapter:
                     "outcome": "pending",
                     "observed_at": now,
                 }
+            submitted_at = intent.submitted_at or now
             item = db.get(LedgerItem, intent.item_id)
             order = db.get(CheckoutOrder, item.order_id) if item else None
             attempt = db.scalar(
@@ -168,7 +170,7 @@ class PaylukReleaseAdapter:
                     "reference": reference,
                     "event_id": f"payluk:lookup:no_binding:{reference}",
                     "outcome": "pending",
-                    "observed_at": now,
+                    "observed_at": submitted_at,
                 }
             escrow_id = binding.escrow_id
             buyer_id = order.buyer_id
@@ -188,35 +190,25 @@ class PaylukReleaseAdapter:
                 record = await api.escrow(expected.token)
                 state = record.data.get("state")
                 status = record.data.get("status")
-                updated_at_str = record.data.get("updatedAt")
-                record_updated = None
-                if updated_at_str:
-                    from datetime import datetime
-                    try:
-                        record_updated = datetime.fromisoformat(updated_at_str.replace("Z", "+00:00"))
-                    except Exception:
-                        record_updated = None
-
-                submitted_at = intent.submitted_at or now
-                if record_updated:
-                    observed_at = max(submitted_at, min(record_updated, now))
-                else:
-                    observed_at = submitted_at
-
                 if state == "CLOSED" or status in {"COMPLETED", "CLAIMED"}:
                     outcome = "approved"
                 else:
                     outcome = "pending"
             except Exception:
                 outcome = "pending"
-                observed_at = now
 
+            observed_at = submitted_at
+            event_id = (
+                f"payluk:release:{escrow_id}"
+                if outcome == "approved"
+                else f"payluk:release:pending:{reference}"
+            )
             approval = None
             if outcome == "approved" and intent:
                 from api.modules.commerce.item_release import TrustedRelease
                 approval = TrustedRelease(
                     provider="payluk",
-                    event_id=f"payluk:release:{escrow_id}",
+                    event_id=event_id,
                     operation_id=f"payluk:release:{reference}",
                     item_id=intent.item_id,
                     coverage_version=intent.coverage_version,
@@ -229,7 +221,7 @@ class PaylukReleaseAdapter:
             return {
                 "provider": "payluk",
                 "reference": reference,
-                "event_id": f"payluk:release:{escrow_id}",
+                "event_id": event_id,
                 "outcome": outcome,
                 "observed_at": observed_at,
                 "approval": approval,

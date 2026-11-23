@@ -220,9 +220,10 @@ class StagingAPI:
     ):
         """Customer initiates payout/withdrawal to Nigerian bank account."""
         from uuid import uuid4
+        from api.infrastructure.payluk_json import canonical
         ref = reference or f"WD_{uuid4().hex[:16]}"
         payload = {
-            "amount": major_units(amount_minor),
+            "amount": Decimal(major_units(amount_minor)),
             "reference": ref,
             "transactionType": "withdrawal",
             "currency": "NGN",
@@ -237,7 +238,7 @@ class StagingAPI:
             "POST",
             "/v1/payment/create-intent",
             customer_id=identifier(customer_id),
-            json=payload,
+            content=canonical(payload).encode(),
             json_content=True,
         )
         if not isinstance(data, dict):
@@ -256,7 +257,5 @@ class StagingAPI:
             json=payload,
             json_content=True,
         )
-        if not isinstance(data, dict):
-            raise PaylukAPIUnavailable()
-        return CanonicalRecord(data)
+        return CanonicalRecord(data if isinstance(data, dict) else {"raw": data})
 

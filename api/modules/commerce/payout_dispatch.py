@@ -139,7 +139,7 @@ async def _process_event(factory, event_id, *, adapters=None, now=None):
                 payout_adapters.execute(
                     factory, ident, adapter, lookup_only=lookup_only
                 ),
-                timeout=settings.PAYOUT_IO_TIMEOUT_SECONDS,
+                timeout=max(settings.PAYOUT_IO_TIMEOUT_SECONDS, 30),
             )
         except TimeoutError:
             with factory.begin() as db:
