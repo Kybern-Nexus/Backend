@@ -54,3 +54,21 @@ class Quote(Command):
 class Book(Command):
     option_id: UUID
     expected_wallet_debit_minor: int = Field(strict=True, ge=0, le=9007199254740991)
+    order_id: UUID | None = None
+
+
+class CheckoutAddress(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    recipient: str = Field(min_length=2, max_length=100)
+    phone: str = Field(pattern=r"^\+?[0-9]{7,15}$", repr=False)
+    line: str = Field(min_length=8, max_length=300)
+    city: str = Field(min_length=2, max_length=100)
+    state: str = Field(min_length=2, max_length=100)
+    country: Literal["NG"] = "NG"
+
+
+class CheckoutRates(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    client_id: UUID
+    store_id: UUID
+    address: CheckoutAddress

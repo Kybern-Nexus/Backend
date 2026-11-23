@@ -7,6 +7,8 @@ __pycache__/
 # Environment variables and settings
 .env
 *.env
+.env.*
+!.env.*.example
 
 # Virtual environment directories
 venv/
@@ -78,6 +80,7 @@ homepage.MD
 
 # Generated Compose development credentials
 .env.compose
+.env.integration
 
 # Local VFS image repacking workaround
 compose.vfs.yaml

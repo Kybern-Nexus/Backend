@@ -81,7 +81,7 @@ def overview(
         "allowed_cities": settings.SHIPPING_ALLOWED_CITIES,
         "allowed_states": settings.SHIPPING_ALLOWED_STATES,
         "booking_available": settings.SHIPPING_BOOKING_ENABLED,
-        "checkout_usable": False,
+        "checkout_usable": bool(settings.SHIPPING_ENABLED),
         "operations": [service.view(row, settings) for row in values],
         "bookings": [
             {
@@ -203,3 +203,94 @@ async def quote(
     result = await service.prepare(SessionLocal, actor, "quote", body, settings)
     response.headers.update(PRIVATE)
     return result
+
+
+@router.post("/checkout-rates", dependencies=[Depends(limit)])
+async def checkout_rates(
+    body: schemas.CheckoutRates,
+    request: Request,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    enabled()
+    check_csrf(request, db)
+    actor = user.id
+    db.rollback()
+    result = await service.checkout_rates(SessionLocal, actor, body, settings)
+    response.headers.update(PRIVATE)
+    return result
+
+
+@router.get("/orders/{order_id}/prefill")
+def order_prefill(
+    order_id: UUID,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    enabled()
+    response.headers.update(PRIVATE)
+    _, store = service.owner(db, user.id)
+    from api.modules.commerce.order_models import CheckoutOrder
+
+    order = db.get(CheckoutOrder, order_id)
+    if (
+        not order
+        or order.store_id != store.id
+        or order.status != "paid"
+        or (order.snapshot.get("fulfilment") or {}).get("method") != "delivery"
+    ):
+        raise HTTPException(
+            404, "Paid delivery order unavailable for shipping booking", headers=PRIVATE
+        )
+    fulfilment_info = order.snapshot.get("fulfilment") or {}
+    address = fulfilment_info.get("address") or {}
+    items = order.snapshot.get("items") or []
+    existing_booking = db.scalar(
+        select(ShippingBooking)
+        .where(
+            ShippingBooking.order_id == order.id,
+            ShippingBooking.store_id == store.id,
+        )
+        .order_by(ShippingBooking.created_at.desc())
+        .limit(1)
+    )
+    cursor = (
+        db.get(ShippingTrackingCursor, existing_booking.id)
+        if existing_booking
+        else None
+    )
+    return {
+        "order_id": str(order.id),
+        "order_reference": order.reference,
+        "recipient_address": {
+            "label": address.get("recipient") or f"Order {order.reference}",
+            "phone": address.get("phone") or "",
+            "line": address.get("line") or "",
+            "city": address.get("city") or "",
+            "state": address.get("state") or "",
+        },
+        "store_address": getattr(store, "address", None) or "",
+        "package_items": [
+            {
+                "name": item.get("product_name", "Item")[:100],
+                "description": (
+                    f"{item.get('product_name', 'Item')} - {item.get('variant_name', 'Standard')}"
+                )[:300],
+                "unit_amount_minor": int(item.get("total_minor", 100000)),
+                "quantity": 1,
+            }
+            for item in items
+        ],
+        "booking": (
+            {
+                **booking.view(existing_booking, settings),
+                "tracking": tracking.view(
+                    db, existing_booking, settings, cursor=cursor
+                ),
+            }
+            if existing_booking
+            else None
+        ),
+    }

@@ -117,7 +117,7 @@ def public(db, ident):
     return {**data, "accepting_orders": store.accepting_orders}
 
 
-def snapshot(db, store, choice):
+def snapshot(db, store, choice, *, buyer_id=None):
     if choice is None:
         return {"status": "unresolved", "method": None, "fee_minor": None}
     data = view(db, store, lock=True)
@@ -126,6 +126,62 @@ def snapshot(db, store, choice):
     terms = data["terms"][choice.method]
     if not terms["enabled"]:
         reject("This fulfilment option is unavailable.")
+    if choice.method == "delivery" and choice.shipping_quote_id is not None:
+        if (
+            terms["coverage"] == "states"
+            and choice.address.state not in terms["states"]
+        ):
+            reject("This store does not deliver to the selected state.")
+        from api.infrastructure.jobs.models import utcnow
+        from api.modules.shipping import crypto as ship_crypto, service as ship_service
+        from api.modules.shipping.models import ShippingOperation
+        from api.v1.utils.config import settings
+        import json
+
+        if not settings.SHIPPING_ENABLED or buyer_id is None:
+            reject("Live shipping quotes are unavailable.")
+        op = db.get(ShippingOperation, choice.shipping_quote_id)
+        if (
+            not op
+            or op.actor_id != buyer_id
+            or op.store_id != store.id
+            or op.kind != "quote"
+            or op.state != "complete"
+            or op.scope != ship_service.scope(settings)
+            or op.expires_at <= utcnow()
+        ):
+            reject("This shipping quote expired or is unavailable. Request fresh rates.")
+        decrypted = json.loads(
+            ship_crypto.open_text(
+                op.encrypted_response, ship_service.aad(op, "response"), settings
+            )
+        )
+        options = decrypted.get("public", {}).get("options", [])
+        option = next(
+            (o for o in options if o.get("option_id") == str(choice.shipping_option_id)),
+            None,
+        )
+        if not option:
+            reject("The selected courier option is unavailable. Request fresh rates.")
+        quoted_fee = option["customer_rate_minor"]
+        if quoted_fee != choice.expected_fee_minor:
+            reject("The shipping rate changed. Review the current courier rate.")
+        terms = {
+            **terms,
+            "fee_minor": quoted_fee,
+            "shipping_quote_id": str(op.id),
+            "shipping_option_id": str(choice.shipping_option_id),
+            "courier_name": option.get("courier_name"),
+            "delivery_estimate": option.get("delivery_estimate"),
+        }
+        return {
+            "method": choice.method,
+            "settings_revision": data["revision"],
+            "status": "confirmed",
+            "fee_minor": quoted_fee,
+            "terms": terms,
+            "address": choice.address.model_dump(mode="json") if choice.address else None,
+        }
     if terms["fee_minor"] != choice.expected_fee_minor:
         reject("The fulfilment fee changed. Review the current fee.")
     if choice.method == "delivery":

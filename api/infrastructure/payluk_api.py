@@ -134,17 +134,29 @@ class StagingAPI:
             raise PaylukAPIUnavailable()
         return CanonicalRecord(items[0])
 
-    async def create_standard(self, *, seller_id, amount_minor, purpose, max_delivery_days=7):
+    async def create_standard(
+        self,
+        *,
+        seller_id,
+        amount_minor,
+        purpose,
+        max_delivery_days=7,
+        additional_fee_minor: int = 0,
+    ):
         """Low-level staging contract probe. Caller commits its create fence first.
 
         This alone is not an accepted MartsPlaza checkout quote or funds adapter.
         """
         if type(amount_minor) is not int or amount_minor < 100000 or amount_minor > MAX_MINOR:
             raise ValueError("Standard escrow amount is below the provider minimum")
+        if type(additional_fee_minor) is not int or not 0 <= additional_fee_minor <= MAX_MINOR:
+            raise ValueError("Invalid additional fee amount")
         if not isinstance(purpose, str) or not 1 <= len(purpose) <= 120 or type(max_delivery_days) is not int or not 1 <= max_delivery_days <= 365:
             raise ValueError("Invalid escrow terms")
         fields = {"amount": major_units(amount_minor), "purpose": purpose, "whoPays": "seller",
                   "maxDelivery": str(max_delivery_days), "deliveryTimeline": "days", "totalQuantity": "1"}
+        if additional_fee_minor > 0:
+            fields["additionalFee"] = major_units(additional_fee_minor)
         data = await self._request("POST", "/v1/escrow/create", customer_id=seller_id,
                                    files={name: (None, value) for name, value in fields.items()})
         if not isinstance(data, dict):

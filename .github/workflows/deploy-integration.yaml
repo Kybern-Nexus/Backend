@@ -1,0 +1,53 @@
+name: Deploy Integration to EC2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Authenticate to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          username: ${{ secrets.REGISTRY_USER }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build and push integration image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ifeoluwashola/martsplaza-backend:integration
+            ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deploy to EC2 via SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          install -m 600 <(printf '%s\n' "$SSH_PRIVATE_KEY") /tmp/ec2_deploy_key
+          scp -i /tmp/ec2_deploy_key -o StrictHostKeyChecking=accept-new compose.integration.yaml "$EC2_USER@$EC2_HOST:/opt/martsplaza-integration/compose.integration.yaml"
+          ssh -i /tmp/ec2_deploy_key -o StrictHostKeyChecking=accept-new "$EC2_USER@$EC2_HOST" '
+            set -euo pipefail
+            cd /opt/martsplaza-integration
+            docker compose -f compose.integration.yaml --env-file .env.integration pull
+            docker compose -f compose.integration.yaml --env-file .env.integration up -d --remove-orphans
+          '
+          rm -f /tmp/ec2_deploy_key

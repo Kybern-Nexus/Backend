@@ -1,6 +1,7 @@
 """Explicit seller facts; missing fee/timing is never inferred as free/fast."""
 
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -129,11 +130,19 @@ class Choice(Input):
     expected_settings_revision: int = Field(ge=0)
     expected_fee_minor: Fee | None = None
     address: Address | None = None
+    shipping_quote_id: UUID | None = None
+    shipping_option_id: UUID | None = None
 
     @model_validator(mode="after")
     def address_for_delivery(self):
         if self.method == "delivery" and self.address is None:
             raise ValueError("Delivery requires a recipient address")
-        if self.method == "pickup" and self.address is not None:
+        if self.method == "pickup" and (
+            self.address is not None
+            or self.shipping_quote_id is not None
+            or self.shipping_option_id is not None
+        ):
             raise ValueError("A recipient delivery address is not needed for pickup")
+        if (self.shipping_quote_id is None) != (self.shipping_option_id is None):
+            raise ValueError("Select both a shipping quote and courier option")
         return self

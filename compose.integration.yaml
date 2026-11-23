@@ -1,0 +1,228 @@
+name: martsplaza-integration
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+    mode: non-blocking
+    max-buffer-size: 1m
+
+x-app-base: &app-base
+  image: ${MARTSPLAZA_IMAGE:-ifeoluwashola/martsplaza-backend:integration}
+  env_file:
+    - .env.integration
+  logging: *default-logging
+  networks:
+    - default
+
+x-worker-base: &worker-base
+  <<: *app-base
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  healthcheck:
+    test:
+      - CMD
+      - venv/bin/python
+      - -c
+      - import pathlib; assert any('celery' in p.read_text(errors='ignore') for p in pathlib.Path('/proc').glob('[0-9]*/cmdline'))
+    interval: 30s
+    timeout: 5s
+    retries: 5
+    start_period: 20s
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.5
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *default-logging
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms256m -Xmx256m
+      action.destructive_requires_name: "true"
+    volumes:
+      - search-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - default
+
+  migrate:
+    <<: *app-base
+    restart: "no"
+    mem_limit: 256m
+    command:
+      - venv/bin/python
+      - -m
+      - alembic
+      - upgrade
+      - head
+
+  api:
+    <<: *app-base
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      OTEL_SERVICE_NAME: martsplaza-api
+    ports:
+      - 127.0.0.1:${MP_API_PORT:-8000}:8000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - venv/bin/python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json', timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  worker:
+    <<: *worker-base
+    mem_limit: 256m
+    environment:
+      OTEL_SERVICE_NAME: martsplaza-worker
+      WORKER_ROLE: worker
+    command:
+      - venv/bin/celery
+      - -A
+      - api.infrastructure.worker:app
+      - worker
+      - --queues=${TASK_QUEUE:-martsplaza.tasks.v1}
+      - --pool=solo
+      - --concurrency=1
+      - --hostname=integ-worker@%h
+      - --loglevel=INFO
+      - --without-gossip
+      - --without-mingle
+
+  worker-dialogue:
+    <<: *worker-base
+    mem_limit: 192m
+    environment:
+      OTEL_SERVICE_NAME: martsplaza-worker
+      WORKER_ROLE: dialogue
+    command:
+      - venv/bin/celery
+      - -A
+      - api.infrastructure.worker:app
+      - worker
+      - --queues=${TASK_QUEUE:-martsplaza.tasks.v1}.${DIALOGUE_QUEUE_SUFFIX:-dialogue}
+      - --pool=solo
+      - --concurrency=1
+      - --hostname=integ-dialogue@%h
+      - --loglevel=INFO
+      - --without-gossip
+      - --without-mingle
+
+  worker-notifications:
+    <<: *worker-base
+    mem_limit: 192m
+    environment:
+      OTEL_SERVICE_NAME: martsplaza-worker
+      WORKER_ROLE: notifications
+    command:
+      - venv/bin/celery
+      - -A
+      - api.infrastructure.worker:app
+      - worker
+      - --queues=${TASK_QUEUE:-martsplaza.tasks.v1}.${NOTIFICATION_QUEUE_SUFFIX:-notifications}
+      - --pool=solo
+      - --concurrency=1
+      - --hostname=integ-notifications@%h
+      - --loglevel=INFO
+      - --without-gossip
+      - --without-mingle
+
+  worker-search:
+    <<: *worker-base
+    mem_limit: 192m
+    environment:
+      OTEL_SERVICE_NAME: martsplaza-worker
+      WORKER_ROLE: search
+    command:
+      - venv/bin/celery
+      - -A
+      - api.infrastructure.worker:app
+      - worker
+      - --queues=${TASK_QUEUE:-martsplaza.tasks.v1}.${SEARCH_QUEUE_SUFFIX:-search}
+      - --pool=solo
+      - --concurrency=1
+      - --hostname=integ-search@%h
+      - --loglevel=INFO
+      - --without-gossip
+      - --without-mingle
+
+  dispatcher:
+    <<: *app-base
+    restart: unless-stopped
+    mem_limit: 192m
+    stop_grace_period: 45s
+    environment:
+      OTEL_SERVICE_NAME: martsplaza-dispatcher
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command:
+      - venv/bin/python
+      - -m
+      - api.infrastructure.jobs.pump
+    healthcheck:
+      test:
+        - CMD
+        - venv/bin/python
+        - -c
+        - from pathlib import Path; import time, os; p=Path('/tmp/martsplaza-outbox-heartbeat'); assert p.exists() and time.time()-p.stat().st_mtime < max(30, 3*float(os.environ.get('OUTBOX_POLL_SECONDS', '1')))
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  indexer:
+    <<: *app-base
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      OTEL_SERVICE_NAME: martsplaza-indexer
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      elasticsearch:
+        condition: service_healthy
+    command:
+      - venv/bin/python
+      - -m
+      - api.modules.search.pump
+      - run
+    healthcheck:
+      test:
+        - CMD
+        - venv/bin/python
+        - -c
+        - from pathlib import Path; import time; p=Path('/tmp/martsplaza-search-heartbeat'); assert p.exists() and time.time()-p.stat().st_mtime < 30
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+volumes:
+  search-data:
+
+networks:
+  default:
+    name: martsplaza-integration

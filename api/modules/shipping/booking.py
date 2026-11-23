@@ -76,6 +76,8 @@ def view(row, config):
         "id": str(row.id),
         "quote_id": str(row.quote_id),
         "option_id": str(row.option_id),
+        "order_id": str(row.order_id) if row.order_id else None,
+        "tracking_reference": row.provider_id if row.state in {"submitted", "verified"} else None,
         "state": row.state,
         "environment": row.environment,
         "created_at": row.created_at,
@@ -207,6 +209,17 @@ async def book(factory, actor, quote_id, command, config, *, adapter=None):
             "origin_address": addresses[0],
             "destination_address": addresses[1],
         }
+        if command.order_id is not None:
+            from api.modules.commerce.order_models import CheckoutOrder
+
+            order = db.get(CheckoutOrder, command.order_id)
+            if (
+                not order
+                or order.store_id != quote.store_id
+                or order.status != "paid"
+                or (order.snapshot.get("fulfilment") or {}).get("method") != "delivery"
+            ):
+                service.reject("Order is unavailable for courier booking", 409)
         lease = service.reserve(db, config)
         row = Booking(
             id=uuid4(),
@@ -214,6 +227,7 @@ async def book(factory, actor, quote_id, command, config, *, adapter=None):
             quote_id=quote.id,
             actor_id=actor,
             store_id=quote.store_id,
+            order_id=command.order_id,
             client_id=command.client_id,
             option_id=command.option_id,
             scope=service.scope(config),

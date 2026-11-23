@@ -72,14 +72,22 @@ def binding(db, user_id, config):
 def context(db, buyer, order_id, config):
     order = orders.owned(db, buyer, order_id, lock=True)
     items = order.snapshot["items"]
+    fulfilment_info = order.snapshot.get("fulfilment") or {}
+    delivery_minor = (
+        order.snapshot.get("fulfilment_fee_minor") or 0
+        if fulfilment_info.get("method") == "delivery"
+        else 0
+    )
     if (
         len(items) != 1
         or order.snapshot.get("store_credit")
-        or order.snapshot.get("known_total_minor") != items[0]["total_minor"]
+        or type(delivery_minor) is not int
+        or delivery_minor < 0
+        or order.snapshot.get("known_total_minor") != items[0]["total_minor"] + delivery_minor
         or items[0]["total_minor"] < config.PAYLUK_STANDARD_MINIMUM_MINOR
     ):
         reject(
-            "Checkout needs one order line, no delivery charge or store credit, and at least ₦1,000"
+            "Checkout needs one order line, no store credit, and at least ₦1,000"
         )
     merchant = db.get(Store, order.store_id).owner_id
     if merchant == buyer:
@@ -145,8 +153,15 @@ async def advance(
             )
             db.add(row)
             phase, attempt_id = "create", None
-            amount, seller, purpose = (
-                order.snapshot["known_total_minor"],
+            fulfilment_info = order.snapshot.get("fulfilment") or {}
+            delivery_minor = (
+                order.snapshot.get("fulfilment_fee_minor") or 0
+                if fulfilment_info.get("method") == "delivery"
+                else 0
+            )
+            amount, additional_fee, seller, purpose = (
+                order.snapshot["items"][0]["total_minor"],
+                delivery_minor,
                 customers[1].customer_id,
                 escrow_purpose(order),
             )
@@ -160,6 +175,7 @@ async def advance(
                     amount_minor=amount,
                     purpose=purpose,
                     max_delivery_days=7,
+                    additional_fee_minor=additional_fee,
                 ),
                 config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
             )
