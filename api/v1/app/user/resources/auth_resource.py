@@ -11,6 +11,7 @@ from api.v1.app.user.schemas.requests.user import (
     VerifyEmail,
     PasswordResetEmail,
     PasswordUpdate,
+    PasswordSetup,
     SelectRoleRequest,
 )
 from api.v1.utils.logger import logger
@@ -242,7 +243,7 @@ async def upgrade_role(
 
 @router.post("/password/setup", status_code=status.HTTP_200_OK, summary="Setup password for social users")
 async def setup_password(
-    password_data: PasswordUpdate,
+    password_data: PasswordSetup,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ) -> dict:

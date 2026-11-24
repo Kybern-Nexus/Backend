@@ -1,6 +1,10 @@
 name: Deploy Integration to EC2
 
 on:
+  push:
+    branches: development
+  pull_request:
+    branches: development
   workflow_dispatch:
 
 permissions:
@@ -29,7 +33,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          push: true
+          push: ${{ github.event_name == 'push' }}
           tags: |
             ifeoluwashola/martsplaza-backend:integration
             ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
@@ -37,6 +41,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Deploy to EC2 via SSH
+        if: github.event_name == 'push'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
           EC2_HOST: ${{ secrets.EC2_HOST }}

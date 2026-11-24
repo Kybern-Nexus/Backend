@@ -68,6 +68,23 @@ class PasswordUpdate(BaseModel):
         return self
 
 
+class PasswordSetup(BaseModel):
+    hashed_password: str = Field(
+        ..., min_length=8, max_length=128, description="User's new password."
+    )
+    confirm_password: str = Field(..., description="Confirmation of the new password.")
+
+    @field_validator("hashed_password")
+    def validate_password_strength(cls, value):
+        return validate_password(value)
+
+    @model_validator(mode="after")
+    def check_passwords_match(self) -> "PasswordSetup":
+        if self.hashed_password != self.confirm_password:
+            raise ValueError("Passwords do not match")
+        return self
+
+
 class VerifyEmail(BaseModel):
     token: str
 

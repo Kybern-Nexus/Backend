@@ -274,6 +274,21 @@ def affinity(db, user_id, chosen):
     return dict(weights)
 
 
+_CATEGORY_ALIASES = {
+    "fashion": ("fashion",),
+    "home & living": ("home & living", "home", "living"),
+    "electronics": ("electronics",),
+    "food & groceries": ("food & groceries", "food", "grocer"),
+    "beauty": ("beauty",),
+    "books & more": ("books & more", "book"),
+}
+
+
+def _category_prefixes(category: str) -> tuple[str, ...]:
+    key = category.strip().lower()
+    return _CATEGORY_ALIASES.get(key, (key,))
+
+
 def feed(
     db,
     *,
@@ -316,7 +331,16 @@ def feed(
     if store_id:
         filters.append(Store.id == store_id)
     if category:
-        filters.append(CatalogProduct.category == category)
+        if ">" in category:
+            filters.append(CatalogProduct.category == category)
+        else:
+            prefixes = _category_prefixes(category)
+            filters.append(
+                or_(
+                    CatalogProduct.category == category,
+                    *[func.lower(CatalogProduct.category).startswith(p) for p in prefixes],
+                )
+            )
     base = (
         select(CatalogProduct)
         .join(Store, Store.id == CatalogProduct.store_id)
@@ -388,7 +412,24 @@ def search(db, base, scope, q, category, store_id, weights, page, size):
             reject("Choose a smaller location area before searching.", 422)
         filters.append({"terms": {"store_id": [str(ident) for ident in ids]}})
     if category:
-        filters.append({"term": {"category": category}})
+        if ">" in category:
+            filters.append({"term": {"category": category}})
+        else:
+            prefixes = _category_prefixes(category)
+            filters.append(
+                {
+                    "bool": {
+                        "should": [
+                            {"term": {"category": category}},
+                            *[
+                                {"wildcard": {"category": {"value": f"{p}*", "case_insensitive": True}}}
+                                for p in prefixes
+                            ],
+                        ],
+                        "minimum_should_match": 1,
+                    }
+                }
+            )
     tokens = [t for t in q.split() if len(t) >= 3][:5]
     should_clauses = [
         {

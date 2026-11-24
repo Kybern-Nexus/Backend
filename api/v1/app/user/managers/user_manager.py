@@ -30,6 +30,8 @@ class UserManager:
             "role": user.role.name if user.role else None,
             "email_verified": user.email_verified,
             "auth_provider": user.auth_provider,
+            "phone": user.phone,
+            "has_password": bool(user.hashed_password),
             "created_at": user.created_at,
         }
 
