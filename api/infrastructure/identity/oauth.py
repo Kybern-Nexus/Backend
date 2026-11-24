@@ -234,8 +234,12 @@ def callback(request: Request, db: Session = Depends(get_db)):
             select(User).where(User.email == info["email"]).with_for_update()
         ).scalar_one_or_none()
         if existing_user:
-            # Matching email is not an authenticated account-link operation.
-            return failure('account_link_required')
+            if not existing_user.is_active or existing_user.deleted_at:
+                return failure('account_unavailable')
+            if not existing_user.email_verified:
+                existing_user.email_verified = True
+            user = existing_user
+            db.add(OAuthIdentity(subject=info["sub"], user_id=user.id))
         else:
             name = str(info.get("name") or "Customer").split(" ", 1)
             user = User(
