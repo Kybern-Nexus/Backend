@@ -13,6 +13,7 @@ async def send_email(
     *,
     cta_url: str | None = None,
     cta_label: str | None = None,
+    footer_reason: str | None = None,
 ):
     sender = settings.SMTP_FROM or settings.SMTP_USER
     if not settings.SMTP_HOST or not sender:
@@ -22,9 +23,22 @@ async def send_email(
     message["From"] = sender
     message["To"] = to_email
     message["Subject"] = subject
-    message.set_content(body)
+    plain_body = f"{body.rstrip()}\n\n{cta_url}" if cta_url and cta_url not in body else body
+    message.set_content(plain_body)
+    logo_url = (
+        f"{settings.FRONTEND_URL.rstrip('/')}/assets/orange-mark.png"
+        if getattr(settings, "FRONTEND_URL", None)
+        else None
+    )
+    html_kwargs = {
+        "cta_url": cta_url,
+        "cta_label": cta_label,
+        "logo_url": logo_url,
+    }
+    if footer_reason:
+        html_kwargs["footer_reason"] = footer_reason
     message.add_alternative(
-        render_martsplaza_email(subject, body, cta_url=cta_url, cta_label=cta_label),
+        render_martsplaza_email(subject, body, **html_kwargs),
         subtype="html",
     )
 

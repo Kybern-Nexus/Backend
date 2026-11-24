@@ -11,6 +11,7 @@ from api.v1.database.db import get_db
 from api.v1.utils.config import settings
 from api.v1.utils.passwords import pwd_context
 from api.v1.app.user.models.user_model import User
+from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.schemas.requests.user import SignInUser
 from . import sessions, csrf
 from .guests import claim_for_sign_in
@@ -37,13 +38,24 @@ def check_csrf(request, db):
         ) from None
 
 
-def user_payload(user):
+def user_payload(user, db: Session | None = None):
+    has_store = False
+    if db is not None:
+        has_store = (
+            db.execute(
+                select(Store.id)
+                .where(Store.owner_id == user.id, Store.deleted_at.is_(None))
+                .limit(1)
+            ).scalar_one_or_none()
+            is not None
+        )
     return {
         "id": str(user.id),
         "email": user.email,
         "first_name": user.first_name,
         "last_name": user.last_name,
         "role": user.role.value,
+        "has_store": has_store,
     }
 
 
@@ -79,9 +91,13 @@ def csrf_bootstrap(request: Request, response: Response, db: Session = Depends(g
 
 
 @router.get("/session")
-def read_session(response: Response, user: User = Depends(current_user)):
+def read_session(
+    response: Response,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
     response.headers.update(PRIVATE)
-    return {"user_data": user_payload(user)}
+    return {"user_data": user_payload(user, db)}
 
 
 @router.post("/login", dependencies=[Depends(login_limiter)])
@@ -132,7 +148,7 @@ def login(
             previous.revoked_at = sessions.utcnow()
         claim_for_sign_in(db, request.cookies.get(GUEST_COOKIE), user.id)
         pair = sessions.create(db, user, settings)
-        payload = user_payload(user)
+        payload = user_payload(user, db)
         db.commit()
         sessions.set_cookies(response, pair, settings)
         response.delete_cookie(

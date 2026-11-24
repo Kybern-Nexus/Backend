@@ -43,10 +43,33 @@ def action(db, user, purpose):
 
 async def deliver(email, token, purpose):
     path = "verify-successful" if purpose == "verify" else "reset-password"
+    action_url = f"{settings.FRONTEND_URL.rstrip('/')}/{path}?token={token}"
+    if purpose == "verify":
+        subject = "Welcome to MartsPlaza! Please verify your email address."
+        body = (
+            "Thanks for signing up with MartsPlaza.\n\n"
+            "Before you can start exploring the best deals and offers, we just need to make sure "
+            "this email belongs to you. Click the button below to verify your email address.\n\n"
+            "If you didn't create an account with us, no worries—you can safely ignore this email."
+        )
+        cta_label = "Verify email address"
+        footer_reason = "You're receiving this email because you created an account on MartsPlaza."
+    else:
+        subject = "Reset your MartsPlaza password"
+        body = (
+            "We received a request to reset the password for your MartsPlaza account.\n\n"
+            "Click the button below to choose a new password. For your security, this link expires in 1 hour.\n\n"
+            "If you didn't request a password reset, you can safely ignore this email—your current password will remain unchanged."
+        )
+        cta_label = "Reset your password"
+        footer_reason = "You're receiving this email because a password reset was requested for your MartsPlaza account."
     delivered = await send_email(
         to_email=email,
-        subject="Verify your email" if purpose == "verify" else "Reset your password",
-        body=f"Open {settings.FRONTEND_URL.rstrip('/')}/{path}?token={token}",
+        subject=subject,
+        body=body,
+        cta_url=action_url,
+        cta_label=cta_label,
+        footer_reason=footer_reason,
     )
 
     # Keep unknown/known-address responses indistinguishable on SMTP failure.
@@ -234,7 +257,7 @@ def change_role(db, user, role, response, previous):
         strength=previous.strength,
         authenticated_at=previous.authenticated_at,
     )
-    payload = user_payload(user)
+    payload = user_payload(user, db)
     db.commit()
     sessions.set_cookies(response, pair, settings)
     return {"message": "Role updated", "user_data": payload}
@@ -247,7 +270,6 @@ def upgrade(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    recent(request)
     user = db.execute(
         select(User).where(User.id == user.id).with_for_update()
     ).scalar_one()

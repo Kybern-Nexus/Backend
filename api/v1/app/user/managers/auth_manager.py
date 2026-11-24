@@ -256,8 +256,15 @@ class AuthManager:
         reset_link = f"{FRONTEND_URL}/reset-password?token={token}"
         await send_email(
             to_email=user.email,
-            subject="Reset your password",
-            body=f"Please click the following link to reset your password: {reset_link}"
+            subject="Reset your MartsPlaza password",
+            body=(
+                "We received a request to reset the password for your MartsPlaza account.\n\n"
+                "Click the button below to choose a new password. For your security, this link expires in 1 hour.\n\n"
+                "If you didn't request a password reset, you can safely ignore this email—your current password will remain unchanged."
+            ),
+            cta_url=reset_link,
+            cta_label="Reset your password",
+            footer_reason="You're receiving this email because a password reset was requested for your MartsPlaza account.",
         )
 
         return {"message": "If the email exists in our system, a password reset link will be sent."}
@@ -275,8 +282,15 @@ class AuthManager:
         reset_link = f"{FRONTEND_URL}/reset-password?token={token}"
         await send_email(
             to_email=user.email,
-            subject="Reset your password",
-            body=f"Please click the following link to reset your password: {reset_link}"
+            subject="Reset your MartsPlaza password",
+            body=(
+                "We received a request to reset the password for your MartsPlaza account.\n\n"
+                "Click the button below to choose a new password. For your security, this link expires in 1 hour.\n\n"
+                "If you didn't request a password reset, you can safely ignore this email—your current password will remain unchanged."
+            ),
+            cta_url=reset_link,
+            cta_label="Reset your password",
+            footer_reason="You're receiving this email because a password reset was requested for your MartsPlaza account.",
         )
 
         return {"message": "If the email exists in our system, a password reset link will be sent."}
