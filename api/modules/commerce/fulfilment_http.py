@@ -31,6 +31,14 @@ def update_merchant(
     return result
 
 
+@router.get("/saved-address")
+def read_saved_address(
+    response: Response, user=Depends(current_user), db: Session = Depends(get_db)
+):
+    response.headers.update(PRIVATE)
+    return fulfilment.saved_address(db, user)
+
+
 @router.get("/stores/{store_id}")
 def store_options(store_id: UUID, response: Response, db: Session = Depends(get_db)):
     response.headers.update(PRIVATE)

@@ -8,7 +8,7 @@ from api.infrastructure.identity.sessions import eligible
 from api.v1.app.user.models.user_model import User
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.enums.enums import StoreStatus
-from .models import FulfilmentSettings
+from .models import FulfilmentSettings, CheckoutReview
 from . import fulfilment_schemas as schema
 from .service import reject
 
@@ -213,3 +213,36 @@ def snapshot(db, store, choice, *, buyer_id=None):
         "terms": terms,
         "address": choice.address.model_dump(mode="json") if choice.address else None,
     }
+
+
+def saved_address(db, user):
+    rows = db.scalars(
+        select(CheckoutReview)
+        .where(CheckoutReview.buyer_id == user.id)
+        .order_by(CheckoutReview.created_at.desc())
+        .limit(10)
+    ).all()
+    for row in rows:
+        fulfilment_req = (row.request or {}).get("fulfilment")
+        if not isinstance(fulfilment_req, dict) or fulfilment_req.get("method") != "delivery":
+            continue
+        addr = fulfilment_req.get("address")
+        if not isinstance(addr, dict):
+            continue
+        recipient = str(addr.get("recipient") or "").strip()
+        phone = str(addr.get("phone") or "").strip()
+        line = str(addr.get("line") or "").strip()
+        city = str(addr.get("city") or "").strip()
+        state = str(addr.get("state") or "").strip()
+        if recipient and phone and line and city and state:
+            return {
+                "address": {
+                    "recipient": recipient,
+                    "phone": phone,
+                    "line": line,
+                    "city": city,
+                    "state": state,
+                    "country": "NG",
+                }
+            }
+    return {"address": None}
