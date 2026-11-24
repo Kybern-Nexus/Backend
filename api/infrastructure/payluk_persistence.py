@@ -128,6 +128,17 @@ def onboard_customer(factory, *, actor_id, user_id, consent_version, config, ada
             db.add(row)
             db.flush()
             created = True
+        elif row.customer_id is None and (row.profile_digest != digest or row.state == "review"):
+            row.profile_digest = digest
+            row.consent_version = consent_version
+            row.consent_at = utcnow()
+            row.state = "claimed"
+            row.encrypted_profile = seal(
+                json.dumps(profile.body(), sort_keys=True).encode(),
+                customer_binding(row), config,
+            )
+            db.flush()
+            created = True
         elif row.profile_digest != digest or row.state == "review":
             row.state = "review"
             return {"state": "review_required"}
