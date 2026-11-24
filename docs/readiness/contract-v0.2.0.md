@@ -64,7 +64,7 @@ coverage, or regulatory suitability. Verify those separately before launch.
 | INV-06 | Amounts reconcile from provider payment through order/item quantities, fees, holds, releases, refunds and payouts. Journals balance; no floating-point money or silent rounding loss. |
 | INV-07 | Duplicate/out-of-order provider events cannot duplicate credit, refund, payout, stock movement or business outcomes. Signature and amount/reference checks precede state changes. |
 | INV-08 | Disputed item quantities remain held; unaffected quantities can progress. A release and dispute racing at a deadline cannot both consume the same allocation. |
-| INV-09 | Payout requests cannot exceed available proceeds, bypass KYC/bank verification, or spend funds earmarked by a concurrent payout. Timeout does not justify blindly resending a transfer. |
+| INV-09 | Payout requests cannot exceed available proceeds, bypass the approved provider-specific verification policy (bank resolution and confirmation for launch Payluk), or spend funds earmarked by a concurrent payout. Timeout does not justify blindly resending a transfer. |
 | INV-10 | Verified handover starts receipt clocks; expected delivery, seller status updates and pickup readiness cannot release money. Return and support-review clocks remain distinct. |
 | INV-11 | Every required authoritative change and its audit/outbox records commit together or roll back. Telemetry outage is independent of this durability. |
 | INV-12 | Learned behaviour, advertising, untrusted content and conversation-model output cannot override policy or expose another store's customer history. |
@@ -167,7 +167,7 @@ proof of total application security.
 ## 7. Operations, privacy and customer readiness
 
 - Select and verify production financial custody/holding, partial allocations,
-  refund/payout and KYC capabilities plus nationwide delivery serviceability.
+  refund/payout and applicable verification capabilities (Payluk bank resolution/confirmation for launch) plus nationwide delivery serviceability.
   Validate actual contracts and applicable Nigerian obligations with qualified
   advisers. Do not infer licensing exemption from terminology or an adapter.
 - Inventory data categories, lawful processing/notice needs, processing vendors,
@@ -198,7 +198,7 @@ limited evidence; they do not mark future requirements complete.
 | G-01 Product correctness | Critical product/PricePal scenarios and invariants pass against release candidate | Product + engineering |
 | G-02 Data/financial integrity | Exact allocations, concurrency, idempotency and reconciliation demonstrated with partner arrangement | Financial integration lead + operations |
 | G-03 Security | ASVS/threat-model evidence, required scans, independent assessment/retest and reviewed residual findings | Security owner |
-| G-04 Provider/legal readiness | Holding/refunds/payout/KYC and delivery evidence, contracts and relevant advice | Product owner + provider/legal owners |
+| G-04 Provider/legal readiness | Holding/refunds/payout/provider-specific verification and delivery evidence, contracts and relevant advice | Product owner + provider/legal owners |
 | G-05 Performance/reliability | Agreed workload/SLO results, queue isolation, outage/recovery tests and cost/capacity limits | DevOps/SRE + engineering |
 | G-06 Disaster recovery/release | Successful restore, migration compatibility, rollout rollback and external-operation reconciliation rehearsal | DevOps/SRE + data owner |
 | G-07 Observability/response | Dashboards, actual alert firing/routing, runbooks, incident exercise and named responders | Operations + service owners |

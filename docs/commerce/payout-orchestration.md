@@ -1,5 +1,14 @@
 # T-03 trusted payout reservation and execution core
 
+Current Payluk integration update (2026-11-24): the public merchant payout flow
+now requires an actual provider fee quote and explicit consent, then reserves
+the complete debit and executes the staged intent once. See
+[seller withdrawal fees](payluk-seller-payout-fees.md). The disabled-adapter and
+503 descriptions below document the original local-only baseline. Current
+Payluk launch eligibility now follows the owner-approved
+[bank-only verification policy](../product/merchant-verification-launch-policy.md),
+with no fabricated KYC approval. Broader provider acceptance remains separate.
+
 Local implementation, 2026-10-27. Live withdrawals and financial release remain
 disabled. This is not a claim of provider custody, bank integration or completed
 T-03 acceptance. Receipt/release-review contracts remain in receipt-confirmation.md.

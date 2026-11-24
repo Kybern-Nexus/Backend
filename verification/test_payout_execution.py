@@ -161,7 +161,7 @@ def test_public_payouts_are_owned_private_and_cannot_activate_verified_facts(
         client.headers["X-CSRF-Token"] = csrf
         blocked = client.post("/api/v1/commerce/payouts", json=payload)
         assert (
-            blocked.status_code == 503
+            blocked.status_code == 422
             and "no-store" in blocked.headers["cache-control"]
         )
         assert (

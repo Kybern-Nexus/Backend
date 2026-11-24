@@ -1,202 +1,194 @@
+"""Payout success requires customer-scoped canonical bank transaction evidence."""
+
 import asyncio
-from datetime import datetime, timezone
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
+import pytest
+from pydantic import SecretStr
+
+from api.infrastructure.jobs.models import utcnow
 from api.infrastructure.payluk_api import CanonicalRecord, PaylukAPIUnavailable
 from api.infrastructure.payluk_payout import PaylukPayoutAdapter
 from api.modules.commerce.payout_adapters import PayoutSubmission
 from api.modules.commerce.payout_dispatch import ADAPTERS
 
 
+@pytest.fixture
+def payout_case():
+    bank = {
+        "bankCode": "058",
+        "accountNumber": "0123456789",
+        "accountName": "Merchant",
+        "bankName": "Bank",
+    }
+    request = PayoutSubmission(
+        "payluk", "WD-recovery", 1000000, 0, 1000000, "NGN", f"payluk:bank:{uuid4()}"
+    )
+    cfg = SimpleNamespace(
+        PAYLUK_VERIFICATION_TIMEOUT_SECONDS=1,
+        PAYLUK_MERCHANT_ID=42,
+        PAYLUK_SECRET_KEY=SecretStr("sk_test_synthetic"),
+        PAYLUK_PUBLIC_KEY=SecretStr("pk_test_synthetic"),
+        PAYLUK_API_BASE_URL="https://staging.api.payluk.ng",
+        PAYLUK_CHECKOUT_BASE_URL="https://staging.live.payluk.ng",
+    )
+    api = AsyncMock()
+    api.create_withdrawal.return_value = CanonicalRecord(
+        {"id": "a" * 24, "reference": request.reference}
+    )
+    # An execution acknowledgement is deliberately insufficient on its own.
+    api.verify_payment.return_value = CanonicalRecord({"status": "success"})
+
+    def transaction(*args, **kwargs):
+        return CanonicalRecord(
+            {
+                "id": "a" * 24,
+                "reference": request.reference,
+                "transactionType": "withdrawal",
+                "creditType": "debit",
+                "currency": "NGN",
+                "amount": 10000,
+                "fee": 0,
+                "status": "success",
+                "customerId": "c" * 24,
+                "withdrawalDetails": bank.copy(),
+                "updatedAt": utcnow().isoformat(),
+                "merchantId": 42,
+                "environment": "test",
+            }
+        )
+
+    api.transaction.side_effect = transaction
+    factory = MagicMock()
+    row = SimpleNamespace(
+        **request.__dict__,
+        created_at=utcnow() - timedelta(hours=1),
+        external_operation_id=None,
+    )
+    factory.return_value.__enter__.return_value.scalar.return_value = row
+    adapter = PaylukPayoutAdapter(cfg, adapter=api, session_factory=factory)
+    with (
+        patch.object(adapter, "_resolve_details", return_value=("c" * 24, bank)),
+        patch.object(
+            adapter, "_prepared_quote", return_value=("a" * 24, row.created_at)
+        ),
+    ):
+        yield adapter, api, request, row, transaction
+
+
 def test_payluk_payout_adapter_registered():
-    assert "payluk" in ADAPTERS
     assert ADAPTERS["payluk"].provider == "payluk"
 
 
-def test_payluk_payout_submit_success():
-    adapter_mock = AsyncMock()
-    adapter_mock.create_withdrawal.return_value = CanonicalRecord(
-        {"id": "w" * 24, "status": "pending", "reference": "WD-123456"}
+@pytest.mark.parametrize("action", ["submit", "lookup"])
+@pytest.mark.parametrize("state", ["success", "pending", "failed", "reversed"])
+def test_exact_canonical_withdrawal_is_required(payout_case, action, state):
+    adapter, api, request, _, record = payout_case
+
+    def canonical(*args, **kwargs):
+        data = record().data
+        data["status"] = (
+            "pending"
+            if action == "submit" and not api.verify_payment.await_count
+            else state
+        )
+        return CanonicalRecord(data)
+
+    api.transaction.side_effect = canonical
+    result = asyncio.run(
+        adapter.submit(request)
+        if action == "submit"
+        else adapter.lookup(request.reference)
     )
-    adapter_mock.verify_payment.return_value = CanonicalRecord(
-        {"id": "w" * 24, "status": "success", "reference": "WD-123456", "updatedAt": "2026-06-25T08:46:39.479Z"}
-    )
-    payout_adapter = PaylukPayoutAdapter(adapter=adapter_mock)
-
-    bank_id = uuid4()
-    binding_id = uuid4()
-
-    mock_bank = SimpleNamespace(id=bank_id, binding_id=binding_id)
-    mock_binding = SimpleNamespace(id=binding_id, customer_id="c" * 24)
-
-    mock_db = MagicMock()
-
-    def get_mock(model, ident):
-        from api.infrastructure.payluk_models import PaylukCustomerBinding
-        from api.infrastructure.payluk_seller_bank_models import PaylukSellerBank
-
-        if model is PaylukSellerBank and ident == bank_id:
-            return mock_bank
-        if model is PaylukCustomerBinding and ident == binding_id:
-            return mock_binding
-        return None
-
-    mock_db.get.side_effect = get_mock
-    mock_session_factory = MagicMock()
-    mock_session_factory.return_value.__enter__.return_value = mock_db
-    payout_adapter.session_factory = mock_session_factory
-
-    sub = PayoutSubmission(
-        provider="payluk",
-        reference="WD-123456",
-        amount_minor=1000000,
-        fee_minor=0,
-        bank_net_minor=1000000,
-        currency="NGN",
-        beneficiary_token=f"payluk:bank:{bank_id}",
-    )
-
-    fake_bank_details = {
-        "bankCode": "044",
-        "accountNumber": "0123456789",
-        "accountName": "Test Merchant",
-        "bankName": "Access Bank",
-    }
-
-    with patch("api.infrastructure.payluk_payout.details", return_value=fake_bank_details):
-        obs = asyncio.run(payout_adapter.submit(sub))
-
-    assert obs.outcome == "succeeded"
-    assert obs.provider == "payluk"
-    assert obs.reference == "WD-123456"
-    assert obs.amount_minor == 1000000
-    assert obs.fee_minor == 0
-    assert obs.bank_net_minor == 1000000
-    assert obs.beneficiary_token == f"payluk:bank:{bank_id}"
-    assert obs.operation_id == "w" * 24
-
-    adapter_mock.create_withdrawal.assert_awaited_once_with(
-        customer_id="c" * 24,
-        amount_minor=1000000,
-        bank_code="044",
-        account_number="0123456789",
-        account_name="Test Merchant",
-        bank_name="Access Bank",
-        reference="WD-123456",
-    )
-    adapter_mock.verify_payment.assert_awaited_once_with("WD-123456", customer_id="c" * 24)
+    assert result.outcome == ("succeeded" if state == "success" else state)
+    assert (
+        result.returned_minor is None
+    )  # No invented return of cash on failure/reversal.
+    assert result.bank_net_minor == request.bank_net_minor
+    assert api.transaction.await_count == (2 if action == "submit" else 1)
+    api.transaction.assert_awaited_with(request.reference, customer_id="c" * 24)
+    api.create_withdrawal.assert_not_awaited()
+    assert api.verify_payment.await_count == (1 if action == "submit" else 0)
 
 
-def test_payluk_payout_submit_failed():
-    adapter_mock = AsyncMock()
-    adapter_mock.create_withdrawal.return_value = CanonicalRecord(
-        {"id": "w" * 24, "status": "pending", "reference": "WD-123456"}
-    )
-    adapter_mock.verify_payment.return_value = CanonicalRecord(
-        {"id": "w" * 24, "status": "failed", "reference": "WD-123456"}
-    )
-    payout_adapter = PaylukPayoutAdapter(adapter=adapter_mock)
-
-    bank_id = uuid4()
-    binding_id = uuid4()
-
-    mock_bank = SimpleNamespace(id=bank_id, binding_id=binding_id)
-    mock_binding = SimpleNamespace(id=binding_id, customer_id="c" * 24)
-
-    mock_db = MagicMock()
-
-    def get_mock(model, ident):
-        from api.infrastructure.payluk_models import PaylukCustomerBinding
-        from api.infrastructure.payluk_seller_bank_models import PaylukSellerBank
-
-        if model is PaylukSellerBank and ident == bank_id:
-            return mock_bank
-        if model is PaylukCustomerBinding and ident == binding_id:
-            return mock_binding
-        return None
-
-    mock_db.get.side_effect = get_mock
-    mock_session_factory = MagicMock()
-    mock_session_factory.return_value.__enter__.return_value = mock_db
-    payout_adapter.session_factory = mock_session_factory
-
-    sub = PayoutSubmission(
-        provider="payluk",
-        reference="WD-123456",
-        amount_minor=500000,
-        fee_minor=0,
-        bank_net_minor=500000,
-        currency="NGN",
-        beneficiary_token=f"payluk:bank:{bank_id}",
-    )
-
-    fake_bank_details = {
-        "bankCode": "058",
-        "accountNumber": "0987654321",
-        "accountName": "Test Merchant 2",
-        "bankName": "GTBank",
-    }
-
-    with patch("api.infrastructure.payluk_payout.details", return_value=fake_bank_details):
-        obs = asyncio.run(payout_adapter.submit(sub))
-
-    assert obs.outcome == "failed"
-    assert obs.returned_minor == 500000
+@pytest.mark.parametrize("action", ["submit", "lookup"])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"amount": 9999},
+        {"amount": 10000.0},
+        {"fee": 10},
+        {"currency": "USD"},
+        {"customerId": "f" * 24},
+        {"reference": "WD-other"},
+        {"id": "invalid"},
+        {"transactionType": "escrow"},
+        {"creditType": "credit"},
+        {"environment": "live"},
+        {"merchantId": 43},
+        {"status": "completed"},
+        {"updatedAt": None, "createdAt": None},
+        {"updatedAt": "2020-01-01T00:00:00+00:00"},
+        {"withdrawalDetails": {"bankCode": "044", "accountNumber": "9999999999"}},
+    ],
+)
+def test_wrong_or_incomplete_bank_receipt_never_completes(payout_case, action, change):
+    adapter, api, request, _, record = payout_case
+    data = record().data
+    data.update(change)
+    api.transaction.side_effect = None
+    api.transaction.return_value = CanonicalRecord(data)
+    if action == "submit":
+        with pytest.raises((ValueError, TypeError)):
+            asyncio.run(adapter.submit(request))
+    else:
+        assert asyncio.run(adapter.lookup(request.reference)) is None
 
 
-def test_payluk_payout_lookup():
-    adapter_mock = AsyncMock()
-    adapter_mock.transaction.return_value = CanonicalRecord(
-        {"id": "t" * 24, "status": "success", "reference": "WD-123456", "updatedAt": "2026-06-25T08:46:39.479Z"}
-    )
-    payout_adapter = PaylukPayoutAdapter(adapter=adapter_mock)
+def test_lookup_rejects_changed_operation_identity(payout_case):
+    adapter, _, request, row, _ = payout_case
+    row.external_operation_id = "b" * 24
+    assert asyncio.run(adapter.lookup(request.reference)) is None
 
-    bank_id = uuid4()
-    binding_id = uuid4()
 
-    mock_payout = SimpleNamespace(
-        reference="WD-123456",
-        beneficiary_token=f"payluk:bank:{bank_id}",
-        amount_minor=200000,
-        fee_minor=0,
-        bank_net_minor=200000,
-        currency="NGN",
-    )
-    mock_bank = SimpleNamespace(id=bank_id, binding_id=binding_id)
-    mock_binding = SimpleNamespace(id=binding_id, customer_id="c" * 24)
+@pytest.mark.parametrize("owned", [False, True])
+@pytest.mark.parametrize("result", ["unavailable", "timeout", "pending", "success"])
+def test_lookup_never_creates_or_verifies_a_withdrawal(payout_case, owned, result):
+    adapter, api, request, _, record = payout_case
+    if result in {"unavailable", "timeout"}:
+        api.transaction.side_effect = (
+            PaylukAPIUnavailable() if result == "unavailable" else TimeoutError()
+        )
+    else:
+        data = record().data
+        data["status"] = result
+        api.transaction.side_effect = None
+        api.transaction.return_value = CanonicalRecord(data)
+    if owned:
+        adapter.adapter = None
 
-    mock_db = MagicMock()
-    mock_db.scalar.return_value = mock_payout
+    async def recover():
+        return [await adapter.lookup(request.reference) for _ in range(2)]
 
-    def get_mock(model, ident):
-        from api.infrastructure.payluk_models import PaylukCustomerBinding
-        from api.infrastructure.payluk_seller_bank_models import PaylukSellerBank
-
-        if model is PaylukSellerBank and ident == bank_id:
-            return mock_bank
-        if model is PaylukCustomerBinding and ident == binding_id:
-            return mock_binding
-        return None
-
-    mock_db.get.side_effect = get_mock
-    mock_session_factory = MagicMock()
-    mock_session_factory.return_value.__enter__.return_value = mock_db
-    payout_adapter.session_factory = mock_session_factory
-
-    fake_bank_details = {
-        "bankCode": "058",
-        "accountNumber": "0987654321",
-        "accountName": "Test Merchant 2",
-        "bankName": "GTBank",
-    }
-
-    with patch("api.infrastructure.payluk_payout.details", return_value=fake_bank_details):
-        obs = asyncio.run(payout_adapter.lookup("WD-123456"))
-
-    assert obs is not None
-    assert obs.outcome == "succeeded"
-    assert obs.reference == "WD-123456"
-    assert obs.amount_minor == 200000
-    adapter_mock.transaction.assert_awaited_once_with("WD-123456", customer_id="c" * 24)
+    with (
+        patch(
+            "api.infrastructure.payluk_payout.staging_config",
+            return_value=adapter.config,
+        ),
+        patch("api.infrastructure.payluk_payout.StagingAPI", return_value=api),
+    ):
+        observations = asyncio.run(recover())
+    if result in {"unavailable", "timeout"}:
+        assert observations == [None, None]
+    else:
+        assert all(
+            o.outcome == ("succeeded" if result == "success" else "pending")
+            for o in observations
+        )
+    assert api.transaction.await_count == 2
+    api.create_withdrawal.assert_not_awaited()
+    api.verify_payment.assert_not_awaited()
+    assert api.close.await_count == (2 if owned else 0)

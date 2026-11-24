@@ -1,5 +1,36 @@
 # Payluk completion checklist
 
+Review update, 2026-11-24: payout lookup no longer creates or verifies
+withdrawals on unavailable or pending results. Recovery preserves reservations
+and uses bounded status reads; 22 focused adapter and isolated PostgreSQL checks
+passed. See [issue 1 evidence](../implementation/evidence/payluk-payout-recovery-review-2026-11-24.md).
+The remaining financial and acceptance findings from the current review are
+open; the historical completion labels below do not close those findings.
+
+Issue 2 update: release now requires the matching completed escrow and exact
+seller credit; payout completion requires a canonical matching bank transaction.
+Acknowledgements, closed escrows alone and guessed returned cash do not establish
+completion. Whole-escrow release rejects partial scope before submission. The
+combined verification suite passed 148 checks; see [financial evidence review](../implementation/evidence/payluk-financial-evidence-review-2026-11-24.md).
+No full item 3/provider acceptance is implied by these fixes.
+
+Issue 3 update: seller withdrawals now use durable unexecuted Payluk intents to
+quote the actual fee. Explicit consent reserves bank amount plus fee, and the
+worker verifies and executes that same intent without recreating it. Missing or
+changed fees cannot become zero. See [seller withdrawal fee flow](payluk-seller-payout-fees.md)
+and [implementation evidence](../implementation/evidence/payluk-payout-fees-review-2026-11-24.md).
+The next review issue is financial KYC authority; historical item 3 completion
+does not close that issue or provider acceptance.
+
+Issue 4 update (owner approval, 2026-11-24): Payluk requires bank resolution
+only and does not require/provide further merchant-customer KYC. The approved
+[launch verification policy](../product/merchant-verification-launch-policy.md)
+uses current resolved/confirmed bank eligibility without claiming identity or
+business approval. Python and PostgreSQL enforce the explicit policy; old
+bank-derived KYC facts are not reused. Revocation and financial holds remain.
+See [204-check policy review evidence](../implementation/evidence/payluk-bank-policy-review-2026-11-24.md).
+The next review issue is the automatic-shipping category interface mismatch.
+
 Current configuration: [shared Payluk runtime](payluk-runtime-configuration.md). Historical staging/test-only descriptions below record earlier validation; they do not define a separate production implementation.
 
 The five agreed items are fixed. Progress within an item does not create a new

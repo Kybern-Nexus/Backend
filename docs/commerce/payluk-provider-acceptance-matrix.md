@@ -1,8 +1,10 @@
 # Payluk item 4 — provider acceptance matrix
 
-Prepared 18 November 2026. **Status: awaiting provider response; no capability is
-accepted by this document.** The owner reports sending the clarification email.
-There is no recorded reply or accepted supplementary contract yet.
+Prepared 18 November 2026. Updated 24 November 2026 for the owner's report of
+Payluk's bank-only merchant-customer requirement and approval of the launch
+verification policy (PLK-10). This records an owner-reported meeting answer,
+not a signed provider contract. Other rows retain their separately recorded
+status and are not re-certified by this update.
 
 Item 4 establishes whether the partner contract fits the agreed product. It does
 not implement the remaining item 3 adapters or prove item 5's real lifecycle.
@@ -27,7 +29,7 @@ not what has already been confirmed.
 | PLK-07 | Approved refunds credit a provider-held buyer wallet; wallet credit is not bank receipt. Cancellation before dispatch returns the canceled delivery share. | Full held-escrow refund sequence, exact principal/fee/delivery credit fields, customer correlation, account balance and refund ownership contracts. | awaiting_reply / not_assessed | Existing refund-path partner acceptance |
 | PLK-08 | Partial refunds and refunds after release; seller-fault buyers retain full approved entitlement even when replacement is declined. | Supported funding/return sequence after release, seller-balance insufficiency behaviour, item/quantity allocations and exact original-fee top-ups. | awaiting_reply / not_assessed | Deferred refund/recovery paths |
 | PLK-09 | Preserve small owed balances. Bank minimum, standard escrow minimum and wallet-transfer minimum are distinct. Optional store credit is not wallet cash. | Exact minima/units, below-minimum supplement mechanism, aggregation/adjustment options and whether mixed credit/cash can produce a supported checkout. | awaiting_reply / not_assessed | Small protected-refund cash supplement and checkout limits |
-| PLK-10 | MartsPlaza owns platform admission and optional CAC badge. Financial identity/account-ownership requirements must be explicit; name resolution is insufficient. Individuals need not become registered companies merely to sell. | Who performs each check; direct/hosted APIs or accepted external verification providers/evidence; required data/consent, individual/business differences, eligibility, expiry and revocation. Distinguish merchant and refund-buyer requirements. | awaiting_reply / not_assessed | Merchant verification/eligibility integration |
+| PLK-10 | Owner-reported Payluk meeting confirmation, 2026-11-24: Payluk requires bank-account resolution only and neither requires nor supplies additional merchant-customer KYC. MartsPlaza owns any additional risk-based identity checks; business/CAC verification is later scope. | Current resolved/confirmed bank evidence and the versioned launch payout policy; no fabricated identity/business verification. Written confirmation and commercial/data responsibilities remain separately tracked. | owner_reported_confirmed / accepted | Bank-only launch eligibility; no blanket document gate |
 | PLK-11 | Independently requested withdrawals, confirmed beneficiary and exact fresh fee consent; minimum bank net plus enough funds for the fee. | Quote/intent/execution schemas, limits, VAT, gross debit versus bank net, expiry and beneficiary matching. State which calls reserve/debit funds and which only quote. | awaiting_reply / not_assessed | Seller payout API/adapter and bank acceptance |
 | PLK-12 | Submit once, recover uncertainty by lookup, prevent duplicate transfer/collection; reconcile failures and reversals. | Idempotency guarantees/reference scope, supported lookup keys, unknown/not-found semantics, retry constraints, refund of failed-transfer fees and reversal evidence. | awaiting_reply / not_assessed | Durable release/payout execution mappings |
 | PLK-13 | Signed notifications plus authoritative scoped reads; merchant/customer/order legs must correlate. An accepted request or wallet balance is not proof of bank credit. | Event catalogue, signature/retry/order rules, stable resource IDs, canonical lookup schemas, timestamp meanings and exact states/fields proving wallet receipt, company collection and final bank outcome. | awaiting_reply / not_assessed | Canonical adapters and item 5 evidence |
@@ -51,6 +53,7 @@ its exact text was included in the owner's email.
 
 Capability states:
 
+- `owner_reported_confirmed`: the product owner reported a specific provider answer and approved its scoped product policy; written confirmation is not implied.
 - `awaiting_reply`: no answer has been recorded.
 - `clarification_needed`: vague/partial answer, contradictory evidence or missing schema.
 - `documented_supported`: written provider confirmation plus referenced API/contract details.

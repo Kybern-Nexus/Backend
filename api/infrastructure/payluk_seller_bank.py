@@ -1,4 +1,4 @@
-"""Merchant-owned bank name enquiry and confirmation, never payout/KYC approval."""
+"""Merchant bank resolution and bank-only payout eligibility; no identity KYC claim."""
 
 import hashlib
 import hmac
@@ -151,7 +151,9 @@ def dto(row, config, *, current=True):
         "expired": row.expires_at <= utcnow(),
         "current": current,
         "confirmed_at": row.confirmed_at,
-        "bank_verified": False,
+        "bank_verified": bool(
+            current and row.state == "confirmed" and row.expires_at > utcnow()
+        ),
         "kyc_approved": False,
     }
 
@@ -164,12 +166,16 @@ def status(db, user, config):
         "withdrawals_enabled": False,
         "verification_available": False,
         "identity_verification_available": False,
+        "identity_verification_required": False,
+        "identity_verified": False,
+        "business_verification_required": False,
+        "payout_eligibility_policy": "payluk_bank_resolution_v1",
         "bank_setup_available": False,
         "profile_ready": False,
         "profile_phone_required": not bool(user.phone),
         "profile_enrollment_available": False,
         "bank": None,
-        "message": "Withdrawals are not available yet. Bank and identity status will appear here when available.",
+        "message": "Payout bank verification is unavailable. No identity or business verification is claimed.",
     }
     if not config.PAYLUK_STAGING_SELLER_BANK_ENABLED:
         return result
@@ -184,9 +190,10 @@ def status(db, user, config):
         return result
     result.update(
         profile_ready=True,
+        verification_available=True,
         bank_setup_available=True,
         status="verification_incomplete",
-        message="You can resolve and confirm bank details. Identity approval and payout activation remain separate checks.",
+        message="Resolve and confirm your bank account to meet Payluk's launch payout requirement. Identity documents and CAC verification are not required for launch withdrawals.",
     )
     row = latest(db, store.id, user.id)
     if row:
@@ -206,18 +213,39 @@ def status(db, user, config):
             and binding.state == "verified"
         ):
             from api.modules.commerce import payouts
+            from api.modules.commerce.payout_models import EligibilityAttestation
             from api.modules.commerce.payouts import TrustedEligibility
 
             beneficiary_token = f"payluk:bank:{row.id}"
+            # Serialize first assessments so concurrent status/quote requests
+            # cannot reuse the same event ID with different assessment times.
+            payouts.gate(db, store.id)
             now = utcnow()
+            latest_fact = db.scalar(
+                select(EligibilityAttestation)
+                .where(
+                    EligibilityAttestation.store_id == store.id,
+                    EligibilityAttestation.provider == "payluk",
+                )
+                .order_by(EligibilityAttestation.observed_at.desc())
+                .limit(1)
+            )
+            if (
+                latest_fact
+                and latest_fact.facts.get("revoked") is True
+                or payouts.unresolved_store(db, store.id)
+            ):
+                result.update(
+                    status="review_required",
+                    message="Payouts are paused for account or financial review. Bank confirmation does not clear that review.",
+                )
+                return result
             active_attestation = payouts.eligibility(
                 db, store.id, "payluk", beneficiary_token, now=now
             )
             if not active_attestation:
-                obs_time = row.confirmed_at or now
-                if obs_time > now:
-                    obs_time = now
-                attestation_event_id = f"payluk:seller-bank:{row.id}:{obs_time.isoformat()}"
+                obs_time = now
+                attestation_event_id = f"payluk:bank-policy:v1:{row.id}"
                 fact = TrustedEligibility(
                     store_id=store.id,
                     provider="payluk",
@@ -225,9 +253,10 @@ def status(db, user, config):
                     event_id=attestation_event_id,
                     observed_at=obs_time,
                     expires_at=row.expires_at,
-                    kyc_verified=True,
+                    kyc_verified=False,
                     bank_verified=True,
                     revoked=False,
+                    eligibility_policy="payluk_bank_resolution_v1",
                 )
                 payouts.attest(db, fact, now=now)
 
@@ -235,10 +264,9 @@ def status(db, user, config):
                 status="ready",
                 withdrawals_enabled=True,
                 beneficiary_token=beneficiary_token,
-                message="Bank details confirmed and payouts are active.",
+                message="Bank account resolved and confirmed. You can review withdrawal fees and request a payout from eligible available proceeds. This does not verify your identity or business.",
             )
             result["bank"]["bank_verified"] = True
-            result["bank"]["kyc_approved"] = True
     return result
 
 

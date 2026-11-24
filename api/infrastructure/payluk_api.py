@@ -134,6 +134,24 @@ class StagingAPI:
             raise PaylukAPIUnavailable()
         return CanonicalRecord(items[0])
 
+    async def escrow_credit(self, token, *, customer_id, created_at):
+        """Bounded customer-scoped history read; credit references differ from funding."""
+        token = payment_token(token)
+        data = await self._request(
+            "GET", "/v1/payment/history", customer_id=identifier(customer_id),
+            params={"fromDate": created_at.date().isoformat(), "type": "escrow"},
+        )
+        if not isinstance(data, list) or len(data) > 10000:
+            raise PaylukAPIUnavailable()
+        matches = [row for row in data if isinstance(row, dict)
+                   and row.get("transactionType") == "escrow"
+                   and row.get("creditType") == "credit"
+                   and isinstance(row.get("escrowDetails"), dict)
+                   and row["escrowDetails"].get("paymentToken") == token]
+        if len(matches) != 1:
+            raise PaylukAPIUnavailable()
+        return CanonicalRecord(matches[0])
+
     async def create_standard(
         self,
         *,

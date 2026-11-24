@@ -13,6 +13,13 @@ Commercial clarification (8 November 2026): the later owner-approved
 revenue proposals below. Provider charges, taxes and capability acceptance remain
 external dependencies.
 
+Merchant verification amendment (24 November 2026): the owner reported Payluk's
+confirmation that merchant-customer transactions require bank-account resolution,
+with no additional KYC supplied or required by Payluk. The owner approved the
+[launch merchant verification policy](merchant-verification-launch-policy.md).
+It supersedes the original blanket KYC withdrawal gate; business/CAC verification
+is later scope, and bank confirmation never earns an identity/business badge.
+
 This document records the implementation baseline established with the product
 owner. Foundation work may proceed under the linked implementation plan; the
 existing repositories do not yet satisfy the full baseline. Items labelled
@@ -51,14 +58,15 @@ established food scope.
 | ID | Requirement |
 | --- | --- |
 | MER-01 | One store per merchant for launch. Only the owner manages it; no staff accounts. |
-| MER-02 | Store setup and listing can proceed while identity verification is pending. The intended policy also allows sales before verification, subject to payment-partner support. |
-| MER-03 | Payouts are blocked until both merchant KYC and bank-account verification are complete. |
-| MER-04 | Successful identity verification earns an explicitly named identity-verification badge; it does not imply business, location, or product verification. |
+| MER-02 | Merchants can set up a store, list and sell without document-based identity or business/CAC verification at launch. Merchant-provided personal/legal name, verified email, contact phone and account security controls still apply. |
+| MER-03 | Launch Payluk withdrawals require a current resolved and merchant-confirmed bank account under the explicit bank-resolution eligibility policy, eligible available proceeds and consent to actual fees. Identity documents and CAC verification are not blanket requirements. Risk/revocation and financial-review holds remain effective. |
+| MER-04 | Bank confirmation grants no identity or verified-business badge. Business/CAC verification is deferred until after initial launch; any later identity/business/location verification must have its own evidence and clearly named status. |
 | MER-05 | Store identity includes name, logo, description, public link, relevant contact details, opening hours, and physical address where applicable. |
 | MER-06 | Buyers can distinguish merchant availability, Marts availability, and physical-store opening hours. Physical closure or an away merchant does not automatically stop authorized online selling. |
 
-Whether the chosen partner can accept and hold payments for merchants before KYC
-is a provider-selection dependency, not a capability already confirmed.
+Owner-reported Payluk clarification (24 November 2026): bank resolution is its
+merchant-customer verification requirement. MartsPlaza may perform risk-based
+checks separately; this does not imply Payluk provides identity verification.
 
 ### 2.2 Public storefront and marketplace boundaries
 
@@ -160,7 +168,7 @@ handling are external dependencies.
 | PAY-04 | Expected arrival alone, seller-marked delivery alone, or pickup readiness alone cannot start the release clock. |
 | PAY-05 | Holds, release, disputes, and refunds operate at item/quantity level. Unaffected items follow their normal release schedule. |
 | PAY-06 | MartsPlaza must not itself custody customer money. A suitable licensed financial partner holds and disburses funds; the displayed balances are accounting records of proceeds. |
-| PAY-07 | Seller-initiated payouts can be any amount up to available proceeds, subject to provider limits and fees. Pending/disputed funds cannot be withdrawn, and KYC plus bank verification are required. |
+| PAY-07 | Seller-initiated payouts can be any amount up to available proceeds, subject to provider limits and fees. Pending/disputed funds cannot be withdrawn. Current provider-specific eligibility is required; launch Payluk eligibility is resolved and confirmed bank details, without a separate identity/CAC document gate. |
 | PAY-08 | Track pending proceeds, available proceeds, and payout processing separately. Payment, financial release, and bank payout are distinct events. |
 
 This is an intended partner-held model, not a conclusion that MartsPlaza is exempt
@@ -438,7 +446,7 @@ launch scope; they are not silently deferred in this document.
   allocations, delayed/partial release, disputes, refund-to-wallet, separately confirmed bank withdrawals, arbitrary eligible
   payout amounts, and required KYC. Confirm whether all are supported in one model.
 - Validate Nigerian legal/regulatory obligations and provider contractual rules.
-- Confirm merchant sales before KYC, verification evidence, supported banks,
+- Confirm the confirmed bank-only launch requirement, remaining provider evidence, supported banks,
   beneficiary checks, payout minimums, fees, failures, and reconciliation.
 - Define fee/discount/delivery allocation, fund ownership after each event, refunds
   after prior release, payment reversals/chargebacks, failed refunds, and how late
@@ -500,7 +508,7 @@ the existing test suite.
 | MP-12 | Dispute unresolved for 48 hours | Escalate to human support; no automatic winner/refund decision. |
 | MP-13 | New evidence accepted during support-decision review window | Keep affected funds held through review. |
 | MP-14 | Return delivered, seller remains silent for three days | Process agreed refund under applicable conditions; credit the provider-held buyer wallet after verification; bank details are collected securely only for a subsequent withdrawal. |
-| MP-15 | Seller requests an available partial payout without KYC | Reject payout until KYC and bank verification complete; do not conflate pending with available funds. |
+| MP-15 | Seller requests an available partial payout without identity documents | Permit launch Payluk payout only with current resolved/confirmed bank eligibility, actual fee consent and sufficient available proceeds. Missing bank confirmation, expiry, revocation or review holds block it. Bank confirmation never asserts identity/business verification. |
 | MP-16 | Buyer reports poor experience before reviewing | Offer resolution/dispute path without blocking an honest review; later updates are comments, not replacement ratings. |
 | MP-17 | Buyer requests a personalized feed | Use allowed interest/engagement signals, not other stores' private chats or negotiation patterns. |
 | MP-18 | Sponsored item is shown during marketplace browsing | Label it, preserve store boundaries, and do not let paid placement influence Marts's deal decisions. |

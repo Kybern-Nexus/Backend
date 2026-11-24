@@ -154,7 +154,7 @@ def resolve(scope, api, body=None):
     )
 
 
-def test_resolve_and_confirm_are_separate_and_neither_enables_payouts(bank_scope):
+def test_resolution_requires_confirmation_and_never_asserts_identity(bank_scope):
     ctx, cfg, factory = bank_scope
     api = API(bank_scope)
     directory(bank_scope, api)
@@ -177,7 +177,8 @@ def test_resolve_and_confirm_are_separate_and_neither_enables_payouts(bank_scope
         with pytest.raises(HTTPException):
             service.confirm(db, ctx[1], row.id, False, cfg)
         confirmed = service.confirm(db, ctx[1], row.id, True, cfg)
-        assert confirmed["state"] == "confirmed" and not confirmed["bank_verified"]
+        assert confirmed["state"] == "confirmed" and confirmed["bank_verified"]
+        assert confirmed["kyc_approved"] is False
         service.confirm(db, ctx[1], row.id, True, cfg)
     again = resolve(bank_scope, api, body)
     assert again["state"] == "confirmed" and api.calls == ["banks", "resolve"]
@@ -190,7 +191,8 @@ def test_resolve_and_confirm_are_separate_and_neither_enables_payouts(bank_scope
             )
             == 1
         )
-        assert not service.status(db, db.get(User, ctx[1]), cfg)["withdrawals_enabled"]
+        ready = service.status(db, db.get(User, ctx[1]), cfg)
+        assert ready["withdrawals_enabled"] and ready["identity_verified"] is False
 
 
 def test_directory_cache_reuses_verified_provider_list(bank_scope):
@@ -419,12 +421,17 @@ def test_missing_social_login_phone_is_added_only_with_profile_consent(bank_scop
 
 @pytest.fixture
 def browser(bank_scope, monkeypatch):
+    from redis.asyncio import Redis
+
     from api.infrastructure import payluk_seller_bank_http as http
     from api.infrastructure.identity import http as auth
     from api.infrastructure.identity import sessions
     from api.modules.commerce import ledger_http
+    from api.v1.app.cart.managers import cart_manager
 
     ctx, cfg, factory = bank_scope
+    rate_redis = Redis.from_url(cfg.REDIS_URL.get_secret_value(), decode_responses=True)
+    monkeypatch.setattr(cart_manager, "response", rate_redis)
     api = API(bank_scope)
     monkeypatch.setattr(http, "settings", cfg)
     monkeypatch.setattr(http, "SessionLocal", factory)
@@ -448,7 +455,10 @@ def browser(bank_scope, monkeypatch):
     with TestClient(app, headers={"Origin": cfg.CORS_ORIGINS[0]}) as client:
         client.cookies.set(sessions.cookie_names(cfg)["access"], pair.access)
         token = client.get("/api/v1/auth/csrf").json()["csrf_token"]
-        yield client, {"X-CSRF-Token": token}, api
+        try:
+            yield client, {"X-CSRF-Token": token}, api
+        finally:
+            client.portal.call(rate_redis.aclose)
 
 
 def test_actual_cookie_routes_enforce_csrf_and_recent_auth(bank_scope, browser):
@@ -479,7 +489,9 @@ def test_actual_cookie_routes_enforce_csrf_and_recent_auth(bank_scope, browser):
     )
 
 
-def test_actual_routes_confirm_only_details_and_keep_payout_closed(bank_scope, browser):
+def test_actual_routes_enable_bank_policy_but_still_require_a_fee_quote(
+    bank_scope, browser
+):
     ctx, cfg, factory = bank_scope
     client, headers, api = browser
     root = "/api/v1/commerce/payouts/setup"
@@ -499,8 +511,10 @@ def test_actual_routes_confirm_only_details_and_keep_payout_closed(bank_scope, b
     status = client.get("/api/v1/commerce/payouts/eligibility").json()
     assert (
         status["bank"]["state"] == "confirmed"
-        and not status["withdrawals_enabled"]
-        and not status["verification_available"]
+        and status["withdrawals_enabled"]
+        and status["verification_available"]
+        and not status["identity_verified"]
+        and not status["bank"]["kyc_approved"]
     )
     assert (
         client.post(
@@ -508,5 +522,5 @@ def test_actual_routes_confirm_only_details_and_keep_payout_closed(bank_scope, b
             json={"client_id": str(uuid4()), "amount_minor": 100000},
             headers=headers,
         ).status_code
-        == 503
+        == 422
     )

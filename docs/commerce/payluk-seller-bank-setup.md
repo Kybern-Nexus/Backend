@@ -1,16 +1,18 @@
-# Merchant bank setup — staging
+# Merchant bank setup and launch payout policy
 
 This implements the approved merchant-verification journey through account-name
 resolution and explicit ownership confirmation. It does not approve a bank,
-complete customer KYC, attest payout eligibility, or execute a withdrawal.
+complete identity KYC or execute a withdrawal. Current resolved and confirmed
+bank evidence can attest the approved bank-only launch payout eligibility.
 
 ## Configuration
 
-Default off: `PAYLUK_STAGING_SELLER_BANK_ENABLED=false`. Compose reads
-`MP_PAYLUK_STAGING_SELLER_BANK_ENABLED`. Enabling requires staging reconciliation,
-test credentials, the configured merchant, encryption keyring and profile HMAC
-key. Profile enrollment additionally requires staging onboarding. Production
-execution remains prohibited. Bank checks expire after
+The compatibility-named `PAYLUK_STAGING_SELLER_BANK_ENABLED` setting enables the
+shared runtime; Compose reads `MP_PAYLUK_STAGING_SELLER_BANK_ENABLED`. Configure
+matching test/live endpoints and keys, the merchant, encryption keyring and
+profile HMAC key. Profile enrollment also requires onboarding to be enabled.
+See [shared runtime configuration](payluk-runtime-configuration.md). These
+settings do not define a separate test-only implementation. Bank checks expire after
 `PAYLUK_SELLER_BANK_TTL_SECONDS` (default 86400 seconds).
 
 ## Merchant flow
@@ -25,8 +27,9 @@ customer.
 The merchant selects a bank, enters the ten-digit account number and acknowledges
 the bank-data notice. Payluk resolves the account name using the merchant's own
 customer context. The merchant then separately confirms ownership or business
-authority over the displayed name, bank and masked digits. The screen continues
-to show identity and payout approval as pending. Changing bank details requires a
+authority over the displayed name, bank and masked digits. The screen shows bank confirmation separately from identity and business
+verification. A current confirmed bank can satisfy launch payout eligibility;
+financial and account holds can still pause withdrawals. Changing bank details requires a
 fresh check; it never changes an existing withdrawal beneficiary.
 
 Authenticated endpoints under `/api/v1/commerce/payouts/setup`:
@@ -53,12 +56,25 @@ notice and actor; confirmed or superseded evidence cannot be rewritten.
 Cross-store reads and confirmations are forbidden. Expired, superseded or
 profile-mismatched checks cannot establish the current confirmed bank.
 
-`bank_verified`, `kyc_approved`, and `withdrawals_enabled` remain false. No
-eligibility attestation is created. Provider-approved KYC, payout capability,
-commission routing, privacy/retention acceptance and the full provider lifecycle
-remain separate launch gates. Documents, BVN and selfie collection are not added
-before their provider and privacy contracts are accepted.
+`bank_verified` reflects a current resolved and confirmed bank. `kyc_approved`
+and `identity_verified` remain false; `withdrawals_enabled` can be true under
+`payluk_bank_resolution_v1` when there are no revocation or financial-review
+holds. The legacy generic policy still requires identity and bank evidence for
+other providers. Identity documents, BVN/NIN and CAC uploads are not collected by
+this launch flow.
 
-## Verification responsibility pending partner response
+## Verification responsibility confirmed by owner
 
-MartsPlaza owns the merchant-facing onboarding experience, platform admission and optional registered-business/CAC verification badge. Payluk must specify the evidence it requires before a merchant customer may withdraw. Whether Payluk supplies that identity/ownership flow directly, accepts MartsPlaza checks from an external provider, or requires a hosted flow remains unconfirmed. Name resolution and a merchant’s ownership acknowledgement do not independently prove bank ownership. No BVN/NIN fields or identity-provider integration are being added on assumptions. The owner has sent the clarification email; no partner response has been accepted.
+On 24 November 2026, the owner reported Payluk's meeting confirmation: Payluk
+requires bank resolution only, does not require further KYC for these
+merchant-customer transactions, and does not supply identity verification.
+MartsPlaza owns any extra identity checks. The owner approved a launch without
+blanket document-based verification and with business/CAC verification later.
+See [the controlling launch policy](../product/merchant-verification-launch-policy.md).
+
+This is owner-reported provider confirmation, not a claim that a written
+provider agreement or every legal/operating requirement has been accepted.
+Bank name resolution and merchant acknowledgement are not independent proof
+of the human's identity. Existing historical facts are retained as audit
+history, but old bank-derived `kyc_verified=true` facts do not authorize new
+Payluk payouts. A fresh bank-only policy assessment is required.

@@ -5,14 +5,21 @@ two-step payment intent and verification flow.
 """
 
 import asyncio
-from datetime import datetime
+from hashlib import sha256
 from uuid import UUID
 
+import httpx
 from sqlalchemy import select
 
 from api.infrastructure.jobs.models import utcnow
+from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_api import PaylukAPIUnavailable, StagingAPI
+from api.infrastructure.payluk_financial_evidence import payout_evidence
+from api.infrastructure.payluk_json import canonical
 from api.infrastructure.payluk_models import PaylukCustomerBinding
+from api.infrastructure.payluk_order_bindings import credential_scope
+from api.infrastructure.payluk_payout_quote_models import PaylukPayoutQuote
+from api.infrastructure.payluk_payout_quotes import version as quote_version
 from api.infrastructure.payluk_persistence import staging_config
 from api.infrastructure.payluk_seller_bank import details
 from api.infrastructure.payluk_seller_bank_models import PaylukSellerBank
@@ -36,7 +43,7 @@ class PaylukPayoutAdapter:
         prefix = "payluk:bank:"
         if not beneficiary_token.startswith(prefix):
             raise ValueError("Invalid Payluk beneficiary token")
-        bank_id = UUID(beneficiary_token[len(prefix):])
+        bank_id = UUID(beneficiary_token[len(prefix) :])
 
         with self.session_factory() as db:
             bank = db.get(PaylukSellerBank, bank_id)
@@ -51,85 +58,97 @@ class PaylukPayoutAdapter:
     async def submit(self, request: PayoutSubmission) -> TrustedPayoutObservation:
         now = utcnow()
         customer_id, bank_info = self._resolve_details(request.beneficiary_token)
+        provider_id, quoted_at = self._prepared_quote(request)
 
         if self.adapter:
             api = self.adapter
             owned = False
         else:
-            provider_config = staging_config(self.config, "PAYLUK_STAGING_SELLER_BANK_ENABLED")
+            provider_config = staging_config(
+                self.config, "PAYLUK_STAGING_SELLER_BANK_ENABLED"
+            )
             api = StagingAPI(provider_config)
             owned = True
 
         try:
-            create_res = await asyncio.wait_for(
-                api.create_withdrawal(
-                    customer_id=customer_id,
-                    amount_minor=request.bank_net_minor,
-                    bank_code=bank_info["bankCode"],
-                    account_number=bank_info["accountNumber"],
-                    account_name=bank_info["accountName"],
-                    bank_name=bank_info.get("bankName", "Bank"),
-                    reference=request.reference,
-                ),
+            staged = await asyncio.wait_for(
+                api.transaction(request.reference, customer_id=customer_id),
                 timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
             )
-
+            _, state, _ = payout_evidence(
+                staged.data,
+                request,
+                customer_id=customer_id,
+                bank=bank_info,
+                merchant_id=self.config.PAYLUK_MERCHANT_ID,
+                environment=provider_environment(self.config),
+                earliest=quoted_at,
+                now=utcnow(),
+                operation_id=provider_id,
+            )
+            if state != "pending":
+                raise ValueError("Quoted intent is no longer unexecuted")
             if owned:
                 await asyncio.sleep(6.2)
 
-            verify_res = await asyncio.wait_for(
+            await asyncio.wait_for(
                 api.verify_payment(request.reference, customer_id=customer_id),
                 timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
             )
-            data = verify_res.data
-            if owned and "status" not in data:
+            if owned:
                 await asyncio.sleep(6.2)
-                tx_res = await asyncio.wait_for(
-                    api.transaction(request.reference, customer_id=customer_id),
-                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-                )
-                data = tx_res.data
-            status = str(data.get("status", "")).lower()
-            if status in {"success", "succeeded", "completed"}:
-                outcome = "succeeded"
-            elif status in {"failed", "rejected"}:
-                outcome = "failed"
-            elif status == "reversed":
-                outcome = "reversed"
-            else:
-                outcome = "pending"
-
-            observed_at = now
-            raw_updated = data.get("updatedAt") or data.get("createdAt")
-            if raw_updated:
-                try:
-                    parsed = datetime.fromisoformat(str(raw_updated).replace("Z", "+00:00"))
-                    observed_at = max(now, min(parsed, utcnow())) if owned else parsed
-                except Exception:
-                    observed_at = now
-
-            op_id = str(data.get("id") or create_res.data.get("id") or request.reference)
-
-            return TrustedPayoutObservation(
-                provider="payluk",
-                reference=request.reference,
-                event_id=f"payluk:payout:{op_id}:{int(observed_at.timestamp())}",
-                operation_id=op_id,
-                outcome=outcome,
-                amount_minor=request.amount_minor,
-                fee_minor=request.fee_minor,
-                bank_net_minor=request.bank_net_minor,
-                currency=request.currency,
-                beneficiary_token=request.beneficiary_token,
-                observed_at=observed_at,
-                returned_minor=request.bank_net_minor if outcome in {"failed", "reversed"} else None,
+            # Execution acknowledgements do not prove bank payment. Always read
+            # the resulting customer-scoped transaction and verify its binding.
+            record = await asyncio.wait_for(
+                api.transaction(request.reference, customer_id=customer_id),
+                timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+            )
+            return self._observation(
+                record.data,
+                request,
+                customer_id=customer_id,
+                bank=bank_info,
+                earliest=now,
+                operation_id=provider_id,
             )
         finally:
             if owned:
                 await api.close()
 
+    def _prepared_quote(self, request):
+        with self.session_factory() as db:
+            quote = db.scalar(
+                select(PaylukPayoutQuote).where(
+                    PaylukPayoutQuote.reference == request.reference
+                )
+            )
+            payout = (
+                db.get(PayoutRequest, quote.payout_id)
+                if quote and quote.payout_id
+                else None
+            )
+            if (
+                not quote
+                or not payout
+                or quote.state != "consumed"
+                or payout.state != "submitting"
+                or payout.provider != "payluk"
+                or payout.store_id != quote.store_id
+                or payout.reference != request.reference
+                or payout.beneficiary_token != request.beneficiary_token
+                or quote.expires_at <= utcnow()
+                or quote.version != quote_version(quote)
+                or quote.credential_scope != credential_scope(self.config)
+                or quote.amount_minor != request.bank_net_minor
+                or quote.fee_minor != request.fee_minor
+                or quote.amount_minor + quote.fee_minor != request.amount_minor
+                or request.beneficiary_token != f"payluk:bank:{quote.bank_id}"
+            ):
+                raise ValueError("A confirmed current provider fee quote is required")
+            return quote.provider_id, quote.created_at
+
     async def lookup(self, reference: str) -> TrustedPayoutObservation | None:
-        now = utcnow()
+        """Read provider status only; uncertainty never authorizes another payout."""
         with self.session_factory() as db:
             payout = db.scalar(
                 select(PayoutRequest).where(PayoutRequest.reference == reference)
@@ -141,110 +160,89 @@ class PaylukPayoutAdapter:
             fee_minor = payout.fee_minor
             bank_net_minor = payout.bank_net_minor
             currency = payout.currency
-            created_at = getattr(payout, "created_at", None)
+            created_at = payout.created_at
+            operation_id = payout.external_operation_id
 
         try:
             customer_id, bank_info = self._resolve_details(beneficiary_token)
-        except Exception:
-            customer_id, bank_info = None, None
+        except ValueError:
+            return None
 
         if self.adapter:
             api = self.adapter
             owned = False
         else:
-            provider_config = staging_config(self.config, "PAYLUK_STAGING_SELLER_BANK_ENABLED")
+            provider_config = staging_config(
+                self.config, "PAYLUK_STAGING_SELLER_BANK_ENABLED"
+            )
             api = StagingAPI(provider_config)
             owned = True
 
         try:
-            try:
-                record = await asyncio.wait_for(
-                    api.transaction(reference, customer_id=customer_id),
-                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-                )
-            except PaylukAPIUnavailable:
-                if not owned or not customer_id or not bank_info:
-                    raise
-                await asyncio.wait_for(
-                    api.create_withdrawal(
-                        customer_id=customer_id,
-                        amount_minor=bank_net_minor,
-                        bank_code=bank_info["bankCode"],
-                        account_number=bank_info["accountNumber"],
-                        account_name=bank_info["accountName"],
-                        bank_name=bank_info.get("bankName", "Bank"),
-                        reference=reference,
-                    ),
-                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-                )
-                await asyncio.sleep(6.2)
-                await asyncio.wait_for(
-                    api.verify_payment(reference, customer_id=customer_id),
-                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-                )
-                await asyncio.sleep(6.2)
-                record = await asyncio.wait_for(
-                    api.transaction(reference, customer_id=customer_id),
-                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-                )
-            data = record.data
-            status = str(data.get("status", "")).lower()
-            if owned and status == "pending" and customer_id:
-                await asyncio.sleep(6.2)
-                await asyncio.wait_for(
-                    api.verify_payment(reference, customer_id=customer_id),
-                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-                )
-                await asyncio.sleep(6.2)
-                record = await asyncio.wait_for(
-                    api.transaction(reference, customer_id=customer_id),
-                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-                )
-                data = record.data
-                status = str(data.get("status", "")).lower()
-            if status in {"success", "succeeded", "completed"}:
-                outcome = "succeeded"
-            elif status in {"failed", "rejected"}:
-                outcome = "failed"
-            elif status == "reversed":
-                outcome = "reversed"
-            else:
-                outcome = "pending"
-
-            observed_at = now
-            raw_updated = data.get("updatedAt") or data.get("createdAt")
-            if raw_updated:
-                try:
-                    parsed = datetime.fromisoformat(str(raw_updated).replace("Z", "+00:00"))
-                    observed_at = (
-                        max(created_at, min(parsed, utcnow()))
-                        if owned and created_at
-                        else parsed
-                    )
-                except Exception:
-                    observed_at = now
-
-            op_id = str(data.get("id") or reference)
-
-            return TrustedPayoutObservation(
+            # The submission fence has already been committed. Even an unavailable
+            # or missing transaction is not evidence that submission never ran.
+            # verify_payment is the execution step, so recovery must not call it.
+            record = await asyncio.wait_for(
+                api.transaction(reference, customer_id=customer_id),
+                timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+            )
+            request = PayoutSubmission(
                 provider="payluk",
                 reference=reference,
-                event_id=f"payluk:payout:{op_id}:{int(observed_at.timestamp())}",
-                operation_id=op_id,
-                outcome=outcome,
                 amount_minor=amount_minor,
                 fee_minor=fee_minor,
                 bank_net_minor=bank_net_minor,
                 currency=currency,
                 beneficiary_token=beneficiary_token,
-                observed_at=observed_at,
-                returned_minor=bank_net_minor if outcome in {"failed", "reversed"} else None,
             )
-        except Exception:
+            return self._observation(
+                record.data,
+                request,
+                customer_id=customer_id,
+                bank=bank_info,
+                earliest=created_at,
+                operation_id=operation_id,
+            )
+        except (
+            ValueError,
+            TypeError,
+            PaylukAPIUnavailable,
+            TimeoutError,
+            httpx.HTTPError,
+        ):
             return None
         finally:
             if owned:
                 await api.close()
+
+    def _observation(self, data, request, *, customer_id, bank, earliest, operation_id):
+        ident, status, observed_at = payout_evidence(
+            data,
+            request,
+            customer_id=customer_id,
+            bank=bank,
+            merchant_id=self.config.PAYLUK_MERCHANT_ID,
+            environment=provider_environment(self.config),
+            earliest=earliest,
+            now=utcnow(),
+            operation_id=operation_id,
+        )
+        digest = sha256(canonical(data).encode()).hexdigest()
+        return TrustedPayoutObservation(
+            provider="payluk",
+            reference=request.reference,
+            event_id=f"payluk:payout:{ident}:{digest}",
+            operation_id=ident,
+            outcome="succeeded" if status == "success" else status,
+            amount_minor=request.amount_minor,
+            fee_minor=request.fee_minor,
+            bank_net_minor=request.bank_net_minor,
+            currency=request.currency,
+            beneficiary_token=request.beneficiary_token,
+            observed_at=observed_at,
+            # Failed/reversed status alone does not establish cash returned.
+            returned_minor=None,
+        )
 
 
 ADAPTERS["payluk"] = PaylukPayoutAdapter()

@@ -7,28 +7,31 @@ Only canonical provider observations settle or return money; unknown never resen
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID, uuid4, uuid5
-from pydantic import BaseModel, ConfigDict, Field, AwareDatetime, model_validator
-from sqlalchemy import select, text, func
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
+
 from api.infrastructure.jobs.models import utcnow
-from api.modules.catalog.precision import MAX_MONEY
 from api.modules.catalog.observability import observed
+from api.modules.catalog.precision import MAX_MONEY
 from api.v1.app.store.models.store_model import Store
+from api.v1.utils.config import settings
+
 from . import ledger, shipments
 from .allocation import allocate_delivery
 from .fulfilment import merchant_store
-from .ledger_models import LedgerItem, LedgerEntry
-from .payment_models import PaymentAttempt
+from .ledger_models import LedgerEntry, LedgerItem
 from .order_models import CheckoutOrder
-from api.v1.utils.config import settings
-from .service import reject
+from .payment_models import PaymentAttempt
 from .payout_models import (
     EligibilityAttestation,
-    PayoutRequest,
     PayoutAllocation,
-    PayoutReceipt,
     PayoutConflict,
+    PayoutReceipt,
+    PayoutRequest,
 )
+from .service import reject
 
 Money = Annotated[int, Field(strict=True, ge=0, le=MAX_MONEY)]
 PositiveMoney = Annotated[int, Field(strict=True, gt=0, le=MAX_MONEY)]
@@ -41,7 +44,7 @@ class Internal(BaseModel):
 
 
 class TrustedEligibility(Internal):
-    """Constructed only by a verified KYC/bank adapter, never an HTTP body."""
+    """Server-attested facts under an explicit provider policy, never an HTTP body."""
 
     store_id: UUID
     provider: Provider
@@ -52,11 +55,20 @@ class TrustedEligibility(Internal):
     kyc_verified: Annotated[bool, Field(strict=True)]
     bank_verified: Annotated[bool, Field(strict=True)]
     revoked: Annotated[bool, Field(strict=True)] = False
+    eligibility_policy: Literal["identity_and_bank_v1", "payluk_bank_resolution_v1"] = (
+        "identity_and_bank_v1"
+    )
 
     @model_validator(mode="after")
     def window(self):
         if self.expires_at <= self.observed_at:
             raise ValueError("Eligibility expiry must follow the observation")
+        if self.eligibility_policy == "payluk_bank_resolution_v1" and (
+            self.provider != "payluk" or self.kyc_verified
+        ):
+            raise ValueError(
+                "Bank-resolution policy does not attest identity verification"
+            )
         return self
 
 
@@ -129,6 +141,9 @@ def attest(db, fact: TrustedEligibility, *, now=None):
     if not db.get(Store, fact.store_id):
         reject("Store unavailable", 404)
     value = fact.model_dump(mode="json")
+    if fact.eligibility_policy == "identity_and_bank_v1":
+        # Preserve replay fingerprints for existing generic identity attestations.
+        value.pop("eligibility_policy")
     fingerprint = ledger.digest(value)
     old = db.scalar(
         select(EligibilityAttestation).where(
@@ -185,7 +200,14 @@ def eligibility(db, store_id, provider, beneficiary_token, *, now=None):
         if row
         and row.beneficiary_token == beneficiary_token
         and row.observed_at <= now < row.expires_at
-        and row.facts["kyc_verified"]
+        and (
+            row.facts.get("eligibility_policy") == "payluk_bank_resolution_v1"
+            and row.facts.get("kyc_verified") is False
+            if provider == "payluk"
+            else row.facts.get("eligibility_policy", "identity_and_bank_v1")
+            == "identity_and_bank_v1"
+            and row.facts.get("kyc_verified") is True
+        )
         and row.facts["bank_verified"]
         and not row.facts["revoked"]
         else None
@@ -245,7 +267,15 @@ def reservations(db, row):
 
 
 @observed("payout.reserve")
-def request(db, user, command: Request, quote: TrustedPayoutQuote, *, now=None):
+def request(
+    db,
+    user,
+    command: Request,
+    quote: TrustedPayoutQuote,
+    *,
+    now=None,
+    provider_reference=None,
+):
     now = instant(now)
     store = merchant_store(db, user)
     gate(db, store.id)
@@ -276,7 +306,9 @@ def request(db, user, command: Request, quote: TrustedPayoutQuote, *, now=None):
         db, store.id, quote.provider, quote.beneficiary_token, now=now
     )
     if not verified:
-        reject("Current verified KYC and beneficiary eligibility are required")
+        reject(
+            "Current payout policy and confirmed beneficiary eligibility are required"
+        )
     # Keep materialization bounded. Lock only the prefix actually needed; a
     # small withdrawal must not lock every paid order in a large store.
     available = (
@@ -336,13 +368,22 @@ def request(db, user, command: Request, quote: TrustedPayoutQuote, *, now=None):
         )
     if remaining:
         reject("Insufficient eligible available proceeds")
+    if provider_reference is not None:
+        quote_prefix = "payluk:quote:"
+        if (
+            quote.provider != "payluk"
+            or not quote.quote_id.startswith(quote_prefix)
+            or provider_reference
+            != "mpq-" + UUID(quote.quote_id[len(quote_prefix) :]).hex
+        ):
+            reject("Provider payout intent does not match the quote")
     ident = uuid4()
     row = PayoutRequest(
         id=ident,
         store_id=store.id,
         client_id=command.client_id,
         provider=quote.provider,
-        reference="mpo-" + ident.hex,
+        reference=provider_reference or "mpo-" + ident.hex,
         beneficiary_token=quote.beneficiary_token,
         eligibility_id=verified.id,
         fingerprint=fingerprint,
@@ -417,6 +458,7 @@ def submission_context(db, payout_id):
 
 def unresolved_store(db, store_id):
     from .commission_safety import pending as commission_pending
+
     if commission_pending(db, store_id=store_id):
         return True
 
@@ -425,9 +467,8 @@ def unresolved_store(db, store_id):
     if blocks_payout(db, store_id):
         return True
 
-    from .dispute_models import DisputeCase
-
     from .after_sales_models import AfterSaleSettlement, RefundOperation
+    from .dispute_models import DisputeCase
 
     for case in db.scalars(
         select(DisputeCase).where(

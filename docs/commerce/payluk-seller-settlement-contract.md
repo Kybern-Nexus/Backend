@@ -1,3 +1,9 @@
+Launch verification clarification (24 November 2026): the owner reported Payluk
+requires bank-account resolution only and does not provide or require further
+merchant-customer KYC. The approved [launch verification policy](../product/merchant-verification-launch-policy.md)
+replaces the earlier unanswered verification question below; other financial
+contract questions remain separate. Bank confirmation is not identity approval.
+
 # Payluk seller settlement: implementation and contract gap
 
 18 November 2026. Fixed checklist **item 3 is blocked pending Payluk confirmation**. Available local work is rounded off; see [the closeout](payluk-item-3-closeout.md). No financial

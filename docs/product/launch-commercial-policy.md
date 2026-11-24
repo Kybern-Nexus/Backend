@@ -101,8 +101,11 @@ when the provider's exact credit/fee matches the consented obligation. Partial
 and already-released escrow refunds still require accepted provider capabilities;
 showing a quote never implies an unsupported transfer has been enabled.
 
-Billing, custody/release, commission routing, customer KYC, provider fee/tax
-contracts and full live lifecycle acceptance still gate production enablement.
+Billing, custody/release, commission routing, provider fee/tax contracts and full
+live lifecycle acceptance still gate production enablement. The owner-approved
+[merchant verification launch policy](merchant-verification-launch-policy.md)
+uses resolved/confirmed bank eligibility for Payluk, with no blanket identity
+or CAC document requirement.
 [Refund implementation](../commerce/refund-fee-policy.md) records operational
 limits. [Refund privacy records](../privacy/refund-records.md) must be included in
 the complete production privacy notice and retention schedule before launch.

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-19",
-  "current_focus": "T-02",
+  "last_updated": "2026-11-24",
+  "current_focus": "T-03",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -86,7 +86,7 @@
         "E-C02-004",
         "E-C02-005"
       ],
-      "next_action": "Review Payluk written custody/release, customer/account, verification/payout, canonical-finality and production-capacity responses against PLK-01–04, PLK-10–14 and PLK-16 in docs/commerce/payluk-provider-acceptance-matrix.md. Capture/coordinator, approved local UI, durable monitoring and local safeguards are implemented; actual seller release/routing/payout adapters and real provider lifecycle acceptance remain pending. Local/sandbox evidence does not establish partner acceptance."
+      "next_action": "Owner-reported Payluk meeting clarification on 2026-11-24 resolves the launch verification question: bank resolution only; no additional provider KYC requirement/service. Implemented the approved bank-only policy; see docs/product/merchant-verification-launch-policy.md and PLK-10. Retain remaining custody, commission, partial-release/refund, finality and production-capacity/provider agreement acceptance as separate pending work."
     },
     {
       "id": "DEC-02",
@@ -1909,7 +1909,7 @@
       ],
       "acceptance_criteria": [
         "Implement receipt confirmation and guarded three-day automatic release.",
-        "Enforce KYC/bank eligibility and atomic earmarking of requested available payout amounts.",
+        "Enforce approved provider-specific payout eligibility (bank-only for launch Payluk) and atomic earmarking of requested available payout amounts.",
         "Demonstrate provider timeout lookup, idempotency, reversal/failure and reconciliation."
       ],
       "verification_plan": [
@@ -1921,7 +1921,11 @@
         "E-T03-003",
         "E-T03-004",
         "E-T03-005",
-        "E-T03-006"
+        "E-T03-006",
+        "E-T03-007",
+        "E-T03-008",
+        "E-T03-009",
+        "E-T03-010"
       ],
       "implementation_refs": [
         "api/modules/commerce/receipt_models.py",
@@ -1972,10 +1976,31 @@
         "ops/observability/dashboards/finance.json",
         "docs/implementation/financial-observability.md",
         "docs/commerce/t03-provider-independent-completion.md",
-        "docs/implementation/evidence/t-03-local-completion.md"
+        "docs/implementation/evidence/t-03-local-completion.md",
+        "api/infrastructure/payluk_payout.py",
+        "verification/test_payluk_payout.py",
+        "docs/implementation/evidence/payluk-payout-recovery-review-2026-11-24.md",
+        "api/infrastructure/payluk_financial_evidence.py",
+        "api/infrastructure/payluk_release.py",
+        "verification/test_payluk_release.py",
+        "verification/test_payluk_financial_reads.py",
+        "docs/implementation/evidence/payluk-financial-evidence-review-2026-11-24.md",
+        "api/infrastructure/payluk_payout_quote_models.py",
+        "api/infrastructure/payluk_payout_quotes.py",
+        "api/v1/database/migrations/versions/t03h20261124a_payout_fee_quotes.py",
+        "verification/test_payluk_payout_quotes.py",
+        "docs/commerce/payluk-seller-payout-fees.md",
+        "docs/implementation/evidence/payluk-payout-fees-review-2026-11-24.md",
+        "api/v1/database/migrations/versions/t03i20261124b_payluk_bank_policy.py",
+        "verification/test_payluk_bank_policy.py",
+        "docs/product/merchant-verification-launch-policy.md",
+        "docs/implementation/evidence/payluk-bank-policy-review-2026-11-24.md",
+        "api/infrastructure/payluk_seller_bank.py",
+        "../Frontend/components/seller/MerchantVerification.tsx",
+        "../Frontend/components/seller/MerchantBankSetup.tsx"
       ],
-      "blocker": "Provider-independent T-03 code is implemented: partial receipt UI, original-clock reminders, conditional release/dispatch, eligibility/reservations/outcomes, merchant proceeds/history, controlled non-financial reconciliation and financial observability. T-04 local authoritative coverage is now implemented (E-T04-006); verified financial settlement still belongs to T-05. Live acceptance still requires E-04 staff authority, E-05 notification delivery and user-deferred provider SDK/signature/KYC/bank/quote/settlement contracts. Public withdrawal/release gates remain closed. Full backend/broker rerun: 844 passed; one disk-watermark Elasticsearch failure subsequently passed after regenerable build-cache cleanup, alongside the pickup-filter and notification authorization checks. Live provider acceptance remains pending.",
-      "next_action": "Build T-05 verified return/refund/settlement facts on T-04 local coverage. Connect E-04 staff authority and E-05 delivery when ready; obtain provider acceptance before activating live release/withdrawal/commission settlement. Retain launch acceptance as pending.",
+      "blocker": "Payluk bank-only launch eligibility is approved by the owner following the reported provider meeting. Identity/CAC documents are not universal launch gates; current resolved/confirmed bank evidence, fee consent, available proceeds, revocation and financial holds remain mandatory. Review fixes 1–4 have isolated evidence (E-T03-007–010). Partial standard-escrow release and historical fee/net discrepancies require reconciliation; live bank receipt and remaining provider/launch acceptance are not established by these tests.",
+      "next_action": "Review issues 1–4 are addressed: read-only recovery, canonical completion evidence, actual fee consent, and owner-approved Payluk bank-only launch eligibility without a KYC claim. Final policy/bank/quote/core/dispatch/release suite: 204 passed; payout execution: 12 passed; frontend types/lint/Vinext build passed. Next discuss/fix review issue 5: automatic shipping category call/response mismatch. Parcel data, deployment gates, documentation/OAuth policy and remaining provider/lifecycle acceptance remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1989,7 +2014,8 @@
           "status": "passed",
           "evidence_refs": [
             "E-T03-002",
-            "E-T03-005"
+            "E-T03-005",
+            "E-T03-010"
           ]
         },
         {
@@ -6345,6 +6371,72 @@
       "report_paths": [
         "docs/implementation/evidence/t-02-shipbubble-tracking-2026-11-19.json",
         "docs/commerce/shipbubble-tracking.md"
+      ]
+    },
+    {
+      "id": "E-T03-007",
+      "task_id": "T-03",
+      "recorded_at": "2026-11-24",
+      "revision": "Backend dff09d9 plus working-tree payout recovery fix",
+      "environment": "Mocked provider I/O and isolated backend_verify PostgreSQL at t02f20261123a; no external financial calls",
+      "commands": [
+        "PYTHONDONTWRITEBYTECODE=1 MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_payluk_payout.py verification/test_payout_execution.py::test_timeout_keeps_processing_then_lookup_succeeds_without_resubmit verification/test_payout_execution.py::test_crash_after_claim_and_empty_lookup_never_repeats_submission verification/test_durable_payout_dispatch.py --tb=short — 22 passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-payout-recovery-review-2026-11-24.md"
+      ]
+    },
+    {
+      "id": "E-T03-008",
+      "task_id": "T-03",
+      "recorded_at": "2026-11-24",
+      "revision": "Backend dff09d9 plus working-tree payout recovery and canonical financial evidence fixes",
+      "environment": "Mocked provider I/O; isolated backend_verify PostgreSQL; no live financial operations",
+      "commands": [
+        "Combined Payluk payout/release/read/seller-settlement, isolated payout fences/dispatch and release orchestration suite — 148 passed; exact command in report",
+        "Final payout/release/financial-read subset — 96 passed",
+        "Changed adapter/validator/test Ruff and git diff --check — passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-financial-evidence-review-2026-11-24.md"
+      ]
+    },
+    {
+      "id": "E-T03-009",
+      "task_id": "T-03",
+      "recorded_at": "2026-11-24",
+      "revision": "Backend dff09d9 / Frontend 0de9e35 plus working-tree review fixes 1–3",
+      "environment": "Synthetic provider I/O; isolated backend_verify PostgreSQL at t03h20261124a; frontend committed dependencies; no live money movement",
+      "commands": [
+        "Combined fee quote, payout/release evidence and dispatch/orchestration suite — 159 passed; exact command in report",
+        "Final quote/HTTP, populated downgrade and parallel confirmation suite — 14 passed (overlaps combined suite)",
+        "Isolated migration upgrade/empty downgrade/re-upgrade — passed",
+        "Frontend npm run type-check, focused ESLint and npm run build:vinext — passed",
+        "Changed backend implementation/test Ruff and git diff --check — passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-payout-fees-review-2026-11-24.md"
+      ]
+    },
+    {
+      "id": "E-T03-010",
+      "task_id": "T-03",
+      "recorded_at": "2026-11-24",
+      "revision": "Backend dff09d9 / Frontend 0de9e35 plus working-tree review fixes 1–4",
+      "environment": "Mocked provider I/O, real isolated backend_verify PostgreSQL/Redis; no external financial execution",
+      "commands": [
+        "Combined policy/bank setup, quote, payout core, canonical evidence, dispatch/release suite — 204 passed; exact command in report",
+        "Additional payout execution suite — 12 passed",
+        "Isolated t03i20261124b upgrade/empty downgrade/re-upgrade and populated downgrade refusal — passed",
+        "Frontend npm run type-check, focused ESLint and npm run build:vinext — passed",
+        "Core/migration/tests Ruff, no-new-bank-service-lint comparison, whitespace and tracker validation — passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-bank-policy-review-2026-11-24.md"
       ]
     }
   ],
