@@ -484,8 +484,10 @@ async def auto_ship_order(factory, actor, order_id, config, *, adapter=None):
     if dest_res.get("state") != "complete":
         service.reject(dest_res.get("message") or "Could not validate buyer delivery address", 422)
 
-    cats = await _paced(lambda: service.categories(factory, config, adapter=adapter))
-    category_id = int(cats["categories"][0]["category_id"])
+    cats = await _paced(lambda: service.categories(factory, actor, config, adapter=adapter))
+    if not cats:
+        service.reject("No shipping categories available", 502)
+    category_id = int(cats[0]["id"])
     pickup_date = (utcnow() + timedelta(days=1)).date()
     quote_res = await _paced(
         lambda: service.prepare(
