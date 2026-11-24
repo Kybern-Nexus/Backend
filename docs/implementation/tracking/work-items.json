@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-11-24",
-  "current_focus": "T-03",
+  "current_focus": "T-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -1809,7 +1809,8 @@
         "E-T02-002",
         "E-T02-003",
         "E-T02-004",
-        "E-T02-005"
+        "E-T02-005",
+        "E-T02-006"
       ],
       "implementation_refs": [
         "api/modules/commerce/shipment_models.py",
@@ -1854,10 +1855,11 @@
         "api/modules/shipping/report.py",
         "api/v1/database/migrations/versions/t02e20261119d_shipping_tracking.py",
         "verification/test_shipping_tracking.py",
-        "docs/commerce/shipbubble-tracking.md"
+        "docs/commerce/shipbubble-tracking.md",
+        "docs/implementation/evidence/shipping-category-upstream-review-2026-11-24.md"
       ],
       "blocker": "Booking/recovery and signed canonical tracking are implemented. Order/item/receipt linkage and buyer checkout/payment delivery-fee integration remain. Actual provider callback acceptance needs the configured public HTTPS endpoint and an application-created sandbox booking. Earlier actual sandbox create/lookup fees still conflict (33,550 versus 7,500 kobo) and remain review. Funding/cancellation/return and actual Nigerian route acceptance remain DEC-03 gates.",
-      "next_action": "Implement store/order/item shipment binding, buyer delivery quote selection, verified-handover linkage and the supported Payluk delivery-fee bridge. Signed Shipbubble intake, canonical tracking jobs, retry/catch-up polling and courier status UI are implemented. Configure a public HTTPS Shipbubble callback and perform actual provider-sent sandbox callback acceptance. Preserve nationwide NG scope and current-account filtering. Resolve sandbox create/lookup fee discrepancy, funding/cancellation/return contracts and real Nigerian route acceptance under DEC-03.",
+      "next_action": "Incoming owner commits 56fa0fe and 1250311 merged in dee6ac0. Review issue 5 category actor/list-shape mismatch is fixed; two direct automatic-flow checks passed. Existing shipping bridge/booking suite: 15 passed, 1 unchanged tracking-reference contract assertion failed (E-T02-006). Next review issue 6: real parcel/category/contact/address data. Resolve the reference response/test discrepancy explicitly; live shipping acceptance remains pending.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2000,7 +2002,7 @@
         "../Frontend/components/seller/MerchantBankSetup.tsx"
       ],
       "blocker": "Payluk bank-only launch eligibility is approved by the owner following the reported provider meeting. Identity/CAC documents are not universal launch gates; current resolved/confirmed bank evidence, fee consent, available proceeds, revocation and financial holds remain mandatory. Review fixes 1–4 have isolated evidence (E-T03-007–010). Partial standard-escrow release and historical fee/net discrepancies require reconciliation; live bank receipt and remaining provider/launch acceptance are not established by these tests.",
-      "next_action": "Review issues 1–4 are addressed: read-only recovery, canonical completion evidence, actual fee consent, and owner-approved Payluk bank-only launch eligibility without a KYC claim. Final policy/bank/quote/core/dispatch/release suite: 204 passed; payout execution: 12 passed; frontend types/lint/Vinext build passed. Next discuss/fix review issue 5: automatic shipping category call/response mismatch. Parcel data, deployment gates, documentation/OAuth policy and remaining provider/lifecycle acceptance remain open.",
+      "next_action": "Review issues 1–4 are addressed: read-only recovery, canonical completion evidence, actual fee consent, and owner-approved Payluk bank-only launch eligibility without a KYC claim. Final policy/bank/quote/core/dispatch/release suite: 204 passed; payout execution: 12 passed; frontend types/lint/Vinext build passed. Owner commit 1250311 resolves review issue 5 after the latest pull; see E-T02-006 for targeted checks and the separate shipping test discrepancy. Next discuss review issue 6: real parcel/contact/address data. Parcel data, deployment gates, documentation/OAuth policy and remaining provider/lifecycle acceptance remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6437,6 +6439,21 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/payluk-bank-policy-review-2026-11-24.md"
+      ]
+    },
+    {
+      "id": "E-T02-006",
+      "task_id": "T-02",
+      "recorded_at": "2026-11-24",
+      "revision": "Backend dee6ac0 incorporating owner commits 56fa0fe/1250311; Frontend 269ce5e",
+      "environment": "Synthetic automatic-flow I/O; real isolated backend_verify PostgreSQL for existing shipping tests; no live courier call",
+      "commands": [
+        "Temporary in-memory actual auto_ship_order checks: correct actor/list category shape and empty-category rejection — both passed",
+        "PYTHONDONTWRITEBYTECODE=1 MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_shipbubble_order_bridge.py verification/test_shipping_booking.py --tb=short — 15 passed, 1 unchanged tracking-reference assertion failed"
+      ],
+      "result": "failed",
+      "report_paths": [
+        "docs/implementation/evidence/shipping-category-upstream-review-2026-11-24.md"
       ]
     }
   ],

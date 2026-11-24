@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-11-24. Plan: 0.3.0. Current focus: **T-03 — Item proceeds release and seller payouts**.
+Snapshot updated: 2026-11-24. Plan: 0.3.0. Current focus: **T-02 — Delivery, pickup and verified handover**.
 
 **14 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,7 +10,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs T-01, T-02; Resolve DEC-01, DEC-06.
+Needs C-01; Resolve DEC-03, DEC-06.
 
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
@@ -517,7 +517,7 @@ Repositories: backend, frontend. Requirements: FUL-*, PAY-02, PAY-04.
 
 Scenarios: MP-07, MP-08, MP-10.
 
-Next action: Implement store/order/item shipment binding, buyer delivery quote selection, verified-handover linkage and the supported Payluk delivery-fee bridge. Signed Shipbubble intake, canonical tracking jobs, retry/catch-up polling and courier status UI are implemented. Configure a public HTTPS Shipbubble callback and perform actual provider-sent sandbox callback acceptance. Preserve nationwide NG scope and current-account filtering. Resolve sandbox create/lookup fee discrepancy, funding/cancellation/return contracts and real Nigerian route acceptance under DEC-03.
+Next action: Incoming owner commits 56fa0fe and 1250311 merged in dee6ac0. Review issue 5 category actor/list-shape mismatch is fixed; two direct automatic-flow checks passed. Existing shipping bridge/booking suite: 15 passed, 1 unchanged tracking-reference contract assertion failed (E-T02-006). Next review issue 6: real parcel/category/contact/address data. Resolve the reference response/test discrepancy explicitly; live shipping acceptance remains pending.
 
 Acceptance:
 
@@ -529,8 +529,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/commerce/shipment_models.py, api/modules/commerce/shipments.py, api/modules/commerce/payments.py, api/modules/commerce/orders.py, api/v1/database/migrations/versions/t02a20261026a_fulfilment_scope.py, verification/test_order_fulfilment.py, scripts/verify_fulfilment_migration.py, scripts/browser_verification.py, docs/commerce/fulfilment-foundation.md, docs/implementation/evidence/t-02-fulfilment-foundation.md, api/modules/commerce/shipment_http.py, api/modules/commerce/shipment_lifecycle.py, api/v1/database/migrations/versions/t02b20261027b_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle_http.py, scripts/migrate_fulfilment_verification.py, api/infrastructure/shipbubble.py, scripts/check_shipbubble_sandbox.py, verification/test_shipbubble_sandbox.py, docs/commerce/shipbubble-sandbox.md, api/modules/shipping/service.py, api/modules/shipping/schemas.py, api/modules/shipping/models.py, api/modules/shipping/crypto.py, api/modules/shipping/provider.py, api/infrastructure/shipbubble_adapter.py, api/infrastructure/shipping_provider.py, api/modules/shipping/http.py, api/v1/database/migrations/versions/t02c20261119a_shipping_preparation.py, verification/test_shipping_preparation.py, frontend:components/commerce/shipping-test.tsx, frontend:app/(seller)/fulfilment/shipping-test/page.tsx, docs/commerce/shipbubble-preparation.md, docs/implementation/provider-integration-standard.md, api/modules/shipping/booking.py, verification/test_shipping_booking.py, docs/commerce/shipbubble-booking.md, api/modules/shipping/tracking.py, api/modules/shipping/webhook.py, api/modules/shipping/report.py, api/v1/database/migrations/versions/t02e20261119d_shipping_tracking.py, verification/test_shipping_tracking.py, docs/commerce/shipbubble-tracking.md
-Evidence: E-T02-001, E-T02-002, E-T02-003, E-T02-004, E-T02-005
+Implementation references: api/modules/commerce/shipment_models.py, api/modules/commerce/shipments.py, api/modules/commerce/payments.py, api/modules/commerce/orders.py, api/v1/database/migrations/versions/t02a20261026a_fulfilment_scope.py, verification/test_order_fulfilment.py, scripts/verify_fulfilment_migration.py, scripts/browser_verification.py, docs/commerce/fulfilment-foundation.md, docs/implementation/evidence/t-02-fulfilment-foundation.md, api/modules/commerce/shipment_http.py, api/modules/commerce/shipment_lifecycle.py, api/v1/database/migrations/versions/t02b20261027b_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle.py, verification/test_fulfilment_lifecycle_http.py, scripts/migrate_fulfilment_verification.py, api/infrastructure/shipbubble.py, scripts/check_shipbubble_sandbox.py, verification/test_shipbubble_sandbox.py, docs/commerce/shipbubble-sandbox.md, api/modules/shipping/service.py, api/modules/shipping/schemas.py, api/modules/shipping/models.py, api/modules/shipping/crypto.py, api/modules/shipping/provider.py, api/infrastructure/shipbubble_adapter.py, api/infrastructure/shipping_provider.py, api/modules/shipping/http.py, api/v1/database/migrations/versions/t02c20261119a_shipping_preparation.py, verification/test_shipping_preparation.py, frontend:components/commerce/shipping-test.tsx, frontend:app/(seller)/fulfilment/shipping-test/page.tsx, docs/commerce/shipbubble-preparation.md, docs/implementation/provider-integration-standard.md, api/modules/shipping/booking.py, verification/test_shipping_booking.py, docs/commerce/shipbubble-booking.md, api/modules/shipping/tracking.py, api/modules/shipping/webhook.py, api/modules/shipping/report.py, api/v1/database/migrations/versions/t02e20261119d_shipping_tracking.py, verification/test_shipping_tracking.py, docs/commerce/shipbubble-tracking.md, docs/implementation/evidence/shipping-category-upstream-review-2026-11-24.md
+Evidence: E-T02-001, E-T02-002, E-T02-003, E-T02-004, E-T02-005, E-T02-006
 
 ### T-03
 
@@ -540,7 +540,7 @@ Repositories: backend, frontend. Requirements: PAY-*, MER-03.
 
 Scenarios: MP-10, MP-11, MP-15.
 
-Next action: Review issues 1–4 are addressed: read-only recovery, canonical completion evidence, actual fee consent, and owner-approved Payluk bank-only launch eligibility without a KYC claim. Final policy/bank/quote/core/dispatch/release suite: 204 passed; payout execution: 12 passed; frontend types/lint/Vinext build passed. Next discuss/fix review issue 5: automatic shipping category call/response mismatch. Parcel data, deployment gates, documentation/OAuth policy and remaining provider/lifecycle acceptance remain open.
+Next action: Review issues 1–4 are addressed: read-only recovery, canonical completion evidence, actual fee consent, and owner-approved Payluk bank-only launch eligibility without a KYC claim. Final policy/bank/quote/core/dispatch/release suite: 204 passed; payout execution: 12 passed; frontend types/lint/Vinext build passed. Owner commit 1250311 resolves review issue 5 after the latest pull; see E-T02-006 for targeted checks and the separate shipping test discrepancy. Next discuss review issue 6: real parcel/contact/address data. Parcel data, deployment gates, documentation/OAuth policy and remaining provider/lifecycle acceptance remain open.
 
 Acceptance:
 
