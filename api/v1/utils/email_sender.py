@@ -2,10 +2,18 @@ from email.message import EmailMessage
 import aiosmtplib
 import logging
 from .config import settings
+from .email_template import render_martsplaza_email
 
 logger = logging.getLogger(__name__)
 
-async def send_email(to_email: str, subject: str, body: str):
+async def send_email(
+    to_email: str,
+    subject: str,
+    body: str,
+    *,
+    cta_url: str | None = None,
+    cta_label: str | None = None,
+):
     sender = settings.SMTP_FROM or settings.SMTP_USER
     if not settings.SMTP_HOST or not sender:
         logger.warning("SMTP is not configured; email was not sent")
@@ -15,6 +23,10 @@ async def send_email(to_email: str, subject: str, body: str):
     message["To"] = to_email
     message["Subject"] = subject
     message.set_content(body)
+    message.add_alternative(
+        render_martsplaza_email(subject, body, cta_url=cta_url, cta_label=cta_label),
+        subtype="html",
+    )
 
     try:
         await aiosmtplib.send(

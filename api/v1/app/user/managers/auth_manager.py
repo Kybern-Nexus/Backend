@@ -50,10 +50,20 @@ class AuthManager:
 
             token = s.dumps(new_user.email, salt='email-confirm')
             verification_link = f"{FRONTEND_URL}/verify-successful?token={token}"
+            greeting = f"Hi {new_user.first_name}," if new_user.first_name else "Hi there,"
             await send_email(
                 to_email=new_user.email,
-                subject="Verify your email address",
-                body=f"Please click the following link to verify your email address: {verification_link}"
+                subject="Welcome to MartsPlaza! Please verify your email address.",
+                body=(
+                    f"{greeting}\n\n"
+                    "Thanks for signing up with MartsPlaza.\n\n"
+                    "Before you can start exploring the best deals and offers, we just need to make sure this email belongs to you.\n\n"
+                    "Click the button below to verify your email address:\n\n"
+                    f"{verification_link}\n\n"
+                    "If you didn't create an account with us, no worries—you can safely ignore this email."
+                ),
+                cta_url=verification_link,
+                cta_label="Click here to verify email",
             )
 
         except Exception as e:

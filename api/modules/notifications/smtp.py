@@ -5,6 +5,7 @@ from email.message import EmailMessage
 import aiosmtplib
 
 from api.v1.utils.config import settings
+from api.v1.utils.email_template import render_martsplaza_email
 
 
 async def send(recipient, title, body, delivery_id):
@@ -14,9 +15,18 @@ async def send(recipient, title, body, delivery_id):
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = sender, recipient, title
     message["Message-ID"] = f"<notification-{delivery_id}@martsplaza.invalid>"
-    message.set_content(
+    plain_body = (
         body
         + "\n\nSign in to MartsPlaza and open Your updates to view the current details."
+    )
+    message.set_content(plain_body)
+    message.add_alternative(
+        render_martsplaza_email(
+            title,
+            plain_body,
+            footer_reason="You're receiving this email because you have an account on MartsPlaza",
+        ),
+        subtype="html",
     )
     try:
         await aiosmtplib.send(
