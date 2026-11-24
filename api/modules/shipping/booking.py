@@ -406,7 +406,7 @@ async def auto_ship_order(factory, actor, order_id, config, *, adapter=None):
         origin_state = (getattr(store, "discovery_state", None) or "Lagos").strip()[:100]
         if len(origin_state) < 2:
             origin_state = "Lagos"
-        origin_phone = (getattr(seller, "phone_number", None) or "08030000000").strip()
+        origin_phone = (getattr(seller, "phone", None) or getattr(seller, "phone_number", None) or "08030000000").strip()
         dest_line = (dest_addr.get("line") or "").strip()
         dest_city = (dest_addr.get("city") or "").strip()
         dest_state = (dest_addr.get("state") or "").strip()
@@ -425,70 +425,91 @@ async def auto_ship_order(factory, actor, order_id, config, *, adapter=None):
             for item in (items[:20] or [{"product_name": f"Order {order.reference}", "total_minor": order.snapshot.get("known_total_minor", 1000)}])
         ]
 
-    origin_res = await service.prepare(
-        factory,
-        actor,
-        "address",
-        schemas.Address(
-            client_id=uuid4(),
-            acknowledged=True,
-            purpose="origin",
-            label=store_name,
-            line=origin_line[:300],
-            city=origin_city,
-            state=origin_state,
-            country="NG",
-            phone=origin_phone,
-        ),
-        config,
-        adapter=adapter,
+    import asyncio
+    from fastapi import HTTPException
+
+    async def _paced(fn):
+        delay = max(1.0, float(getattr(config, "SHIPPING_API_MIN_INTERVAL_SECONDS", 1) or 1) + 0.25)
+        for attempt in range(4):
+            try:
+                return await fn()
+            except HTTPException as exc:
+                if exc.status_code != 429 or attempt == 3:
+                    raise
+                await asyncio.sleep(delay)
+
+    origin_res = await _paced(
+        lambda: service.prepare(
+            factory,
+            actor,
+            "address",
+            schemas.Address(
+                client_id=uuid4(),
+                acknowledged=True,
+                purpose="origin",
+                label=store_name,
+                line=origin_line[:300],
+                city=origin_city,
+                state=origin_state,
+                country="NG",
+                phone=origin_phone,
+            ),
+            config,
+            adapter=adapter,
+        )
     )
     if origin_res.get("state") != "complete":
         service.reject(origin_res.get("message") or "Could not validate store pickup address", 422)
 
-    dest_res = await service.prepare(
-        factory,
-        actor,
-        "address",
-        schemas.Address(
-            client_id=uuid4(),
-            acknowledged=True,
-            purpose="destination",
-            label=dest_label,
-            line=dest_line[:300],
-            city=dest_city[:100],
-            state=dest_state[:100],
-            country="NG",
-            phone=dest_phone,
-        ),
-        config,
-        adapter=adapter,
+    dest_res = await _paced(
+        lambda: service.prepare(
+            factory,
+            actor,
+            "address",
+            schemas.Address(
+                client_id=uuid4(),
+                acknowledged=True,
+                purpose="destination",
+                label=dest_label,
+                line=dest_line[:300],
+                city=dest_city[:100],
+                state=dest_state[:100],
+                country="NG",
+                phone=dest_phone,
+            ),
+            config,
+            adapter=adapter,
+        )
     )
     if dest_res.get("state") != "complete":
         service.reject(dest_res.get("message") or "Could not validate buyer delivery address", 422)
 
-    cats = await service.categories(factory, config, adapter=adapter)
-    category_id = int(cats["categories"][0]["category_id"])
+    cats = await _paced(lambda: service.categories(factory, actor, config, adapter=adapter))
+    if not cats:
+        service.reject("No shipping categories available", 502)
+    category_id = int(cats[0]["id"])
     pickup_date = (utcnow() + timedelta(days=1)).date()
-    quote_res = await service.prepare(
-        factory,
-        actor,
-        "quote",
-        schemas.Quote(
-            client_id=uuid4(),
-            acknowledged=True,
-            origin_id=origin_res["id"],
-            destination_id=dest_res["id"],
-            category_id=category_id,
-            pickup_date=pickup_date,
-            package_items=package_items,
-            dimensions_cm=schemas.Dimensions(
-                length=Decimal("20"), width=Decimal("15"), height=Decimal("10")
+    quote_res = await _paced(
+        lambda: service.prepare(
+            factory,
+            actor,
+            "quote",
+            schemas.Quote(
+                client_id=uuid4(),
+                acknowledged=True,
+                origin_id=origin_res["id"],
+                destination_id=dest_res["id"],
+                category_id=category_id,
+                pickup_date=pickup_date,
+                package_items=package_items,
+                dimensions_cm=schemas.Dimensions(
+                    length=Decimal("20"), width=Decimal("15"), height=Decimal("10")
+                ),
+                service_type="pickup",
             ),
-            service_type="pickup",
-        ),
-        config,
-        adapter=adapter,
+            config,
+            adapter=adapter,
+        )
     )
     options = (quote_res.get("result") or {}).get("options") or []
     if quote_res.get("state") != "complete" or not options:
@@ -497,17 +518,19 @@ async def auto_ship_order(factory, actor, order_id, config, *, adapter=None):
         (opt for opt in options if preferred_courier and preferred_courier in (opt.get("courier_name") or "").lower()),
         options[0],
     )
-    return await book(
-        factory,
-        actor,
-        quote_res["id"],
-        schemas.Book(
-            client_id=uuid4(),
-            acknowledged=True,
-            option_id=selected["option_id"],
-            expected_wallet_debit_minor=selected["wallet_debit_minor"],
-            order_id=order_id,
-        ),
-        config,
-        adapter=adapter,
+    return await _paced(
+        lambda: book(
+            factory,
+            actor,
+            quote_res["id"],
+            schemas.Book(
+                client_id=uuid4(),
+                acknowledged=True,
+                option_id=selected["option_id"],
+                expected_wallet_debit_minor=selected["wallet_debit_minor"],
+                order_id=order_id,
+            ),
+            config,
+            adapter=adapter,
+        )
     )
