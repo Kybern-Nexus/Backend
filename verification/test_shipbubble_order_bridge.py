@@ -19,22 +19,13 @@ def test_create_standard_includes_additional_fee():
         base_url="https://staging.api.payluk.ng",
     )
     api = StagingAPI(cfg)
-    api._request = AsyncMock(return_value={"id": "a" * 24, "paymentToken": "PY_test_token"})
+    api._request = AsyncMock(return_value={"id": "a" * 24, "paymentToken": "PY_test_token", "additionalFee": 2500})
     try:
-        rec = asyncio.run(
-            api.create_standard(
-                seller_id="b" * 24,
-                amount_minor=2250000,
-                purpose="Test product · Test store",
-                max_delivery_days=7,
-                additional_fee_minor=250000,
-            )
-        )
+        rec = asyncio.run(api.set_additional_fee("PY_test_token", 250000))
         assert rec.data["id"] == "a" * 24
-        call_kwargs = api._request.call_args.kwargs
-        files = call_kwargs["files"]
-        assert files["amount"] == (None, "22500.00")
-        assert files["additionalFee"] == (None, "2500.00")
+        assert api._request.call_args.args[0] == "PUT"
+        assert api._request.call_args.args[1] == "/v1/escrow/additional-fee/PY_test_token"
+        assert b'"additionalFee":2500.00' in api._request.call_args.kwargs["content"]
     finally:
         asyncio.run(api.close())
 

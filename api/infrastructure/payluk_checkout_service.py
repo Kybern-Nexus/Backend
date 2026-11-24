@@ -175,10 +175,18 @@ async def advance(
                     amount_minor=amount,
                     purpose=purpose,
                     max_delivery_days=7,
-                    additional_fee_minor=additional_fee,
                 ),
                 config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
             )
+            tok = payment_token(record.data.get("paymentToken"))
+            identifier(record.data.get("id"))
+            if additional_fee > 0:
+                if adapter is None:
+                    await asyncio.sleep(6.2)
+                record = await asyncio.wait_for(
+                    api.set_additional_fee(tok, additional_fee),
+                    config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
             data = canonical(record.data)
             identifier(record.data.get("id"))
             payment_token(record.data.get("paymentToken"))

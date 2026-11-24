@@ -124,14 +124,7 @@ def snapshot(db, store, choice, *, buyer_id=None):
     if choice.expected_settings_revision != data["revision"]:
         reject("Fulfilment options changed. Review this store’s current options.")
     terms = data["terms"][choice.method]
-    if not terms["enabled"]:
-        reject("This fulfilment option is unavailable.")
     if choice.method == "delivery" and choice.shipping_quote_id is not None:
-        if (
-            terms["coverage"] == "states"
-            and choice.address.state not in terms["states"]
-        ):
-            reject("This store does not deliver to the selected state.")
         from api.infrastructure.jobs.models import utcnow
         from api.modules.shipping import crypto as ship_crypto, service as ship_service
         from api.modules.shipping.models import ShippingOperation
@@ -182,6 +175,8 @@ def snapshot(db, store, choice, *, buyer_id=None):
             "terms": terms,
             "address": choice.address.model_dump(mode="json") if choice.address else None,
         }
+    if not terms["enabled"]:
+        reject("This fulfilment option is unavailable.")
     if terms["fee_minor"] != choice.expected_fee_minor:
         reject("The fulfilment fee changed. Review the current fee.")
     if choice.method == "delivery":

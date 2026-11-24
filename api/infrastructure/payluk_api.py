@@ -155,10 +155,25 @@ class StagingAPI:
             raise ValueError("Invalid escrow terms")
         fields = {"amount": major_units(amount_minor), "purpose": purpose, "whoPays": "seller",
                   "maxDelivery": str(max_delivery_days), "deliveryTimeline": "days", "totalQuantity": "1"}
-        if additional_fee_minor > 0:
-            fields["additionalFee"] = major_units(additional_fee_minor)
         data = await self._request("POST", "/v1/escrow/create", customer_id=seller_id,
                                    files={name: (None, value) for name, value in fields.items()})
+        if not isinstance(data, dict):
+            raise PaylukAPIUnavailable()
+        return CanonicalRecord(data)
+
+    async def set_additional_fee(self, token: str, additional_fee_minor: int):
+        """Attach optional delivery fee to an unpaid standard escrow (no customer-id)."""
+        if type(additional_fee_minor) is not int or not 0 < additional_fee_minor <= MAX_MINOR:
+            raise ValueError("Invalid additional fee amount")
+        from api.infrastructure.payluk_json import canonical
+
+        payload = {"additionalFee": Decimal(major_units(additional_fee_minor))}
+        data = await self._request(
+            "PUT",
+            "/v1/escrow/additional-fee/" + payment_token(token),
+            content=canonical(payload).encode(),
+            json_content=True,
+        )
         if not isinstance(data, dict):
             raise PaylukAPIUnavailable()
         return CanonicalRecord(data)

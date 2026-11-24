@@ -19,12 +19,6 @@ class ShippingOperation(Base):
     id = Column(UUID(as_uuid=True), primary_key=True)
     actor_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     store_id = Column(UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False)
-    order_id = Column(
-        UUID(as_uuid=True),
-        ForeignKey("commerce_checkout_orders.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-    )
     client_id = Column(UUID(as_uuid=True), nullable=False)
     kind = Column(String(16), nullable=False)
     environment = Column(String(8), nullable=False, default="sandbox")
