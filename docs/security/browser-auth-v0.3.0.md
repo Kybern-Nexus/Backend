@@ -24,7 +24,7 @@ every authenticated request. Database failure returns a private 503, never a
 cached role or bearer fallback.
 
 Production cookies are `__Host-access`, `__Host-refresh`, `__Host-preauth`,
-`__Host-oauth`, `__Host-guest`, all Secure, HttpOnly, SameSite=Lax, Path=/ with no
+`__Host-oauth`, `__Host-google_link`, `__Host-guest`, all Secure, HttpOnly, SameSite=Lax, Path=/ with no
 Domain. Local HTTP uses `mp_dev_*` and `anonymous_session`. Clearing uses matching
 attributes. The frontend and backend must switch together; legacy bearer auth
 routes are unmounted and old JavaScript token keys are deleted, never migrated.
@@ -75,6 +75,11 @@ failures redirect to its login page with an allowlisted diagnostic code, without
 tokens or raw provider errors. A successful attempt records its issued session:
 a repeated callback can acknowledge that exact active session without exchanging
 the code again; another session or unrelated state cannot acknowledge it. Existing matching email addresses are never linked automatically.
+Owner-approved amendment, 25 November: a matching verified password account gets
+a ten-minute browser-bound pending challenge, not a login session. The user
+confirms the existing password and explicit Google connection under CSRF/rate
+limits; identity attachment, consumed proof and the new cookie session commit
+together. No email needs retyping. See [explicit linking](google-explicit-linking.md).
 Live Google credentials and provider callback registration require separate
 sandbox verification; tests replace only the provider exchange boundary.
 

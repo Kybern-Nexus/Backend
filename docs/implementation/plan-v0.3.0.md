@@ -2,7 +2,7 @@
 
 Version: 0.3.0  
 Date: 2026-10-19  
-Status: Scoped foundation work ready; production dependencies and release gates pending
+Status: Dependency roadmap; current completion is in the generated status dashboard
 
 Start with the [live progress dashboard](status.md). The authoritative delivery
 records are [work-items.json](tracking/work-items.json), maintained under the
@@ -13,11 +13,12 @@ ordering; product/architecture decisions remain in the [document index](../READM
 
 - 32 scoped work packages, each with prerequisites, requirement/scenario links,
   acceptance items, verification plans, owner fields, evidence and next action.
-- 11 explicit decision dependencies, separated from work dependencies.
+- Explicit decision dependencies, separated from work dependencies; the current
+  decision register lives in the tracker.
 - A generated dashboard showing readiness without reading application code.
 - Historically verified development foundations shown separately from completion
-  of the new product. Current bearer/localStorage authentication is not counted as
-  completion of the HTTP-only cookie requirement.
+  of the new product. Historical bearer/localStorage authentication is not counted as
+  completion of the now-implemented HTTP-only cookie requirement.
 - Eight separate production gates. Engineering delivery alone cannot authorize
   release or establish provider/legal capabilities.
 
@@ -29,9 +30,9 @@ baseline; its existence never marks a feature complete.
 
 | Milestone | Work packages | Prerequisite / exit |
 | --- | --- | --- |
-| 1. Foundations | F-01 baseline/CI, F-02 settings/adapters, F-06 isolated tests/threat model, F-03 Compose, F-04 outbox/workers, F-05 observability | Begin F-01 now; F-02 and F-06 follow it. Both precede Compose; worker durability precedes traced end-to-end execution. |
+| 1. Foundations | F-01 baseline/CI, F-02 settings/adapters, F-06 isolated tests/threat model, F-03 Compose, F-04 outbox/workers, F-05 observability | Verified foundation scope is retained in the tracker. Configuration/test boundaries precede Compose; worker durability precedes traced end-to-end execution when extending the system. |
 | 2. Domain foundations | D-01 cookie identity/guest continuity/stores, D-02 variants/units/inventory, D-03 Elasticsearch/media, D-04 conversations/policy | Verified foundations and the affected session/unit/policy decisions; public/private and store boundaries enforced. |
-| 3. PricePal | P-01 authoritative engine, P-03 versioned offers/cards, P-02 conversation orchestration | Policy/conversation records first; authoritative offers before language integration. Model selection does not block deterministic engine work. |
+| 3. Marts | P-01 authoritative engine, P-03 versioned offers/cards, P-02 conversation orchestration | Policy/conversation records first; authoritative offers before language integration. Model selection does not block deterministic engine work. |
 | 4. Commerce | C-01 shared cart/per-store checkout, C-02 stock/payment coordination | Variant/terms/offer contracts; validated provider race protocol before claiming payment/stock safety. |
 | 5. Transactions | T-01 ledger/allocations, T-02 fulfilment/handover, T-03 release/payouts, T-04 cancellations/disputes, T-05 returns/refunds | Actual financial/delivery capabilities and item/fee/deadline policy; invariants verified. |
 | 6. Full experience | E-01 feed/storefronts, E-02 engagement/reviews, E-03 merchant workspace, E-04 support workspace, E-05 notifications, E-06 frontend/SEO, E-07 integration | Use each task's dependencies, not the row position. E-05 can start after identity/foundations while other domain work continues. |
@@ -46,7 +47,7 @@ Do not assign dates or completion percentages before estimating real work and
 owner capacity. Task verification counts are bookkeeping, not a claim that equally
 sized tasks or the same proportion of the product has shipped.
 
-## 3. First batch and first runnable outcome
+## 3. Historical first batch and first runnable outcome
 
 1. **F-01:** review existing changes and baseline findings, inspect CI secret/artifact
    handling, and record an owned actionable finding register. Preserve current data.

@@ -46,11 +46,14 @@ configuration requirement, not an alternative adapter. Leave it false while
 awaiting the partner reply. Test quotes retain the provider's aggregate fee and
 simulate zero additional taxes; this does not establish the live tax contract.
 
-Checkout currently supports one order line, no delivery fee or store credit, and
-the configured provider minimum. Unsupported multi-item and delivery collection
-remain rejected in both modes. Actual seller release, commission initiation and
-merchant payouts still need the agreed provider contract and implementation.
-Do not claim those operations are enabled by switching keys.
+Checkout currently supports one order line, no store credit, the configured
+provider minimum, and a known quoted MartsPlaza delivery charge when applicable.
+Multi-line/store-credit payment remains rejected in both modes. Full-standard-
+escrow release and merchant payout adapters are implemented; their canonical
+outcome, exact fee consent and bank-only eligibility guards remain active.
+Partial release, exact commission/waiver routing and remaining partner financial
+contracts/lifecycle acceptance are still open. Changing keys does not certify
+those capabilities; it also does not require rewriting the existing adapters.
 
 Apply [local migrations](local-provider-migrations.md) before testing. Preserve
 encryption keys and historical records. Scope changes never adopt old customers,

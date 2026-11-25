@@ -152,12 +152,14 @@ def render(data, tasks, decisions, order):
         f"**{counts['verified']} of {len(tasks)} new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.", '',
         'No code scan, provider call, test execution or deployment is performed by this generator. A referenced report must be reviewed; structural validation cannot prove that its claims are true.', '',
         '## What comes next', '', eligibility(tasks[data['current_focus']]) + '.', '',
+        tasks[data['current_focus']]['next_action'], '',
+        'See [incoming review issues 1–8](upstream-review-status.md) for scoped fixes and remaining acceptance.', '',
         ' → '.join(order), '',
         'The line above is one valid topological order, not a mandatory serial schedule. Ready work can proceed when its own dependencies/decisions are satisfied. Phase groups are for readability; notification foundations can begin before all transactional features finish.', '',
         '## Current state counts', '', '| State | Tasks |', '| --- | --- |']
     for status in data['statuses']:
         lines.append(f'| {status} | {counts[status]} |')
-    lines += ['', '## Historically verified development baseline', '', '| Record | Evidence | What it does not establish |', '| --- | --- | --- |']
+    lines += ['', '`planned`: not started under this baseline. `in_progress`: active work or acceptance. `blocked`: an explicit obstacle remains. `implemented`: scoped code exists; full acceptance is incomplete. `verified`: recorded scope and prerequisites have passing evidence. `deferred`: explicitly postponed and cannot unblock dependants. None of these states alone authorizes launch.', '', '## Historically verified development baseline', '', '| Record | Evidence | What it does not establish |', '| --- | --- | --- |']
     for b in data['baseline_records']:
         lines.append(f"| {b['id']} — {cell(b['title'])} | [Historical report]({link(b['evidence'])}) | {cell(b['limitation'])} |")
     for phase in data['phases']:

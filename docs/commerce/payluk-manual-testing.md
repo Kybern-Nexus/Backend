@@ -1,8 +1,8 @@
-# Payluk sandbox: owner testing guide
+# Payluk owner testing guide — shared runtime
 
-Current configuration: [shared Payluk runtime](payluk-runtime-configuration.md). Historical staging/test-only descriptions below record earlier validation; they do not define a separate production implementation.
+Current configuration: [shared Payluk runtime](payluk-runtime-configuration.md). This guide uses test credentials through the same customer workflow as live deployments; it does not approve live financial terms.
 
-Updated 18 November 2026. Pull **both Backend and Frontend development branches**.
+Updated 25 November 2026. Pull **both Backend and Frontend development branches**.
 This enables test-key experimentation, not production payments. No real money
 moves through Payluk Test Bank. Use separate buyer and merchant test accounts.
 Seller release/commission/withdrawal contract acceptance is still pending.
@@ -15,30 +15,32 @@ binding key, encryption keyring and active key. Do not replace or regenerate an
 existing encryption key: earlier encrypted evidence must remain readable.
 The merchant scope discovered from your signed test callback is `5704925620`;
 set `MP_PAYLUK_MERCHANT_ID` to that value for this account. Do not use a wallet ID.
-Set:
+Use the neutral names below; old STAGING/SANDBOX names remain compatibility
+aliases. Do not define both naming conventions with conflicting values. Set:
 
 ```dotenv
-MP_PAYLUK_SANDBOX_CHECKOUT_ENABLED=true
-MP_PAYLUK_STAGING_ONBOARDING_ENABLED=true
-MP_PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED=false
-MP_PAYLUK_STAGING_WEBHOOK_ENABLED=true
-MP_PAYLUK_STAGING_RECONCILIATION_ENABLED=true
-MP_PAYLUK_STAGING_CAPTURE_ENABLED=true
-MP_PAYLUK_STAGING_APPLY_ENABLED=true
-MP_PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED=true
-MP_PAYLUK_STAGING_COMMISSION_POLL_ENABLED=true
-MP_PAYLUK_STAGING_BUYER_WALLET_ENABLED=true
-MP_PAYLUK_STAGING_SELLER_BANK_ENABLED=true
-MP_PAYLUK_STAGING_REVIEW_ENABLED=true
+MP_PAYLUK_CHECKOUT_ENABLED=true
+MP_PAYLUK_ONBOARDING_ENABLED=true
+MP_PAYLUK_WEBHOOK_DISCOVERY_ENABLED=false
+MP_PAYLUK_WEBHOOK_ENABLED=true
+MP_PAYLUK_RECONCILIATION_ENABLED=true
+MP_PAYLUK_CAPTURE_ENABLED=true
+MP_PAYLUK_APPLY_ENABLED=true
+MP_PAYLUK_SETTLEMENT_POLL_ENABLED=true
+MP_PAYLUK_COMMISSION_POLL_ENABLED=true
+MP_PAYLUK_BUYER_WALLET_ENABLED=true
+MP_PAYLUK_SELLER_BANK_ENABLED=true
+MP_PAYLUK_REVIEW_ENABLED=true
 ```
 
 The API and checkout hosts must remain `https://staging.api.payluk.ng` and
 `https://staging.live.payluk.ng`. The official checkout script is configured as
 `PAYLUK_CHECKOUT_WIDGET_URL` (Compose override `MP_PAYLUK_CHECKOUT_WIDGET_URL`),
-validated against the official SDK script. Live keys and production environment
-are rejected by this sandbox integration. `FRONTEND_URL` must be your actual
-localhost frontend origin for checkout return URLs. Use localhost for local
-browser testing; HTTPS is required for a remote origin.
+validated against the official SDK script. Matching live keys/endpoints use the
+same implementation; they require actual accepted financial terms and launch
+configuration, not a second integration. Keep test keys/endpoints for this guide.
+`FRONTEND_URL` must match your real frontend origin for return URLs. Use your
+configured local origin for local testing; HTTPS is required for a remote origin.
 
 For direct Python execution, use the same names **without `MP_`** in `.env`.
 Private cloud workspace settings were updated; private files are never pushed,
@@ -53,7 +55,8 @@ docker compose --env-file .env.compose -f compose.dev.yaml run --rm migrate
 docker compose --env-file .env.compose -f compose.dev.yaml up -d --build api worker dispatcher frontend
 ```
 
-The latest migration is `c03r20261118r`. PostgreSQL, Redis and RabbitMQ must be
+The migration service applies `alembic upgrade head`; do not stop at an older
+provider migration copied from historical instructions. PostgreSQL, Redis and RabbitMQ must be
 running. The API, worker and dispatcher are all required for durable verification
 and order updates. If your frontend runs outside Compose, rebuild/restart it from
 the updated Frontend repository instead. Do not delete database volumes.
@@ -62,7 +65,7 @@ Restart your HTTPS tunnel when needed, then put its **full webhook URL** in
 Payluk's **Test** API/webhook settings:
 
 ```text
-https://YOUR-CURRENT-TUNNEL/api/v1/integrations/payluk/staging/webhook
+https://YOUR-CURRENT-TUNNEL/api/v1/integrations/payluk/webhook
 ```
 
 The earlier `trycloudflare.com` address is temporary; do not assume it survives
@@ -74,7 +77,9 @@ live-only webhook log page.
 
 1. Sign in as a verified merchant with a store and a published, available product.
 2. Configure a physical pickup location and listed opening hours, then enable
-   pickup. Use an order with no delivery fee for the first checkout.
+   pickup for the first checkout. A later one-line test may use a known quoted
+   MartsPlaza delivery charge; pooled multi-line and store-credit payment remain
+   rejected by the current adapter.
 3. Open `/payments/test` on your frontend. Read and accept the sandbox/profile
    data-sharing notice. Enter a valid Nigerian phone number if asked, then select
    **Set up Payluk test profile**. First name, last name, verified email and phone
@@ -132,7 +137,8 @@ No launch fee policy is changed by this test assumption.
 | Refund disclosure | Buyer sees exact voluntary deductions and confirms them; seller-fault entitlement remains full | Fee split/finality still needs partner acceptance |
 | Buyer wallet and bank setup | `/account/wallet`: provider-held credit, bank resolution/confirmation, fee quote/consent | Empty wallet is expected before a verified refund; no fabricated balance |
 | Buyer bank withdrawal | Wallet-funded request, minimum bank amount ₦1,000 plus confirmed fee | Staging may acknowledge intent without a final bank outcome; do not call it paid out until verified |
-| Seller bank setup | `/seller/payouts`: consent, bank name resolution, confirmation | Does not approve KYC or enable seller withdrawal |
+| Seller bank setup | `/seller/payouts`: consent, bank name resolution, confirmation | Bank-only eligibility is assessed from current evidence; this is not identity/CAC approval or a bank receipt |
+| Supported seller release/payout | Receipt for the supported complete standard escrow; merchant proceeds fee quote and explicit withdrawal confirmation | Exact canonical outcomes are mandatory; partial scope, fee/net conflict and company commission routing may remain under review |
 | Return/dispute UI | Buyer order and merchant case workflow | Local dispute hold is not a confirmed remote Payluk freeze |
 | Optional same-store credit | Eligible seller-owed protected-refund shortfall | Not cash; redeeming it through this new Payluk checkout is deliberately blocked pending supported provider handling |
 
@@ -143,11 +149,14 @@ not silently forfeited. Bank withdrawal fees are separate from original fees.
 ## 5. Not testable end to end yet
 
 - Real-money/live payments, live bank receipt or production financial finality.
-- Seller release, exact per-sale commission transfer/waiver routing and merchant
-  bank withdrawals: actual Payluk adapters remain blocked on their response.
-- Multi-line/multi-escrow collection, delivery charges, custom tax calculations and
+- Exact per-sale commission transfer/waiver routing and unsupported partial
+  release/funding. Supported release and bank-payout adapters already exist;
+  their full current provider/bank acceptance is still incomplete.
+- Multi-line/multi-escrow collection, store-credit payment, custom tax calculations and
   independent item/partial-quantity financial settlement through checkout.
-- Provider-approved KYC/bank ownership/payout eligibility and production limits.
+- Remaining provider bank/finality/custody/production-limit acceptance. Bank
+  resolution/confirmation is the approved launch eligibility policy; extra
+  identity/CAC checks are not Payluk's universal withdrawal requirement.
 - Protected below-minimum cash fee supplements, partial refunds or refunds after
   release unless Payluk confirms and we implement their exact supported contract.
 - Proof that MartsPlaza dispute/receipt timing prevents an independent Payluk
@@ -156,7 +165,7 @@ not silently forfeited. Bank withdrawal fees are separate from original fees.
 ## 6. Troubleshooting and reporting
 
 - **No test-payment panel:** confirm both repos are updated, you are signed in,
-  the sandbox flag is loaded in API, and the frontend was rebuilt.
+  the configured checkout flag is loaded in API, and the frontend was rebuilt.
 - **Profile required:** check both actors, email verification, first/last names
   and valid phone. Changing a bound identity needs review; do not delete mappings.
 - **Continue shortly / busy:** respect shared API pacing. No new financial POST

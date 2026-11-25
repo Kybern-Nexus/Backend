@@ -1,8 +1,10 @@
 # Payluk item 5: lifecycle acceptance
 
-Updated 18 November 2026. Item 5 is in progress, not complete. Application
+Current review: 25 November 2026. Item 5 acceptance is incomplete; earlier reported
+staging journeys remain historical observations in the fixed checklist. Application
 verification, actual provider API observations and full financial acceptance are
-separate evidence. Live payments remain disabled; the separate [sandbox testing guide](payluk-manual-testing.md) enables explicit test-key checkout.
+separate evidence. Test/live use the shared runtime with matching configuration and acceptance gates;
+the [owner testing guide](payluk-manual-testing.md) uses test credentials.
 
 ## Repeatable application suite
 
@@ -64,7 +66,8 @@ a durable submission claim. Use only test keys and synthetic data. Exercise:
    buyer-wallet credit and separately consented bank withdrawal with final bank
    outcome/reversal evidence.
 5. Exact per-sale company commission/waiver, seller release and merchant bank
-   withdrawal after the actual item 3 adapters are implemented and accepted.
+   withdrawal through the existing supported adapters after their exact capability contracts
+   and the revised financial guards are accepted.
 
 Record expected versus actual amounts/states, environment, date, revision,
 canonical correlation and sanitized evidence for each step. Store raw financial
@@ -80,5 +83,6 @@ No unsupported release/refund/withdrawal call should be invented to finish item 
 
 See [18 November evidence](../implementation/evidence/c-02-lifecycle-baseline-2026-11-18.md).
 Available application checks and read-only Payluk observations are recorded;
-the full browser/provider/bank lifecycle remains pending. Item 3 implementation and
-item 4 partner acceptance retain their original scope and blockers.
+the full browser/provider/bank lifecycle remains pending. Supported item 3 adapters exist; commission/partial-scope limits and
+item 4 partner acceptance remain explicit. Retest the changed financial guards;
+an earlier reported staging success is not a current complete acceptance run.

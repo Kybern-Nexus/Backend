@@ -1,5 +1,11 @@
 # Shipbubble booking and recovery
 
+Current review, 25 November 2026: the earlier sandbox fee-comparison finding
+below is historical; [issue 6 acceptance](../implementation/evidence/shipping-issue-6-completion.md)
+records corrected original-receipt authority and successful full/partial booking
+recovery. The current external callback blocker is the simulator's missing
+signature, not permission to reprice a paid buyer or bypass webhook authentication.
+
 Paid store orders now use [confirmed packing and checkout](shipbubble-packing-and-checkout.md). The following standalone preparation API remains available for merchant planning; it cannot attach an arbitrary parcel to a paid order.
 
 For standalone planning the merchant uses **Courier delivery options** under fulfilment, validates pickup

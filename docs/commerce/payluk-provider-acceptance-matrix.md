@@ -1,31 +1,33 @@
 # Payluk item 4 — provider acceptance matrix
 
-Prepared 18 November 2026. Updated 24 November 2026 for the owner's report of
-Payluk's bank-only merchant-customer requirement and approval of the launch
+Prepared 18 November 2026. Current evidence audit: 25 November 2026. The owner's report of
+Payluk's bank-only merchant-customer requirement establishes the approved launch
 verification policy (PLK-10). This records an owner-reported meeting answer,
-not a signed provider contract. Other rows retain their separately recorded
-status and are not re-certified by this update.
+not a signed provider contract. Other rows are audited below against their actual
+evidence; no adjacent requirement is certified by the PLK-10 answer.
 
 Item 4 establishes whether the partner contract fits the agreed product. It does
-not implement the remaining item 3 adapters or prove item 5's real lifecycle.
+not implement remaining item 3 capability work or prove item 5's real lifecycle.
 The controlling commercial policy is [launch policy](../product/launch-commercial-policy.md);
 remaining integration work is [item 3 closeout](payluk-item-3-closeout.md).
 
 ## Matrix
 
-Each row starts `awaiting_reply`, with MartsPlaza acceptance `not_assessed`.
-Change rows independently as evidence arrives; an answer to one row does not
-approve adjacent requirements. The evidence column states what must be obtained,
-not what has already been confirmed.
+Rows record available evidence and the remaining requirement separately.
+`documentation_describes` means an API description exists; it does not mean a
+written operating contract or the complete MartsPlaza requirement is accepted.
+The earlier blanket acceptance labels on PLK-01–06 were not supported by a scoped
+contract/signoff record and are corrected to `pending_resolution`. PLK-10 retains
+its explicit owner-reported, owner-approved scope. Other unanswered rows stay open.
 
 | ID | Area / MartsPlaza requirement | Required provider evidence | Status / acceptance | Unblocks |
 | --- | --- | --- | --- | --- |
-| PLK-01 | Payluk holds buyer/refund/seller funds; MartsPlaza does not receive customer funds into its own bank account. Separate actual company commission from customer money. | Written funds-flow/account structure: Payluk customer wallets hold balances; platform commission & delivery fee paid into merchant wallet. | documented_supported / accepted | Custody decision, release and launch |
-| PLK-02 | Separate buyer and merchant customer balances/authority, including a merchant who also shops; do not confuse customer wallets with MartsPlaza's company wallet. | Customer IDs (`customer-id` header) partition buyer vs seller vs merchant operations. | documented_supported / accepted | Customer binding and payout/refund adapters |
-| PLK-03 | Release only on satisfactory receipt or eligibility three days after verified delivery/pickup; disputed quantities remain held. Prevent independent early seller claims. | `POST /v1/escrow/confirm-payment/{escrowId}` releases on receipt; `GET /v1/escrow/claim-funds/{paymentToken}` allows seller claim only after delivery window + 24h. | documented_supported / accepted | Seller release adapter |
-| PLK-04 | Item/quantity holds and partial release/refunds without unnecessarily holding every item. | Dispute resolution via `POST /v1/escrow/dispute/resolve/{escrowId}` with `status: SPLIT` divides funds between seller and buyer. | documented_supported / accepted | Item-level release/refund integration |
-| PLK-05 | Exact 5% of agreed merchandise before promotion, excluding delivery; eligible waitlist merchant's first 30 days waived; historic locked terms preserved. | Platform-wide commission with waitlist store waiver handling in MartsPlaza settlement coordinator. | documented_supported / accepted | Commission routing/collection initiation |
-| PLK-06 | Distinguish provider-only charges, company commission, merchant net, delivery and tax; unknown costs cannot become zero. | Fee is 2% Payluk fee (non-refundable); VAT applied at withdrawal. | documented_supported / accepted | Checkout and settlement mappings |
+| PLK-01 | Payluk holds buyer/refund/seller funds; MartsPlaza does not receive customer funds into its own bank account. Separate actual company commission from customer money. | Provider wallet APIs describe custody; obtain the written funds-flow/account structure and distinguish customer funds, company commission and delivery liability. | documentation_describes / pending_resolution | Custody decision, release and launch |
+| PLK-02 | Separate buyer and merchant customer balances/authority, including a merchant who also shops; do not confuse customer wallets with MartsPlaza's company wallet. | Customer-scoped requests are documented and bound locally. Confirm separate buyer/seller authority and balance treatment when one merchant also shops; customer scoping alone does not prove role-separated wallets. | documentation_describes / pending_resolution | Customer binding and payout/refund adapters |
+| PLK-03 | Release only on satisfactory receipt or eligibility three days after verified delivery/pickup; disputed quantities remain held. Prevent independent early seller claims. | Standard confirmation releases the entire escrow. The documented seller-claim window is delivery-window + 24h; this is not the approved three-day-after-verified-receipt rule. Confirm enforceable claim/custody control; the corrected adapter has no seller-claim fallback. | documentation_describes / pending_resolution | Seller release adapter |
+| PLK-04 | Item/quantity holds and partial release/refunds without unnecessarily holding every item. | A SPLIT amount endpoint is described; demonstrate actual item/quantity isolation and partial/released-escrow funding. The current standard-release adapter rejects partial scope. | documentation_describes / pending_resolution | Item-level release/refund integration |
+| PLK-05 | Exact 5% of agreed merchandise before promotion, excluding delivery; eligible waitlist merchant's first 30 days waived; historic locked terms preserved. | Local 5%/waiver accounting and receipt reconciliation exist. Confirm exact per-sale company collection, pre-promotion basis, provider-side waiver/rebate and delivery separation; ledger recognition does not execute collection. | documentation_describes / pending_resolution | Commission routing/collection initiation |
+| PLK-06 | Distinguish provider-only charges, company commission, merchant net, delivery and tax; unknown costs cannot become zero. | Public fee descriptions and actual quote/read schemas are available. Confirm exact provider-only fee, company commission, delivery and tax composition/refundability; unknown components cannot be assumed zero. | documentation_describes / pending_resolution | Checkout and settlement mappings |
 | PLK-07 | Approved refunds credit a provider-held buyer wallet; wallet credit is not bank receipt. Cancellation before dispatch returns the canceled delivery share. | Full held-escrow refund sequence, exact principal/fee/delivery credit fields, customer correlation, account balance and refund ownership contracts. | awaiting_reply / not_assessed | Existing refund-path partner acceptance |
 | PLK-08 | Partial refunds and refunds after release; seller-fault buyers retain full approved entitlement even when replacement is declined. | Supported funding/return sequence after release, seller-balance insufficiency behaviour, item/quantity allocations and exact original-fee top-ups. | awaiting_reply / not_assessed | Deferred refund/recovery paths |
 | PLK-09 | Preserve small owed balances. Bank minimum, standard escrow minimum and wallet-transfer minimum are distinct. Optional store credit is not wallet cash. | Exact minima/units, below-minimum supplement mechanism, aggregation/adjustment options and whether mixed credit/cash can produce a supported checkout. | awaiting_reply / not_assessed | Small protected-refund cash supplement and checkout limits |
@@ -54,6 +56,7 @@ its exact text was included in the owner's email.
 Capability states:
 
 - `owner_reported_confirmed`: the product owner reported a specific provider answer and approved its scoped product policy; written confirmation is not implied.
+- `documentation_describes`: a referenced public API description informs implementation; policy/contract fit remains unresolved.
 - `awaiting_reply`: no answer has been recorded.
 - `clarification_needed`: vague/partial answer, contradictory evidence or missing schema.
 - `documented_supported`: written provider confirmation plus referenced API/contract details.

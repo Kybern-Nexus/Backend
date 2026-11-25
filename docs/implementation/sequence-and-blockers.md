@@ -1,4 +1,27 @@
-# Implementation sequence and explicit deferrals — 2026-10-26
+# Implementation sequence and explicit deferrals
+
+Current guidance reconciled 25 November 2026. Read the
+[generated status](status.md) and [incoming-review register](upstream-review-status.md)
+for current next actions. The dated rollout notes below preserve earlier scope,
+decisions and validation; an old “next” statement is not today's work queue.
+
+Foundations/domain/Marts/feed retain their scoped verified evidence. Other
+implemented modules retain their external acceptance gates. Payluk release and
+payout adapters exist; exact commission routing, partial-release/refund contracts,
+unsupported multi-line/store-credit checkout and fresh full provider acceptance
+remain explicit. Shipbubble packing/order booking is implemented; unsigned
+simulator callbacks remain unresolved. Merchant delivery is deferred; MartsPlaza
+delivery uses configured nationwide eligibility and store pickup obeys listed hours.
+The supported Payluk checkout accepts one line and a known quoted delivery fee;
+it does not yet accept pooled multi-line or store-credit payment.
+
+Current commercial/verification authority is the linked launch policy and
+bank-only merchant policy, not superseded 3%/blanket-KYC/Akure-only notes.
+Production governance, actual provider/device/model acceptance and independent
+release/restore work remain in R-01–R-05. See the review register for issue 7's
+hosted acceptance and separate session/logo regressions.
+
+## Historical rollout notes — began 26 October 2026
 
 The tracker is a dependency graph, not permission to silently bypass unfinished
 work. Before changing modules, record what is complete, what is deferred, why,

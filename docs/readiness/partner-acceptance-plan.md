@@ -1,7 +1,8 @@
 # Partner and production-account acceptance plan
 
-Prepared for R-01 on 8 November 2026. Accounts are being prepared by the product
-owner this week. Account creation does not establish API access, custody powers,
+Prepared for R-01 on 8 November 2026; current review 25 November. Payluk and
+Shipbubble access/development deployments are available, with scoped evidence
+and outstanding acceptance recorded in the current review register. Account creation does not establish API access, custody powers,
 service coverage or contractual suitability. Local fixtures do not establish any
 of these capabilities either.
 
@@ -13,8 +14,8 @@ without keys, full bank details, identity documents or customer information.
 
 | Service | Account/setup needed | Evidence needed before activation |
 | --- | --- | --- |
-| Payluk | Approved merchant/platform onboarding; API/sandbox access if offered; official integration documentation and technical contact | Confirm custody, item-level holds/releases, refund destination, partial refunds, withdrawal minimum/fees, KYC/bank verification, commission destination and authenticated event/reconciliation capabilities. Do not assume these are available merely from an account dashboard. |
-| GIGL | Approved business/API access, funded sandbox or agreed test process, merchant pickup address in Akure | Written/serviceable intra-Akure pickup and delivery, actual quotes, prepaid wallet debit/cancellation/refund rules, return shipping and verifiable delivery/pickup evidence. Public city coverage alone does not establish Akure merchant pickup. |
+| Payluk | Approved merchant/platform onboarding; API/sandbox access if offered; official integration documentation and technical contact | Confirm custody, item-level holds/releases, refund destination, partial refunds, withdrawal minimum/fees, bank-only launch verification, commission destination and authenticated event/reconciliation capabilities. Do not assume these are available merely from an account dashboard. |
+| Shipbubble | Configured shared runtime, test account and scoped sandbox quote/booking evidence; live funding/route agreement still required | Verify intended Nigerian routes, exact quotes and prepaid wallet debit, cancellation/refund/return operations and physical handover. Simulator callbacks currently omit the required signature; a signed control succeeds. Nationwide configuration does not prove every route. |
 | Email | SMTP account, verified sender/domain, SPF/DKIM/DMARC and approved sender address | Verification/reset/transactional delivery to controlled recipients, authentication/alignment, links/cookies at the deployed origin, bounce/failure behaviour and limits. Keep Mailpit for local development. |
 | Web Push | HTTPS application origin and generated VAPID/encryption configuration | Consent, subscribe/revoke/logout, delivery after leaving the app on supported real devices, expired subscription handling and no private lock-screen content. iOS acceptance includes its supported installed-web-app conditions. |
 | Marts model | Configured Gemini project/key, permitted model and billing/quota visibility | Grounded multilingual/market dialogue review, ambiguous acceptance, injection/privacy tests, token/usage accounting, rate limits, timeout fallback and enforced cost caps. Free quota does not substitute for a verified operating budget. |
@@ -41,12 +42,13 @@ still DEC-01 acceptance, not resolved by this checklist.
    fee/discount/delivery allocation per item. Check exact provider-reported money,
    not merely the success page.
 5. Exercise exact-quantity receipt, dispute hold and unaffected-item release,
-   seller-fault delivery-share refund, partial return/refund, commission reversal,
+   seller-fault delivery-share refund, partial return/refund, policy-correct retained/reversed commission,
    cancellation before dispatch and reconciliation after uncertain outcomes.
-6. Verify KYC/bank gates, concurrent partial withdrawals, disclosed fees, bank net
+6. Verify the approved current bank-resolution/confirmation gate (without claiming
+   identity/CAC verification), concurrent withdrawals, actual fee consent, bank net
    receipt and available-versus-pending balances. Reconcile provider receipts with
    the application's immutable ledger and source identities.
-7. Exercise Akure delivery quote/booking/cancellation, pickup handover, return
+7. Exercise intended nationwide Shipbubble routes with actual quote/booking/cancellation, store pickup handover, return
    evidence and missed deadlines, distinguishing expected dates from actual
    verified receipt. No carrier update alone may fabricate a buyer confirmation.
 8. Perform controlled real-device email/push and real-model quality/cost checks.

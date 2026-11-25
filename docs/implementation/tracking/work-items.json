@@ -26,7 +26,7 @@
     },
     {
       "id": "negotiation",
-      "title": "3. PricePal and agreements",
+      "title": "3. Marts and agreements",
       "milestone": "Store-scoped conversational bargaining produces only authorized, versioned offers and explicit agreements."
     },
     {
@@ -70,7 +70,7 @@
       "title": "Frontend dependency/build baseline",
       "status": "historically_verified",
       "evidence": "docs/maintenance/dependencies-2026-10-19.md",
-      "limitation": "Prior type/build/startup passed; 18 lint errors, no frontend test coverage and dev tooling advisories remain."
+      "limitation": "Historical 19 October baseline: type/build/startup passed with then-open lint, coverage and tooling findings. Current clean lint/audits, browser tests and hosted deployment are recorded under R-03; this old report does not establish them."
     }
   ],
   "decisions": [
@@ -148,7 +148,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "T-02 implements elapsed 24-hour days and explicit buyer acknowledgment of a durable in-app readiness notice as the safe current collection trigger; external delivery evidence belongs to E-05. Current handover verifies all paid store-order items and records exact item links. Confirm separate partial shipment/collection codes and confirmation windows before enabling them; return/food/review semantics remain for affected modules.",
+      "next_action": "The remaining decision is separate partial-shipment/collection codes and confirmation windows. Existing whole-order pickup uses elapsed 24-hour days, buyer acknowledgment of readiness and exact item links; pickup is restricted to listed hours under DEC-14. Return/food and verified-review policies already have owner-approved T-05/E-02 implementation/evidence; do not reopen those settled policies as unmade decisions.",
       "confirmed_return_defaults": "Owner approved 2026-10-29: change-of-mind off by default; enabled default seven days from verified receipt, unused/unopened goods, buyer-paid return shipping; opened/perishable food excluded; fault remedies preserved. See docs/product/launch-commercial-policy.md. Other DEC-06 questions remain open."
     },
     {
@@ -280,7 +280,7 @@
         "docs/implementation/findings.md"
       ],
       "blocker": null,
-      "next_action": "Continue F-02 and F-06; deployment owner reviews historical artifact exposure (BASE-01).",
+      "next_action": "Preserve the verified triage baseline. Current CI/secret/dependency gates are under R-03; historical artifact exposure or credential revocation is not established by a clean source scan.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -345,7 +345,7 @@
         "docs/configuration/reference.md"
       ],
       "blocker": null,
-      "next_action": "Proceed to F-06 test/security foundation, then F-03 development services.",
+      "next_action": "Preserve validated provider/configuration boundaries; use the shared test/live integration standard for new providers. No foundation implementation remains in this slice.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -415,7 +415,7 @@
         "docs/implementation/testing.md"
       ],
       "blocker": null,
-      "next_action": "Proceed to F-03 development Compose services; extend fixtures and threat tests with every feature slice.",
+      "next_action": "Maintain isolated synthetic-provider fixtures and authorization/failure coverage as features change. No foundation implementation remains; release acceptance is tracked under R-01\u2013R-05.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -487,7 +487,7 @@
         "docs/development/compose.md"
       ],
       "blocker": null,
-      "next_action": "Proceed to F-04 outbox, idempotent workers and deadline recovery; F-05 application instrumentation follows. Use smaller profiles or storage maintenance before further full builds.",
+      "next_action": "Preserve user-configured host ports, persistent data and service budgets. Current deployment/operational acceptance belongs to R-02\u2013R-04, not a restart of this completed Compose slice.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -555,7 +555,7 @@
         "docs/implementation/durable-execution.md"
       ],
       "blocker": null,
-      "next_action": "Proceed to F-05 instrumentation, queue/lag/failure metrics and alerting. Domain handlers and legacy callback migration remain with their owning slices.",
+      "next_action": "Maintain outbox/inbox, idempotency and deadline recovery invariants for current domain adapters. Local skeleton work is complete; actual provider lifecycle and managed failover acceptance remain with the owning release tasks.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -625,7 +625,7 @@
         "docs/implementation/observability.md"
       ],
       "blocker": null,
-      "next_action": "Proceed to D-01 browser access/refresh-token sessions and ownership boundaries. Feature/frontend instrumentation, production alert delivery and release checks remain with E-06/E-07 and release tasks.",
+      "next_action": "Maintain safe application telemetry and diagnostic privacy. Workflow integration is implemented under E-07; actual paging receivers, SLO owners and deployed collector acceptance remain release checks.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1370,8 +1370,8 @@
         "docs/implementation/evidence/c-01-local-flow-completion.md",
         "api/v1/database/migrations/versions/c01h20261026h_review_retention_index.py"
       ],
-      "blocker": "Only deferred live acceptance: Payluk payment/custody and verified complete fee/tax terms, GIGL serviceability/quotes, and integration with the separately scoped C-02 stock/payment protocol. Providers remain explicitly user-deferred; no paid/fulfillable state or stock hold is enabled.",
-      "next_action": "Provider-independent C-01 flow is complete: atomic unpaid submission and cart removal, immutable terms, own-order history/detail/revalidation, cancellation/export and bounded retention. Full launch verification waits only for deferred live provider fee/tax/custody/quote acceptance and C-02 stock/payment coordination. No local C-01 implementation remains; next engineering module is C-02 within its own dependency/activation boundaries.",
+      "blocker": "Cart/one-store order construction is implemented. Integrated Payluk payment currently rejects multi-line baskets and store credit; its one-line scope accepts a known quoted delivery charge. C-02/DEC-01/DEC-12 financial capability acceptance and DEC-03 carrier/route acceptance remain open. Test-key payments and paid stock coordination exist; this is not a claim that all payment authority is disabled.",
+      "next_action": "Retain durable cart/immutable checkout evidence and verify the full supported paid flow under C-02. Keep multi-line/store-credit payment limitations explicit. Provider fee/tax, custody and Shipbubble delivery/return acceptance remain external gates; no new C-01 implementation is silently scheduled after this completed slice.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1669,8 +1669,8 @@
         "verification/test_payluk_environment_migration.py",
         "docs/commerce/payluk-runtime-configuration.md"
       ],
-      "blocker": "Payluk item 3 current local work cycle is rounded off. Supported staging receipt/refund/credit/bank-setup/proceeds, commission reconciliation/update/polling and provider-neutral release/payout safeguards are implemented with evidence. Actual Payluk seller release, exact per-sale commission routing/collection initiation and merchant eligibility/payout API/adapter wiring remain unimplemented, blocked by the requested partner schemas and financial responsibilities. The owner has sent the clarification email; no response is accepted yet. Item 4 partner agreement and item 5 complete real lifecycle/bank acceptance remain pending. Item 3 is not marked fully complete and its remaining implementation has not been reassigned to items 4/5. Live payments remain disabled. Explicit nonproduction test-key checkout is separately opt-in; see the sandbox manual testing guide.",
-      "next_action": "Shared configurable Payluk runtime is implemented: matching keys/endpoints select test/live through the same customer and worker paths; historical records remain scoped. See docs/commerce/payluk-runtime-configuration.md and docs/implementation/provider-integration-standard.md. Continue fixed items 3/4/5: accept the requested partner financial/custody/KYC/commission response, implement unsupported seller release/commission/payout capabilities, and perform actual provider-backed lifecycle acceptance. Live checkout remains gated by accepted financial terms; supported one-line/no-delivery limitations apply in both modes.",
+      "blocker": "Payment core and supported release/payout adapters are implemented. Multi-line/store-credit payment and partial standard-escrow release remain unsupported. Exact company commission/waiver routing, partial/released refund funding and fee/tax/custody contracts, plus fresh full provider/bank acceptance, are incomplete. Test/live share one runtime; live checkout also requires accepted financial terms.",
+      "next_action": "Use the current fixed five-item Payluk checklist and provider matrix. Complete remaining commission/waiver and partial-scope capability work without hiding the one-line/store-credit checkout limits; obtain the scoped partner answers and record fresh provider-backed lifecycle evidence after review fixes 1\u20134. Supported quoted delivery is already wired; release/payout adapters and bank-only eligibility are not missing. Preserve mode, account, fee consent, submit-once and canonical-outcome guards.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2022,7 +2022,7 @@
         "../Frontend/components/seller/MerchantBankSetup.tsx"
       ],
       "blocker": "Payluk bank-only launch eligibility is approved by the owner following the reported provider meeting. Identity/CAC documents are not universal launch gates; current resolved/confirmed bank evidence, fee consent, available proceeds, revocation and financial holds remain mandatory. Review fixes 1\u20134 have isolated evidence (E-T03-007\u2013010). Partial standard-escrow release and historical fee/net discrepancies require reconciliation; live bank receipt and remaining provider/launch acceptance are not established by these tests.",
-      "next_action": "Review issues 1\u20134 are addressed: read-only recovery, canonical completion evidence, actual fee consent, and owner-approved Payluk bank-only launch eligibility without a KYC claim. Final policy/bank/quote/core/dispatch/release suite: 204 passed; payout execution: 12 passed; frontend types/lint/Vinext build passed. Owner commit 1250311 resolves review issue 5 after the latest pull; see E-T02-006 for targeted checks and E-T02-007 for the resolved tracking-reference defect (44 shipping checks passed). Next discuss review issue 6: real parcel/contact/address data. Parcel data, deployment gates, documentation/OAuth policy and remaining provider/lifecycle acceptance remain open.",
+      "next_action": "Review fixes 1\u20134 are implemented: read-only recovery, canonical release/bank evidence, actual fee consent and owner-approved bank-only eligibility. Retest supported full-standard-escrow release/payout with exact canonical outcomes; resolve commission/waiver routing, partial-scope and fee/net contract gaps via the provider matrix. Shipping issue 6 and deployment issue 7 are tracked separately; no instruction remains to begin their completed code work.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2145,8 +2145,8 @@
         "../Frontend/components/commerce/decision-review.tsx",
         "docs/commerce/t04-provider-independent-completion.md"
       ],
-      "blocker": "Provider-independent T-04 is implemented and locally validated (E-T04-006). Live acceptance requires E-04 real server-side staff authority/workspace, T-05 verified return/refund/settlement and eligible stock restoration, E-05 external notification delivery, and user-deferred custody/carrier activation. Staff routes default-deny and disputed/canceled/repriced proceeds stay held until verified settlement. CAN-05 post-dispatch ordinary cancellation and DEC-06 multiple shipment/handover policy remain open; documents/videos are unsupported. See the requirement completion matrix; these boundaries are not silently skipped.",
-      "next_action": "Continue T-05 provider-independent returns/refunds against the immutable T-04 case, decision and coverage contracts. Retain real staff/provider and open policy acceptance as pending; do not activate money movement.",
+      "blocker": "Implemented case, cancellation, revised-price, decision and quantity/hold contracts retain E-T04-006 evidence. Existing E-04 staff controls need actual operator/runbook acceptance; T-05 partner refund/finality and E-05 external delivery acceptance remain pending. CAN-05 post-dispatch ordinary cancellation and DEC-06 separate shipment/handover policy remain open; documents/videos remain outside supported scope. Staff decisions never certify provider finality or move funds.",
+      "next_action": "Retain implemented item-case, cancellation, revised-price and decision/coverage evidence. Verify actual staff authority/runbooks, partner holds/refund finality and external notifications through E-04/E-05 and R-01. T-05 local implementation already exists; it is not the next unstarted module.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2179,7 +2179,7 @@
     },
     {
       "id": "T-05",
-      "title": "Returns and bank refunds",
+      "title": "Returns, buyer-wallet refunds and withdrawals",
       "phase": "transactions",
       "repositories": [
         "backend",
@@ -2260,8 +2260,8 @@
         "docs/commerce/payluk-buyer-wallet.md",
         "docs/implementation/evidence/c-02-buyer-wallet-2026-11-18.md"
       ],
-      "blocker": "Wallet refund implementation and independent withdrawals have local automated evidence E-C02-024. Original-fee shortfall is explicitly owner-deferred. Provider-backed partial/released-escrow, finality/custody and complete lifecycle acceptance remain fixed Payluk items 4 and 5; earlier direct-bank evidence is historical and does not establish actual Payluk bank receipt.",
-      "next_action": "Continue fixed item 3 under the owner-authorized shortfall deferral. Reuse the existing return/quantity evidence and verified wallet/withdrawal implementation; obtain the item 4 contract and record item 5 provider-backed acceptance before launch verification.",
+      "blocker": "Supported wallet-refund, independent withdrawal and small-shortfall store-credit implementation has local evidence. Seller-fault entitlement remains owed; optional store credit is not cash. Actual below-minimum cash supplements, partial/released-escrow funding/finality, real bank outcomes and complete provider lifecycle acceptance remain pending. Store change-of-mind preferences never remove seller-fault protection.",
+      "next_action": "Retain implemented return/quantity, wallet credit, separately consented bank withdrawal and optional same-store-credit evidence. Resolve exact small cash supplements, partial/released escrow funding and provider finality under the existing Payluk items 4/5; record fresh protected/voluntary lifecycle acceptance after the financial review fixes. Earlier direct-bank-refund evidence is historical.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2446,8 +2446,8 @@
         "docs/engagement/reviews.md",
         "docs/implementation/evidence/e-02-completion.md"
       ],
-      "blocker": "Provider-independent E-02 complete (E-E02-002): counted likes/private saves, verified reviews, immutable participant threads, photo follow-ups, reporting and audited default-denied moderation passed local tests/build/migration/browser validation. Real privileged staff authentication, authority and moderation runbooks require E-04. S3 deployments additionally require configured private review-media bucket policy acceptance.",
-      "next_action": "Activate scoped privileged moderation and staff runbook acceptance through E-04; verify private bucket policy when deploying S3. No remaining provider-independent E-02 implementation work; external report notifications integrate through E-05/E-07.",
+      "blocker": "Application likes/saves, verified immutable review threads/photos, reporting and audited moderation are implemented with E-E02-002 evidence. Existing E-04 staff/MFA/assignment controls need actual staff/runbook acceptance; S3 private review-media policy and external report delivery also require deployment acceptance. No remaining moderation workspace is silently described as missing code.",
+      "next_action": "Retain implemented review/thread/photo/moderation evidence. E-04 staff/MFA/assignment controls exist; accept actual staff roles/runbooks, private review-bucket policy and external report delivery before verified launch status.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2525,7 +2525,7 @@
         "docs/merchant/workspace.md"
       ],
       "blocker": "Provider-independent E-03 is complete (E-E03-001). Verified status still depends on T-03/T-04/T-05 live financial/carrier acceptance and E-04/E-05 staff/notification activation. Existing unavailable/disabled provider states remain; no local workspace implementation is left pending.",
-      "next_action": "Proceed to E-04 human support workspace and resolve staff authority/DEC-07. Retain T-03/T-05 live provider and E-05 notification gates; refresh E-03 acceptance when those prerequisites are verified.",
+      "next_action": "Retain the implemented merchant workspace and current API/approved UI integration. Resolve T-03/T-05 provider limits and accept actual staff/notification operation; E-04/E-05 code already exists and is not a new module to start.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2609,7 +2609,7 @@
         "../Frontend/components/support/WorkPanel.tsx"
       ],
       "blocker": "Provider-independent E-04 is complete (E-E04-003). Production verified status remains gated by DEC-07 actual operational owners/SLOs/recovery/training/independent assessment and existing live provider/carrier/notification acceptance. No local support implementation is left pending; staff actions never move money or replace authenticated provider finality.",
-      "next_action": "Proceed to E-05 notification delivery. Obtain remaining DEC-07 operational/security signoffs and provider prerequisites before real staff/financial activation; keep unaccepted finality seams default-denied.",
+      "next_action": "Retain implemented invited-staff/MFA/assignment/permission controls and audited support workspace. Obtain DEC-07 named operators, training/runbook/SLO/recovery/independent-security signoff and actual provider/notification acceptance. Staff decisions never themselves move money.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2701,7 +2701,7 @@
         "frontend:e2e/notifications.spec.ts"
       ],
       "blocker": "Production acceptance remains pending DEC-10: verified SMTP sender/domain configuration and real-device Web Push subscription/delivery. Local provider-independent implementation is complete; provider acceptance never proves device display or receipt.",
-      "next_action": "Complete production SMTP sender/domain and real-device Web Push acceptance with configured credentials. Local foundation now includes bounded private inbox, consent/preferences, encrypted subscriptions, recipient-safe events, durable SMTP/Web Push delivery, receipt-reminder contracts and audited operator recovery. Continue remaining workflow integrations and dashboards/runbooks under E-07; do not mark production notification readiness verified yet.",
+      "next_action": "Complete actual SMTP sender/domain and real-device Web Push acceptance under DEC-10. Local consent, private inbox, encrypted subscriptions, durable delivery/recovery and workflow integrations already exist; E-07 is implemented. Provider acknowledgement alone does not prove device display.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2785,7 +2785,7 @@
         "docs/implementation/evidence/e-06-web-quality-2026-11-07.md"
       ],
       "blocker": "Application work is complete. Production verification awaits DEC-11: actual domain/CDN configuration, genuine cache HIT/expiry/purge and urgent takedown, deployed browser/load budgets, real-user metrics and manual device/accessibility review. Paid checkout and live model/financial/delivery timing retain their existing provider gates.",
-      "next_action": "Proceed with independent E-07 workflow notification/observability/runbook implementation. Complete the documented E-06 production checklist under DEC-11 and release gates once hosting/CDN and partner environments are available; do not treat local timing or origin revocation as production/edge verification.",
+      "next_action": "Development domains and scoped backend/Cloudflare deployments are available. Verify real CDN HIT/expiry/purge and urgent takedown, deployed performance/SEO/privacy budgets, actual device/accessibility and real-user metrics under DEC-11/R-01/R-02. E-07 implementation already exists; scoped smoke checks do not certify the full CDN/product acceptance.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3205,7 +3205,9 @@
         "E-R03-015",
         "E-R03-016",
         "E-R03-017",
-        "E-R03-018"
+        "E-R03-018",
+        "E-R03-019",
+        "E-R03-020"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3297,10 +3299,12 @@
         "frontend:scripts/delivery_workflow_test.py",
         "frontend:components/auth/GoogleLinkConfirmation.tsx",
         "docs/security/store-logo-references-2026-11-25.md",
-        "api/v1/database/migrations/versions/r03b20261125c_stable_store_logos.py"
+        "api/v1/database/migrations/versions/r03b20261125c_stable_store_logos.py",
+        "docs/implementation/upstream-review-status.md",
+        "docs/implementation/evidence/documentation-tracker-review-2026-11-25.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Store-logo outage diagnosed: former-development absolute logo URLs fail current origin validation. Stable managed-path storage, owned-asset data repair and canonical DTOs pass fresh migrations and 41 focused DB checks; run the required hosted full suite/image/deployment gates and verify the affected public image bytes. Cloudflare session regression acceptance is E-R03-018. Independent release assessment, R-01/DEC-07, real Google consent/legacy-link review, branch-protection confirmation and unsigned Shipbubble callbacks remain separate launch checks.",
+      "next_action": "Incoming review issue 8 documentation/tracker reconciliation is complete within its recorded scope (E-R03-020); current guidance distinguishes implemented adapters, actual payment limits, reported history and provider acceptance. Logo repair 098833f passed hosted 2362-test verification and both affected public WebP image checks (E-R03-019); session fix 9e5a7ce is deployed. Continue independent release assessment, administrator branch-protection confirmation, real Google consent/legacy-link review and R-01/DEC-07 acceptance. Shipbubble unsigned callbacks and the explicit Payluk capability/contract/lifecycle gaps remain open; R-04/R-05 are planned.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6695,6 +6699,42 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
+      ]
+    },
+    {
+      "id": "E-R03-019",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-25",
+      "revision": "Backend 098833fd3b4d4817077f71ee8ceffd38050a4a18; hosted workflow 45697863318",
+      "environment": "Isolated PostgreSQL/local real media; hosted GitHub full suite, scanned image, EC2 migration/health rollout and actual public frontend image downloads",
+      "commands": [
+        "Fresh migration and 41 focused real-DB media/store/workspace checks passed, including exact owned legacy repair and origin changes",
+        "Hosted full suite: 2362 passed, 4 opt-in skips in 11m31.30s; static security, tracker, migration, dependency/SBOM and history scan passed",
+        "Candidate native/non-root and Trivy clean; deployed sha256:3067825ff2470c31ed69837839a919e9d503ef667ca5b3d5d11cc45d3bf6a1d5 through the gated EC2 rollout",
+        "Both affected existing store records returned canonical current-origin logo URLs; both actual frontend image downloads were HTTP 200 image/webp and Pillow verified WebP bytes",
+        "No replacement upload, customer change or storage reconstruction was needed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/store-logo-references-2026-11-25.md"
+      ]
+    },
+    {
+      "id": "E-R03-020",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-25",
+      "revision": "Backend 098833f and Frontend 9e5a7ce plus documentation/tracker reconciliation working tree",
+      "environment": "Read-only source/evidence and GitHub branch metadata review; repository documentation/generator checks; no provider execution or financial action",
+      "commands": [
+        "Reconciled incoming review issues 1\u20138, supported release/payout/commission scope, fixed five Payluk items, setup/mode/delivery/bank policies and historical observations",
+        "Retained all 32 task states: 14 verified, 12 implemented, 3 in progress, 1 blocked, 2 planned; updated actual blockers/current actions and regenerated status.md",
+        "Tracker validates 32 tasks/14 decisions/119 requirements and acyclic dependencies; existing release map validates 62 scenarios/invariants without new acceptance",
+        "Checked edited local Markdown targets, whitespace and frontend Markdown formatting; no runtime/provider/launch acceptance inferred",
+        "Branch metadata reports unprotected development branches; ruleset reads returned 403. No repository protection setting changed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/documentation-tracker-review-2026-11-25.md"
       ]
     }
   ],

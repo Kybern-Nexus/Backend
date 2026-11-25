@@ -1,4 +1,48 @@
-# Payluk completion checklist
+# Payluk completion checklist — current review
+
+Updated 25 November 2026. The five owner-agreed items below keep their original
+scope and numbering. Implementation, historical reported staging observations,
+fresh automated checks, provider contract acceptance and actual bank receipt are
+separate facts. See the [review register](../implementation/upstream-review-status.md)
+and [provider matrix](payluk-provider-acceptance-matrix.md).
+
+| Item | Agreed scope | Current status | Remaining acceptance / implementation |
+| --- | --- | --- | --- |
+| 1 | Settlement-change polling for verified payments | Implemented with scoped automated evidence. | Actual state-change/failure/reversal lifecycle acceptance remains item 5. |
+| 2 | Refund verification/execution and independent withdrawals | Supported wallet/refund/fee-consent/withdrawal and optional same-store-credit paths implemented. | Partial/released escrow funding, below-minimum cash supplements and actual bank/finality acceptance remain open. Seller-fault entitlement is not reduced by an unsupported transfer; credit is optional and is not wallet cash. |
+| 3 | Seller release, company commission and merchant withdrawals | Release/payout adapters and bank-only eligibility are registered and tested for their supported scope. Review issues 1–4 corrected recovery, financial evidence, fee consent and eligibility. | Whole-standard-escrow release cannot represent a partial item/quantity release. Exact company commission collection/waiver routing and fee/net mismatches remain explicit; commission observation is not initiation. Fresh provider-backed acceptance is required after the safety fixes. |
+| 4 | Provider confirmation of partial refunds, fees and custody/release rules | Partially answered; not complete. Bank-only requirement is owner-reported and approved. Public API descriptions inform implementation. | Resolve each still-open matrix row with its source, exact environment/schema, policy fit and accountable acceptance. API availability or an agent skill does not certify custody, three-day release control, item isolation or every fee/refund rule. |
+| 5 | Buyer checkout and complete provider-backed lifecycle | Earlier reported staging journeys retained as historical observations; current full acceptance remains incomplete. | Retest the changed release/payout guards, ordinary/waived/promoted sales, supported quoted delivery, protected/voluntary refunds, uncertain outcomes, notifications and actual bank outcomes with scoped evidence. Test Bank success is not a real bank receipt. |
+
+## Current operating boundaries
+
+- Test/live use the same configured application workflow; configure matching
+  keys/endpoints and retain original record scopes. Live checkout additionally
+  requires accepted financial terms. Default-off flags are not evidence that a
+  particular deployment is disabled or that another adapter must be built.
+- Payluk checkout currently accepts **one line**, no store credit, the configured
+  minimum, and a known quoted delivery charge when applicable. Pooled multi-line
+  and store-credit payment remain implementation limits, not proven unsupported
+  Payluk capabilities. The application cart can hold more than that paid scope.
+- 5% commission uses the agreed merchandise price before promotion, excluding
+  delivery, with the eligible 30-day waiver. Actual fee/commission records and the
+  protected-versus-voluntary refund rules control deductions; unknown is not zero.
+- Bank resolution plus merchant confirmation is the approved Payluk launch gate.
+  It is not identity/CAC verification and does not prove a bank received money.
+- Shipbubble-arranged delivery and store pickup are current fulfilment choices;
+  merchant delivery is deferred. Signed carrier callback/physical route acceptance
+  is separate from Payluk financial acceptance.
+
+Use [runtime setup](payluk-runtime-configuration.md), [owner testing](payluk-manual-testing.md),
+[fee consent](payluk-seller-payout-fees.md) and [item 3 scope](payluk-item-3-closeout.md).
+
+## Historical notes and superseded completion labels
+
+The earlier text below is retained as dated review/report history. Its claims of
+items 3/4/5 being universally complete or live-verified are superseded by the
+current scope above. Earlier reported staging order/provider references were not
+re-executed by this documentation review and do not certify the revised adapters.
+
 
 Review update, 2026-11-24: payout lookup no longer creates or verifies
 withdrawals on unavailable or pending results. Recovery preserves reservations

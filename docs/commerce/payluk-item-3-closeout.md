@@ -1,3 +1,34 @@
+# Payluk item 3 — current supported scope
+
+Reviewed 25 November 2026. Release and payout adapters **exist and are registered**.
+This corrects older tracker statements that those adapters still need to be
+written. It does not certify all commission/partial-release/withdrawal contracts
+or a full current provider-backed lifecycle.
+
+| Area | Implemented and verified scope | Remaining boundary |
+| --- | --- | --- |
+| Standard release | Original binding and full quantity/net guard, buyer receipt confirmation, canonical completed escrow plus matching seller credit. | No partial standard-escrow confirmation. Inconsistent fee/net or commission/delivery composition stays pending/review; no early seller-claim fallback. |
+| Seller bank/payout | Owner-approved bank-only eligibility, actual unexecuted intent fee quote, explicit consent, gross reservation, submit-once execution, canonical bank transaction lookup. | Actual provider bank receipt/failure/reversal/finality acceptance; current bank evidence and holds remain required. |
+| Commission | Locked 5% pre-promotion basis, eligible waiver accounting, canonical receipt reconciliation/update/polling. | Observation does not initiate company collection or demonstrate an actual provider-side waiver/rebate. Exact routing and fee composition still need an accepted contract. |
+| Refund/dispute | Supported existing refund/split/wallet paths and small owed-credit remedy. | A split endpoint alone does not implement all partial-quantity/released-escrow funding or item isolation. See checklist items 2/4/5. |
+| Notifications/recovery | Signed intake, canonical reads, durable polling and read-only uncertain-payout recovery. | A write acknowledgement, wallet balance or unrelated webhook is not final bank/escrow evidence. |
+
+The [issue 1](../implementation/evidence/payluk-payout-recovery-review-2026-11-24.md),
+[issue 2](../implementation/evidence/payluk-financial-evidence-review-2026-11-24.md),
+[issue 3](../implementation/evidence/payluk-payout-fees-review-2026-11-24.md) and
+[issue 4](../implementation/evidence/payluk-bank-policy-review-2026-11-24.md)
+reports control the revised implementation. The old assumed-zero withdrawal fee,
+Max shortcut, seller-claim recovery and blanket KYC interpretations are superseded.
+Follow the [fixed checklist](payluk-completion-checklist.md) and
+[provider matrix](payluk-provider-acceptance-matrix.md) for what remains.
+
+## Historical report — earlier incoming implementation
+
+The report below retains its original dated assertions and reported staging
+journeys from incoming development history (including commit `e2cfe7f`). They are
+not independently re-executed here, do not establish actual live-bank receipt,
+and do not replace fresh acceptance after the financial safety changes.
+
 # Payluk item 3 — implementation status and remaining roadmap
 
 Updated 20 November 2026. Reviewed Backend & Frontend deployments on Floci ECS (`app.martsplaza.com`).

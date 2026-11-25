@@ -12,6 +12,10 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 Needs R-01; Resolve DEC-07.
 
+Incoming review issue 8 documentation/tracker reconciliation is complete within its recorded scope (E-R03-020); current guidance distinguishes implemented adapters, actual payment limits, reported history and provider acceptance. Logo repair 098833f passed hosted 2362-test verification and both affected public WebP image checks (E-R03-019); session fix 9e5a7ce is deployed. Continue independent release assessment, administrator branch-protection confirmation, real Google consent/legacy-link review and R-01/DEC-07 acceptance. Shipbubble unsigned callbacks and the explicit Payluk capability/contract/lifecycle gaps remain open; R-04/R-05 are planned.
+
+See [incoming review issues 1–8](upstream-review-status.md) for scoped fixes and remaining acceptance.
+
 F-01 → F-02 → F-06 → F-03 → F-04 → F-05 → D-01 → D-02 → D-03 → D-04 → P-01 → P-03 → P-02 → C-01 → C-02 → T-01 → T-02 → T-03 → T-04 → T-05 → E-01 → E-04 → E-02 → E-03 → E-05 → E-06 → E-07 → R-01 → R-02 → R-03 → R-04 → R-05
 
 The line above is one valid topological order, not a mandatory serial schedule. Ready work can proceed when its own dependencies/decisions are satisfied. Phase groups are for readability; notification foundations can begin before all transactional features finish.
@@ -27,13 +31,15 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 | verified | 14 |
 | deferred | 0 |
 
+`planned`: not started under this baseline. `in_progress`: active work or acceptance. `blocked`: an explicit obstacle remains. `implemented`: scoped code exists; full acceptance is incomplete. `verified`: recorded scope and prerequisites have passing evidence. `deferred`: explicitly postponed and cannot unblock dependants. None of these states alone authorizes launch.
+
 ## Historically verified development baseline
 
 | Record | Evidence | What it does not establish |
 | --- | --- | --- |
 | B-01 — Local PostgreSQL/Redis and API baseline | [Historical report](../maintenance/dependencies-2026-10-19.md) | Prior local startup/migration checks; not the new Compose/worker/search stack. |
 | B-02 — Backend direct database access and stable runtimes | [Historical report](../maintenance/dependencies-2026-10-19.md) | 13 focused checks and dependency upgrade recorded; not the future domain, ledger or browser-cookie implementation. |
-| B-03 — Frontend dependency/build baseline | [Historical report](../maintenance/dependencies-2026-10-19.md) | Prior type/build/startup passed; 18 lint errors, no frontend test coverage and dev tooling advisories remain. |
+| B-03 — Frontend dependency/build baseline | [Historical report](../maintenance/dependencies-2026-10-19.md) | Historical 19 October baseline: type/build/startup passed with then-open lint, coverage and tooling findings. Current clean lint/audits, browser tests and hosted deployment are recorded under R-03; this old report does not establish them. |
 
 ## 1. Engineering foundations
 
@@ -59,7 +65,7 @@ A merchant owns one store and manages accurate variant/unit stock; a guest can b
 | [D-03 — Elasticsearch projections and public media](#d-03) | verified | Codex (engineering implementer) | Verified |
 | [D-04 — Store conversations, policy versions and seller control](#d-04) | verified | Codex (engineering implementer) | Verified |
 
-## 3. PricePal and agreements
+## 3. Marts and agreements
 
 Store-scoped conversational bargaining produces only authorized, versioned offers and explicit agreements.
 
@@ -76,7 +82,7 @@ One-store checkout preserves terms and uses a confirmed race-safe stock/payment 
 | Task | State | Owner | Prerequisites / readiness |
 | --- | --- | --- | --- |
 | [C-01 — Durable multi-store cart and single-store checkout](#c-01) | implemented | Codex | Resolve DEC-12 |
-| [C-02 — Reservation and stock/payment race protocol](#c-02) | blocked | Codex | Blocked: Payluk item 3 current local work cycle is rounded off. Supported staging receipt/refund/credit/bank-setup/proceeds, commission reconciliation/update/polling and provider-neutral release/payout safeguards are implemented with evidence. Actual Payluk seller release, exact per-sale commission routing/collection initiation and merchant eligibility/payout API/adapter wiring remain unimplemented, blocked by the requested partner schemas and financial responsibilities. The owner has sent the clarification email; no response is accepted yet. Item 4 partner agreement and item 5 complete real lifecycle/bank acceptance remain pending. Item 3 is not marked fully complete and its remaining implementation has not been reassigned to items 4/5. Live payments remain disabled. Explicit nonproduction test-key checkout is separately opt-in; see the sandbox manual testing guide. |
+| [C-02 — Reservation and stock/payment race protocol](#c-02) | blocked | Codex | Blocked: Payment core and supported release/payout adapters are implemented. Multi-line/store-credit payment and partial standard-escrow release remain unsupported. Exact company commission/waiver routing, partial/released refund funding and fee/tax/custody contracts, plus fresh full provider/bank acceptance, are incomplete. Test/live share one runtime; live checkout also requires accepted financial terms. |
 
 ## 5. Fulfilment, proceeds and after-sales
 
@@ -88,7 +94,7 @@ Item-level holds, handover, disputes, refunds and eligible payouts follow verifi
 | [T-02 — Delivery, pickup and verified handover](#t-02) | implemented | Codex | Needs C-01; Resolve DEC-03, DEC-06 |
 | [T-03 — Item proceeds release and seller payouts](#t-03) | implemented | Codex | Needs T-01, T-02; Resolve DEC-01, DEC-06 |
 | [T-04 — Cancellation, item disputes and human decisions](#t-04) | implemented | Codex | Needs T-01, T-02; Resolve DEC-01, DEC-06, DEC-07 |
-| [T-05 — Returns and bank refunds](#t-05) | implemented | Codex | Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12 |
+| [T-05 — Returns, buyer-wallet refunds and withdrawals](#t-05) | implemented | Codex | Needs T-04, T-03; Resolve DEC-01, DEC-06, DEC-08, DEC-12 |
 
 ## 6. Complete marketplace experience
 
@@ -127,7 +133,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-03 — Nationwide Nigerian delivery and handover/return evidence | open / Unassigned (product/provider) | Nationwide eligibility is configured; merchant delivery remains deferred. Frozen packing, automatic pre-booking cancellation repacking and actual sandbox full/partial booking/recovery/replay are implemented and accepted locally. The old fee-summary comparison is corrected with strict original receipt authority. Provider simulator acknowledgements have not yet established incoming provider-origin callbacks on EC2; obtain signed sandbox callbacks from Shipbubble: simulator callbacks lack x-ship-signature, while a signed control through the same URL succeeds. Confirm live route, prepaid funding and carrier cancellation/return/handover operations before launch acceptance. | T-02, R-01, R-05 |
 | DEC-04 — Conversation model adapter and evaluation | resolved / Codex (engineering selection delegated by user) | Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md. | P-02 |
 | DEC-05 — Negotiation policy details and seller-offer confirmation | resolved / Codex (engineering implementer within approved product authority) | D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md. | D-04, P-01 |
-| DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | T-02 implements elapsed 24-hour days and explicit buyer acknowledgment of a durable in-app readiness notice as the safe current collection trigger; external delivery evidence belongs to E-05. Current handover verifies all paid store-order items and records exact item links. Confirm separate partial shipment/collection codes and confirmation windows before enabling them; return/food/review semantics remain for affected modules. | T-02, T-03, T-04, T-05, E-02 |
+| DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | The remaining decision is separate partial-shipment/collection codes and confirmation windows. Existing whole-order pickup uses elapsed 24-hour days, buyer acknowledgment of readiness and exact item links; pickup is restricted to listed hours under DEC-14. Return/food and verified-review policies already have owner-approved T-05/E-02 implementation/evidence; do not reopen those settled policies as unmade decisions. | T-02, T-03, T-04, T-05, E-02 |
 | DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Staff-access policy confirmed by product owner on 2026-11-04: invited accounts, mandatory MFA, case assignments, separate decision/moderation/reconciliation permissions, no own-case adjudication and no support action itself moving money. Still assign actual operational/security owners, SLO/recovery targets, independent assessment and release evidence responsibilities. | T-04, E-02, E-04, E-07, R-02, R-03, R-04, R-05 |
 | DEC-08 — Commercial fees and refund/cancellation adjustments | open / Unassigned (product/financial) | Owner amendment 2026-11-18: 5% pre-promotion agreed merchandise commission, unchanged qualifying 30-day waiver; new disclosed voluntary refunds retain actual original provider fees and only already-collected commission with exact buyer consent. Seller-fault/undelivered remedies remain full entitlements. Historical paid terms stay locked. Provider fee/tax, released/partial refund and collection/custody contracts remain pending; see docs/product/launch-commercial-policy.md. Owner also approved optional same-store redemption of seller-owed protected-refund shortfalls; the supported sub-minimum remedy is implemented, separate from wallet cash, with exact consent, atomic reservation/retry/restoration accounting and the standard-escrow minimum enforced. Exact live monetary supplement and other partner acceptance remain item 4/5 gates. See docs/commerce/refund-store-credit.md. Use PLK-05–09 and PLK-15 in docs/commerce/payluk-provider-acceptance-matrix.md to review the pending partner answer; retain 5% pre-promotion commission, eligible waitlist waiver, exact voluntary deductions and protected seller-fault entitlement unless the owner explicitly changes policy. | T-01, T-05, R-05 |
 | DEC-09 — Browser session topology and lifecycle | resolved / Codex (engineering implementer) | Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback. | D-01 |
@@ -149,7 +155,7 @@ Repositories: backend, frontend. Requirements: TST-*, SEC-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Continue F-02 and F-06; deployment owner reviews historical artifact exposure (BASE-01).
+Next action: Preserve the verified triage baseline. Current CI/secret/dependency gates are under R-03; historical artifact exposure or credential revocation is not established by a clean source scan.
 
 Acceptance:
 
@@ -172,7 +178,7 @@ Repositories: backend. Requirements: CFG-*, AUTH-*, SEC-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Proceed to F-06 test/security foundation, then F-03 development services.
+Next action: Preserve validated provider/configuration boundaries; use the shared test/live integration standard for new providers. No foundation implementation remains in this slice.
 
 Acceptance:
 
@@ -195,7 +201,7 @@ Repositories: backend, frontend. Requirements: TST-*, SEC-*, AUTH-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Proceed to F-03 development Compose services; extend fixtures and threat tests with every feature slice.
+Next action: Maintain isolated synthetic-provider fixtures and authorization/failure coverage as features change. No foundation implementation remains; release acceptance is tracked under R-01–R-05.
 
 Acceptance:
 
@@ -218,7 +224,7 @@ Repositories: backend, frontend. Requirements: CFG-*, OBS-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Proceed to F-04 outbox, idempotent workers and deadline recovery; F-05 application instrumentation follows. Use smaller profiles or storage maintenance before further full builds.
+Next action: Preserve user-configured host ports, persistent data and service budgets. Current deployment/operational acceptance belongs to R-02–R-04, not a restart of this completed Compose slice.
 
 Acceptance:
 
@@ -241,7 +247,7 @@ Repositories: backend. Requirements: OBS-*, TST-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Proceed to F-05 instrumentation, queue/lag/failure metrics and alerting. Domain handlers and legacy callback migration remain with their owning slices.
+Next action: Maintain outbox/inbox, idempotency and deadline recovery invariants for current domain adapters. Local skeleton work is complete; actual provider lifecycle and managed failover acceptance remain with the owning release tasks.
 
 Acceptance:
 
@@ -264,7 +270,7 @@ Repositories: backend, frontend. Requirements: OBS-*, SEC-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Proceed to D-01 browser access/refresh-token sessions and ownership boundaries. Feature/frontend instrumentation, production alert delivery and release checks remain with E-06/E-07 and release tasks.
+Next action: Maintain safe application telemetry and diagnostic privacy. Workflow integration is implemented under E-07; actual paging receivers, SLO owners and deployed collector acceptance remain release checks.
 
 Acceptance:
 
@@ -448,7 +454,7 @@ Repositories: backend, frontend. Requirements: ORD-*, BUY-*, FUL-03.
 
 Scenarios: MP-06, PP-19.
 
-Next action: Provider-independent C-01 flow is complete: atomic unpaid submission and cart removal, immutable terms, own-order history/detail/revalidation, cancellation/export and bounded retention. Full launch verification waits only for deferred live provider fee/tax/custody/quote acceptance and C-02 stock/payment coordination. No local C-01 implementation remains; next engineering module is C-02 within its own dependency/activation boundaries.
+Next action: Retain durable cart/immutable checkout evidence and verify the full supported paid flow under C-02. Keep multi-line/store-credit payment limitations explicit. Provider fee/tax, custody and Shipbubble delivery/return acceptance remain external gates; no new C-01 implementation is silently scheduled after this completed slice.
 
 Acceptance:
 
@@ -471,7 +477,7 @@ Repositories: backend, frontend. Requirements: ORD-*, PAY-*, CAT-08.
 
 Scenarios: PP-23, PP-24, PP-25, PP-26.
 
-Next action: Shared configurable Payluk runtime is implemented: matching keys/endpoints select test/live through the same customer and worker paths; historical records remain scoped. See docs/commerce/payluk-runtime-configuration.md and docs/implementation/provider-integration-standard.md. Continue fixed items 3/4/5: accept the requested partner financial/custody/KYC/commission response, implement unsupported seller release/commission/payout capabilities, and perform actual provider-backed lifecycle acceptance. Live checkout remains gated by accepted financial terms; supported one-line/no-delivery limitations apply in both modes.
+Next action: Use the current fixed five-item Payluk checklist and provider matrix. Complete remaining commission/waiver and partial-scope capability work without hiding the one-line/store-credit checkout limits; obtain the scoped partner answers and record fresh provider-backed lifecycle evidence after review fixes 1–4. Supported quoted delivery is already wired; release/payout adapters and bank-only eligibility are not missing. Preserve mode, account, fee consent, submit-once and canonical-outcome guards.
 
 Acceptance:
 
@@ -540,7 +546,7 @@ Repositories: backend, frontend. Requirements: PAY-*, MER-03.
 
 Scenarios: MP-10, MP-11, MP-15.
 
-Next action: Review issues 1–4 are addressed: read-only recovery, canonical completion evidence, actual fee consent, and owner-approved Payluk bank-only launch eligibility without a KYC claim. Final policy/bank/quote/core/dispatch/release suite: 204 passed; payout execution: 12 passed; frontend types/lint/Vinext build passed. Owner commit 1250311 resolves review issue 5 after the latest pull; see E-T02-006 for targeted checks and E-T02-007 for the resolved tracking-reference defect (44 shipping checks passed). Next discuss review issue 6: real parcel/contact/address data. Parcel data, deployment gates, documentation/OAuth policy and remaining provider/lifecycle acceptance remain open.
+Next action: Review fixes 1–4 are implemented: read-only recovery, canonical release/bank evidence, actual fee consent and owner-approved bank-only eligibility. Retest supported full-standard-escrow release/payout with exact canonical outcomes; resolve commission/waiver routing, partial-scope and fee/net contract gaps via the provider matrix. Shipping issue 6 and deployment issue 7 are tracked separately; no instruction remains to begin their completed code work.
 
 Acceptance:
 
@@ -563,7 +569,7 @@ Repositories: backend, frontend. Requirements: CAN-*, DSP-*.
 
 Scenarios: MP-09, MP-11, MP-12, MP-13.
 
-Next action: Continue T-05 provider-independent returns/refunds against the immutable T-04 case, decision and coverage contracts. Retain real staff/provider and open policy acceptance as pending; do not activate money movement.
+Next action: Retain implemented item-case, cancellation, revised-price and decision/coverage evidence. Verify actual staff authority/runbooks, partner holds/refund finality and external notifications through E-04/E-05 and R-01. T-05 local implementation already exists; it is not the next unstarted module.
 
 Acceptance:
 
@@ -580,13 +586,13 @@ Evidence: E-T04-001, E-T04-002, E-T04-003, E-T04-004, E-T04-005, E-T04-006
 
 ### T-05
 
-**Returns and bank refunds**
+**Returns, buyer-wallet refunds and withdrawals**
 
 Repositories: backend, frontend. Requirements: DSP-*, PAY-*.
 
 Scenarios: MP-14.
 
-Next action: Continue fixed item 3 under the owner-authorized shortfall deferral. Reuse the existing return/quantity evidence and verified wallet/withdrawal implementation; obtain the item 4 contract and record item 5 provider-backed acceptance before launch verification.
+Next action: Retain implemented return/quantity, wallet credit, separately consented bank withdrawal and optional same-store-credit evidence. Resolve exact small cash supplements, partial/released escrow funding and provider finality under the existing Payluk items 4/5; record fresh protected/voluntary lifecycle acceptance after the financial review fixes. Earlier direct-bank-refund evidence is historical.
 
 Acceptance:
 
@@ -632,7 +638,7 @@ Repositories: backend, frontend. Requirements: DIS-04, REV-*.
 
 Scenarios: MP-16.
 
-Next action: Activate scoped privileged moderation and staff runbook acceptance through E-04; verify private bucket policy when deploying S3. No remaining provider-independent E-02 implementation work; external report notifications integrate through E-05/E-07.
+Next action: Retain implemented review/thread/photo/moderation evidence. E-04 staff/MFA/assignment controls exist; accept actual staff roles/runbooks, private review-bucket policy and external report delivery before verified launch status.
 
 Acceptance:
 
@@ -655,7 +661,7 @@ Repositories: backend, frontend. Requirements: MER-*, PAY-*, FUL-*, OBS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Proceed to E-04 human support workspace and resolve staff authority/DEC-07. Retain T-03/T-05 live provider and E-05 notification gates; refresh E-03 acceptance when those prerequisites are verified.
+Next action: Retain the implemented merchant workspace and current API/approved UI integration. Resolve T-03/T-05 provider limits and accept actual staff/notification operation; E-04/E-05 code already exists and is not a new module to start.
 
 Acceptance:
 
@@ -678,7 +684,7 @@ Repositories: backend, frontend. Requirements: DSP-*, SEC-*, OPS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Proceed to E-05 notification delivery. Obtain remaining DEC-07 operational/security signoffs and provider prerequisites before real staff/financial activation; keep unaccepted finality seams default-denied.
+Next action: Retain implemented invited-staff/MFA/assignment/permission controls and audited support workspace. Obtain DEC-07 named operators, training/runbook/SLO/recovery/independent-security signoff and actual provider/notification acceptance. Staff decisions never themselves move money.
 
 Acceptance:
 
@@ -701,7 +707,7 @@ Repositories: backend, frontend. Requirements: NTF-*, OBS-*, CFG-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Complete production SMTP sender/domain and real-device Web Push acceptance with configured credentials. Local foundation now includes bounded private inbox, consent/preferences, encrypted subscriptions, recipient-safe events, durable SMTP/Web Push delivery, receipt-reminder contracts and audited operator recovery. Continue remaining workflow integrations and dashboards/runbooks under E-07; do not mark production notification readiness verified yet.
+Next action: Complete actual SMTP sender/domain and real-device Web Push acceptance under DEC-10. Local consent, private inbox, encrypted subscriptions, durable delivery/recovery and workflow integrations already exist; E-07 is implemented. Provider acknowledgement alone does not prove device display.
 
 Acceptance:
 
@@ -724,7 +730,7 @@ Repositories: backend, frontend. Requirements: WEB-*, STO-*, SEC-*, OBS-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Proceed with independent E-07 workflow notification/observability/runbook implementation. Complete the documented E-06 production checklist under DEC-11 and release gates once hosting/CDN and partner environments are available; do not treat local timing or origin revocation as production/edge verification.
+Next action: Development domains and scoped backend/Cloudflare deployments are available. Verify real CDN HIT/expiry/purge and urgent takedown, deployed performance/SEO/privacy budgets, actual device/accessibility and real-user metrics under DEC-11/R-01/R-02. E-07 implementation already exists; scoped smoke checks do not certify the full CDN/product acceptance.
 
 Acceptance:
 
@@ -816,7 +822,7 @@ Repositories: backend, frontend. Requirements: SEC-*, AUTH-*, TST-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Store-logo outage diagnosed: former-development absolute logo URLs fail current origin validation. Stable managed-path storage, owned-asset data repair and canonical DTOs pass fresh migrations and 41 focused DB checks; run the required hosted full suite/image/deployment gates and verify the affected public image bytes. Cloudflare session regression acceptance is E-R03-018. Independent release assessment, R-01/DEC-07, real Google consent/legacy-link review, branch-protection confirmation and unsigned Shipbubble callbacks remain separate launch checks.
+Next action: Incoming review issue 8 documentation/tracker reconciliation is complete within its recorded scope (E-R03-020); current guidance distinguishes implemented adapters, actual payment limits, reported history and provider acceptance. Logo repair 098833f passed hosted 2362-test verification and both affected public WebP image checks (E-R03-019); session fix 9e5a7ce is deployed. Continue independent release assessment, administrator branch-protection confirmation, real Google consent/legacy-link review and R-01/DEC-07 acceptance. Shipbubble unsigned callbacks and the explicit Payluk capability/contract/lifecycle gaps remain open; R-04/R-05 are planned.
 
 Acceptance:
 
@@ -828,8 +834,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md, frontend:scripts/eslint-project-service.test.mjs, api/modules/catalog/service.py, verification/test_public_catalog_security.py, docs/security/r-03-catalog-boundaries-2026-11-12.md, api/modules/conversations/service.py, api/modules/offers/service.py, verification/test_conversation_security.py, docs/security/r-03-conversation-boundaries-2026-11-12.md, api/modules/commerce/human_decisions.py, verification/test_financial_security.py, docs/security/r-03-financial-boundaries-2026-11-12.md, api/infrastructure/diagnostics.py, api/infrastructure/identity/boundary.py, verification/test_diagnostic_security.py, docs/security/r-03-diagnostic-cache-boundaries-2026-11-12.md, docs/security/r-03-frontend-boundaries-2026-11-12.md, frontend:app/api/locations/route.ts, frontend:lib/server/backend.ts, frontend:lib/backend-url.ts, frontend:lib/session-transport.ts, frontend:scripts/backend-url.test.mjs, frontend:scripts/session-transport.test.mjs, docs/security/r-03-workflow-actions-2026-11-12.md, .github/workflows/build.yaml, .github/dependabot.yml, scripts/check_ci_actions.py, requirements-ci.txt, verification/test_ci_security.py, frontend:.github/workflows/build.yaml, frontend:.github/dependabot.yml, frontend:scripts/check_ci_actions.py, frontend:requirements-ci.txt, frontend:docs/security/workflow-actions.md, .github/workflows/build.yaml, .gitleaksignore, scripts/security_scan.py, scripts/security-tools.json, scripts/verify_security_canary.py, verification/test_security_scanners.py, verification/test_ci_security.py, frontend:.github/workflows/build.yaml, frontend:scripts/security_scan.py, frontend:scripts/security-tools.json, frontend:scripts/verify_security_canary.py, frontend:docs/security/secret-image-controls.md, frontend:docs/security/workflow-actions.md, docs/security/r-03-secret-image-review-2026-11-13.md, docs/security/credential-removal-2026-11-13.md, docs/security/secret-image-controls.md, Dockerfile, .github/workflows/build.yaml, .github/dependabot.yml, docs/operations/runtime-images.md, frontend:Dockerfile, frontend:.github/workflows/build.yaml, frontend:.github/dependabot.yml, frontend:docs/security/runtime-images.md, docs/security/r-03-runtime-images-2026-11-13.md, docs/security/r-03-worker-recovery-2026-11-13.md, docs/operations/runtime-images.md, docs/security/upstream-review-2026-11-17.md, verification/test_identity_http.py, verification/test_discovery_location_review.py, verification/test_media_configuration.py, frontend:e2e/upstream-review.spec.ts, .github/workflows/deploy-integration.yaml, ruff-security.toml, docs/security/devsecops-pipeline-2026-11-25.md, docs/security/google-explicit-linking.md, docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md, api/infrastructure/identity/oauth_links.py, api/v1/database/migrations/versions/r03a20261125b_oauth_link_intents.py, verification/test_google_linking.py, frontend:.github/workflows/deploy-worker.yaml, frontend:scripts/delivery_workflow_test.py, frontend:components/auth/GoogleLinkConfirmation.tsx, docs/security/store-logo-references-2026-11-25.md, api/v1/database/migrations/versions/r03b20261125c_stable_store_logos.py
-Evidence: E-R03-001, E-R03-002, E-R03-003, E-R03-004, E-R03-005, E-R03-006, E-R03-007, E-R03-008, E-R03-009, E-R03-010, E-R03-011, E-R03-012, E-R03-013, E-R03-014, E-R03-015, E-R03-016, E-R03-017, E-R03-018
+Implementation references: docs/security/r-03-engineering-baseline-2026-11-12.md, requirements-security.in, requirements-security.txt, .github/workflows/build.yaml, requirements.txt, requirements-dev.txt, api/modules/media/service.py, verification/test_search_media.py, frontend:.github/workflows/build.yaml, frontend:package-lock.json, frontend:e2e/baseline.spec.ts, frontend:docs/security/dependency-scanning.md, frontend:scripts/eslint-project-service.test.mjs, api/modules/catalog/service.py, verification/test_public_catalog_security.py, docs/security/r-03-catalog-boundaries-2026-11-12.md, api/modules/conversations/service.py, api/modules/offers/service.py, verification/test_conversation_security.py, docs/security/r-03-conversation-boundaries-2026-11-12.md, api/modules/commerce/human_decisions.py, verification/test_financial_security.py, docs/security/r-03-financial-boundaries-2026-11-12.md, api/infrastructure/diagnostics.py, api/infrastructure/identity/boundary.py, verification/test_diagnostic_security.py, docs/security/r-03-diagnostic-cache-boundaries-2026-11-12.md, docs/security/r-03-frontend-boundaries-2026-11-12.md, frontend:app/api/locations/route.ts, frontend:lib/server/backend.ts, frontend:lib/backend-url.ts, frontend:lib/session-transport.ts, frontend:scripts/backend-url.test.mjs, frontend:scripts/session-transport.test.mjs, docs/security/r-03-workflow-actions-2026-11-12.md, .github/workflows/build.yaml, .github/dependabot.yml, scripts/check_ci_actions.py, requirements-ci.txt, verification/test_ci_security.py, frontend:.github/workflows/build.yaml, frontend:.github/dependabot.yml, frontend:scripts/check_ci_actions.py, frontend:requirements-ci.txt, frontend:docs/security/workflow-actions.md, .github/workflows/build.yaml, .gitleaksignore, scripts/security_scan.py, scripts/security-tools.json, scripts/verify_security_canary.py, verification/test_security_scanners.py, verification/test_ci_security.py, frontend:.github/workflows/build.yaml, frontend:scripts/security_scan.py, frontend:scripts/security-tools.json, frontend:scripts/verify_security_canary.py, frontend:docs/security/secret-image-controls.md, frontend:docs/security/workflow-actions.md, docs/security/r-03-secret-image-review-2026-11-13.md, docs/security/credential-removal-2026-11-13.md, docs/security/secret-image-controls.md, Dockerfile, .github/workflows/build.yaml, .github/dependabot.yml, docs/operations/runtime-images.md, frontend:Dockerfile, frontend:.github/workflows/build.yaml, frontend:.github/dependabot.yml, frontend:docs/security/runtime-images.md, docs/security/r-03-runtime-images-2026-11-13.md, docs/security/r-03-worker-recovery-2026-11-13.md, docs/operations/runtime-images.md, docs/security/upstream-review-2026-11-17.md, verification/test_identity_http.py, verification/test_discovery_location_review.py, verification/test_media_configuration.py, frontend:e2e/upstream-review.spec.ts, .github/workflows/deploy-integration.yaml, ruff-security.toml, docs/security/devsecops-pipeline-2026-11-25.md, docs/security/google-explicit-linking.md, docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md, api/infrastructure/identity/oauth_links.py, api/v1/database/migrations/versions/r03a20261125b_oauth_link_intents.py, verification/test_google_linking.py, frontend:.github/workflows/deploy-worker.yaml, frontend:scripts/delivery_workflow_test.py, frontend:components/auth/GoogleLinkConfirmation.tsx, docs/security/store-logo-references-2026-11-25.md, api/v1/database/migrations/versions/r03b20261125c_stable_store_logos.py, docs/implementation/upstream-review-status.md, docs/implementation/evidence/documentation-tracker-review-2026-11-25.md
+Evidence: E-R03-001, E-R03-002, E-R03-003, E-R03-004, E-R03-005, E-R03-006, E-R03-007, E-R03-008, E-R03-009, E-R03-010, E-R03-011, E-R03-012, E-R03-013, E-R03-014, E-R03-015, E-R03-016, E-R03-017, E-R03-018, E-R03-019, E-R03-020
 
 ### R-04
 

@@ -1,3 +1,14 @@
+# Payluk seller settlement preflight and remaining contracts
+
+> Current review, 25 November 2026: this document describes the read-only
+> settlement preflight and its historical contract questions. Release/payout
+> adapters now exist; see the [current item 3 scope](payluk-item-3-closeout.md).
+> Their existence does not resolve exact commission/waiver routing, partial
+> release/funding or every custody/fee contract. The owner-approved bank-only
+> policy supersedes the old additional-KYC question below.
+
+## Historical scope notes
+
 Launch verification clarification (24 November 2026): the owner reported Payluk
 requires bank-account resolution only and does not provide or require further
 merchant-customer KYC. The approved [launch verification policy](../product/merchant-verification-launch-policy.md)
