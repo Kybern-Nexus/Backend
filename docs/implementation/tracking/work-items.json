@@ -3204,7 +3204,8 @@
         "E-R03-014",
         "E-R03-015",
         "E-R03-016",
-        "E-R03-017"
+        "E-R03-017",
+        "E-R03-018"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3297,7 +3298,7 @@
         "frontend:components/auth/GoogleLinkConfirmation.tsx"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Issue 7 deployment-gate acceptance complete: Backend 28dc690 hosted suite passes 2353 tests with four opt-in skips, clean scanned digest deployed with successful migration and healthy EC2 services; public new API/proxy endpoint and login checks pass (E-R03-017). Frontend 5ae98e6 hosted gates and Cloudflare deployment pass (E-R03-015). Continue independent release assessment and resolve R-01/DEC-07; retain real Google consent testing, legacy OAuth-binding review and organization branch-protection confirmation as explicit launch checks. Shipbubble unsigned-provider callbacks remain a separate open provider issue.",
+      "next_action": "Deployment gates verified in E-R03-017; Frontend 9e5a7ce also corrects the seller-page Cloudflare redirect-mode regression, with actual workerd CI coverage, green hosted pipeline and public expired-cookie acceptance (E-R03-018). Continue independent release assessment and resolve R-01/DEC-07; retain real Google consent testing, legacy OAuth-binding review and organization branch-protection confirmation as explicit launch checks. Shipbubble unsigned-provider callbacks remain a separate open provider issue.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6669,6 +6670,25 @@
         "Pinned-host EC2 rollout succeeded: migration completed, API/worker pools/dispatcher/indexer healthy, deployed digest persisted",
         "Public Google-link pending endpoint returned 200 and pending=false through API and frontend proxy; API response no-store/private; login page 200",
         "Task-owned verification database and RabbitMQ user removed; prior Elasticsearch settings restored"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
+      ]
+    },
+    {
+      "id": "E-R03-018",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-25",
+      "revision": "Frontend 9e5a7ce; hosted workflow 45695272253",
+      "environment": "Public Cloudflare frontend and actual local/hosted workerd runtime with isolated synthetic upstream; no account/provider changes",
+      "commands": [
+        "Reproduced owner-reported seller HTTP 500 and exact digest 140521633 with an invalid synthetic session cookie; API proxy correctly returned 401",
+        "Native workerd confirmed redirect=error is unsupported; manual mode preserves explicit redirect rejection",
+        "New default runtime regression failed before the fix and passed authenticated, expired-session and hostile-redirect cases after the fix",
+        "Hosted 41 Node tests including workerd, 10 Chromium journeys, clean lint/types/Next build, dependency/SBOM and secret-history gates passed",
+        "Cloudflare build and deployment succeeded",
+        "Post-deployment seller requests with invalid synthetic dev and production cookie names both returned 200/session-recovery gate, with original error digest absent"
       ],
       "result": "passed",
       "report_paths": [

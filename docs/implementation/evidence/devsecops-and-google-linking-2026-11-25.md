@@ -229,3 +229,33 @@ review of identities linked under the old policy, organization branch-protection
 settings and the separately recorded Shipbubble unsigned callbacks are not
 certified by these results. A subsequent documentation-only commit records this
 evidence; the accepted application/workflow revision is the exact SHA above.
+
+## Seller-page Cloudflare runtime correction
+
+The owner subsequently reported the deployed `/seller` screen with digest
+`140521633`. A public request with a deliberately invalid synthetic session
+cookie reproduced HTTP 500 with that exact digest; the same cookie through the
+session API proxy returned the expected 401. No account credential was used.
+
+Cloudflare's actual workerd runtime rejects `fetch(..., {redirect: 'error'})`
+before making the API call. The session helper added during this review used
+that Node-supported option. Its no-cookie path did not perform the fetch, which
+explains why the earlier anonymous smoke check did not expose the defect.
+
+Frontend `9e5a7ce` changes the option to `manual` while retaining rejection of
+redirect responses, private caching and expected 401 handling. The new default
+Node test runs the actual TypeScript transport in workerd against an isolated
+upstream Worker, without external/provider calls. It fails with the former code
+and passes signed-in, expired-cookie and hostile-redirect cases with the fix.
+All **41** local Node tests, clean lint and TypeScript checks pass. Hosted run
+`45695272253` and public expired-cookie acceptance are tracked separately below.
+
+Frontend [run `45695272253`](https://github.com/Kybern-Nexus/Frontend/actions/runs/45695272253)
+passed all jobs and deployed `9e5a7ce` to Cloudflare. Hosted acceptance includes
+**41 Node tests** (including the actual workerd transport case), **10 Chromium
+journeys**, lint, TypeScript, Next/Vinext builds, dependency/SBOM and complete-history
+secret gates. Post-deployment public requests to `/seller`, separately carrying
+synthetic `mp_dev_access` and `__Host-access` cookies, both returned HTTP 200 with
+the session-recovery gate and without digest `140521633`. Before the fix, the
+same invalid dev-cookie request returned HTTP 500 with that exact digest.
+No real account or identity was changed by these checks.
