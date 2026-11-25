@@ -11,14 +11,15 @@ from api.infrastructure.identity.sessions import utcnow
 from api.modules.discovery.locations import inferred_state
 
 
-def public_store(store):
+def public_store(store, db):
+    from api.modules.media.service import trusted_logo
+
     return {
         key: getattr(store, key)
         for key in (
             "id",
             "store_name",
             "description",
-            "logo_url",
             "location",
             "store_status",
             "business_hours",
@@ -29,6 +30,7 @@ def public_store(store):
             "longitude",
         )
     } | {
+        "logo_url": trusted_logo(db, store),
         "hours_timezone": "Africa/Lagos",
         "accepting_orders": store.accepting_orders
         and store.store_status == StoreStatus.ACTIVE,
@@ -85,13 +87,36 @@ class StoreManager:
             db.rollback()
             raise HTTPException(409, "Store name or owner already exists") from None
         db.refresh(store)
-        return {"message": "Store created successfully", "data": public_store(store)}
+        return {
+            "message": "Store created successfully",
+            "data": public_store(store, db),
+        }
 
     def update_store(self, store_id, data, db):
         store = self.owned(db, store_id)
         if store.store_status == StoreStatus.SUSPENDED:
             raise HTTPException(403, "Suspended stores require platform review")
         for key, value in data.model_dump(mode="json", exclude_unset=True).items():
+            if key == "logo_url":
+                from api.modules.media import service as media
+                from api.modules.media.models import MediaAsset
+
+                if value is None:
+                    store.logo_url = None
+                else:
+                    ident = media.logo_asset_id(value)
+                    asset = db.get(MediaAsset, ident) if ident else None
+                    if (
+                        not asset
+                        or asset.store_id != store.id
+                        or asset.product_id is not None
+                        or asset.state != "public"
+                    ):
+                        raise HTTPException(
+                            422, "Upload a logo for this store before selecting it"
+                        )
+                    store.logo_url = media.public_path(asset.id)
+                continue
             if value is not None or key in {"discovery_state", "latitude", "longitude"}:
                 setattr(store, key, value)
                 if key == "location":
@@ -112,12 +137,15 @@ class StoreManager:
             db.rollback()
             raise HTTPException(409, "Store name already exists") from None
         db.refresh(store)
-        return {"message": "Store updated successfully", "data": public_store(store)}
+        return {
+            "message": "Store updated successfully",
+            "data": public_store(store, db),
+        }
 
     def get_store(self, db):
         return {
             "message": "Store fetched successfully",
-            "data": public_store(self.owned(db)),
+            "data": public_store(self.owned(db), db),
         }
 
     def delete_store(self, store_id, db, reason=None):

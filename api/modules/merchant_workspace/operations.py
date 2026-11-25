@@ -28,7 +28,7 @@ def summary(db, user, days=7, *, now=None):
         raise HTTPException(422, "Choose a 1, 7 or 30 day reporting period")
     store = owned_store(db, user)
     now = now or utcnow()
-    reporting_timezone = public_store(store)["hours_timezone"]
+    reporting_timezone = public_store(store, db)["hours_timezone"]
     try:
         zone = ZoneInfo(reporting_timezone)
     except (ZoneInfoNotFoundError, TypeError):

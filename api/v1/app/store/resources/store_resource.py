@@ -123,4 +123,4 @@ def public_identity(store_id: str, response: Response, db: Session = Depends(get
     ).scalar_one_or_none()
     if not store:
         raise HTTPException(404, "Store not found", headers={"Cache-Control": "no-store"})
-    return public_store(store)
+    return public_store(store, db)

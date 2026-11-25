@@ -44,9 +44,9 @@ def store_logo(
         asset = MediaAsset(id=uuid4(), store_id=store.id, product_id=None)
         service.put(asset.id, variants)
         db.add(asset)
-        store.logo_url = service.url(asset.id)
+        store.logo_url = service.public_path(asset.id)
         db.commit()
-        return {"id": str(asset.id), "url": store.logo_url}
+        return {"id": str(asset.id), "url": service.url(asset.id)}
     finally:
         service.processing.release()
         file.file.close()

@@ -3295,10 +3295,12 @@
         "verification/test_google_linking.py",
         "frontend:.github/workflows/deploy-worker.yaml",
         "frontend:scripts/delivery_workflow_test.py",
-        "frontend:components/auth/GoogleLinkConfirmation.tsx"
+        "frontend:components/auth/GoogleLinkConfirmation.tsx",
+        "docs/security/store-logo-references-2026-11-25.md",
+        "api/v1/database/migrations/versions/r03b20261125c_stable_store_logos.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Deployment gates verified in E-R03-017; Frontend 9e5a7ce also corrects the seller-page Cloudflare redirect-mode regression, with actual workerd CI coverage, green hosted pipeline and public expired-cookie acceptance (E-R03-018). Continue independent release assessment and resolve R-01/DEC-07; retain real Google consent testing, legacy OAuth-binding review and organization branch-protection confirmation as explicit launch checks. Shipbubble unsigned-provider callbacks remain a separate open provider issue.",
+      "next_action": "Store-logo outage diagnosed: former-development absolute logo URLs fail current origin validation. Stable managed-path storage, owned-asset data repair and canonical DTOs pass fresh migrations and 41 focused DB checks; run the required hosted full suite/image/deployment gates and verify the affected public image bytes. Cloudflare session regression acceptance is E-R03-018. Independent release assessment, R-01/DEC-07, real Google consent/legacy-link review, branch-protection confirmation and unsigned Shipbubble callbacks remain separate launch checks.",
       "acceptance_results": [
         {
           "criterion": 1,

@@ -161,7 +161,12 @@ def read(ident, width, *, namespace="catalog"):
 
 def url(ident):
     origin = settings.MEDIA_PUBLIC_ORIGIN or settings.FRONTEND_URL
-    return origin.rstrip("/") + f"/api/v1/media/public/{ident}/768.webp"
+    return origin.rstrip("/") + public_path(ident)
+
+
+def public_path(ident):
+    """Persist managed references without binding them to a deployment hostname."""
+    return f"/api/v1/media/public/{ident}/768.webp"
 
 
 def cover_asset(db, product):
@@ -249,7 +254,7 @@ def discard(ident, *, namespace="catalog"):
 
 
 def logo_asset_id(logo_url):
-    """Extract a managed UUID only from an explicitly configured public origin."""
+    """Accept a stable managed path or an explicitly configured public origin."""
     if not logo_url:
         return None
     try:
@@ -267,8 +272,14 @@ def logo_asset_id(logo_url):
         or parts.fragment
         or parts.username
         or parts.password
-        or parts.scheme.lower() not in {"http", "https"}
-        or (parts.scheme.lower(), parts.netloc.lower()) not in origins
+        or (
+            (parts.scheme or parts.netloc)
+            and (
+                parts.scheme.lower() not in {"http", "https"}
+                or (parts.scheme.lower(), parts.netloc.lower()) not in origins
+            )
+        )
+        or (not parts.scheme and not parts.netloc and logo_url != parts.path)
     ):
         return None
     match = re.fullmatch(r"/api/v1/media/public/([0-9a-f-]{36})/768\.webp", parts.path)
