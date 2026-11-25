@@ -143,7 +143,7 @@ jobs:
     timeout-minutes: 25
     needs: [verify, security, secret-scan]
     outputs:
-      image: ${{ steps.publish.outputs.image }}
+      digest: ${{ steps.publish.outputs.digest }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -202,7 +202,9 @@ jobs:
           docker push "$CANDIDATE"
           image=$(docker image inspect --format '{{index .RepoDigests 0}}' "$CANDIDATE")
           [[ "$image" =~ ^ifeoluwashola/martsplaza-backend@sha256:[a-f0-9]{64}$ ]]
-          printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
+          # A registry username may also be a masked GitHub secret. Export only
+          # the digest so redaction cannot silently discard the job output.
+          printf 'digest=%s\n' "${image##*@}" >> "$GITHUB_OUTPUT"
           printf 'Validated image: `%s`\nRevision: `%s`\n' "$image" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
@@ -221,9 +223,10 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
-          DEPLOY_IMAGE: ${{ needs.build.outputs.image }}
+          DEPLOY_IMAGE: ifeoluwashola/martsplaza-backend@${{ needs.build.outputs.digest }}
         run: |
           set -euo pipefail
+          [[ "$DEPLOY_IMAGE" =~ ^ifeoluwashola/martsplaza-backend@sha256:[a-f0-9]{64}$ ]]
           deploy_key=$(mktemp)
           known_hosts=$(mktemp)
           trap 'rm -f "$deploy_key" "$known_hosts"' EXIT

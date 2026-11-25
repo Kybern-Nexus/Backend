@@ -3202,7 +3202,8 @@
         "E-R03-012",
         "E-R03-013",
         "E-R03-014",
-        "E-R03-015"
+        "E-R03-015",
+        "E-R03-016"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3295,7 +3296,7 @@
         "frontend:components/auth/GoogleLinkConfirmation.tsx"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Frontend hosted DevSecOps gates and Cloudflare deployment pass at 5ae98e6 (E-R03-015). Backend 822036d hosted verification reached 2349 passes with one HTTP fixture Redis-loop failure; that fixture lifecycle is corrected and passes locally (E-R03-014). Repeat the required hosted full suite, then scan/publish the new image and verify digest-bound EC2 rollout. Explicit Google linking has 13 database cases, ten UI/proxy cases and a real Next/FastAPI/PostgreSQL acceptance pass. Keep legacy OAuth binding review, independent assessment and provider launch decisions open.",
+      "next_action": "Frontend 5ae98e6 hosted gates and Cloudflare deployment pass (E-R03-015). Backend 5505b76 full suite passes 2350 tests, image/native/security gates pass and pinned-host SSH succeeds; deployment output redaction stopped rollout before Compose (E-R03-016). Corrected digest-only job output and fail-before-SSH contracts pass locally; verify the corrected hosted rollout and public Google-link endpoint. Keep legacy OAuth binding review, independent assessment and provider launch decisions open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6631,6 +6632,24 @@
         "Vinext build, response-store/app Worker publications and development login HTTP smoke check passed"
       ],
       "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
+      ]
+    },
+    {
+      "id": "E-R03-016",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-25",
+      "revision": "Backend 5505b76; hosted workflow 45665351461",
+      "environment": "Actual GitHub runner, Docker Hub candidate and pinned-host EC2 SSH; no provider execution",
+      "commands": [
+        "Full backend/broker verification: 2350 passed, 4 opt-in skips in 9m42.85s; static analysis, fresh migrations and tracker passed",
+        "Hosted dependency/SBOM and full-history secret gates passed",
+        "Candidate native/non-root and actual Trivy policy passed; image published at sha256:e272774b831a45dc28ede650944830fa49706b33b1edd630d7a7c17bd86963a2",
+        "EC2 host identity verified; rollout failed before Compose because GitHub redacted the registry-containing job output",
+        "Digest-only output and pre-SSH rejection corrected; all 29 workflow contracts pass locally; corrected hosted rollout pending"
+      ],
+      "result": "failed",
       "report_paths": [
         "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
       ]

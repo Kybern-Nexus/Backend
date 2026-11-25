@@ -138,7 +138,13 @@ def test_image_scan_cannot_be_skipped_before_publication_and_deploy_uses_scanned
     deploy = data["jobs"]["deploy"]
     assert "github.event_name == 'push'" in deploy["if"]
     rollout = next(s for s in deploy["steps"] if "DEPLOY_IMAGE" in s.get("env", {}))
-    assert rollout["env"]["DEPLOY_IMAGE"] == "${{ needs.build.outputs.image }}"
+    assert data["jobs"]["build"]["outputs"] == {
+        "digest": "${{ steps.publish.outputs.digest }}"
+    }
+    assert (
+        rollout["env"]["DEPLOY_IMAGE"]
+        == "ifeoluwashola/martsplaza-backend@${{ needs.build.outputs.digest }}"
+    )
     assert "--wait --wait-timeout" in rollout["run"]
     assert "export MARTSPLAZA_IMAGE" in rollout["run"]
     assert "trap " in rollout["run"]
@@ -211,8 +217,45 @@ def test_publication_emits_one_exact_digest_output_with_real_newlines(tmp_path):
             "GITHUB_STEP_SUMMARY": str(summary),
         },
     )
-    assert output.read_text().splitlines() == ["image=" + image]
+    assert output.read_text().splitlines() == ["digest=" + image.split("@", 1)[1]]
+    assert "ifeoluwashola" not in output.read_text()
     assert len(summary.read_text().splitlines()) == 2
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        "",
+        "ifeoluwashola/martsplaza-backend@",
+        "ifeoluwashola/martsplaza-backend:integration",
+    ],
+)
+def test_invalid_deployment_output_is_rejected_before_ssh(tmp_path, image):
+    import os
+    import subprocess
+
+    marker = tmp_path / "network-called"
+    for command in ("ssh", "scp"):
+        executable = tmp_path / command
+        executable.write_text('#!/bin/sh\ntouch "$NETWORK_MARKER"\nexit 99\n')
+        executable.chmod(0o755)
+    rollout = next(
+        s["run"]
+        for s in workflow()["jobs"]["deploy"]["steps"]
+        if "DEPLOY_IMAGE" in s.get("env", {})
+    )
+    result = subprocess.run(
+        ["bash", "-c", rollout],
+        capture_output=True,
+        env={
+            **os.environ,
+            "PATH": str(tmp_path) + ":/usr/bin:/bin",
+            "DEPLOY_IMAGE": image,
+            "NETWORK_MARKER": str(marker),
+        },
+    )
+    assert result.returncode != 0
+    assert not marker.exists()
 
 
 def test_remote_digest_update_preserves_private_env_and_fails_atomically(

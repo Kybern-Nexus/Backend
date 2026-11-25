@@ -161,3 +161,27 @@ same real, ASGI-lifespan-owned Redis fixture as the other HTTP contracts; its
 cookie, CSRF, multipart-image and public-image assertions are unchanged. The
 focused case passes locally. Build and deployment stayed blocked on that failed
 verification job. A fresh hosted full run is required after this correction.
+
+## Final hosted verification
+
+Backend `5505b76`, [run `45665351461`](https://github.com/Kybern-Nexus/Backend/actions/runs/45665351461),
+passed the complete PostgreSQL/Redis/RabbitMQ/Elasticsearch/Mailpit verification:
+**2,350 passed, 4 explicit opt-in skips in 9m42.85s**. Static analysis, fresh
+migrations, tracker validation, dependency/SBOM and complete-history secret gates
+also passed. The four opt-in skips do not constitute provider-live acceptance;
+the separate real frontend-proxy linking acceptance is recorded above.
+
+The candidate built, passed non-root/native-library checks and the actual Trivy
+policy, and was published as digest
+`sha256:e272774b831a45dc28ede650944830fa49706b33b1edd630d7a7c17bd86963a2`.
+EC2 strict host-key verification succeeded, but rollout stopped before Compose:
+GitHub suppressed the full image job output as potentially secret because it
+contained the registry username. The empty argument reached the remote shell;
+no application container was replaced. This run is not deployment acceptance.
+
+The corrected workflow exports only the validated `sha256` digest across jobs,
+reconstructs the fixed repository reference in the deployment job and rejects
+empty/malformed values before any SSH or file transfer. All **29** workflow
+contracts pass, including real shell execution with a username-free output and
+three invalid-digest cases proving neither SSH nor SCP is invoked. Hosted rollout
+acceptance remains pending the corrected run.
