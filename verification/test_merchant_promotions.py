@@ -127,7 +127,7 @@ def test_discount_consent_financial_basis_replay_and_changed_promotion(scope):
         assert snapshot["items"][0]["discount_minor"] == 15000
         terms = db.get(CheckoutFinancialTerms, UUID(result["id"])).terms
         assert (
-            terms["items"][0]["commission_estimate_minor"] == (before * 3 + 50) // 100
+            terms["items"][0]["commission_estimate_minor"] == (before * 5 + 50) // 100
         )
         assert terms["items"][0]["paid_merchandise_minor"] == before - 15000
         assert (

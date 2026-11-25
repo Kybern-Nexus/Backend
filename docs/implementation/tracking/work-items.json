@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-11-25",
-  "current_focus": "T-02",
+  "current_focus": "R-03",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -690,7 +690,8 @@
         "E-D-01-002",
         "E-D-01-003",
         "E-D-01-004",
-        "E-D-01-005"
+        "E-D-01-005",
+        "E-D-01-006"
       ],
       "implementation_refs": [
         "api/infrastructure/identity/",
@@ -3198,7 +3199,8 @@
         "E-R03-009",
         "E-R03-010",
         "E-R03-011",
-        "E-R03-012"
+        "E-R03-012",
+        "E-R03-013"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3277,10 +3279,21 @@
         "verification/test_identity_http.py",
         "verification/test_discovery_location_review.py",
         "verification/test_media_configuration.py",
-        "frontend:e2e/upstream-review.spec.ts"
+        "frontend:e2e/upstream-review.spec.ts",
+        ".github/workflows/deploy-integration.yaml",
+        "ruff-security.toml",
+        "docs/security/devsecops-pipeline-2026-11-25.md",
+        "docs/security/google-explicit-linking.md",
+        "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md",
+        "api/infrastructure/identity/oauth_links.py",
+        "api/v1/database/migrations/versions/r03a20261125b_oauth_link_intents.py",
+        "verification/test_google_linking.py",
+        "frontend:.github/workflows/deploy-worker.yaml",
+        "frontend:scripts/delivery_workflow_test.py",
+        "frontend:components/auth/GoogleLinkConfirmation.tsx"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Upstream OAuth/media/location/UI corrections are retested in E-R03-012. Local development worker recovery is verified: targeted control ping, critical consumer, stable restart count and 13 isolated broker regressions pass after data-preserving RabbitMQ node restart. Continue action/build-tool lifecycle/provider boundaries, hosted complete image/push/deploy and arm64 acceptance, branch/CD protection, retained-history cleanup/revocation and independent assessment under R-01/DEC-07. Local protocol/source-worker checks do not certify hardened-image worker or managed-production failover.",
+      "next_action": "Review issue 7 and explicit Google linking are implemented. E-R03-013/E-D-01-006 record local static/transport, real-service remediation and UI evidence: all 11 broad-run failure categories are attended to; 141 focused checks and 77 gate/transport checks pass, as do frontend units/lint/types/builds and 9 browser journeys. EC2 public host key is owner-confirmed and pinned. Run the required hosted full suite, scan/publish candidate and verify both deployments before recording hosted acceptance. Keep legacy OAuth binding review and independent assessment/launch decisions open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6543,6 +6556,45 @@
       "result": "failed",
       "report_paths": [
         "docs/implementation/evidence/shipping-issue-6-completion.md"
+      ]
+    },
+    {
+      "id": "E-R03-013",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-25",
+      "revision": "Backend 4b3a202 / Frontend 72450b8 plus local deployment-gate review changes; hosted run pending",
+      "environment": "Isolated local PostgreSQL/Redis/RabbitMQ/Elasticsearch/Mailpit, synthetic provider I/O and actual local tools; no production deployment",
+      "commands": [
+        "77 workflow/scanner/transport checks passed, including actual shell output and atomic env replacement failure injection",
+        "Official current stable action releases resolved to immutable commits; actionlint v1.7.12 and both action parsers pass",
+        "Both full dependency audits: zero known vulnerabilities; both CycloneDX SBOM generators exercised",
+        "Both complete-history scans and leaking/clean/removed-history canaries pass after exact reviewed public-example fingerprints",
+        "Full initial backend/broker run: 2329 passed, 11 failed, 3 opt-in skips; failed categories remediated in 141 passing focused checks",
+        "Frontend: 40 Node tests, clean empty lint baseline, types, Next/Vinext builds and 9 Chromium journeys passed",
+        "Old local development image rejected by real Trivy; no clearance of new candidate is claimed before its hosted gate"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
+      ]
+    },
+    {
+      "id": "E-D-01-006",
+      "task_id": "D-01",
+      "recorded_at": "2026-11-25",
+      "revision": "Owner-approved explicit linking implementation based on Backend 4b3a202 / Frontend 72450b8; working-tree validation",
+      "environment": "Actual isolated PostgreSQL HTTP ownership/session checks; production Next/Chromium with synthetic API fixtures; no real Google consent",
+      "commands": [
+        "One-time independent password confirmation after verified Google callback; no identity/session before confirmation",
+        "Final 141-test remediation suite includes 12 Google-link cases: normal/repeat sign-in, CSRF, bad password, browser/expiry/consent/account/email guards, cancellation, concurrency and populated downgrade refusal",
+        "38 initial identity/link HTTP checks passed; 9 production-browser journeys include successful linking, fixed private error and cancellation",
+        "Fresh migration chain and empty linking downgrade/re-upgrade passed; completed audit evidence blocks downgrade",
+        "Final displayed-account wire contract: 13 Google-link tests passed, including wrong-form email rejection; Next rebuild and all 9 Chromium journeys pass"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/security/google-explicit-linking.md",
+        "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
       ]
     }
   ],

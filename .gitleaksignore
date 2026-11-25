@@ -85,3 +85,40 @@ ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-sourc
 ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:74
 # Reviewed SHA-256 source digest, not a credential.
 ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-source-snapshot.json:generic-api-key:75
+
+# 2026-11-25: reviewed public Payluk OpenAPI sample payment tokens and two
+# integration-example replace placeholders; exact commit/file/line only.
+74c48170c57e05bf6e7ce7dfc74fe8133fe79ad8:.env.integration.example:generic-api-key:70
+74c48170c57e05bf6e7ce7dfc74fe8133fe79ad8:.env.integration.example:generic-api-key:72
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:184
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:371
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:479
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:654
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:732
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:854
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:892
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:921
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:1070
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:1240
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:1408
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:1621
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:1658
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:1794
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:1933
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:2049
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:2150
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:3355
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:3385
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:3455
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:3571
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:3710
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:3806
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:3937
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:4082
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:4120
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:4243
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:4907
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:5264
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:5294
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:5324
+9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:5354

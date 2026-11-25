@@ -34,12 +34,16 @@ Managed external services (zero additional EC2 containers):
 
 1. Sync or clone the `Backend` repository into `/opt/martsplaza-integration`.
 2. Copy `.env.integration.example` to `.env.integration` (`chmod 600 .env.integration`) and populate credentials.
-3. Validate and start the stack:
+3. Set `MARTSPLAZA_IMAGE` in `.env.integration` to the exact validated repository
+   digest from the successful backend Actions build summary. A mutable integration
+   tag is no longer published or silently selected. Never copy credentials into
+   Actions verification jobs.
+4. Validate and start the scoped stack:
    ```bash
    cd /opt/martsplaza-integration
    docker compose -f compose.integration.yaml --env-file .env.integration config --quiet
-   docker compose -f compose.integration.yaml --env-file .env.integration build migrate
-   docker compose -f compose.integration.yaml --env-file .env.integration up -d
+   docker compose -f compose.integration.yaml --env-file .env.integration pull
+   docker compose -f compose.integration.yaml --env-file .env.integration up -d --wait --wait-timeout 240
    ```
 
 ---
@@ -74,22 +78,30 @@ df -h /
 
 ## 4. Updates & Rollback
 
-### Update (Local Build on EC2)
+### Update (validated CI image)
+
+Development pushes first pass the required tests and security gates in
+`.github/workflows/deploy-integration.yaml`. The pipeline publishes the scanned
+candidate and passes its exact digest to EC2. It waits for the scoped stack to
+be healthy, then persists that successful digest to the private env file.
+A manual workflow dispatch runs checks only; it does not deploy.
+
+For a manual update using an already validated image, set its exact digest in
+`.env.integration`, then run:
+
 ```bash
 cd /opt/martsplaza-integration
-docker compose -f compose.integration.yaml --env-file .env.integration build migrate
-docker compose -f compose.integration.yaml --env-file .env.integration up -d --remove-orphans
+docker compose -f compose.integration.yaml --env-file .env.integration config --quiet
+docker compose -f compose.integration.yaml --env-file .env.integration pull
+docker compose -f compose.integration.yaml --env-file .env.integration up -d --remove-orphans --wait --wait-timeout 240
 ```
 
-### Update (Pulling CI-Built Image)
-```bash
-cd /opt/martsplaza-integration
-docker compose -f compose.integration.yaml --env-file .env.integration pull
-docker compose -f compose.integration.yaml --env-file .env.integration up -d --remove-orphans
-```
+Do not print the rendered Compose configuration: it contains private settings.
+See [the DevSecOps pipeline guide](../security/devsecops-pipeline-2026-11-25.md)
+for test services, reports, action pins and credential boundaries.
 
 ### Rollback
-1. Set `MARTSPLAZA_IMAGE=ifeoluwashola/martsplaza-backend:integration-<previous-sha>` in `.env.integration` (or check out the previous Git commit and rebuild).
+1. Set `MARTSPLAZA_IMAGE` in `.env.integration` to a previously validated image digest after checking schema and security compatibility.
 2. Re-apply:
    ```bash
    cd /opt/martsplaza-integration

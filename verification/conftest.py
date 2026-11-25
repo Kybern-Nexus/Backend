@@ -143,3 +143,23 @@ def clean_notification_activity_intents(request):
         db.execute(
             delete(PersistedDeadline).where(PersistedDeadline.id.in_(new_deadlines))
         )
+
+
+@pytest.fixture
+def browser_redis_lifespan(monkeypatch):
+    """Keep real browser throttling, with a client owned/closed by its ASGI loop."""
+    from contextlib import asynccontextmanager
+    from api.infrastructure.clients import create_redis_client
+    from api.v1.app.cart.managers import cart_manager
+    from api.v1.utils.config import settings
+
+    @asynccontextmanager
+    async def lifespan(app):
+        client = create_redis_client(settings)
+        monkeypatch.setattr(cart_manager, "response", client)
+        try:
+            yield
+        finally:
+            await client.aclose()
+
+    return lifespan

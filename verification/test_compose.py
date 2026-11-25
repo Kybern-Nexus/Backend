@@ -19,7 +19,11 @@ def test_services_are_pinned_or_built_locally():
 def test_ports_are_loopback_only():
     for service in CONFIG["services"].values():
         for port in service.get("ports", []):
-            assert port.startswith("127.0.0.1:")
+            # Validate the default bind without changing owner-selected host ports.
+            host = port.split(":", 1)[0]
+            if port.startswith("${MP_BIND_HOST:-"):
+                host = port.split("}", 1)[0].split(":-", 1)[1]
+            assert host == "127.0.0.1"
 
 
 def test_resource_caps_leave_host_headroom():

@@ -249,11 +249,27 @@ def discard(ident, *, namespace="catalog"):
 
 
 def logo_asset_id(logo_url):
-    """Extract a managed-media asset UUID from a store logo URL regardless of origin."""
+    """Extract a managed UUID only from an explicitly configured public origin."""
     if not logo_url:
         return None
-    parts = urlsplit(logo_url)
-    if parts.query or parts.fragment:
+    try:
+        parts = urlsplit(logo_url)
+        origins = {
+            (configured.scheme.lower(), configured.netloc.lower())
+            for value in (settings.MEDIA_PUBLIC_ORIGIN, settings.FRONTEND_URL)
+            if value
+            for configured in [urlsplit(value)]
+        }
+    except (TypeError, ValueError):
+        return None
+    if (
+        parts.query
+        or parts.fragment
+        or parts.username
+        or parts.password
+        or parts.scheme.lower() not in {"http", "https"}
+        or (parts.scheme.lower(), parts.netloc.lower()) not in origins
+    ):
         return None
     match = re.fullmatch(r"/api/v1/media/public/([0-9a-f-]{36})/768\.webp", parts.path)
     if not match:

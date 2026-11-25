@@ -2,57 +2,266 @@ name: Deploy Integration to EC2
 
 on:
   push:
-    branches: development
+    branches: [development, main]
   pull_request:
-    branches: development
+    branches: ["**"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: backend-integration-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build-and-deploy:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: backend
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: backend_verify
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd 'redis-cli ping' --health-interval 5s --health-timeout 5s --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4.1.6-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: verify
+          RABBITMQ_DEFAULT_PASS: ci_only
+          RABBITMQ_DEFAULT_VHOST: martsplaza_verify
+        ports: ["5672:5672"]
+        options: --health-cmd 'rabbitmq-diagnostics -q ping' --health-interval 10s --health-timeout 5s --health-retries 15
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.19.5
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          ES_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ["9200:9200"]
+        options: --health-cmd 'curl -fsS http://localhost:9200/_cluster/health' --health-interval 10s --health-timeout 5s --health-retries 20 --memory 1536m
+      mailpit:
+        image: axllent/mailpit:v1.27.10
+        ports: ["1025:1025", "8025:8025"]
+    env:
+      TEST_DB_PASSWORD: ci_only
+      TEST_BROKER_URL: amqp://verify:ci_only@127.0.0.1:5672/martsplaza_verify
+      DB_USER: backend
+      DB_PASSWORD: ci_only
+      DB_NAME: backend_verify
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      REDIS_URL: redis://127.0.0.1:6379/0
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.8"
+          cache: pip
+      - run: python -m pip install --require-hashes -r requirements-dev.txt
+      - name: Static security analysis
+        run: ruff check --config ruff-security.toml api main.py
+      - run: python scripts/update_implementation_tracker.py --check
+      - name: Generate ephemeral migration signing material
+        run: |
+          python - <<'PYKEY'
+          import os, secrets
+          from pathlib import Path
+          with Path(os.environ['GITHUB_ENV']).open('a') as target:
+              target.write('SECRET_KEY=' + secrets.token_urlsafe(48) + '\n')
+          PYKEY
+      - run: python -m alembic upgrade head
+      - run: python scripts/run_verification.py --broker
 
+  security:
+    name: Locked Python dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.8"
+          cache: pip
+      - name: Install locked workflow parser
+        run: python3 -m pip install --require-hashes -r requirements-ci.txt
+      - name: Verify immutable workflow actions
+        run: python3 scripts/check_ci_actions.py
+      - run: python -m pip install --require-hashes -r requirements-security.txt
+      - name: Audit all locked application and development dependencies
+        run: pip-audit -r requirements-dev.txt --require-hashes --disable-pip --strict --format json --output dependency-audit.json
+      - name: Generate dependency SBOM
+        run: pip-audit -r requirements-dev.txt --require-hashes --disable-pip --strict --format cyclonedx-json --output dependency-sbom.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-dependency-sbom
+          path: dependency-sbom.json
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: python-dependency-audit
+          path: dependency-audit.json
+          retention-days: 14
+
+  secret-scan:
+    name: Complete Git history secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install checksum-locked Gitleaks
+        run: python3 scripts/security_scan.py install gitleaks --directory "$RUNNER_TEMP/security-tools"
+      - name: Verify clean and leaking synthetic history controls
+        run: python3 scripts/verify_security_canary.py --tool "$RUNNER_TEMP/security-tools/gitleaks"
+      - name: Scan every reachable commit
+        run: python3 scripts/security_scan.py secrets --tool "$RUNNER_TEMP/security-tools/gitleaks" --report secret-scan-summary.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: secret-scan-summary
+          path: secret-scan-summary.json
+          retention-days: 14
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [verify, security, secret-scan]
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build candidate locally before publication
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Verify non-root installer-free runtime
+        env:
+          SCAN_IMAGE: ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
+        run: |
+          docker run --rm --network none --entrypoint venv/bin/python "$SCAN_IMAGE" -c '
+          import importlib.util, os
+          import psycopg2, sqlalchemy, uvloop, httptools, cryptography, argon2, bcrypt, PIL.Image, pywebpush
+          assert os.getuid() != 0
+          assert importlib.util.find_spec("pip") is None
+          print("Non-root runtime and native dependency checks passed")
+          '
+      - name: Install checksum-locked Trivy
+        run: python3 scripts/security_scan.py install trivy --directory "$RUNNER_TEMP/security-tools"
+      - name: Scan candidate before publication
+        env:
+          SCAN_IMAGE: ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
+        run: python3 scripts/security_scan.py image --tool "$RUNNER_TEMP/security-tools/trivy" --image "$SCAN_IMAGE" --cache-dir "$RUNNER_TEMP/trivy-cache" --report image-scan-summary.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: image-scan-summary
+          path: image-scan-summary.json
+          retention-days: 14
       - name: Authenticate to Docker Hub
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.REGISTRY_USER }}
           password: ${{ secrets.REGISTRY_TOKEN }}
+      - name: Publish the scanned candidate
+        id: publish
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+        env:
+          CANDIDATE: ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker push "$CANDIDATE"
+          image=$(docker image inspect --format '{{index .RepoDigests 0}}' "$CANDIDATE")
+          [[ "$image" =~ ^ifeoluwashola/martsplaza-backend@sha256:[a-f0-9]{64}$ ]]
+          printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
+          printf 'Validated image: `%s`\nRevision: `%s`\n' "$image" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-
-      - name: Build and push integration image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          context: .
-          push: ${{ github.event_name == 'push' }}
-          tags: |
-            ifeoluwashola/martsplaza-backend:integration
-            ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Deploy to EC2 via SSH
-        if: github.event_name == 'push'
+          persist-credentials: false
+      - name: Deploy scanned digest and wait for health
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
+          DEPLOY_IMAGE: ${{ needs.build.outputs.image }}
         run: |
-          install -m 600 <(printf '%s\n' "$SSH_PRIVATE_KEY") /tmp/ec2_deploy_key
-          scp -i /tmp/ec2_deploy_key -o StrictHostKeyChecking=accept-new compose.integration.yaml "$EC2_USER@$EC2_HOST:/opt/martsplaza-integration/compose.integration.yaml"
-          ssh -i /tmp/ec2_deploy_key -o StrictHostKeyChecking=accept-new "$EC2_USER@$EC2_HOST" '
-            set -euo pipefail
-            cd /opt/martsplaza-integration
-            docker compose -f compose.integration.yaml --env-file .env.integration pull
-            docker compose -f compose.integration.yaml --env-file .env.integration up -d --remove-orphans
-          '
-          rm -f /tmp/ec2_deploy_key
+          set -euo pipefail
+          deploy_key=$(mktemp)
+          known_hosts=$(mktemp)
+          trap 'rm -f "$deploy_key" "$known_hosts"' EXIT
+          chmod 600 "$deploy_key" "$known_hosts"
+          test -s ops/deploy/ec2-host-key.pub
+          read -r key_type key_value _ < ops/deploy/ec2-host-key.pub
+          [[ "$key_type" == ssh-ed25519 && "$key_value" =~ ^[A-Za-z0-9+/]+={0,2}$ ]]
+          printf 'martsplaza-integration %s %s\n' "$key_type" "$key_value" > "$known_hosts"
+          ssh-keygen -l -f "$known_hosts" > /dev/null
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$deploy_key"
+          scp -i "$deploy_key" -o StrictHostKeyChecking=yes -o HostKeyAlias=martsplaza-integration -o UserKnownHostsFile="$known_hosts" compose.integration.yaml "$EC2_USER@$EC2_HOST:/opt/martsplaza-integration/compose.integration.yaml"
+          ssh -i "$deploy_key" -o StrictHostKeyChecking=yes -o HostKeyAlias=martsplaza-integration -o UserKnownHostsFile="$known_hosts" "$EC2_USER@$EC2_HOST" bash -s -- "$DEPLOY_IMAGE" <<'REMOTE'
+          set -euo pipefail
+          cd /opt/martsplaza-integration
+          export MARTSPLAZA_IMAGE="$1"
+          [[ "$MARTSPLAZA_IMAGE" =~ ^ifeoluwashola/martsplaza-backend@sha256:[a-f0-9]{64}$ ]]
+          docker compose --env-file .env.integration -f compose.integration.yaml config --quiet
+          docker compose --env-file .env.integration -f compose.integration.yaml pull
+          docker compose --env-file .env.integration -f compose.integration.yaml up -d --remove-orphans --wait --wait-timeout 240
+          # Keep restarts/manual operations on this successfully deployed digest.
+          # Never print or export the credential-bearing env file.
+          python3 - "$MARTSPLAZA_IMAGE" <<'PYENV'
+          from pathlib import Path
+          import os, sys, tempfile
+          path = Path('.env.integration')
+          lines = path.read_text().splitlines()
+          lines = [line for line in lines if not line.startswith('MARTSPLAZA_IMAGE=')]
+          lines.append('MARTSPLAZA_IMAGE=' + sys.argv[1])
+          temporary = None
+          try:
+              with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, prefix='.env.integration.', delete=False) as target:
+                  temporary = Path(target.name)
+                  target.write('\n'.join(lines) + '\n')
+                  target.flush()
+                  os.fsync(target.fileno())
+              temporary.chmod(0o600)
+              os.replace(temporary, path)
+          finally:
+              if temporary is not None:
+                  temporary.unlink(missing_ok=True)
+          PYENV
+          REMOTE

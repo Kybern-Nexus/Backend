@@ -97,6 +97,12 @@ callback creates/rotates the browser session cookie and redirects without tokens
 in its URL. Do not infer automatic account ownership just from matching unverified
 email text from a provider.
 
+Owner decision (25 November 2026): an existing password account is never linked
+by matching Google email alone. A successful Google callback creates a short-lived,
+browser-bound challenge; the user explicitly confirms the existing password to
+connect Google and sign in. See [the implemented linking contract](google-explicit-linking.md).
+Unverified local accounts are not activated by that callback.
+
 Guest cookies also identify a server-validated principal and need secure production
 attributes, expiry and fixation/abuse controls. On verified login, link the owned
 guest's cart/conversation references transactionally without crossing stores or

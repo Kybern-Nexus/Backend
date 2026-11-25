@@ -137,10 +137,11 @@ def test_wrong_response_reference_cannot_mutate_another_payout(eligible_scope):
 
 def test_public_payouts_are_owned_private_and_cannot_activate_verified_facts(
     eligible_scope,
+    browser_redis_lifespan,
 ):
     scope = eligible_scope
     result = reserve(scope)
-    app = FastAPI()
+    app = FastAPI(lifespan=browser_redis_lifespan)
     app.add_middleware(BrowserBoundary)
     app.include_router(auth_router)
     app.include_router(router)

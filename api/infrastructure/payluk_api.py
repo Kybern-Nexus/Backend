@@ -99,7 +99,7 @@ class StagingAPI:
                     except ValueError:
                         retry = 60
                     if response.status_code in {423, 429}:
-                        raise PaylukAPIRetryable(retry_after=min(retry, 15))
+                        raise PaylukAPIRetryable(retry_after=retry)
                     raise PaylukAPIUnavailable(retry_after=retry)
                 raw = bytearray()
                 async for chunk in response.aiter_bytes(chunk_size=4096):

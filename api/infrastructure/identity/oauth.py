@@ -236,10 +236,9 @@ def callback(request: Request, db: Session = Depends(get_db)):
         if existing_user:
             if not existing_user.is_active or existing_user.deleted_at:
                 return failure('account_unavailable')
-            if not existing_user.email_verified:
-                existing_user.email_verified = True
-            user = existing_user
-            db.add(OAuthIdentity(subject=info["sub"], user_id=user.id))
+            from .oauth_links import prepare
+
+            return prepare(db, request, existing_user, info["sub"])
         else:
             name = str(info.get("name") or "Customer").split(" ", 1)
             user = User(

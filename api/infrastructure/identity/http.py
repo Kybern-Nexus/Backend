@@ -224,4 +224,4 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 
 # All browser flows share this cookie-only router; legacy auth routes are unmounted.
-from . import oauth, recovery  # noqa: E402,F401
+from . import oauth, recovery, oauth_links  # noqa: E402,F401

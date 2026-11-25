@@ -465,6 +465,7 @@ def test_budgeted_canonical_merchant_read_and_disabled_gate(scope):
     )
     assert result == {
         "state": "recorded",
+        "waived_commission_minor": 0,
         "amount_minor": minor_units(data["amount"]),
         "provider_write": False,
     }

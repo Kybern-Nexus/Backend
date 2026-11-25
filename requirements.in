@@ -30,9 +30,9 @@ websockets>=17.3,<18
 
 celery==5.6.3
 # Portable, bounded OTLP diagnostics; versions kept in lockstep.
-opentelemetry-api==1.45.1
-opentelemetry-sdk==1.45.1
-opentelemetry-exporter-otlp-proto-http==1.45.1
+opentelemetry-api==1.45.2
+opentelemetry-sdk==1.45.2
+opentelemetry-exporter-otlp-proto-http==1.45.2
 
 # Decode, strip metadata and re-encode bounded public product images.
 Pillow>=13.0.0,<14
@@ -42,3 +42,6 @@ cryptography>=50.0.2,<51
 
 # Standards-based encrypted browser push delivery.
 pywebpush>=2.0.3,<3
+
+# Patched email/DNS validation dependency (CVE-2026-128089).
+dnspython>=2.9.2,<3

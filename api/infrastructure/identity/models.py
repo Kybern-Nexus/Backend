@@ -52,6 +52,17 @@ class OAuthIdentity(Base):
     )
 
 
+class OAuthLinkIntent(Base):
+    __tablename__ = "browser_oauth_link_intents"
+    token_digest = Column(String(64), primary_key=True)
+    browser_digest = Column(String(64), nullable=False)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    subject = Column(String(255), nullable=False)
+    email = Column(String(320), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    consumed_at = Column(DateTime(timezone=True))
+
+
 from sqlalchemy.dialects.postgresql import JSONB
 
 

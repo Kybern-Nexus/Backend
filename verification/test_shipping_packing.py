@@ -493,7 +493,7 @@ def test_ambiguous_parcel_booking_stops_and_never_resubmits(paid_delivery):
 
 
 def test_shipping_settings_http_authorization_csrf_and_stale_edits(
-    shipping, buyer_cart
+    shipping, buyer_cart, browser_redis_lifespan
 ):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
@@ -507,7 +507,7 @@ def test_shipping_settings_http_authorization_csrf_and_stale_edits(
 
     factory, merchant, _ = shipping
     ctx, _ = buyer_cart
-    app = FastAPI()
+    app = FastAPI(lifespan=browser_redis_lifespan)
     app.include_router(router, prefix="/shipping")
     app.include_router(auth_router)
     app.add_middleware(BrowserBoundary)

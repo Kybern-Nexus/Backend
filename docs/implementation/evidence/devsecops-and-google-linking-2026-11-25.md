@@ -1,0 +1,112 @@
+# Deployment-gate review and explicit Google linking
+
+Date: 25 November 2026. Baselines: Backend `4b3a202`, Frontend `72450b8`.
+Scope: original review issue 7 (deployment validation), plus the owner's explicit
+Google linking decision made when the restored checks exposed its policy conflict.
+
+## Implemented boundaries
+
+See [the pipeline guide](../../security/devsecops-pipeline-2026-11-25.md) and
+[the Google linking guide](../../security/google-explicit-linking.md). Deployment
+cannot bypass same-workflow verification/security/history scanning. Backend
+publication happens only after image scanning and native/non-root checks; rollout
+uses the scanned digest, waits for migration/service health, persists the healthy
+digest and cleans temporary SSH material even on failure. Cloudflare publication
+requires the same quality/security gates. Every action uses the current official
+stable release's immutable commit, verified on this date.
+
+No real provider transaction, withdrawal, refund, courier dispatch or live OAuth
+account consent was executed by this review. Provider operations in verification
+are simulated; the broker/database/search/browser portions use real local services.
+The Shipbubble unsigned-simulator finding remains E-T02-010, not a passed callback.
+
+## Validation recorded so far
+
+- actionlint v1.7.12 and immutable-action parser: both workflows pass.
+- Backend workflow/scanner/Payluk transport regression suite, including real shell-output and atomic env-update failure checks: **77 passed**.
+- Both dependency audits: **zero known vulnerabilities** after patched locks.
+- Both complete-history secret scans: **zero unreviewed findings**, with leaking,
+  clean and removed-history canaries passing. The 34 reviewed backend findings
+  were vendor documentation examples and replacement placeholders; exact historical
+  fingerprints only were added. No broad path/rule exclusions were introduced.
+- CycloneDX backend and frontend dependency SBOM generation exercised locally.
+- A scan of the **older** `martsplaza-backend:dev` image was correctly blocked
+  (187 high, 8 critical, 21 unknown). This is a rejection control, not clearance
+  of the new image. The newly built candidate must pass the hosted image gate.
+- Google linking and existing identity HTTP checks: **38 passed**; follow-up
+  concurrency and populated-downgrade checks also pass in the final **141-test**
+  focused remediation suite (including the twelve initial explicit-link cases).
+- Frontend Node checks: **40 passed**; lint is clean with an empty baseline;
+  TypeScript, Next and Vinext builds pass.
+- Production Next/Chromium baseline plus explicit link/safe-failure/cancel flows:
+  **9 passed**. Browser API responses are synthetic fixtures; backend linking
+  ownership/transaction checks use real isolated PostgreSQL separately.
+
+## Broader suite and environment
+
+The first broad run was interrupted after identifying stale expectations and
+pre-existing data in the shared verification DB. Its failures were not accepted
+or suppressed. Repeated ledger/promotion assertions still expected the retired 3%
+commission; they now assert the approved 5% and retain money/basis conservation.
+The notification journey now uses a quoted MartsPlaza delivery basket rather
+than bypassing pricing with deferred merchant delivery. A Payluk client regression
+shortened Retry-After=120 to 15 seconds; it now preserves the provider interval.
+The withdrawal wire test now requires an exact numeric NGN amount, as the provider
+schema specifies, instead of a JSON string. No payout amount or financial policy
+was changed for that test.
+
+The final broad run uses a newly created task-owned PostgreSQL container on
+loopback 55440 and a freshly migrated `backend_verify` database. It does not touch
+application data or the separate Shipbubble acceptance database. Existing local
+RabbitMQ has a task-owned user confined to the verification vhost. Test queue names
+are unique per run; Mailpit and the real local Elasticsearch are used.
+
+Local workspace disk pressure caused search allocation failures and a browser
+output-directory failure; those were environment failures, not passing tests.
+An extra task-owned Elasticsearch container was removed. Ignored frontend packages
+were moved to `/tmp` with a proper node_modules symlink to release disk space.
+For the local verification run only, Elasticsearch transient disk headroom was
+set to low=2GB/high=1GB/flood=512MB and the prior settings saved for restoration.
+No application/production search settings or source timeout were relaxed.
+Fresh search/discovery allocation and rehydration checks then passed (2 tests).
+
+The complete backend/broker run finished with **2,329 passed, 11 failed and
+3 explicit opt-in skips** in 23m21s. Every failed category was attended to. The
+final focused **141-test** real-service remediation run passes, together with
+**77** workflow/scanner/transport checks. In addition to the changes above:
+
+- HTTP test apps now own and close their real Redis clients in their ASGI lifespan;
+  rate/CSRF protections remain active. This resolves cross-loop fixture failures.
+- Alembic preserves existing loggers, and application logging explicitly re-enables
+  its diagnostic/server loggers. Migration setup no longer silently disables
+  later request and private-canary telemetry.
+- Store-logo extraction accepts only configured media/frontend origins, while
+  retaining exact owned/public asset checks. The foreign-origin test remains a
+  rejection assertion; it was not loosened.
+- The canonical commission read test now includes the existing explicit zero
+  waived-commission field; provider-write=false and exact amount checks remain.
+- The workflow checker distinguishes GitHub secret contexts from Python's
+  ephemeral `secrets.token_urlsafe` generator. It tests whitespace/bracket forms
+  rather than falsely rejecting that safe generator.
+
+The final full rerun is assigned to the required hosted verification gate;
+hosted build/image/push/deploy acceptance is not yet asserted. R-03
+remains in progress; a valid workflow file does not certify branch protection,
+production disaster recovery, live provider acceptance or independent assessment.
+
+
+The owner supplied the EC2 ED25519 **public** host key from their trusted terminal.
+It is versioned as `ops/deploy/ec2-host-key.pub`; its private-host comment is removed.
+The SSH private credential remains solely in GitHub Secrets. Strict known-host
+verification and failure-path cleanup are part of the current workflow.
+
+Local final focused command:
+
+```sh
+TEST_DB_PORT=55440 TEST_DB_PASSWORD=ci_only TEST_SEARCH_URL=http://127.0.0.1:9200 PYTHONDONTWRITEBYTECODE=1 MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_google_linking.py verification/test_payluk_commissions.py verification/test_payout_execution.py verification/test_product_gallery.py verification/test_shipping_packing.py verification/test_shipping_tracking.py verification/test_telemetry.py verification/test_diagnostics.py verification/test_order_notifications.py verification/test_merchant_promotions.py --tb=short
+```
+
+Final displayed-account binding check: **13 Google-link tests pass**, including
+a second-tab/account-context mismatch rejection; the email is carried automatically
+from the server-provided form and is never used as caller-selected authority. The
+rebuilt Next application and all **9 Chromium journeys** pass with that wire contract.

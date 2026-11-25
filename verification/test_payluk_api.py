@@ -163,9 +163,10 @@ def test_create_withdrawal_sends_json_intent_with_customer_id():
         assert request.method == "POST"
         assert request.url.path == "/v1/payment/create-intent"
         assert request.headers["customer-id"] == "a" * 24
-        body = json.loads(request.content)
+        body = json.loads(request.content, parse_float=Decimal)
         assert body["transactionType"] == "withdrawal"
-        assert body["amount"] == "15000.00"
+        assert isinstance(body["amount"], (int, Decimal))
+        assert body["amount"] == Decimal("15000.00")
         assert body["withdrawalDetails"]["bankCode"] == "058"
         assert body["withdrawalDetails"]["accountNumber"] == "0123456789"
         return httpx.Response(201, json={"status": 201, "data": {"reference": body["reference"]}})

@@ -85,7 +85,7 @@ def test_paid_allocations_balance_and_do_not_earn_or_release_commission(funded):
             item.seller_net_minor + item.commission_minor + 17 + 7
             == item.paid_merchandise_minor
         )
-        assert item.commission_minor == (item.commission_basis_minor * 3 + 50) // 100
+        assert item.commission_minor == (item.commission_basis_minor * 5 + 50) // 100
         assert item.buyer_tax_minor == 11
         assert (
             item.terms["selection"]["product_name"]
@@ -706,7 +706,7 @@ def test_multi_item_promotion_allocates_fulfilment_and_preserves_commission_basi
         )
         assert {i.quantity for i in items} == {Decimal("1"), Decimal("1.5")}
         for i in items:
-            assert i.commission_minor == (i.commission_basis_minor * 3 + 50) // 100
+            assert i.commission_minor == (i.commission_basis_minor * 5 + 50) // 100
         assert (
             sum(
                 i.paid_merchandise_minor + i.fulfilment_minor + i.buyer_tax_minor

@@ -35,6 +35,7 @@ _ALLOWED_EVENTS = frozenset(
         "auth.google_client_configuration",
         "auth.google_code_rejected",
         "auth.google_scope_mismatch",
+        "auth.google_link_completed",
         "shipping.webhook.signature_missing",
         "shipping.webhook.signature_multiple",
         "shipping.webhook.signature_format",
@@ -147,9 +148,12 @@ def configure_logging():
     logging.getLogger("uvicorn.access").disabled = True
     for name in ("uvicorn", "uvicorn.error"):
         server_logger = logging.getLogger(name)
+        server_logger.disabled = False
         server_logger.handlers.clear()
         server_logger.propagate = True
-    return logging.getLogger("martsplaza.diagnostics")
+    logger = logging.getLogger("martsplaza.diagnostics")
+    logger.disabled = False
+    return logger
 
 
 class DiagnosticMiddleware:

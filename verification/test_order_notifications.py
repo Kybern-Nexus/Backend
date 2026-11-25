@@ -44,6 +44,8 @@ from verification.test_receipt_confirmation import (
     selection,
 )
 
+from verification.test_shipping_packing import paid_delivery, shipping
+
 pytestmark = pytest.mark.integration
 
 
@@ -239,81 +241,42 @@ def test_paid_notifications_recheck_current_scope_and_recipient_access(funded, c
         )
 
 
-def test_dispatch_alert_uses_merchant_report_without_claiming_verified_receipt(request):
-    from uuid import uuid4
-
-    from api.modules.commerce import checkout, fulfilment, orders, service
-    from api.modules.commerce.fulfilment_schemas import Address, Update
-    from verification.test_fulfilment import command
+def test_dispatch_alert_uses_merchant_report_without_claiming_verified_receipt(
+    paid_delivery,
+):
     from verification.test_order_fulfilment import dispatch
-    from verification.test_payment_stock_coordination import begin, evidence, observe
 
-    ctx, _saved, _review = request.getfixturevalue("prepared")
-    with ctx[0].begin() as db:
-        fulfilment.update(
-            db,
-            db.get(User, ctx[1]),
-            Update(
-                expected_revision=1,
-                delivery={
-                    "enabled": True,
-                    "coverage": "states",
-                    "states": ["Lagos"],
-                    "fee_minor": 0,
-                    "dispatch_within_days": 1,
-                    "estimated_min_days": 1,
-                    "estimated_max_days": 2,
-                },
-            ),
-        )
-        cart = service.view(db, ctx[2])
-        review = checkout.prepare(
-            db,
-            ctx[2],
-            command(
-                ctx,
-                cart,
-                method="delivery",
-                revision=2,
-                address=Address(
-                    recipient="Synthetic buyer",
-                    phone="+2348000000000",
-                    line="Private delivery address canary",
-                    city="Lagos",
-                    state="Lagos",
-                ),
-            ),
-        )
-        order = orders.submit(
-            db, ctx[2], UUID(review["id"]), orders.Submit(client_id=uuid4())
-        )
-    attempt_id = begin(ctx, order)
-    observe(ctx, evidence(ctx, attempt_id, funded_at=utcnow()), now=utcnow())
-    scope = (ctx, order)
-    act(scope, packing())
-    command_value = dispatch(
+    factory, merchant, _cfg, order_id, *_ = paid_delivery
+    with factory() as db:
+        order = db.get(CheckoutOrder, order_id)
+        buyer = order.buyer_id
+        address = order.snapshot["fulfilment"]["address"]["line"]
+    # Use an actually quoted MartsPlaza delivery order. Merchant-priced delivery
+    # is deferred; a seller's report is still not verified delivery authority.
+    command = dispatch(
         carrier="Private carrier canary", tracking_reference="PRIVATE-TRACKING-CANARY"
     )
-    act(scope, command_value)
-    act(scope, command_value)
-    event_id = source(ctx[0], order["id"], "notifications.order_dispatched")
-    with ctx[0].begin() as db:
+    for _ in range(2):
+        with factory.begin() as db:
+            shipments.advance(db, db.get(User, merchant), order_id, command)
+    event_id = source(factory, order_id, "notifications.order_dispatched")
+    with factory.begin() as db:
         event = db.get(OutboxEvent, event_id)
         events.accept_event(db, event)
         events.accept_event(db, event)
-        row = db.scalar(select(Notification).where(Notification.user_id == ctx[2]))
+        row = db.scalar(select(Notification).where(Notification.user_id == buyer))
         assert row.title == "Merchant reported dispatch"
         assert "not verified delivery" in row.body
         assert "CANARY" not in str(event.refs) + row.body
-        assert "Private delivery address" not in row.body
-        assert not receipts.handover(db, UUID(order["id"]))
+        assert address not in str(event.refs) + row.body
+        assert not receipts.handover(db, order_id)
         assert (
             db.scalar(
                 select(func.count())
                 .select_from(OutboxEvent)
                 .where(
                     OutboxEvent.event_type == "notifications.order_dispatched",
-                    OutboxEvent.refs["order_id"].astext == order["id"],
+                    OutboxEvent.refs["order_id"].astext == str(order_id),
                 )
             )
             == 1

@@ -1,0 +1,27 @@
+# Bandit-derived static security checks for application code. Tests have their own
+# assertion-heavy suite and are not runtime source.
+extend-exclude = ["api/v1/tests"]
+[lint]
+select = ["S"]
+[lint.per-file-ignores]
+# These are non-secret token issuer/audience/type labels and schema field names;
+# complete-history Gitleaks remains independently mandatory.
+"api/infrastructure/settings.py" = ["S105"]
+"api/v1/app/enums/enums.py" = ["S105"]
+"api/v1/app/user/schemas/responses/auth.py" = ["S105"]
+# Public liveness sentinel paths, not temporary credential/data storage.
+"api/infrastructure/jobs/pump.py" = ["S108"]
+"api/modules/search/pump.py" = ["S108", "S110"]
+# Best-effort cleanup/connection handling deliberately does not emit private errors.
+"api/infrastructure/payluk_checkout_http.py" = ["S110"]
+"api/modules/engagement/photos.py" = ["S110"]
+"api/modules/media/http.py" = ["S110"]
+"api/v1/app/websocket/websocket_manager.py" = ["S110"]
+# Non-secret SKU suffixes and legacy pricing simulation; never auth/random tokens.
+"api/v1/utils/sku.py" = ["S311"]
+"api/v1/app/cart/managers/negotiation_manager.py" = ["S311"]
+# DDL loops interpolate only literal table/trigger identifiers from these files.
+# No request, environment or merchant-controlled strings reach these statements.
+"api/v1/database/migrations/versions/c03s20261119c_payluk_environment_scope.py" = ["S608"]
+"api/v1/database/migrations/versions/t03g20261028g_receipt_reminders.py" = ["S608"]
+"api/v1/database/migrations/versions/t04c20261028c_revised_deals.py" = ["S608"]

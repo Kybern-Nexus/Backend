@@ -9,7 +9,7 @@ x-logging: &default-logging
     max-buffer-size: 1m
 
 x-app-base: &app-base
-  image: ${MARTSPLAZA_IMAGE:-ifeoluwashola/martsplaza-backend:integration}
+  image: ${MARTSPLAZA_IMAGE:?Set MARTSPLAZA_IMAGE to a validated image digest}
   env_file:
     - .env.integration
   logging: *default-logging
