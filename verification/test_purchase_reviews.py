@@ -261,7 +261,7 @@ def test_database_rejects_forged_review_without_handover(funded):
 
 
 def test_photo_followups_are_bounded_owned_and_immutable(
-    received, tmp_path, monkeypatch
+    received, tmp_path, monkeypatch, browser_redis_lifespan
 ):
     from io import BytesIO
     from PIL import Image
@@ -354,7 +354,7 @@ def test_photo_followups_are_bounded_owned_and_immutable(
 
 
 def test_invalid_photo_never_creates_comment_or_public_object(
-    received, tmp_path, monkeypatch
+    received, tmp_path, monkeypatch, browser_redis_lifespan
 ):
     from uuid import UUID
     from api.modules.engagement import photos
@@ -430,7 +430,7 @@ def test_review_photo_upload_envelope_is_bounded_before_multipart(monkeypatch):
 
 
 def test_simultaneous_photo_and_text_followups_use_consistent_locks(
-    received, tmp_path, monkeypatch
+    received, tmp_path, monkeypatch, browser_redis_lifespan
 ):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
@@ -497,7 +497,7 @@ def test_simultaneous_photo_and_text_followups_use_consistent_locks(
 
 
 def test_actual_multipart_photo_contract_with_cookie_and_csrf(
-    received, tmp_path, monkeypatch
+    received, tmp_path, monkeypatch, browser_redis_lifespan
 ):
     from io import BytesIO
     from PIL import Image
@@ -513,7 +513,7 @@ def test_actual_multipart_photo_contract_with_cookie_and_csrf(
 
     monkeypatch.setattr(settings, "MEDIA_ROOT", str(tmp_path))
     scope = received
-    app = FastAPI()
+    app = FastAPI(lifespan=browser_redis_lifespan)
     app.include_router(reviews_http.router)
     app.include_router(auth_router)
     app.add_middleware(BrowserBoundary)

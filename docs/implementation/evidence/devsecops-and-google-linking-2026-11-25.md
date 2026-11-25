@@ -144,3 +144,20 @@ contain the private sibling repository. It was run locally, not silently assumed
 passed from mocks. Frontend CI includes the native proxy contract and backend CI
 includes the thirteen database-backed linking cases. Corrected hosted runs remain
 required before recording deployment acceptance.
+
+
+## Hosted corrected runs
+
+Frontend `5ae98e6`, run `45661726711`, passed verification (including ten browser
+cases), dependency audit, complete-history scan, Vinext bundle build, both
+Cloudflare publications and the development HTTP smoke check.
+
+Backend `822036d`, run `45661690830`, initialized all services, passed static
+security analysis, tracker validation, fresh migrations, dependency/SBOM and
+history-secret gates. Its full suite recorded **2,349 passed, 1 failed, 4 opt-in
+skips** in 13m01s. The remaining failure was the purchase-review multipart HTTP
+fixture sharing a Redis client from another event loop. That test now uses the
+same real, ASGI-lifespan-owned Redis fixture as the other HTTP contracts; its
+cookie, CSRF, multipart-image and public-image assertions are unchanged. The
+focused case passes locally. Build and deployment stayed blocked on that failed
+verification job. A fresh hosted full run is required after this correction.

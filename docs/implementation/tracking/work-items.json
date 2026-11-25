@@ -3200,7 +3200,9 @@
         "E-R03-010",
         "E-R03-011",
         "E-R03-012",
-        "E-R03-013"
+        "E-R03-013",
+        "E-R03-014",
+        "E-R03-015"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3293,7 +3295,7 @@
         "frontend:components/auth/GoogleLinkConfirmation.tsx"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Review issue 7 and explicit Google linking are implemented. E-R03-013/E-D-01-006 record local static/transport, real-service remediation and UI evidence: all 11 broad-run failure categories are attended to; 141 focused checks and 77 gate/transport checks pass, as do frontend units/lint/types/builds and 9 browser journeys. EC2 public host key is owner-confirmed and pinned. Run the required hosted full suite, scan/publish candidate and verify both deployments before recording hosted acceptance. Keep legacy OAuth binding review and independent assessment/launch decisions open.",
+      "next_action": "Frontend hosted DevSecOps gates and Cloudflare deployment pass at 5ae98e6 (E-R03-015). Backend 822036d hosted verification reached 2349 passes with one HTTP fixture Redis-loop failure; that fixture lifecycle is corrected and passes locally (E-R03-014). Repeat the required hosted full suite, then scan/publish the new image and verify digest-bound EC2 rollout. Explicit Google linking has 13 database cases, ten UI/proxy cases and a real Next/FastAPI/PostgreSQL acceptance pass. Keep legacy OAuth binding review, independent assessment and provider launch decisions open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6596,6 +6598,40 @@
       "result": "passed",
       "report_paths": [
         "docs/security/google-explicit-linking.md",
+        "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
+      ]
+    },
+    {
+      "id": "E-R03-014",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-25",
+      "revision": "Backend 822036d; hosted workflow 45661690830",
+      "environment": "Actual GitHub Ubuntu runner with isolated service containers; no provider execution",
+      "commands": [
+        "Service initialization, static security analysis, tracker validation and fresh migration chain passed",
+        "Hosted dependency/SBOM and complete-history secret gates passed",
+        "Full backend/broker suite: 2349 passed, 1 failed, 4 opt-in skips in 13m01s",
+        "Purchase-review multipart HTTP fixture required its own Redis client lifecycle; corrected and focused case passed locally; hosted repeat pending",
+        "Image build and deployment were correctly blocked by the failed verification gate"
+      ],
+      "result": "failed",
+      "report_paths": [
+        "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
+      ]
+    },
+    {
+      "id": "E-R03-015",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-25",
+      "revision": "Frontend 5ae98e6; hosted workflow 45661726711",
+      "environment": "Actual GitHub Ubuntu runner and Cloudflare development Workers",
+      "commands": [
+        "Hosted verification: Node tests, clean lint baseline, type check, production Next build and 10 browser cases passed",
+        "Hosted dependency audit, CycloneDX SBOM and complete-history secret scan passed",
+        "Vinext build, response-store/app Worker publications and development login HTTP smoke check passed"
+      ],
+      "result": "passed",
+      "report_paths": [
         "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
       ]
     }
