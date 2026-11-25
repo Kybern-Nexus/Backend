@@ -110,7 +110,7 @@ install scripts immutable.
 ## Acceptance record
 
 See `docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md` for
-exact verification results and remaining hosted acceptance. Do not infer a green
+exact verification results, successful development rollouts and remaining launch work. Do not infer a green
 hosted workflow merely from valid YAML or locally passing tests. Repository branch
 protection and required reviewers are organization settings; source workflows do
 not attest those settings are enabled. Require the named quality/security jobs on

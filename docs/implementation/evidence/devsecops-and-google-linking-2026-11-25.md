@@ -4,6 +4,11 @@ Date: 25 November 2026. Baselines: Backend `4b3a202`, Frontend `72450b8`.
 Scope: original review issue 7 (deployment validation), plus the owner's explicit
 Google linking decision made when the restored checks exposed its policy conflict.
 
+Current outcome: both development pipelines and deployments passed. Backend
+`28dc690` is deployed on EC2; Frontend `5ae98e6` is deployed on Cloudflare. The
+final hosted acceptance and public HTTP checks are recorded at the end of this
+document; earlier failed attempts remain recorded for traceability.
+
 ## Implemented boundaries
 
 See [the pipeline guide](../../security/devsecops-pipeline-2026-11-25.md) and
@@ -185,3 +190,42 @@ empty/malformed values before any SSH or file transfer. All **29** workflow
 contracts pass, including real shell execution with a username-free output and
 three invalid-digest cases proving neither SSH nor SCP is invoked. Hosted rollout
 acceptance remains pending the corrected run.
+
+## Completed corrected rollout
+
+Backend `28dc690f163dfa9bc302b02b75dcf9b01d85c626`,
+[run `45671090338`](https://github.com/Kybern-Nexus/Backend/actions/runs/45671090338),
+passed every job:
+
+- Complete backend/broker suite: **2,353 passed, 4 explicit opt-in skips in
+  12m01.91s**, including the digest-only handoff and pre-SSH rejection cases.
+- Static security analysis, tracker, fresh migrations, dependency audit/SBOM and
+  complete-history secret scan passed.
+- Candidate native-library/non-root/no-installer checks passed. Trivy reported
+  `status=clean`, an empty policy-severity map and `end_of_life_os=false`.
+- The scanned image was published and deployed as
+  `ifeoluwashola/martsplaza-backend@sha256:2b8e31fcfe47372977b481bb133f26b54cc0fce45a24d71170ef05ed011cdcbb`.
+- Strict pinned-host SSH succeeded. The migration completed successfully, then
+  API, worker pools, dispatcher and indexer reached healthy state. The rollout
+  job succeeded, including atomic persistence of the deployed digest.
+
+Public checks on 25 November 2026 after rollout:
+
+| Request | Result |
+| --- | --- |
+| `https://api-dev.martsplaza.com/api/v1/auth/google/link/pending` | 200, `{"pending":false}`, `Cache-Control: no-store, private`, `Vary: Cookie, Origin` |
+| `https://dev.martsplaza.com/api/v1/auth/google/link/pending` | 200, `{"pending":false}` through the actual frontend proxy |
+| `https://dev.martsplaza.com/login` | 200 |
+
+An initial workspace HTTP timeout was repeated after workspace recovery; the
+successful public checks above are observed results, not inferred from Compose.
+The task-owned PostgreSQL container and RabbitMQ user were removed; the prior
+Elasticsearch settings were restored. Application data and the separate shipping
+acceptance database were not removed.
+
+This completes issue 7's scoped deployment-gate acceptance. R-03 still requires
+its independent assessment and release dependencies. Real Google account consent,
+review of identities linked under the old policy, organization branch-protection
+settings and the separately recorded Shipbubble unsigned callbacks are not
+certified by these results. A subsequent documentation-only commit records this
+evidence; the accepted application/workflow revision is the exact SHA above.

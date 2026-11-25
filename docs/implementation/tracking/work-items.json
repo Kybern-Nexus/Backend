@@ -3203,7 +3203,8 @@
         "E-R03-013",
         "E-R03-014",
         "E-R03-015",
-        "E-R03-016"
+        "E-R03-016",
+        "E-R03-017"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3296,7 +3297,7 @@
         "frontend:components/auth/GoogleLinkConfirmation.tsx"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Frontend 5ae98e6 hosted gates and Cloudflare deployment pass (E-R03-015). Backend 5505b76 full suite passes 2350 tests, image/native/security gates pass and pinned-host SSH succeeds; deployment output redaction stopped rollout before Compose (E-R03-016). Corrected digest-only job output and fail-before-SSH contracts pass locally; verify the corrected hosted rollout and public Google-link endpoint. Keep legacy OAuth binding review, independent assessment and provider launch decisions open.",
+      "next_action": "Issue 7 deployment-gate acceptance complete: Backend 28dc690 hosted suite passes 2353 tests with four opt-in skips, clean scanned digest deployed with successful migration and healthy EC2 services; public new API/proxy endpoint and login checks pass (E-R03-017). Frontend 5ae98e6 hosted gates and Cloudflare deployment pass (E-R03-015). Continue independent release assessment and resolve R-01/DEC-07; retain real Google consent testing, legacy OAuth-binding review and organization branch-protection confirmation as explicit launch checks. Shipbubble unsigned-provider callbacks remain a separate open provider issue.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6650,6 +6651,26 @@
         "Digest-only output and pre-SSH rejection corrected; all 29 workflow contracts pass locally; corrected hosted rollout pending"
       ],
       "result": "failed",
+      "report_paths": [
+        "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
+      ]
+    },
+    {
+      "id": "E-R03-017",
+      "task_id": "R-03",
+      "recorded_at": "2026-11-25",
+      "revision": "Backend 28dc690f163dfa9bc302b02b75dcf9b01d85c626; hosted workflow 45671090338; Frontend 5ae98e6 accepted separately in E-R03-015",
+      "environment": "Actual GitHub runner, scanned Docker Hub image, pinned-host EC2 migration/health rollout and public API/frontend HTTP checks",
+      "commands": [
+        "Full backend/broker suite: 2353 passed, 4 opt-in skips in 12m01.91s; static analysis, tracker, fresh migrations passed",
+        "Hosted dependency audit/SBOM and complete-history secret scan passed",
+        "Native/non-root/no-installer checks and Trivy clean: empty policy-severity map, supported OS",
+        "Digest-only handoff succeeded; deployed sha256:2b8e31fcfe47372977b481bb133f26b54cc0fce45a24d71170ef05ed011cdcbb",
+        "Pinned-host EC2 rollout succeeded: migration completed, API/worker pools/dispatcher/indexer healthy, deployed digest persisted",
+        "Public Google-link pending endpoint returned 200 and pending=false through API and frontend proxy; API response no-store/private; login page 200",
+        "Task-owned verification database and RabbitMQ user removed; prior Elasticsearch settings restored"
+      ],
+      "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/devsecops-and-google-linking-2026-11-25.md"
       ]
