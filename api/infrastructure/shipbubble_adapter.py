@@ -209,6 +209,15 @@ def canonical_shipment(raw):
 
     if not isinstance(raw, dict):
         raise ValueError("Invalid shipment")
+    courier = raw.get("courier")
+    tracking = courier.get("tracking_code") if isinstance(courier, dict) else None
+    tracking = (
+        tracking.strip()
+        if isinstance(tracking, str)
+        and tracking.isprintable()
+        and 0 < len(tracking) <= 100
+        else None
+    )
     payment = raw.get("payment")
     paid = (
         isinstance(payment, dict)
@@ -230,6 +239,9 @@ def canonical_shipment(raw):
             pass  # Retain the booking reference and raw evidence for review.
     return {
         "provider_reference": raw.get("order_id"),
+        # The SB order ID identifies private provider API reads. Only the
+        # courier's separately supplied tracking code belongs in tracking UI.
+        "tracking_reference": tracking or None,
         "status": raw.get("status"),
         "courier_name": raw["courier"].get("name")
         if isinstance(raw.get("courier"), dict)
@@ -241,6 +253,9 @@ def canonical_shipment(raw):
         if isinstance(raw.get("ship_to"), dict)
         else None,
         "wallet_debit_minor": debit,
+        # Shipment-list responses do not promise a wallet receipt. Their optional
+        # shipping_fee summary must not be relabelled as a new wallet debit.
+        "financial_receipt": paid,
         "booking_fee_minor": fee,
         "payment_type": payment.get("type") if isinstance(payment, dict) else None,
         "payment_status": payment.get("status") if isinstance(payment, dict) else None,

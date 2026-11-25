@@ -99,6 +99,13 @@ async def ship_with_martsplaza(
         booking.configure(settings)
     except ValueError:
         raise HTTPException(503, "MartsPlaza delivery is currently unavailable", headers=PRIVATE) from None
+    from .order_models import CheckoutOrder
+    from api.modules.shipping.paid_parcels import preflight
+    store = shipments.merchant_store(db, user)
+    order = db.get(CheckoutOrder, order_id)
+    if not order or order.store_id != store.id:
+        raise HTTPException(404, "Order unavailable", headers=PRIVATE)
+    preflight(db, order, command=body)
     db.rollback()
     booked = await booking.auto_ship_order(SessionLocal, user.id, order_id, settings)
     courier = booked.get("courier_name") or "MartsPlaza courier"

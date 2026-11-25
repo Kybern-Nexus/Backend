@@ -143,7 +143,7 @@ def validate_selection(db, ident, body, cart, now, *, credit_order_id=None):
     )
     if not store:
         reject("Store unavailable", 404)
-    fulfilment_terms = fulfilment.snapshot(db, store, body.fulfilment, buyer_id=ident)
+    fulfilment_terms = fulfilment.snapshot(db, store, body.fulfilment, buyer_id=ident, selection=cart)
     for model, field in (
         (CatalogProduct, "product_id"),
         (CatalogVariant, "variant_id"),

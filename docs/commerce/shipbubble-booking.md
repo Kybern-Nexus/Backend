@@ -1,6 +1,8 @@
 # Shipbubble booking and recovery
 
-The merchant uses **Courier delivery options** under fulfilment, validates pickup
+Paid store orders now use [confirmed packing and checkout](shipbubble-packing-and-checkout.md). The following standalone preparation API remains available for merchant planning; it cannot attach an arbitrary parcel to a paid order.
+
+For standalone planning the merchant uses **Courier delivery options** under fulfilment, validates pickup
 and destination addresses, obtains current rates and approves one saved option.
 The same screen and API run with sandbox or production keys. The test banner is
 conditional; production does not require a second integration.
@@ -31,17 +33,27 @@ conditional; production does not require a second integration.
   retry that physical package. Shipbubble's current public contract does not
   establish a safe client-reference lookup for this case.
 
-The booking screen and recent booking history use courier names and prices,
-never raw provider/database references. A booking is not pickup, delivery,
-buyer receipt or permission to release escrow. This slice does not mutate orders,
-stock or Payluk balances. Checkout collection of delivery charges and the platform
-shipping-wallet funding model remain separate integration work.
+The booking screen and recent booking history use courier names, prices and a
+courier tracking code when one has actually been assigned. Shipbubble's `order_id`
+remains the internal booking/lookup reference; it is not substituted for the
+courier's `tracking_code`. The public `tracking_reference` is absent when that
+code is missing, malformed or the booking requires review. Older saved canonical
+responses without a tracking code can gain it through an owned, read-only
+shipment refresh. No existing booking is recreated to obtain it.
+
+A booking is not pickup, delivery,
+buyer receipt or permission to release escrow. Standalone label booking does not mutate orders, stock or Payluk balances. Paid-order dispatch uses the frozen checkout plan through the order workflow. The shipping-wallet funding model remains a separate provider/operational acceptance gate.
+
+Reference contract clarified during the November 2026 review using Shipbubble's
+[shipment lookup documentation](https://docs.shipbubble.com/api-reference/tracking/get-multiple-specific-shipments),
+which distinguishes `order_id` from `courier.tracking_code`. Internal API IDs,
+rate tokens, addresses and complete provider payloads remain outside this public
+booking projection. Historical merchant-entered order tracking events are not
+rewritten by this change.
 
 `SHIPPING_ENABLED`, `SHIPPING_PROVIDER`, the Shipbubble key/endpoint,
 `SHIPPING_BOOKING_ENABLED`, encryption keys, coverage and pacing are configured
-through settings. Compose uses corresponding `MP_` variables. No new schema
-revision is required beyond the booking tables already introduced by
-`t02d20261119b`; follow the local migration guide after pulling.
+through settings. Compose uses corresponding `MP_` variables. Reusable collection/packing settings require migration `t02e20261125a`, in addition to the booking/tracking tables; follow the local migration guide after pulling.
 
 ## Actual sandbox evidence — 19 November 2026
 
@@ -83,3 +95,14 @@ Akure/Ondo values must be updated and the API/workers recreated. The owner's `["
 location in the UI. Other nonempty lists remain optional operational filters. Provider address validation and actual
 courier quotes still decide whether a particular route can be booked; no
 synthetic rate is substituted for an unavailable route.
+
+
+## Shipment-list summaries and financial receipts
+
+The historical sandbox create/lookup amount discrepancy is diagnosed in the
+[issue 6 completion evidence](../implementation/evidence/shipping-issue-6-completion.md).
+A lookup summary without wallet payment type/status is not another wallet debit.
+The original independently matched wallet receipt remains the charge authority;
+reference, courier and addresses must still agree. Full contradictory receipts
+still require review, and an incomplete lookup cannot certify an unverified
+creation. This logic is identical for either configured provider environment.

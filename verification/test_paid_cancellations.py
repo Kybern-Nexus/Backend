@@ -39,6 +39,8 @@ from verification.test_order_fulfilment import (
     funded as funded_fixture,
 )
 
+from verification.shipping_quote_fixture import delivery_quote  # noqa: F401
+
 pytestmark = pytest.mark.integration
 
 
@@ -48,7 +50,7 @@ def paid_cancellation_scope(request):
 
 
 @pytest.fixture
-def delivery_scope(request):
+def delivery_scope(request, delivery_quote):
     from api.modules.commerce import checkout, fulfilment, service
     from api.modules.commerce.fulfilment_schemas import Address, Update
     from verification.test_fulfilment import command as checkout_command
@@ -72,23 +74,11 @@ def delivery_scope(request):
             ),
         )
         cart = service.view(db, ctx[2])
-        review = checkout.prepare(
-            db,
-            ctx[2],
-            checkout_command(
-                ctx,
-                cart,
-                method="delivery",
-                revision=2,
-                address=Address(
-                    recipient="Synthetic Buyer",
-                    phone="+2348000000000",
-                    line="10 Synthetic Market Road",
-                    city="Lagos",
-                    state="Lagos",
-                ),
-            ),
-        )
+    from verification.test_marketplace_cart import checkout_body
+    address = {"recipient":"Synthetic Buyer","phone":"+2348012345678","line":"10 Synthetic Market Road","city":"Lagos","state":"Lagos"}
+    choice = delivery_quote(address, fee=0, revision=2)
+    with ctx[0].begin() as db:
+        review = checkout.prepare(db,ctx[2],checkout_body(cart,ctx[3],fulfilment=choice))
         order = orders.submit(
             db, ctx[2], UUID(review["id"]), orders.Submit(client_id=uuid4())
         )

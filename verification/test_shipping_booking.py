@@ -124,6 +124,7 @@ def test_repeated_booking_returns_original_and_known_reference_recovers(ready):
     case, api, _, command = ready
     first = submit(ready)
     assert first["state"] == "submitted" and api.creates == 1
+    assert first["tracking_reference"] is None  # No courier code was assigned.
     assert (
         submit(ready, command=command.model_copy(update={"client_id": uuid4()}))["id"]
         == first["id"]
@@ -133,11 +134,79 @@ def test_repeated_booking_returns_original_and_known_reference_recovers(ready):
         booking.refresh(case[0], case[1], UUID(first["id"]), case[2], adapter=api)
     )
     assert result["state"] == "verified" and api.reads == 1
+    assert result["tracking_reference"] is None
     with case[0]() as db:
         row = db.get(ShippingBooking, UUID(first["id"]))
         assert "SB-synthetic" not in row.encrypted_response
         assert "SB-synthetic" not in str(result)
     assert submit(ready)["state"] == "verified" and api.creates == 1
+
+
+@pytest.mark.parametrize("changed_fee", [False, True])
+def test_only_courier_tracking_code_is_exposed_for_a_matching_booking(
+    ready, changed_fee
+):
+    case, api, _, _ = ready
+    original = api.book
+    if changed_fee:
+        api.fee = 150000
+
+    async def booked(body):
+        result = await original(body)
+        result["tracking_reference"] = "WB-synthetic-123"
+        api.result = result
+        return dict(result)
+
+    api.book = booked
+    result = submit(ready)
+    assert result["tracking_reference"] == (None if changed_fee else "WB-synthetic-123")
+    assert "SB-synthetic" not in str(result)
+    assert "provider_reference" not in result and "source" not in result
+    if not changed_fee:
+        reset(case)
+        refreshed = asyncio.run(
+            booking.refresh(case[0], case[1], UUID(result["id"]), case[2], adapter=api)
+        )
+        assert refreshed["state"] == "verified"
+        assert refreshed["tracking_reference"] == "WB-synthetic-123"
+    assert api.creates == 1
+
+
+def test_other_merchant_cannot_refresh_or_read_a_booking(ready):
+    case, api, _, _ = ready
+    result = submit(ready)
+    with pytest.raises(HTTPException):
+        asyncio.run(
+            booking.refresh(case[0], uuid4(), UUID(result["id"]), case[2], adapter=api)
+        )
+    assert api.reads == 0
+
+
+@pytest.mark.parametrize(
+    "code,expected",
+    [
+        (None, None),
+        ("", None),
+        (123, None),
+        (" WB-123 ", "WB-123"),
+        ("x" * 101, None),
+        ("\nWB-123", None),
+        ("\x00WB-123", None),
+    ],
+)
+def test_adapter_keeps_booking_id_separate_from_optional_courier_tracking(
+    code, expected
+):
+    from api.infrastructure.shipbubble_adapter import canonical_shipment
+
+    data = canonical_shipment(
+        {
+            "order_id": "SB-private",
+            "courier": {"name": "Courier", "tracking_code": code},
+        }
+    )
+    assert data["provider_reference"] == "SB-private"
+    assert data["tracking_reference"] == expected
 
 
 def test_timeout_never_retries_and_cannot_lookup_an_unknown_reference(ready):
@@ -289,7 +358,7 @@ def test_lookup_accepts_actual_and_documented_shapes_without_inventing_debit(env
 
     raw = dict(
         order_id="SB-synthetic",
-        courier={"name": "Synthetic Courier"},
+        courier={"name": "Synthetic Courier", "tracking_code": "WB-synthetic-123"},
         ship_from={"address": "Origin"},
         ship_to={"address": "Destination"},
         payment={"shipping_fee": "75.00", "currency": "NGN"},
@@ -316,6 +385,7 @@ def test_lookup_accepts_actual_and_documented_shapes_without_inventing_debit(env
         )
         try:
             result = await api.shipment("SB-synthetic")
+            assert result["tracking_reference"] == "WB-synthetic-123"
             assert result["booking_fee_minor"] == 7500
             assert (
                 result["wallet_debit_minor"] is None
@@ -324,3 +394,41 @@ def test_lookup_accepts_actual_and_documented_shapes_without_inventing_debit(env
             await api.close()
 
     asyncio.run(run())
+
+
+def test_nonreceipt_lookup_fee_does_not_replace_an_independently_verified_charge(ready):
+    case, api, _, _ = ready
+    result = submit(ready)
+    assert result['state'] == 'submitted'
+    api.result.update(wallet_debit_minor=None, booking_fee_minor=16500,
+                      financial_receipt=False, payment_type=None, payment_status=None)
+    reset(case)
+    refreshed = asyncio.run(booking.refresh(case[0],case[1],UUID(result['id']),case[2],adapter=api))
+    assert refreshed['state'] == 'verified'
+    assert refreshed['wallet_debit_minor'] == 140010  # Original verified receipt.
+    assert api.creates == 1
+
+
+@pytest.mark.parametrize('change', [
+    {'currency':'USD'}, {'payment_type':'card'}, {'payment_status':'failed'},
+    {'wallet_debit_minor':16500, 'financial_receipt':True},
+])
+def test_lookup_financial_conflicts_still_require_review(ready, change):
+    case, api, _, _ = ready
+    result = submit(ready)
+    api.result.update(wallet_debit_minor=None,booking_fee_minor=16500,financial_receipt=False)
+    api.result.update(change)
+    reset(case)
+    refreshed = asyncio.run(booking.refresh(case[0],case[1],UUID(result['id']),case[2],adapter=api))
+    assert refreshed['state'] == 'review' and api.creates == 1
+
+
+def test_incomplete_lookup_cannot_certify_an_unverified_creation_charge(ready):
+    case, api, _, _ = ready
+    api.fee = 100
+    result = submit(ready)
+    assert result['state'] == 'review'
+    api.result.update(wallet_debit_minor=None,booking_fee_minor=16500,financial_receipt=False)
+    reset(case)
+    refreshed=asyncio.run(booking.refresh(case[0],case[1],UUID(result['id']),case[2],adapter=api))
+    assert refreshed['state'] == 'review' and api.creates == 1

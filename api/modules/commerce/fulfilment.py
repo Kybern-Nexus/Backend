@@ -117,7 +117,7 @@ def public(db, ident):
     return {**data, "accepting_orders": store.accepting_orders}
 
 
-def snapshot(db, store, choice, *, buyer_id=None):
+def snapshot(db, store, choice, *, buyer_id=None, selection=None):
     if choice is None:
         return {"status": "unresolved", "method": None, "fee_minor": None}
     data = view(db, store, lock=True)
@@ -144,6 +144,10 @@ def snapshot(db, store, choice, *, buyer_id=None):
             or op.expires_at <= utcnow()
         ):
             reject("This shipping quote expired or is unavailable. Request fresh rates.")
+        from api.modules.shipping.checkout_quotes import validate_snapshot
+        validate_snapshot(db, op, choice, settings, selection=selection)
+        if not terms["enabled"]:
+            reject("Delivery is no longer available for this store")
         decrypted = json.loads(
             ship_crypto.open_text(
                 op.encrypted_response, ship_service.aad(op, "response"), settings
@@ -162,6 +166,8 @@ def snapshot(db, store, choice, *, buyer_id=None):
         terms = {
             **terms,
             "fee_minor": quoted_fee,
+            "dispatch_within_days": terms.get("dispatch_within_days") or 7,
+            "delivery_fee_locked_on_payment": True,
             "shipping_quote_id": str(op.id),
             "shipping_option_id": str(choice.shipping_option_id),
             "courier_name": option.get("courier_name"),
@@ -172,9 +178,13 @@ def snapshot(db, store, choice, *, buyer_id=None):
             "settings_revision": data["revision"],
             "status": "confirmed",
             "fee_minor": quoted_fee,
+            "dispatch_within_days": terms.get("dispatch_within_days") or 7,
+            "delivery_fee_locked_on_payment": True,
             "terms": terms,
             "address": choice.address.model_dump(mode="json") if choice.address else None,
         }
+    if choice.method == "delivery":
+        reject("Calculate a MartsPlaza delivery fee before checkout. Merchant delivery is not available yet.")
     if not terms["enabled"]:
         reject("This fulfilment option is unavailable.")
     if terms["fee_minor"] != choice.expected_fee_minor:

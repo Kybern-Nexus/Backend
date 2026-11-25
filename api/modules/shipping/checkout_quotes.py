@@ -1,0 +1,345 @@
+"""Buyer delivery quotes: frozen real parcels, server selection, one visible fee."""
+
+import asyncio
+import hashlib
+import json
+import re
+from datetime import timedelta
+from uuid import uuid4, uuid5
+from zoneinfo import ZoneInfo
+
+from fastapi import HTTPException
+from sqlalchemy import select
+
+from api.infrastructure.jobs.models import utcnow
+from api.modules.commerce.fulfilment import view as fulfilment_view
+from api.v1.app.enums.enums import StoreStatus
+from api.v1.app.store.models.store_model import Store
+from api.v1.app.user.models.user_model import User
+
+from . import crypto, packing, service
+from .models import ShippingOperation as Operation
+
+
+def hours(estimate):
+    text = estimate.casefold()
+    numbers = {
+        "one": "1",
+        "two": "2",
+        "three": "3",
+        "four": "4",
+        "five": "5",
+        "six": "6",
+        "seven": "7",
+        "eight": "8",
+        "nine": "9",
+        "ten": "10",
+    }
+    text = re.sub(
+        r"\b(" + "|".join(numbers) + r")\b", lambda match: numbers[match[0]], text
+    )
+    if "same day" in text or "today" in text:
+        return 24
+    match = re.search(
+        r"(\d+)(?:\s*(?:-|–|to)\s*(\d+))?\s*(?:(?:business|working)\s*)?(hours?|days?)",
+        text,
+    )
+    if match:
+        return int(match[2] or match[1]) * (24 if match[3].startswith("day") else 1)
+    return None
+
+
+def select_rate(options, config):
+    if not options:
+        service.reject("No courier currently serves this parcel and address", 422)
+    known = [hours(o["delivery_estimate"]) for o in options]
+    # Unknown timing is ranked after known estimates, never invented as 72 hours.
+    fallback = max((t for t in known if t is not None), default=0) + 24
+    times = [t if t is not None else fallback for t in known]
+    prices = [o["customer_rate_minor"] for o in options]
+
+    def norm(value, values):
+        return (
+            (value - min(values)) / (max(values) - min(values))
+            if max(values) != min(values)
+            else 0
+        )
+
+    weight = config.SHIPPING_SELECTION_PRICE_WEIGHT
+    index = min(
+        range(len(options)),
+        key=lambda i: (
+            weight * norm(prices[i], prices) + (1 - weight) * norm(times[i], times),
+            prices[i],
+            times[i],
+            options[i]["option_id"],
+        ),
+    )
+    return options[index], index
+
+
+async def call(factory, config, function):
+    """Share the provider budget with merchant preparation/booking, including reads."""
+    for attempt in range(4):
+        try:
+            with factory.begin() as db:
+                lease = service.reserve(db, config)
+            break
+        except HTTPException as exc:
+            if exc.status_code != 429 or attempt == 3:
+                raise
+            await asyncio.sleep(config.SHIPPING_API_MIN_INTERVAL_SECONDS + 0.1)
+    cooldown = 0
+    try:
+        return await function()
+    except service.ShippingUnavailable as exc:
+        cooldown = exc.retry_after
+        raise
+    finally:
+        service.release(factory, config, lease, cooldown)
+
+
+def address_payload(address, email):
+    return {
+        "name": address["recipient"],
+        "email": email,
+        "phone": service.phone(address["phone"]),
+        "address": f"{address['line']}, {address['city']}, {address['state']}, Nigeria",
+    }
+
+
+def address_matches(raw, submitted, config):
+    def state(value):
+        value = " ".join(str(value).casefold().split())
+        return (
+            "fct"
+            if value
+            in {"abuja", "fct", "federal capital territory", "abuja fct", "fct abuja"}
+            else value
+        )
+
+    return (
+        type(raw.get("provider_reference")) is int
+        and raw["provider_reference"] > 0
+        and raw.get("country") == "NG"
+        and service.allowed(raw.get("city", ""), raw.get("state", ""), config)
+        and state(raw.get("state")) == state(submitted["state"])
+    )
+
+
+async def rates(factory, actor, body, config, *, adapter=None):
+    service.configure(config)
+    with factory.begin() as db:
+        user = db.get(User, actor)
+        store = db.get(Store, body.store_id)
+        if (
+            not user
+            or not user.is_active
+            or not user.email_verified
+            or user.deleted_at is not None
+        ):
+            service.reject(
+                "Sign in with an active verified account to calculate delivery", 403
+            )
+        if (
+            not store
+            or store.deleted_at is not None
+            or store.store_status != StoreStatus.ACTIVE
+        ):
+            service.reject("Store unavailable", 404)
+        if not fulfilment_view(db, store)["terms"]["delivery"]["enabled"]:
+            service.reject("Delivery is not enabled for this store")
+        frozen = packing.plan(db, actor, store.id)
+        command = body.model_dump(mode="json")
+        digest = hashlib.sha256(
+            service.encoded({"command": command, "packing": frozen}).encode()
+        ).hexdigest()
+        old = db.scalar(
+            select(Operation).where(
+                Operation.actor_id == actor, Operation.client_id == body.client_id
+            )
+        )
+        if old:
+            if old.digest != digest:
+                service.reject(
+                    "This delivery request belongs to a different basket or address. Request fresh rates"
+                )
+            return service.view(old, config)
+        merchant = db.get(User, store.owner_id)
+        origin_payload = address_payload(frozen["origin"], merchant.email)
+        destination_payload = address_payload(command["address"], user.email)
+        row = Operation(
+            id=uuid4(),
+            actor_id=actor,
+            store_id=store.id,
+            client_id=body.client_id,
+            kind="quote",
+            environment=service.provider_environment(config),
+            scope=service.scope(config),
+            digest=digest,
+            state="submitting",
+            created_at=utcnow(),
+            expires_at=utcnow() + timedelta(seconds=config.SHIPPING_QUOTE_TTL_SECONDS),
+        )
+        row.encrypted_request = crypto.seal(
+            service.encoded({"command": command, "packing": frozen}),
+            service.aad(row, "request"),
+            config,
+        )
+        db.add(row)
+        ident = row.id
+    api = adapter or service.adapter_for(config)
+    state, response = "unknown", None
+    try:
+        cats = await call(factory, config, api.categories)
+        supported = {c["id"] for c in cats}
+        if any(p["category_id"] not in supported for p in frozen["parcels"]):
+            service.reject(
+                "The merchant needs to update an unsupported shipping category", 422
+            )
+        origin = await call(
+            factory, config, lambda: api.validate_address(origin_payload)
+        )
+        destination = await call(
+            factory, config, lambda: api.validate_address(destination_payload)
+        )
+        for raw, submitted in (
+            (origin, frozen["origin"]),
+            (destination, command["address"]),
+        ):
+            if not address_matches(raw, submitted, config):
+                service.reject(
+                    "The validated delivery location does not match the supplied state or coverage. Check the address before checkout",
+                    422,
+                )
+        pickup = (
+            utcnow().astimezone(ZoneInfo(config.SHIPPING_TIMEZONE)).date()
+            + timedelta(days=1)
+        ).isoformat()
+        parcels = []
+        for i, parcel in enumerate(frozen["parcels"]):
+            request = {
+                **{
+                    k: parcel[k]
+                    for k in ("category_id", "package_items", "dimensions_cm")
+                },
+                "origin_reference": origin["provider_reference"],
+                "destination_reference": destination["provider_reference"],
+                "pickup_date": pickup,
+                "service_type": "pickup",
+            }
+            raw = await call(
+                factory, config, lambda request=request: api.rates(request)
+            )
+            public, _ = service.normalize_rates(raw, uuid5(ident, str(i)), "pickup")
+            selected, index = select_rate(public["options"], config)
+            parcels.append(
+                {
+                    "request": request,
+                    "raw": raw,
+                    "selected": selected,
+                    "selected_index": index,
+                }
+            )
+        option = {
+            "option_id": str(uuid5(ident, "delivery")),
+            "courier_name": "MartsPlaza delivery",
+            "service_type": "pickup",
+            "customer_rate_minor": sum(
+                p["selected"]["customer_rate_minor"] for p in parcels
+            ),
+            "wallet_debit_minor": sum(
+                p["selected"]["wallet_debit_minor"] for p in parcels
+            ),
+            "currency": "NGN",
+            "delivery_estimate": " · ".join(
+                dict.fromkeys(p["selected"]["delivery_estimate"] for p in parcels)
+            ),
+            "pickup_estimate": " · ".join(
+                dict.fromkeys(p["selected"]["pickup_estimate"] for p in parcels)
+            ),
+        }
+        if (
+            max(option["customer_rate_minor"], option["wallet_debit_minor"])
+            > 9007199254740991
+        ):
+            service.reject(
+                "The basket’s delivery total exceeds the supported amount", 422
+            )
+        if option["customer_rate_minor"] < option["wallet_debit_minor"]:
+            service.reject(
+                "Delivery pricing needs an internal review before checkout", 409
+            )
+        response = {
+            "parcels": parcels,
+            "origin": origin,
+            "destination": destination,
+            "public": {
+                "options": [option],
+                "selected_option": option,
+                "parcel_count": len(parcels),
+                "checkout_usable": True,
+                "environment": service.provider_environment(config),
+            },
+        }
+        state = "complete"
+    except HTTPException:
+        with factory.begin() as db:
+            row = db.get(Operation, ident, with_for_update=True)
+            row.state = "rejected"
+        raise
+    except (ValueError, TypeError, KeyError):
+        state = "review"
+    except Exception:  # noqa: BLE001 -- persist ambiguous upstream outcomes
+        state = "unknown"
+    finally:
+        if adapter is None:
+            await api.close()
+    with factory.begin() as db:
+        row = db.get(Operation, ident, with_for_update=True)
+        row.state = state
+        if response is not None:
+            row.encrypted_response = crypto.seal(
+                service.encoded(response), service.aad(row, "response"), config
+            )
+        return service.view(row, config)
+
+
+def validate_snapshot(db, op, choice, config, *, selection=None):
+    saved = json.loads(
+        crypto.open_text(op.encrypted_request, service.aad(op, "request"), config)
+    )
+    if saved.get("packing") != packing.plan(
+        db, op.actor_id, op.store_id, selection=selection
+    ):
+        service.reject(
+            "Your basket or shipping details changed. Calculate delivery again"
+        )
+    if (
+        not choice.address
+        or choice.address.model_dump(mode="json") != saved["command"]["address"]
+    ):
+        service.reject("The delivery address changed. Calculate delivery again")
+    return saved["packing"]
+
+
+def select_paid_rates(candidate_sets, budget_minor, config):
+    """Choose weighted feasible services while reserving each later parcel's minimum."""
+    if any(not options for options in candidate_sets):
+        return None
+    minima = [
+        min(o["wallet_debit_minor"] for o in options) for options in candidate_sets
+    ]
+    if sum(minima) > budget_minor:
+        return None
+    remaining, reserved = budget_minor, sum(minima)
+    selections = []
+    for options, minimum in zip(candidate_sets, minima, strict=True):
+        reserved -= minimum
+        affordable = [
+            o for o in options if o["wallet_debit_minor"] <= remaining - reserved
+        ]
+        selected, _ = select_rate(affordable, config)
+        selections.append(selected)
+        remaining -= selected["wallet_debit_minor"]
+    return selections

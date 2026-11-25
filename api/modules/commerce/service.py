@@ -142,10 +142,10 @@ def put_item(db, owner_id, body):
     return view(db, owner_id)
 
 
-def view(db, owner_id):
+def view(db, owner_id, *, selection=None):
     from . import reservations
 
-    row = db.get(Cart, owner_id)
+    row = selection if selection is not None else db.get(Cart, owner_id)
     groups = {}
     for saved in row.items if row else []:
         item = dict(saved)

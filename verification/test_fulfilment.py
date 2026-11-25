@@ -33,6 +33,8 @@ from api.infrastructure.identity.boundary import BrowserBoundary
 from api.v1.database import db as database
 from api.v1.utils.config import settings
 
+from verification.shipping_quote_fixture import delivery_quote  # noqa: F401
+
 pytestmark = pytest.mark.integration
 
 
@@ -168,19 +170,11 @@ def test_delivery_validates_address_and_coverage_without_inventing_fee_or_eta(
                 db, chat[2], command(chat, saved, "delivery", None, address=address)
             )
     address["state"] = "Lagos"
-    with chat[0].begin() as db:
-        result = checkout.prepare(
-            db, chat[2], command(chat, saved, "delivery", None, address=address)
-        )
-        value = result["snapshot"]
-        assert value["delivery_allocation"] is None
-        assert value["fulfilment_status"] == "requires_confirmation"
-        assert (
-            value["fulfilment_fee_minor"] is None and value["known_total_minor"] is None
-        )
-        assert value["fulfilment"]["address"]["line"] == address["line"]
-        assert address["line"] not in json.dumps(f.public(db, chat[3]))
-        assert value["fulfilment"]["terms"]["estimated_min_days"] is None
+    # Merchant-managed delivery is deferred; neither an arbitrary fee nor an
+    # unresolved promise can bypass the live MartsPlaza quote requirement.
+    with pytest.raises(HTTPException, match="Calculate a MartsPlaza delivery fee"):
+        with chat[0].begin() as db:
+            checkout.prepare(db, chat[2], command(chat, saved, "delivery", None, address=address))
 
 
 def test_parallel_edits_and_checkout_use_one_settings_revision(buyer_cart):
@@ -266,7 +260,7 @@ def test_revalidation_detects_changed_pickup_terms_without_rewriting_snapshot(
         assert checkout.read(db, chat[2], UUID(review["id"])) == review
 
 
-def test_delivery_review_freezes_exact_allocation_without_payment_authority(buyer_cart):
+def test_delivery_review_freezes_exact_allocation_without_payment_authority(buyer_cart, delivery_quote):
     chat, _ = buyer_cart
     configure(
         chat,
@@ -291,10 +285,9 @@ def test_delivery_review_freezes_exact_allocation_without_payment_authority(buye
         "city": "Ikeja",
         "state": "Lagos",
     }
+    choice = delivery_quote(address, fee=150000, revision=1)
     with chat[0].begin() as db:
-        review = checkout.prepare(
-            db, chat[2], command(chat, saved, "delivery", 150000, address=address)
-        )
+        review = checkout.prepare(db, chat[2], checkout_body(saved, chat[3], fulfilment=choice))
         allocation = review["snapshot"]["delivery_allocation"]
         assert allocation["policy"] == "merchandise-proportional-largest-remainder-v1"
         assert sum(allocation["items"].values()) == 150000

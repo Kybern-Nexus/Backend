@@ -429,21 +429,18 @@ def merchant_record(db, order):
             )
 
             ship_booking.configure(settings)
-            row = db.scalar(
+            rows = list(db.scalars(
                 select(ShippingBooking)
-                .where(
-                    ShippingBooking.order_id == order.id,
-                    ShippingBooking.store_id == order.store_id,
-                )
-                .order_by(ShippingBooking.created_at.desc())
-                .limit(1)
-            )
-            if row:
-                cursor = db.get(ShippingTrackingCursor, row.id)
-                shipping_booking = {
-                    **ship_booking.view(row, settings),
-                    "tracking": ship_tracking.view(db, row, settings, cursor=cursor),
-                }
+                .where(ShippingBooking.order_id == order.id, ShippingBooking.store_id == order.store_id)
+                .order_by(ShippingBooking.created_at, ShippingBooking.id)
+            ))
+            if rows:
+                parcels = [
+                    {**ship_booking.view(row, settings),
+                     "tracking": ship_tracking.view(db, row, settings, cursor=db.get(ShippingTrackingCursor, row.id))}
+                    for row in rows
+                ]
+                shipping_booking = {**parcels[0], "parcels": parcels, "parcel_count": len(parcels)}
         except Exception:
             shipping_booking = None
     return {

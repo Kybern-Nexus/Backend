@@ -71,13 +71,22 @@ def view(row, config):
         "failed": "Carrier reports a failed shipment",
         "returned": "Carrier reports a return",
     }
+    tracking = data.get("tracking_reference")
+    tracking = (
+        tracking.strip()
+        if row.state in {"submitted", "verified"}
+        and isinstance(tracking, str)
+        and tracking.isprintable()
+        and 0 < len(tracking) <= 100
+        else None
+    )
     return {
         "courier_status": labels.get(status, "Status unavailable"),
         "id": str(row.id),
         "quote_id": str(row.quote_id),
         "option_id": str(row.option_id),
         "order_id": str(row.order_id) if row.order_id else None,
-        "tracking_reference": row.provider_id if row.state in {"submitted", "verified"} else None,
+        "tracking_reference": tracking or None,
         "state": row.state,
         "environment": row.environment,
         "created_at": row.created_at,
@@ -119,6 +128,8 @@ def matches(raw, expected, provider_id, *, confirmed_charge=False):
             and raw.get("wallet_debit_minor") is None
             and (
                 raw.get("currency") is None
+                or raw.get("financial_receipt") is False
+                and raw.get("currency") == "NGN"
                 or raw.get("currency") == "NGN"
                 and type(raw.get("booking_fee_minor")) is int
                 and raw["booking_fee_minor"] == expected["wallet_debit_minor"]
@@ -146,7 +157,8 @@ async def book(factory, actor, quote_id, command, config, *, adapter=None):
         if old:
             terms = payload(old, config)
             if (
-                old.option_id != command.option_id
+                old.order_id != command.order_id
+                or old.option_id != command.option_id
                 or old.scope != service.scope(config)
                 or terms["wallet_debit_minor"] != command.expected_wallet_debit_minor
             ):
@@ -212,7 +224,9 @@ async def book(factory, actor, quote_id, command, config, *, adapter=None):
         if command.order_id is not None:
             from api.modules.commerce.order_models import CheckoutOrder
 
-            order = db.get(CheckoutOrder, command.order_id)
+            order = db.get(CheckoutOrder, command.order_id, with_for_update=True, populate_existing=True)
+            if not order or not saved.get("paid_root") or saved["paid_root"] != ((order.snapshot.get("fulfilment") or {}).get("terms") or {}).get("shipping_quote_id"):
+                service.reject("Book this paid order using its saved MartsPlaza delivery plan")
             if (
                 not order
                 or order.store_id != quote.store_id
@@ -220,6 +234,16 @@ async def book(factory, actor, quote_id, command, config, *, adapter=None):
                 or (order.snapshot.get("fulfilment") or {}).get("method") != "delivery"
             ):
                 service.reject("Order is unavailable for courier booking", 409)
+            from .paid_parcels import preflight
+            current = preflight(db, order)
+            from .paid_scope import validate_binding, delivery_budget
+            validate_binding(saved, current)
+            existing_bookings = list(db.scalars(select(Booking).where(Booking.order_id == order.id)))
+            if any(b.state not in {"submitted", "verified"} for b in existing_bookings):
+                service.reject("An existing parcel booking needs confirmation before another label")
+            spent = sum(payload(b, config)["wallet_debit_minor"] for b in existing_bookings)
+            if spent + option["wallet_debit_minor"] > delivery_budget(db, order, current):
+                service.reject("The remaining paid delivery budget changed. MartsPlaza must review this booking")
         lease = service.reserve(db, config)
         row = Booking(
             id=uuid4(),
@@ -364,173 +388,7 @@ async def refresh_system(factory, ident, config, *, adapter=None):
     return await _refresh(factory, None, ident, config, adapter=adapter)
 
 
+@observed_async("shipping.order_booking")
 async def auto_ship_order(factory, actor, order_id, config, *, adapter=None):
-    """Automatically validate addresses, quote, and book Shipbubble for a paid delivery order."""
-    from datetime import timedelta
-    from decimal import Decimal
-    from sqlalchemy import select
-    from api.modules.commerce.order_models import CheckoutOrder
-    from api.v1.app.user.models.user_model import User
-
-    with factory() as db:
-        _, store = service.owner(db, actor)
-        order = db.get(CheckoutOrder, order_id)
-        if (
-            not order
-            or order.store_id != store.id
-            or order.status != "paid"
-            or (order.snapshot.get("fulfilment") or {}).get("method") != "delivery"
-        ):
-            service.reject("Order is unavailable for courier booking", 409)
-        existing = db.scalar(
-            select(Booking)
-            .where(Booking.order_id == order.id, Booking.store_id == store.id)
-            .order_by(Booking.created_at.desc())
-            .limit(1)
-        )
-        if existing is not None:
-            return view(existing, config)
-        seller = db.get(User, actor)
-        fulfilment_info = order.snapshot.get("fulfilment") or {}
-        dest_addr = fulfilment_info.get("address") or {}
-        terms = fulfilment_info.get("terms") or {}
-        items = order.snapshot.get("items") or []
-        preferred_courier = (terms.get("courier_name") or "").strip().lower()
-        store_name = (getattr(store, "store_name", None) or "MartsPlaza Store")[:80]
-        origin_line = (getattr(store, "address", None) or getattr(store, "location", None) or "Lagos, Nigeria").strip()
-        if len(origin_line) < 8:
-            origin_line = f"{origin_line}, Nigeria"
-        origin_city = (getattr(store, "location", None) or "Lagos").strip()[:100]
-        if len(origin_city) < 2:
-            origin_city = "Lagos"
-        origin_state = (getattr(store, "discovery_state", None) or "Lagos").strip()[:100]
-        if len(origin_state) < 2:
-            origin_state = "Lagos"
-        origin_phone = (getattr(seller, "phone", None) or getattr(seller, "phone_number", None) or "08030000000").strip()
-        dest_line = (dest_addr.get("line") or "").strip()
-        dest_city = (dest_addr.get("city") or "").strip()
-        dest_state = (dest_addr.get("state") or "").strip()
-        dest_phone = (dest_addr.get("phone") or "08030000001").strip()
-        dest_label = (dest_addr.get("recipient") or f"Order {order.reference}")[:80]
-        if not dest_line or not dest_city or not dest_state:
-            service.reject("Delivery address is incomplete for courier booking", 422)
-        package_items = [
-            schemas.PackageItem(
-                name=(item.get("product_name") or "Order item")[:100],
-                description=(item.get("variant_name") or item.get("product_name") or "Marketplace item")[:300],
-                unit_weight_kg=Decimal("1.5"),
-                unit_amount_minor=max(1, int(item.get("unit_price_minor") or item.get("total_minor") or 100)),
-                quantity=max(1, int(item.get("quantity") or 1)),
-            )
-            for item in (items[:20] or [{"product_name": f"Order {order.reference}", "total_minor": order.snapshot.get("known_total_minor", 1000)}])
-        ]
-
-    import asyncio
-    from fastapi import HTTPException
-
-    async def _paced(fn):
-        delay = max(1.0, float(getattr(config, "SHIPPING_API_MIN_INTERVAL_SECONDS", 1) or 1) + 0.25)
-        for attempt in range(4):
-            try:
-                return await fn()
-            except HTTPException as exc:
-                if exc.status_code != 429 or attempt == 3:
-                    raise
-                await asyncio.sleep(delay)
-
-    origin_res = await _paced(
-        lambda: service.prepare(
-            factory,
-            actor,
-            "address",
-            schemas.Address(
-                client_id=uuid4(),
-                acknowledged=True,
-                purpose="origin",
-                label=store_name,
-                line=origin_line[:300],
-                city=origin_city,
-                state=origin_state,
-                country="NG",
-                phone=origin_phone,
-            ),
-            config,
-            adapter=adapter,
-        )
-    )
-    if origin_res.get("state") != "complete":
-        service.reject(origin_res.get("message") or "Could not validate store pickup address", 422)
-
-    dest_res = await _paced(
-        lambda: service.prepare(
-            factory,
-            actor,
-            "address",
-            schemas.Address(
-                client_id=uuid4(),
-                acknowledged=True,
-                purpose="destination",
-                label=dest_label,
-                line=dest_line[:300],
-                city=dest_city[:100],
-                state=dest_state[:100],
-                country="NG",
-                phone=dest_phone,
-            ),
-            config,
-            adapter=adapter,
-        )
-    )
-    if dest_res.get("state") != "complete":
-        service.reject(dest_res.get("message") or "Could not validate buyer delivery address", 422)
-
-    cats = await _paced(lambda: service.categories(factory, actor, config, adapter=adapter))
-    if not cats:
-        service.reject("No shipping categories available", 502)
-    category_id = int(cats[0]["id"])
-    pickup_date = (utcnow() + timedelta(days=1)).date()
-    quote_res = await _paced(
-        lambda: service.prepare(
-            factory,
-            actor,
-            "quote",
-            schemas.Quote(
-                client_id=uuid4(),
-                acknowledged=True,
-                origin_id=origin_res["id"],
-                destination_id=dest_res["id"],
-                category_id=category_id,
-                pickup_date=pickup_date,
-                package_items=package_items,
-                dimensions_cm=schemas.Dimensions(
-                    length=Decimal("20"), width=Decimal("15"), height=Decimal("10")
-                ),
-                service_type="pickup",
-            ),
-            config,
-            adapter=adapter,
-        )
-    )
-    options = (quote_res.get("result") or {}).get("options") or []
-    if quote_res.get("state") != "complete" or not options:
-        service.reject(quote_res.get("message") or "No live courier options available for this order", 422)
-    selected = next(
-        (opt for opt in options if preferred_courier and preferred_courier in (opt.get("courier_name") or "").lower()),
-        options[0],
-    )
-    return await _paced(
-        lambda: book(
-            factory,
-            actor,
-            quote_res["id"],
-            schemas.Book(
-                client_id=uuid4(),
-                acknowledged=True,
-                option_id=selected["option_id"],
-                expected_wallet_debit_minor=selected["wallet_debit_minor"],
-                order_id=order_id,
-            ),
-            config,
-            adapter=adapter,
-        )
-    )
+    from .paid_parcels import ship
+    return await ship(factory, actor, order_id, config, adapter=adapter)

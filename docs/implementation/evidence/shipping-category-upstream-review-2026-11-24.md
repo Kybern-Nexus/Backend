@@ -1,5 +1,9 @@
 # Review issue 5: incoming shipping category fix
 
+Follow-up: the tracking-reference failure recorded below has been resolved in
+[E-T02-007](shipping-tracking-reference-review.md), with 44 shipping checks passed.
+This report preserves the original failed run as historical evidence.
+
 On 2026-11-24 the owner requested committing the accumulated review fixes and
 pulling development again before changing issue 5. Local review fixes were
 committed as Backend `9b80d04` and Frontend `269ce5e`.

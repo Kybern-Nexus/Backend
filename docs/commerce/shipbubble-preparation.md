@@ -1,12 +1,11 @@
 # Shipbubble address and quote preparation
 
-The merchant flow now uses `/fulfilment/shipping` and `/api/v1/commerce/shipping` with test or live credentials. Test mode has a conditional notice; the old shipping-test URLs remain compatibility aliases. Booking and known-reference recovery are now implemented; see [booking and recovery](shipbubble-booking.md). Order binding remains unfinished integration work.
+The merchant flow now uses `/fulfilment/shipping` and `/api/v1/commerce/shipping` with test or live credentials. Test mode has a conditional notice; the old shipping-test URLs remain compatibility aliases. Booking and known-reference recovery are now implemented; see [booking and recovery](shipbubble-booking.md). Paid-order binding now follows [confirmed packing and checkout](shipbubble-packing-and-checkout.md); standalone preparations cannot replace a paid order’s saved parcel plan.
 
 Shipbubble is the owner's selected shipping integration. This document records
 address validation and rate-preparation foundations. The current merchant flow
 also supports booking and known-reference recovery; the booking guide above is
-the current authority for those features. Checkout delivery-fee collection,
-verified receipt and escrow release are separate work.
+the current authority for those features. Buyer checkout collects the frozen delivery fee through the commerce/payment integration. Courier booking, verified receipt and escrow release remain distinct authorities.
 
 ## Implemented boundary
 

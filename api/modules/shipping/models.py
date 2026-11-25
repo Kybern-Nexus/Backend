@@ -3,8 +3,8 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
-    Integer,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -149,3 +149,11 @@ class ShippingWebhookIntake(Base):
             name="ck_shipping_webhook_state",
         ),
     )
+
+
+class ShippingStoreSettings(Base):
+    __tablename__ = "store_shipping_settings"
+    store_id = Column(UUID(as_uuid=True), ForeignKey("stores.id", ondelete="CASCADE"), primary_key=True)
+    revision = Column(Integer, nullable=False, default=0)
+    config = Column(JSONB, nullable=False)
+    __table_args__ = (CheckConstraint("revision>=0", name="ck_store_shipping_revision"),)

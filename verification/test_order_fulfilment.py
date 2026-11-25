@@ -80,6 +80,8 @@ def act(funded, command, **changes):
         )
 
 
+from verification.shipping_quote_fixture import delivery_quote  # noqa: F401
+
 pytestmark = pytest.mark.integration
 
 
@@ -274,7 +276,7 @@ def test_fulfilment_failure_rolls_back_payment_stock_and_ledger(scenario, monkey
         )
 
 
-def test_delivery_dispatch_is_seller_reported_and_does_not_verify_receipt(request):
+def test_delivery_dispatch_is_seller_reported_and_does_not_verify_receipt(request, delivery_quote):
     from verification.test_fulfilment import command
     from api.modules.commerce.fulfilment_schemas import Update, Address
 
@@ -297,23 +299,11 @@ def test_delivery_dispatch_is_seller_reported_and_does_not_verify_receipt(reques
             ),
         )
         cart = service.view(db, ctx[2])
-        review = checkout.prepare(
-            db,
-            ctx[2],
-            command(
-                ctx,
-                cart,
-                method="delivery",
-                revision=2,
-                address=Address(
-                    recipient="Synthetic Buyer",
-                    phone="+2348000000000",
-                    line="10 Synthetic Market Road",
-                    city="Lagos",
-                    state="Lagos",
-                ),
-            ),
-        )
+    address = {"recipient":"Synthetic Buyer", "phone":"+2348012345678", "line":"10 Synthetic Market Road", "city":"Lagos", "state":"Lagos"}
+    choice = delivery_quote(address, fee=0, revision=2)
+    from verification.test_marketplace_cart import checkout_body
+    with ctx[0].begin() as db:
+        review = checkout.prepare(db, ctx[2], checkout_body(cart, ctx[3], fulfilment=choice))
         order = orders.submit(
             db, ctx[2], UUID(review["id"]), orders.Submit(client_id=uuid4())
         )

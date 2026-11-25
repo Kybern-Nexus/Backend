@@ -444,3 +444,43 @@ def test_lane_outbox_metrics_have_bounded_labels_and_report_stale_collection(sig
         <= time.time() - 59
     )
     assert "PRIVATE_CANARY" not in str(metrics)
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "shipping.categories",
+        "shipping.prepare",
+        "shipping.checkout_rates",
+        "shipping.order_booking",
+        "shipping.book",
+        "shipping.refresh",
+        "shipping.track",
+    ],
+)
+def test_shipping_workflows_export_bounded_signals_without_arguments(
+    signals, operation
+):
+    runtime, spans, _, reader = signals
+    marker = "PRIVATE_SHIPPING_CONTACT_AND_KEY"
+
+    @telemetry.observed_async(operation)
+    async def workflow(private_argument):
+        return private_argument
+
+    assert asyncio.run(workflow(marker)) == marker
+    runtime.traces.force_flush()
+    exported = spans.get_finished_spans()
+    assert len(exported) == 1 and exported[0].name == operation
+    assert marker not in exported[0].to_json()
+    metrics = [
+        m
+        for scope in reader.get_metrics_data().resource_metrics[0].scope_metrics
+        for m in scope.metrics
+        if m.name == "martsplaza.operations"
+    ]
+    assert len(metrics) == 1
+    assert dict(metrics[0].data.data_points[0].attributes) == {
+        "operation": operation,
+        "outcome": "completed",
+    }

@@ -146,13 +146,13 @@ not be misrepresented as exclusive buyer–seller end-to-end encryption.
 | ID | Requirement |
 | --- | --- |
 | FUL-01 | Stores can offer delivery and physical-store pickup. Pickup requires a physical store location for launch; ad hoc meeting places/collection points are later scope. |
-| FUL-02 | Offer both merchant-arranged and MartsPlaza-connected delivery. Merchants configure their own coverage, prices, and terms. MartsPlaza-arranged delivery launches within Akure, Ondo State, subject to configured and verified address/product serviceability. Expansion beyond Akure is later scope (product-owner update, 2026-10-26). |
-| FUL-03 | Buyers choose among applicable fulfilment options at checkout, with cost and expected timing or clearly identified terms still needing confirmation. Marts cannot invent delivery promises. |
+| FUL-02 | Launch with MartsPlaza-connected delivery via Shipbubble and eligible physical-store pickup. Merchant-arranged delivery is deferred. Target nationwide Nigerian serviceability, validated against actual route/package quotes; do not restrict launch configuration to Ondo/Akure by default. Merchants confirm collection contacts and reusable measured packing profiles. Products may be published without profiles, but courier checkout requires packing coverage for the selected quantities. |
+| FUL-03 | Buyers choose delivery or eligible pickup. The backend selects suitable courier service(s) and quotes every automatically calculated parcel; show merchandise, delivery and total separately, without a courier list or separate acceptance prompt. Bind quotes to actual quantities, prices, profiles and addresses. After payment the delivery fee is fixed: MartsPlaza investigates provider changes internally without surcharging the buyer. Never invent weights, dimensions, categories, contacts or delivery promises. |
 | FUL-04 | A paid order must be dispatched or prepared for pickup within its promised timeframe, never more than seven days after payment. Shorter disclosed promises still apply. |
 | FUL-05 | A missed merchant deadline lets the buyer cancel for refund or explicitly agree to a revised date. No silent extension. |
 | FUL-06 | Buyers have seven days to collect, starting when the order is ready and they have been notified. Reminders and the collection deadline are visible. |
 | FUL-07 | After pickup expiry, the seller can cancel the uncollected order or agree an extension with the buyer. Cancellation refunds held payment and restores eligible stock; no collection means no fund release. |
-| FUL-08 | Launch tracking is an order timeline: preparing, dispatched, delivered/collected, with provider updates where available. Merchant delivery uses seller updates plus verified handover. Live maps are later scope. |
+| FUL-08 | Launch tracking is an order timeline: preparing, dispatched, delivered/collected, with provider updates where available. Courier bookings retain per-parcel tracking and remain separate from verified buyer handover. Merchant-managed delivery is deferred. Live maps are later scope. |
 
 MartsPlaza delivery must not be displayed as a guaranteed quote or ETA for an
 unsupported address, weight, product, or route. Provider coverage and exception
@@ -541,3 +541,7 @@ Current refund amendment (18 November 2026): voluntary refunds retain the actual
 original processing fee and only already-collected commission, with exact buyer
 confirmation. Protected seller-fault refunds remain full entitlements. See
 [launch commercial policy](launch-commercial-policy.md) for the controlling rules.
+
+
+The current delivery packing, buyer pricing and paid-booking contract is detailed in
+[confirmed packing and checkout](../commerce/shipbubble-packing-and-checkout.md).

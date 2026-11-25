@@ -431,7 +431,7 @@ def test_invalid_provider_money_is_rejected(amount):
     reason="Explicit shipping browser opt-in",
 )
 def test_merchant_browser_validates_addresses_and_compares_quotes(
-    shipping, monkeypatch
+    shipping, monkeypatch, catalog
 ):
     import os, socket, subprocess, threading, time
     from pathlib import Path
@@ -446,6 +446,8 @@ def test_merchant_browser_validates_addresses_and_compares_quotes(
     import api.v1.utils.config as configuration
 
     factory, actor, cfg = shipping
+    from verification.test_catalog import seeded
+    product_id, variant_id, unit_id = seeded(catalog)
     cfg = cfg.model_copy(
         update={
             "SHIPPING_BOOKING_ENABLED": True,
@@ -480,6 +482,7 @@ def test_merchant_browser_validates_addresses_and_compares_quotes(
         data = {
             "cookieName": sessions.cookie_names(cfg)["access"],
             "access": pair.access,
+            "selection": {"product_id": str(product_id), "variant_id": str(variant_id), "unit_id": str(unit_id), "quantity": "1", "expected_revision": 0},
         }
     for port in (3011, 8809):
         try:
@@ -554,8 +557,16 @@ def test_merchant_browser_validates_addresses_and_compares_quotes(
                 front.wait()
             server.should_exit = True
             thread.join(timeout=10)
+            from verification.receipt_cleanup import clear_receipt_work
+            from api.modules.commerce.order_models import CheckoutOrder
+            from api.modules.commerce.models import Cart, CheckoutReview
+            with factory.begin() as db:
+                clear_receipt_work(db, [actor])
+                db.execute(delete(CheckoutOrder).where(CheckoutOrder.buyer_id == actor))
+                db.execute(delete(CheckoutReview).where(CheckoutReview.buyer_id == actor))
+                db.execute(delete(Cart).where(Cart.owner_id == actor))
 
-    assert api.posts == 3
+    assert api.posts == 6
 
 
 def test_access_revoked_during_provider_call_retains_response_without_disclosing_it(

@@ -147,6 +147,7 @@ class Settings(BaseSettings):
     SHIPPING_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
     SHIPPING_API_MIN_INTERVAL_SECONDS: float = Field(default=2, ge=1, le=60)
     SHIPPING_ADDRESS_TTL_SECONDS: int = Field(default=604800, ge=300, le=2592000)
+    SHIPPING_SELECTION_PRICE_WEIGHT: float = Field(default=0.6, ge=0, le=1)
     SHIPPING_QUOTE_TTL_SECONDS: int = Field(default=900, ge=60, le=3600)
 
     PAYLUK_API_BASE_URL: str = "https://staging.api.payluk.ng"

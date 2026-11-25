@@ -60,7 +60,7 @@ class Book(Command):
 class CheckoutAddress(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     recipient: str = Field(min_length=2, max_length=100)
-    phone: str = Field(pattern=r"^\+?[0-9]{7,15}$", repr=False)
+    phone: str = Field(pattern=r"^(?:\+234|0)[789][01][0-9]{8}$", repr=False)
     line: str = Field(min_length=8, max_length=300)
     city: str = Field(min_length=2, max_length=100)
     state: str = Field(min_length=2, max_length=100)

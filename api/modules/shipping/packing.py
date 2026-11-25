@@ -1,0 +1,300 @@
+"""Merchant-confirmed packaging. Content quantity is independent of box capacity."""
+
+from decimal import ROUND_CEILING, Decimal
+from fractions import Fraction
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+
+from api.modules.catalog.models import CatalogProduct, CatalogUnit, CatalogVariant
+from api.modules.commerce.fulfilment import merchant_store
+
+from .models import ShippingStoreSettings
+from .schemas import CheckoutAddress, Dimensions
+
+Amount = Annotated[Decimal, Field(gt=0, le=1000000, max_digits=15, decimal_places=6)]
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class Pack(Input):
+    capacity: Amount
+    tare_weight_kg: Decimal = Field(ge=0, le=100, decimal_places=3)
+    dimensions_cm: Dimensions
+
+
+class Profile(Input):
+    id: UUID
+    name: str = Field(min_length=2, max_length=80)
+    category_id: int = Field(strict=True, ge=1, le=2147483647)
+    quantity_kind: Literal["count", "measure"]
+    base_unit: str = Field(min_length=1, max_length=40)
+    content_weight_kg_per_base: Amount
+    packs: list[Pack] = Field(min_length=1, max_length=12)
+
+    @model_validator(mode="after")
+    def distinct_capacities(self):
+        capacities = [p.capacity for p in self.packs]
+        if len(set(capacities)) != len(capacities):
+            raise ValueError("Use one packing rule per capacity")
+        if self.quantity_kind == "count" and any(
+            c != c.to_integral_value() for c in capacities
+        ):
+            raise ValueError("Counted products need whole-item pack capacities")
+        if any(
+            p.capacity * self.content_weight_kg_per_base + p.tare_weight_kg > 1000
+            for p in self.packs
+        ):
+            raise ValueError("A packed parcel must weigh at most 1000 kg")
+        return self
+
+
+class Assignment(Input):
+    variant_id: UUID
+    profile_id: UUID
+
+
+class Settings(Input):
+    origin: CheckoutAddress | None = None
+    profiles: list[Profile] = Field(default_factory=list, max_length=100)
+    assignments: list[Assignment] = Field(default_factory=list, max_length=1000)
+
+    @model_validator(mode="after")
+    def unique(self):
+        ids = [p.id for p in self.profiles]
+        variants = [a.variant_id for a in self.assignments]
+        if len(set(ids)) != len(ids) or len(set(variants)) != len(variants):
+            raise ValueError("Profiles and variant assignments must be unique")
+        if any(a.profile_id not in ids for a in self.assignments):
+            raise ValueError("Choose a saved shipping profile")
+        return self
+
+
+class Update(Settings):
+    expected_revision: int = Field(strict=True, ge=0)
+
+
+def reject(message):
+    raise HTTPException(409, message)
+
+
+def read(db, store_id, *, lock=False):
+    query = select(ShippingStoreSettings).where(
+        ShippingStoreSettings.store_id == store_id
+    )
+    if lock:
+        query = query.with_for_update(read=True).execution_options(
+            populate_existing=True
+        )
+    row = db.scalar(query)
+    return {
+        "revision": row.revision if row else 0,
+        **(row.config if row else Settings().model_dump(mode="json")),
+    }
+
+
+def merchant_view(db, user):
+    store = merchant_store(db, user)
+    variants = db.execute(
+        select(CatalogVariant, CatalogProduct)
+        .join(CatalogProduct, CatalogVariant.product_id == CatalogProduct.id)
+        .where(CatalogProduct.store_id == store.id)
+        .order_by(CatalogProduct.name, CatalogVariant.id)
+    ).all()
+    return {
+        **read(db, store.id),
+        "variants": [
+            {
+                "variant_id": str(v.id),
+                "name": p.name
+                + " · "
+                + (" · ".join(v.attributes.values()) or "Standard"),
+                "quantity_kind": p.quantity_kind,
+                "base_unit": p.base_unit,
+            }
+            for v, p in variants
+        ],
+    }
+
+
+def update(db, user, body):
+    store = merchant_store(db, user)
+    db.execute(
+        insert(ShippingStoreSettings)
+        .values(
+            store_id=store.id, revision=0, config=Settings().model_dump(mode="json")
+        )
+        .on_conflict_do_nothing()
+    )
+    row = db.get(
+        ShippingStoreSettings, store.id, with_for_update=True, populate_existing=True
+    )
+    profiles = {p.id: p for p in body.profiles}
+    for assignment in body.assignments:
+        variant = db.get(CatalogVariant, assignment.variant_id)
+        product = db.get(CatalogProduct, variant.product_id) if variant else None
+        profile = profiles[assignment.profile_id]
+        if not product or product.store_id != store.id:
+            reject("Choose a product from your store")
+        if (product.quantity_kind, product.base_unit) != (
+            profile.quantity_kind,
+            profile.base_unit,
+        ):
+            reject(
+                "The shipping profile must use this product’s quantity kind and base unit"
+            )
+    value = body.model_dump(mode="json", exclude={"expected_revision"})
+    if row.config != value:
+        if row.revision != body.expected_revision:
+            reject("Shipping settings changed. Refresh before saving")
+        row.config = value
+        row.revision += 1
+    db.flush()
+    return merchant_view(db, user)
+
+
+def split(profile, quantity, total_minor, *, name, description, line_key):
+    """Largest full packs, then smallest fitting remainder; never round content up."""
+    remaining = Decimal(quantity)
+    if remaining <= 0 or type(total_minor) is not int or total_minor <= 0:
+        reject("Shipping needs a valid quantity and current merchandise value")
+    packs = sorted(profile.packs, key=lambda p: p.capacity)
+    quantities = []
+    while remaining > 0:
+        if len(quantities) >= 100:
+            reject("This quantity exceeds the supported parcel count")
+        pack = next((p for p in packs if p.capacity >= remaining), packs[-1])
+        content = min(remaining, pack.capacity)
+        quantities.append((pack, content))
+        remaining -= content
+    result, allocated, cumulative = [], 0, Decimal(0)
+    for pack, content in quantities:
+        cumulative += content
+        exact = Fraction(total_minor) * Fraction(cumulative) / Fraction(quantity)
+        value = exact.numerator // exact.denominator - allocated
+        allocated += value
+        if value <= 0:
+            reject("Parcel value is too small for a supported shipping quote")
+        weight = (
+            content * profile.content_weight_kg_per_base + pack.tare_weight_kg
+        ).quantize(Decimal("0.001"), rounding=ROUND_CEILING)
+        result.append(
+            {
+                "line_key": line_key,
+                "content_quantity": str(content),
+                "base_unit": profile.base_unit,
+                "profile_id": str(profile.id),
+                "capacity": str(pack.capacity),
+                "category_id": profile.category_id,
+                "dimensions_cm": pack.dimensions_cm.model_dump(mode="json"),
+                "package_items": [
+                    {
+                        "name": name[:100],
+                        "description": description[:300],
+                        "unit_weight_kg": str(weight),
+                        "unit_amount_minor": value,
+                        "quantity": 1,
+                    }
+                ],
+            }
+        )
+    return result
+
+
+def plan(db, buyer_id, store_id, *, selection=None):
+    from api.modules.commerce.service import locked_cart, view
+
+    if selection is None:
+        selection = locked_cart(db, buyer_id)
+    config = read(db, store_id, lock=True)
+    parsed = Settings.model_validate(
+        {k: v for k, v in config.items() if k != "revision"}
+    )
+    if parsed.origin is None:
+        reject(
+            "Delivery is unavailable until the merchant confirms a collection address. Store pickup may still be available"
+        )
+    profiles = {p.id: p for p in parsed.profiles}
+    assignments = {str(a.variant_id): a.profile_id for a in parsed.assignments}
+    from types import SimpleNamespace
+
+    store_selection = SimpleNamespace(
+        revision=selection.revision,
+        items=[item for item in selection.items if item["store_id"] == str(store_id)],
+    )
+    group = next(
+        (
+            g
+            for g in view(db, buyer_id, selection=store_selection)["stores"]
+            if g["store_id"] == str(store_id)
+        ),
+        None,
+    )
+    if not group or not group["items"]:
+        reject("Add items from this store before calculating delivery")
+    parcels, lines = [], []
+    for item in sorted(group["items"], key=lambda i: i["key"]):
+        if item["availability"] != "available":
+            reject("Review unavailable items before calculating delivery")
+        profile = profiles.get(assignments.get(item["variant_id"]))
+        unit = db.get(CatalogUnit, UUID(item["unit_id"]))
+        if profile is None or unit is None:
+            reject(
+                f"Delivery is not configured for {item['product_name']}. Store pickup may still be available"
+            )
+        product = db.get(CatalogProduct, UUID(item["product_id"]))
+        if (product.quantity_kind, product.base_unit) != (
+            profile.quantity_kind,
+            profile.base_unit,
+        ):
+            reject("A product’s shipping profile needs updating before delivery")
+        from api.modules.catalog.precision import converted
+
+        quantity = converted(Decimal(item["quantity"]), unit.base_units_per_unit)
+        parcels.extend(
+            split(
+                profile,
+                quantity,
+                item["total_minor"],
+                name=item["product_name"],
+                description=item["variant_name"],
+                line_key=item["key"],
+            )
+        )
+        lines.append(
+            {
+                **{
+                    k: item[k]
+                    for k in (
+                        "key",
+                        "product_id",
+                        "variant_id",
+                        "unit_id",
+                        "quantity",
+                        "total_minor",
+                        "agreement_id",
+                    )
+                },
+                "shipping": {
+                    "profile": profile.model_dump(mode="json"),
+                    "base_units_per_unit": str(unit.base_units_per_unit),
+                    "name": item["product_name"],
+                    "description": item["variant_name"],
+                },
+            }
+        )
+    if len(parcels) > 100:
+        reject("This basket exceeds the supported parcel count")
+    return {
+        "version": 2,
+        "settings_revision": config["revision"],
+        "origin": parsed.origin.model_dump(mode="json"),
+        "lines": lines,
+        "parcels": parcels,
+    }

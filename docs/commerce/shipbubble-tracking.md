@@ -124,3 +124,14 @@ not arbitrary envelopes. Confirm actual delivery shape, retry/consistency behavi
 and account quotas during acceptance. Retention/archival of encrypted webhook
 and booking evidence remains part of the platform privacy/operations release
 work; this migration refuses to discard populated tracking evidence.
+
+
+## Issue 6 acceptance update
+
+See [completion evidence](../implementation/evidence/shipping-issue-6-completion.md).
+Actual full and partially cancelled sandbox orders now book and recover through
+the common services. The old fee-summary comparison has been corrected without
+weakening full receipt validation. Shipbubble's simulator acknowledges sends,
+but the development receiver has only the separately constructed signed probe;
+provider-origin delivery is not yet accepted. No webhook status itself confirms
+buyer receipt or releases proceeds; canonical polling remains the fallback.

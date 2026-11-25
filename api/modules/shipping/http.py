@@ -1,5 +1,6 @@
 """Cookie/CSRF merchant shipping preparation, booking and canonical refresh."""
 
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -12,8 +13,8 @@ from api.v1.database.db import SessionLocal, get_db
 from api.v1.utils.config import settings
 
 from . import booking, schemas, service, tracking
-from .models import ShippingBooking, ShippingTrackingCursor
-from .models import ShippingOperation
+from .models import ShippingBooking, ShippingOperation, ShippingTrackingCursor
+from .packing import Update as ShippingSettingsUpdate
 
 router = APIRouter(tags=["Courier delivery"])
 limit = BrowserRateLimit(times=10, minutes=1)
@@ -246,7 +247,16 @@ def order_prefill(
         )
     fulfilment_info = order.snapshot.get("fulfilment") or {}
     address = fulfilment_info.get("address") or {}
-    items = order.snapshot.get("items") or []
+    root_id = (fulfilment_info.get("terms") or {}).get("shipping_quote_id")
+    root = db.get(ShippingOperation, UUID(root_id)) if root_id else None
+    if not root or root.store_id != order.store_id or root.actor_id != order.buyer_id:
+        raise HTTPException(409, "The original delivery plan needs MartsPlaza review", headers=PRIVATE)
+    import json
+
+    from . import crypto
+    frozen = json.loads(crypto.open_text(root.encrypted_request, service.aad(root, "request"), settings)).get("packing")
+    if not frozen:
+        raise HTTPException(409, "This order predates confirmed packing details and needs MartsPlaza review", headers=PRIVATE)
     existing_booking = db.scalar(
         select(ShippingBooking)
         .where(
@@ -271,18 +281,9 @@ def order_prefill(
             "city": address.get("city") or "",
             "state": address.get("state") or "",
         },
-        "store_address": getattr(store, "address", None) or "",
-        "package_items": [
-            {
-                "name": item.get("product_name", "Item")[:100],
-                "description": (
-                    f"{item.get('product_name', 'Item')} - {item.get('variant_name', 'Standard')}"
-                )[:300],
-                "unit_amount_minor": int(item.get("total_minor", 100000)),
-                "quantity": 1,
-            }
-            for item in items
-        ],
+        "store_address": frozen["origin"]["line"],
+        "parcels": frozen["parcels"],
+        "package_items": [item for parcel in frozen["parcels"] for item in parcel["package_items"]],
         "booking": (
             {
                 **booking.view(existing_booking, settings),
@@ -294,3 +295,30 @@ def order_prefill(
             else None
         ),
     }
+
+
+@router.get("/settings")
+def shipping_settings(
+    response: Response,
+    user: Annotated[Any, Depends(current_user)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    from . import packing
+    response.headers.update(PRIVATE)
+    return packing.merchant_view(db, user)
+
+
+@router.put("/settings", dependencies=[Depends(limit)])
+def save_shipping_settings(
+    body: ShippingSettingsUpdate,
+    request: Request,
+    response: Response,
+    user: Annotated[Any, Depends(current_user)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    from . import packing
+    response.headers.update(PRIVATE)
+    check_csrf(request, db)
+    value = packing.update(db, user, body)
+    db.commit()
+    return value
