@@ -1,5 +1,7 @@
 """Shipbubble callback: authenticate and commit before acknowledging."""
 
+import logging
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
@@ -8,10 +10,26 @@ from starlette.requests import ClientDisconnect
 
 from api.v1.database.db import SessionLocal
 from api.v1.utils.config import settings
+
 from . import tracking
 
 router = APIRouter(prefix="/api/v1/integrations/shipbubble", include_in_schema=False)
 HEADERS = {"Cache-Control": "no-store, private"}
+logger = logging.getLogger("martsplaza.diagnostics")
+
+
+def rejected(reason):
+    # Only fixed codes reach the diagnostic formatter; never log headers or bodies.
+    if reason not in {
+        "signature_missing",
+        "signature_multiple",
+        "signature_format",
+        "signature_mismatch",
+        "body_invalid",
+        "payload_invalid",
+    }:
+        reason = "payload_invalid"
+    logger.warning("", extra={"event": f"shipping.webhook.{reason}"})
 
 
 @router.post("/webhook")
@@ -24,6 +42,7 @@ async def webhook(request: Request):
         raise HTTPException(404, "Not available", headers=HEADERS) from None
     signatures = request.headers.getlist("x-ship-signature")
     if len(signatures) != 1:
+        rejected("signature_missing" if not signatures else "signature_multiple")
         raise HTTPException(401, "Invalid notification", headers=HEADERS)
     if (
         request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
@@ -41,7 +60,8 @@ async def webhook(request: Request):
         )
     except ClientDisconnect:
         raise HTTPException(400, "Incomplete notification", headers=HEADERS) from None
-    except tracking.InvalidNotification:
+    except tracking.InvalidNotification as exc:
+        rejected(exc.reason)
         raise HTTPException(401, "Invalid notification", headers=HEADERS) from None
     except (ValueError, SQLAlchemyError):
         raise HTTPException(

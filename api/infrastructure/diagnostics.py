@@ -35,6 +35,12 @@ _ALLOWED_EVENTS = frozenset(
         "auth.google_client_configuration",
         "auth.google_code_rejected",
         "auth.google_scope_mismatch",
+        "shipping.webhook.signature_missing",
+        "shipping.webhook.signature_multiple",
+        "shipping.webhook.signature_format",
+        "shipping.webhook.signature_mismatch",
+        "shipping.webhook.body_invalid",
+        "shipping.webhook.payload_invalid",
     }
 )
 _METHODS = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})

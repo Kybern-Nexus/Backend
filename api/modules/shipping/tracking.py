@@ -33,7 +33,19 @@ EVENTS = {
 
 
 class InvalidNotification(ValueError):
-    pass
+    def __init__(self, reason="payload_invalid"):
+        self.reason = (
+            reason
+            if reason
+            in {
+                "signature_format",
+                "signature_mismatch",
+                "body_invalid",
+                "payload_invalid",
+            }
+            else "payload_invalid"
+        )
+        super().__init__("Invalid shipping notification")
 
 
 def configure(config):
@@ -60,18 +72,17 @@ def authenticate(raw, signature, config):
         raise ValueError("Shipping webhooks are disabled")
     configure(config)
     try:
-        if (
-            not isinstance(raw, bytes)
-            or not 0 < len(raw) <= 65536
-            or not isinstance(signature, str)
-            or not re.fullmatch(r"[a-fA-F0-9]{128}", signature)
+        if not isinstance(raw, bytes) or not 0 < len(raw) <= 65536:
+            raise InvalidNotification("body_invalid")
+        if not isinstance(signature, str) or not re.fullmatch(
+            r"[a-fA-F0-9]{128}", signature
         ):
-            raise InvalidNotification()
+            raise InvalidNotification("signature_format")
         expected = hmac.new(
             config.SHIPBUBBLE_API_KEY.get_secret_value().encode(), raw, hashlib.sha512
         ).hexdigest()
         if not hmac.compare_digest(expected, signature.lower()):
-            raise InvalidNotification()
+            raise InvalidNotification("signature_mismatch")
         payload = json.loads(
             raw, object_pairs_hook=unique, parse_float=Decimal, parse_constant=invalid
         )
@@ -101,6 +112,8 @@ def authenticate(raw, signature, config):
         ):
             raise InvalidNotification()
         return payload
+    except InvalidNotification:
+        raise
     except (ValueError, TypeError, RecursionError):
         raise InvalidNotification("Invalid shipping notification") from None
 

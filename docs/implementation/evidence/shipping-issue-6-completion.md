@@ -121,20 +121,39 @@ must not silently adopt someone else's shipment into an EC2 store. No separate
 provider-origin receipt has been established. The earlier 30-minute query became
 empty because that diagnostic aged out; no records were erased.
 
-API access-log timestamps/statuses are requested to distinguish no incoming
-request from a rejected provider signature/payload. The remaining provider
-questions are:
+The owner subsequently supplied six hours of API access logs. Repeated POSTs
+returned HTTP 401, including five-minute retry sequences at 07:03–07:23 UTC
+and 09:24–09:46 UTC. This is consistent with Shipbubble's documented retry
+schedule. Only the independently signed diagnostic at 09:21:06 UTC returned
+HTTP 200. These logs establish receiver reachability and rejection, rather than
+an absence of incoming requests; they do not identify the callers or prove the
+exact rejection cause. Rejected notifications are intentionally not persisted.
 
-1. Does the sandbox simulator actually perform the outgoing HTTP request, and
-   what target URL and delivery status/error did it observe for these attempts?
-2. Is the saved **Test** webhook configuration attached to the account owning the
-   supplied sandbox key, and is the callback signed with that same key using the
-   documented `x-ship-signature` / HMAC-SHA512 contract?
-3. Can Shipbubble supply its outbound request timestamp and response status (and
-   a private sample if the receiver rejected it)? No API key should be emailed.
+The receiver now emits only fixed diagnostic event codes for missing, multiple,
+malformed or mismatched signatures, invalid body size, and invalid signed
+payloads. External responses remain generic HTTP 401. No body, signature, key,
+customer details or arbitrary exception is logged. Request correlation links
+these diagnostics to the existing HTTP completion event.
 
-The deployed schema did not yet expose the new shipping-settings route when
-checked; these source updates must be deployed before testing the new merchant
-packing UI there. T-02 remains **implemented**, not launch-verified. The issue 6
-implementation gap is closed; actual provider-origin callback acceptance remains
-an explicitly unpassed integration check, not an invented success.
+The targeted tracking and diagnostic regression suite passes: **22 tests**,
+including fixed reason codes, generic external responses, rejected-event
+non-persistence and private-data canaries.
+
+After this update deploys, trigger a sandbox simulator event and inspect:
+
+```sh
+docker compose --env-file .env.integration -f compose.integration.yaml logs --since 15m --no-log-prefix api 2>&1 | grep -E 'shipping\.webhook\.|/api/v1/integrations/shipbubble/webhook'
+```
+
+A `signature_mismatch` means the received signature does not match HMAC-SHA512
+of the exact body using the API key configured on EC2; compare account/key
+configuration privately with Shipbubble. `signature_missing` or
+`signature_format` points to the outgoing header contract. `payload_invalid`
+means signature validation succeeded, but JSON/event/snapshot validation failed;
+obtain a redacted provider example before changing the contract. Never bypass
+signature validation to accept a callback.
+
+The preceding backend and frontend deployment workflows both succeeded. The
+public development schema now exposes shipping settings. T-02 remains
+**implemented**, not launch-verified. Actual provider-origin callback acceptance
+remains explicitly unpassed until a valid provider event is durably recorded.

@@ -194,10 +194,14 @@ def test_changed_credentials_cannot_process_old_tracking(tracked):
 
 
 def test_http_callback_requires_signature_and_commits_before_success(
-    tracked, monkeypatch
+    tracked, monkeypatch, caplog
 ):
+    import logging
+
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
+
+    from api.infrastructure.diagnostics import SafeJSONFormatter
     from api.modules.shipping import webhook
 
     (case, api, _, _), ident = tracked
@@ -208,12 +212,41 @@ def test_http_callback_requires_signature_and_commits_before_success(
     body = raw()
     with TestClient(app) as client:
         path = "/api/v1/integrations/shipbubble/webhook"
+        caplog.set_level(logging.WARNING, logger="martsplaza.diagnostics")
         assert (
             client.post(
                 path, content=body, headers={"Content-Type": "application/json"}
             ).status_code
             == 401
         )
+        assert caplog.records[-1].event == "shipping.webhook.signature_missing"
+        for payload, sig, reason in [
+            (body, "PRIVATE_SIGNATURE_CANARY", "signature_format"),
+            (body, "0" * 128, "signature_mismatch"),
+            (
+                b'{"private":"PRIVATE_PAYLOAD_CANARY"}',
+                signature(b'{"private":"PRIVATE_PAYLOAD_CANARY"}', case[2]),
+                "payload_invalid",
+            ),
+            (b"", signature(b"", case[2]), "body_invalid"),
+        ]:
+            rejected = client.post(
+                path,
+                content=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "x-ship-signature": sig,
+                },
+            )
+            assert rejected.status_code == 401
+            assert rejected.json() == {"detail": "Invalid notification"}
+            record = caplog.records[-1]
+            formatted = SafeJSONFormatter().format(record)
+            assert json.loads(formatted)["event"] == f"shipping.webhook.{reason}"
+            assert "PRIVATE_" not in formatted
+            assert sig not in formatted
+        with case[0]() as db:
+            assert db.scalar(select(Intake).where(Intake.booking_id == ident)) is None
         response = client.post(
             path,
             content=body,
