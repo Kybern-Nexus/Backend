@@ -113,7 +113,7 @@
         "E-T02-004",
         "E-T02-005"
       ],
-      "next_action": "Nationwide eligibility is configured; merchant delivery remains deferred. Frozen packing, automatic pre-booking cancellation repacking and actual sandbox full/partial booking/recovery/replay are implemented and accepted locally. The old fee-summary comparison is corrected with strict original receipt authority. Provider simulator acknowledgements have not yet established incoming provider-origin callbacks on EC2; diagnose repeated receiver HTTP 401s using fixed rejection event codes. Confirm live route, prepaid funding and carrier cancellation/return/handover operations before launch acceptance."
+      "next_action": "Nationwide eligibility is configured; merchant delivery remains deferred. Frozen packing, automatic pre-booking cancellation repacking and actual sandbox full/partial booking/recovery/replay are implemented and accepted locally. The old fee-summary comparison is corrected with strict original receipt authority. Provider simulator acknowledgements have not yet established incoming provider-origin callbacks on EC2; obtain signed sandbox callbacks from Shipbubble: simulator callbacks lack x-ship-signature, while a signed control through the same URL succeeds. Confirm live route, prepaid funding and carrier cancellation/return/handover operations before launch acceptance."
     },
     {
       "id": "DEC-04",
@@ -1877,8 +1877,8 @@
         "verification/shipbubble_acceptance.py",
         "docs/implementation/evidence/shipping-issue-6-completion.md"
       ],
-      "blocker": "Issue 6 implementation is complete, including cancelled-quantity repacking and actual sandbox full/partial label creation, canonical recovery and replay. Provider-origin callback acceptance is unconfirmed: the simulator acknowledges sends and EC2 access logs show repeated HTTP 401s; only the independently signed diagnostic is persisted. The exact rejection cause awaits bounded diagnostic events. Actual live routes, wallet funding, physical handover and carrier cancellation/return operational acceptance remain DEC-03 launch gates.",
-      "next_action": "E-T02-009: 273 commerce/shipping regression tests, 26 telemetry/diagnostic tests, production-browser journey, migration round-trip, TypeScript/lint and Next/Vinext builds pass. Actual sandbox full and partial orders book and verify; original receipts remain authoritative over nonreceipt lookup summaries. E-T02-010 records callback acceptance not passed: EC2 accepted the signed diagnostic, while provider-origin receipt is unobserved despite simulator acknowledgements. Owner logs now establish repeated HTTP 401s. Inspect fixed shipping.webhook rejection events after deployment before closing that external check; do not claim T-02 launch-verified.",
+      "blocker": "Issue 6 implementation is complete, including cancelled-quantity repacking and actual sandbox full/partial label creation, canonical recovery and replay. Provider-origin callback acceptance is unconfirmed: the simulator acknowledges sends and EC2 access logs show repeated HTTP 401s; only the independently signed diagnostic is persisted. Receiver diagnostics confirm x-ship-signature is missing on both fresh simulator callbacks; a signed control succeeds through the same URL. Shipbubble must confirm sandbox signing behaviour. Actual live routes, wallet funding, physical handover and carrier cancellation/return operational acceptance remain DEC-03 launch gates.",
+      "next_action": "Issue 6 implementation and actual full/partial sandbox booking/recovery are accepted locally. E-T02-010 remains failed: simulator callbacks at 12:42:55Z/12:42:58Z lack x-ship-signature; a signed non-shipment control at 12:45:07Z returns 200. Obtain Shipbubble confirmation and a signed provider-origin sandbox event; keep authentication enforced and do not claim launch verification.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6537,7 +6537,8 @@
         "Unsigned receiver probe \u2014 HTTP 401; independently signed diagnostic \u2014 HTTP 200 / received true",
         "Actual provider simulator for two sandbox parcels \u2014 HTTP 200 / Webhook sent successfully",
         "Owner EC2 all-time intake check at 2026-11-25T11:54:22Z \u2014 one unmatched record, latest 09:21:06Z, corresponding to the independently signed diagnostic",
-        "Owner API logs show repeated HTTP 401s with five-minute retry sequences; only the signed diagnostic returned 200. Fixed rejection diagnostics added to distinguish header, HMAC and payload causes without logging private data."
+        "Owner API logs show repeated HTTP 401s with five-minute retry sequences; only the signed diagnostic returned 200. Fixed rejection diagnostics added to distinguish header, HMAC and payload causes without logging private data.",
+        "Owner logs: fresh simulator callbacks at 12:42:55Z and 12:42:58Z emit shipping.webhook.signature_missing / HTTP 401. Signed non-shipment control through the same URL at 12:45:07Z returns HTTP 200; not provider-sent evidence."
       ],
       "result": "failed",
       "report_paths": [

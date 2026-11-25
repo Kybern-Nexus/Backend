@@ -157,3 +157,39 @@ The preceding backend and frontend deployment workflows both succeeded. The
 public development schema now exposes shipping settings. T-02 remains
 **implemented**, not launch-verified. Actual provider-origin callback acceptance
 remains explicitly unpassed until a valid provider event is durably recorded.
+
+
+### Confirmed rejection reason — 25 November 2026
+
+The deployed receiver recorded `shipping.webhook.signature_missing` for the
+fresh simulator pair, followed by HTTP 401:
+
+- `2026-11-25T12:42:55.708693Z`
+- `2026-11-25T12:42:58.048937Z`
+
+These correlate with the two actual simulator requests. The API saw no
+`x-ship-signature` header; this is not an incorrect digest or payload rejection.
+A fresh independently signed control at `2026-11-25T12:45:07Z` returned HTTP 200
+through the same public HTTPS endpoint. It used the non-shipment event
+`diagnostic.signature_probe`, is classified as ignored, and cannot update a
+shipment. It is deliberately **not** provider-origin acceptance evidence.
+The control proves this route can forward and verify the documented header;
+it does not rule out sender-specific edge rules. The repository contains no
+reverse-proxy header-filtering configuration to inspect. Actual EC2/edge
+configuration has not been inspected directly.
+
+No receiver change is justified to bypass authentication. Ask Shipbubble:
+
+> Our sandbox simulator calls acknowledge “Webhook sent successfully”, but the
+> callbacks received at https://api-dev.martsplaza.com/api/v1/integrations/shipbubble/webhook
+> at 12:42:55Z and 12:42:58Z on 25 November 2026 have no x-ship-signature header.
+> Our API consequently returns HTTP 401. A separate control request containing
+> the documented HMAC-SHA512 header reaches the same endpoint and returns 200.
+> Does your sandbox simulator sign callbacks? Please confirm the outgoing
+> header name and signing contract, and inspect delivery for those timestamps.
+> Does live delivery use the same documented contract? Please provide a signed
+> sandbox event or the supported authenticated alternative. We cannot disable
+> signature validation. No API key or customer data is included in this report.
+
+Provider-sent signed callback acceptance remains pending. Canonical polling
+provides missed-event recovery, but does not substitute for that acceptance.
