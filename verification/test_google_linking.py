@@ -1,6 +1,7 @@
 """Explicit linking must prove the local password; Google email alone is insufficient."""
 
 # ruff: noqa: F401, F811
+import os
 from datetime import timedelta
 from uuid import uuid4
 
@@ -268,3 +269,145 @@ def test_confirmation_cannot_switch_away_from_the_account_shown_in_the_form(
     with b["factory"]() as db:
         assert db.get(OAuthIdentity, subject) is None
     assert b["client"].get("/api/v1/auth/session").status_code == 401
+
+
+@pytest.mark.skipif(
+    os.environ.get("MARTSPLAZA_GOOGLE_LINK_PROXY") != "1",
+    reason="Opt-in real Next proxy acceptance requires the built sibling Frontend repository",
+)
+def test_real_next_proxy_completes_the_database_backed_link_and_cookie_session(
+    browser, monkeypatch, browser_redis_lifespan
+):
+    import os
+    import socket
+    import subprocess
+    import tempfile
+    import threading
+    import time
+    from pathlib import Path
+    from urllib.request import urlopen
+
+    import httpx
+    import uvicorn
+
+    b = browser
+    origin = "http://127.0.0.1:3011"
+    monkeypatch.setattr(oauth.settings, "FRONTEND_URL", origin)
+    monkeypatch.setattr(
+        oauth.settings, "CORS_ORIGINS", [*oauth.settings.CORS_ORIGINS, origin]
+    )
+    subject = challenge(b, monkeypatch)
+    for port in (3011, 8810):
+        with socket.socket() as probe:
+            assert probe.connect_ex(("127.0.0.1", port)) != 0, (
+                "Refusing to reuse an existing server"
+            )
+    b["app"].router.lifespan_context = browser_redis_lifespan
+    server = uvicorn.Server(
+        uvicorn.Config(
+            b["app"],
+            host="127.0.0.1",
+            port=8810,
+            log_config=None,
+            access_log=False,
+            log_level="error",
+        )
+    )
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    root = Path(__file__).resolve().parents[2] / "Frontend"
+    node = os.environ.get("MARTSPLAZA_NODE_BINARY", "node")
+    front = None
+    try:
+        with tempfile.TemporaryFile() as log:
+            front = subprocess.Popen(
+                [
+                    node,
+                    "node_modules/next/dist/bin/next",
+                    "start",
+                    "--hostname",
+                    "127.0.0.1",
+                    "--port",
+                    "3011",
+                ],
+                cwd=root,
+                env={
+                    **os.environ,
+                    "API_INTERNAL_URL": "http://127.0.0.1:8810",
+                    "SITE_INDEXING_ENABLED": "false",
+                },
+                stdout=log,
+                stderr=log,
+            )
+            for _ in range(100):
+                assert front.poll() is None, (
+                    "Frontend exited before real proxy acceptance"
+                )
+                try:
+                    with urlopen(
+                        origin + "/api/v1/auth/google/link/pending", timeout=1
+                    ) as response:
+                        if response.status == 200 and server.started:
+                            break
+                except OSError:
+                    pass
+                time.sleep(0.2)
+            else:
+                raise AssertionError("Real frontend/API bridge did not become ready")
+            jar = httpx.Cookies()
+            for name, value in b["client"].cookies.items():
+                jar.set(name, value, domain="127.0.0.1", path="/")
+            with httpx.Client(
+                base_url=origin, headers={"Origin": origin}, cookies=jar, timeout=15
+            ) as client:
+                pending = client.get(BASE + "/pending")
+                assert (
+                    pending.status_code == 200 and pending.json()["email"] == b["email"]
+                )
+                assert pending.headers["cache-control"] == "no-store, private"
+                assert client.get("/api/v1/auth/session").status_code == 401
+                headers = csrf(client)
+                completed = client.post(
+                    BASE + "/complete",
+                    headers=headers,
+                    json={
+                        "email": b["email"],
+                        "password": PASSWORD,
+                        "acknowledged": True,
+                    },
+                )
+                assert completed.status_code == 200 and completed.json() == {
+                    "connected": True
+                }
+                assert (
+                    "access" not in completed.json()
+                    and "refresh" not in completed.json()
+                )
+                cookies = completed.headers.get_list("set-cookie")
+                assert any(
+                    "access=" in value and "HttpOnly" in value for value in cookies
+                )
+                assert any(
+                    "refresh=" in value and "HttpOnly" in value for value in cookies
+                )
+                assert any(
+                    "google_link=" in value and "Max-Age=0" in value
+                    for value in cookies
+                )
+                session = client.get("/api/v1/auth/session")
+                assert session.status_code == 200 and session.json()["user_data"][
+                    "id"
+                ] == str(b["id"])
+                assert client.get(BASE + "/pending").json() == {"pending": False}
+            with b["factory"]() as db:
+                assert db.get(OAuthIdentity, subject).user_id == b["id"]
+    finally:
+        if front is not None:
+            front.terminate()
+            try:
+                front.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                front.kill()
+                front.wait()
+        server.should_exit = True
+        thread.join(timeout=10)

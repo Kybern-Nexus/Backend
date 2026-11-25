@@ -252,3 +252,19 @@ def test_remote_digest_update_preserves_private_env_and_fails_atomically(
         "MARTSPLAZA_IMAGE=old-image", "MARTSPLAZA_IMAGE=" + image
     )
     assert path.stat().st_mode & 0o777 == 0o600
+
+
+def test_service_health_commands_use_runner_supported_argument_quotes():
+    services = workflow()["jobs"]["verify"]["services"]
+    assert set(services) >= {
+        "postgres",
+        "redis",
+        "rabbitmq",
+        "elasticsearch",
+        "mailpit",
+    }
+    for service in services.values():
+        options = service["options"]
+        command = re.search(r'--health-cmd\s+("[^"]+"|\S+)', options)
+        assert command and not command[1].startswith("'")
+        assert "--health-timeout" in options and "--health-retries" in options

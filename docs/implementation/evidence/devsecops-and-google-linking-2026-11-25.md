@@ -110,3 +110,37 @@ Final displayed-account binding check: **13 Google-link tests pass**, including
 a second-tab/account-context mismatch rejection; the email is carried automatically
 from the server-provided form and is never used as caller-selected authority. The
 rebuilt Next application and all **9 Chromium journeys** pass with that wire contract.
+
+
+## First hosted run and real proxy correction
+
+The initial backend run `45659333403` passed its hosted dependency audit and
+history-secret checks, but failed service initialization before tests: GitHub's
+runner did not interpret single-quoted multiword Docker health commands. Redis,
+RabbitMQ and Elasticsearch health commands now use runner-supported double
+quotes; Mailpit readiness was exercised locally and added. Build/deploy remained
+blocked. This run is not a full-suite or deployment pass.
+
+The first frontend run `45659585754` was cancelled before publication after
+review found its cookie allowlist lacked the new linking credential. Both
+`mp_dev_google_link` and `__Host-google_link` are now forwarded explicitly.
+Ten production-Next tests pass, including a native HTTP test through the actual
+frontend proxy, both cookie variants, private cache headers, Set-Cookie forwarding
+and credential-free public image caching. Those requests are not page-intercepted.
+
+An additional opt-in **real Next -> FastAPI -> isolated PostgreSQL** acceptance
+passed in 5.88 seconds: the real callback-created challenge was recognized through
+the proxy, password/CSRF confirmation attached the identity, new HttpOnly cookies
+returned through the proxy, and a subsequent real session read identified the
+same user. Only Google's upstream identity assertion was simulated; no Google
+account consent or provider operation occurred.
+
+```sh
+TEST_DB_PORT=55440 TEST_DB_PASSWORD=ci_only MARTSPLAZA_GOOGLE_LINK_PROXY=1 MARTSPLAZA_NODE_BINARY=/workspace/.tools/node-v24.22.0-linux-x64/bin/node PYTHONDONTWRITEBYTECODE=1 MARTSPLAZA_INTEGRATION_TESTS=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_google_linking.py::test_real_next_proxy_completes_the_database_backed_link_and_cookie_session --tb=short
+```
+
+This cross-repository test is opt-in because hosted repository checkouts do not
+contain the private sibling repository. It was run locally, not silently assumed
+passed from mocks. Frontend CI includes the native proxy contract and backend CI
+includes the thirteen database-backed linking cases. Corrected hosted runs remain
+required before recording deployment acceptance.

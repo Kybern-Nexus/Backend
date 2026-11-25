@@ -30,7 +30,7 @@ jobs:
       redis:
         image: redis:7
         ports: ["6379:6379"]
-        options: --health-cmd 'redis-cli ping' --health-interval 5s --health-timeout 5s --health-retries 10
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
       rabbitmq:
         image: rabbitmq:4.1.6-management-alpine
         env:
@@ -38,7 +38,7 @@ jobs:
           RABBITMQ_DEFAULT_PASS: ci_only
           RABBITMQ_DEFAULT_VHOST: martsplaza_verify
         ports: ["5672:5672"]
-        options: --health-cmd 'rabbitmq-diagnostics -q ping' --health-interval 10s --health-timeout 5s --health-retries 15
+        options: --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 10s --health-timeout 5s --health-retries 15
       elasticsearch:
         image: docker.elastic.co/elasticsearch/elasticsearch:8.19.5
         env:
@@ -46,10 +46,11 @@ jobs:
           xpack.security.enabled: "false"
           ES_JAVA_OPTS: -Xms512m -Xmx512m
         ports: ["9200:9200"]
-        options: --health-cmd 'curl -fsS http://localhost:9200/_cluster/health' --health-interval 10s --health-timeout 5s --health-retries 20 --memory 1536m
+        options: --health-cmd "curl -fsS http://localhost:9200/_cluster/health" --health-interval 10s --health-timeout 5s --health-retries 20 --memory 1536m
       mailpit:
         image: axllent/mailpit:v1.27.10
         ports: ["1025:1025", "8025:8025"]
+        options: --health-cmd "/mailpit readyz" --health-interval 5s --health-timeout 3s --health-retries 12
     env:
       TEST_DB_PASSWORD: ci_only
       TEST_BROKER_URL: amqp://verify:ci_only@127.0.0.1:5672/martsplaza_verify

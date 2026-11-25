@@ -6571,7 +6571,8 @@
         "Both complete-history scans and leaking/clean/removed-history canaries pass after exact reviewed public-example fingerprints",
         "Full initial backend/broker run: 2329 passed, 11 failed, 3 opt-in skips; failed categories remediated in 141 passing focused checks",
         "Frontend: 40 Node tests, clean empty lint baseline, types, Next/Vinext builds and 9 Chromium journeys passed",
-        "Old local development image rejected by real Trivy; no clearance of new candidate is claimed before its hosted gate"
+        "Old local development image rejected by real Trivy; no clearance of new candidate is claimed before its hosted gate",
+        "First hosted backend audit/history checks passed; verification blocked at container initialization by single-quote health commands. Commands corrected and readiness contract verified; no deployment pass claimed."
       ],
       "result": "passed",
       "report_paths": [
@@ -6589,7 +6590,8 @@
         "Final 141-test remediation suite includes 12 Google-link cases: normal/repeat sign-in, CSRF, bad password, browser/expiry/consent/account/email guards, cancellation, concurrency and populated downgrade refusal",
         "38 initial identity/link HTTP checks passed; 9 production-browser journeys include successful linking, fixed private error and cancellation",
         "Fresh migration chain and empty linking downgrade/re-upgrade passed; completed audit evidence blocks downgrade",
-        "Final displayed-account wire contract: 13 Google-link tests passed, including wrong-form email rejection; Next rebuild and all 9 Chromium journeys pass"
+        "Final displayed-account wire contract: 13 Google-link tests passed, including wrong-form email rejection; Next rebuild and all 9 Chromium journeys pass",
+        "After fixing the frontend credential allowlist: 10 production-Next tests pass, including actual HTTP proxy/secure-cookie-variant/cache boundaries; real Next/FastAPI/PostgreSQL confirmation and HttpOnly session read pass in 5.88s."
       ],
       "result": "passed",
       "report_paths": [
