@@ -1,7 +1,9 @@
 # Payluk buyer refunds and withdrawals
 
-18 November 2026. Fixed checklist item 2. Staging-only and default off; this is
-implementation evidence, not acceptance of a production financial contract.
+Updated 26 November 2026. Fixed checklist item 2. The same runtime handles
+test/live keys and configured endpoints. Capability/policy acceptance is recorded
+in [the meeting decisions](payluk-meeting-confirmations-2026-11-26.md); actual
+provider execution and bank receipt remain separately evidenced.
 
 Approved refunds credit the buyer's provider-held wallet. Bank details are not
 needed to receive that credit. `/account/wallet` shows verified available funds,
@@ -42,9 +44,13 @@ approval, a redirect or an aggregate provider balance.
 7. A committed execution fence permits one payout submission. Timeouts use
    canonical history, never another blind payout. Fee/beneficiary/identity changes
    require review. Unsubmitted quotes expire; unknown outcomes keep funds reserved.
-   Successful payouts remain monitored for 30 days. A later reversal/discrepancy
-   preserves the original receipt and cannot create unverified available cash.
-   Encrypted observations retain the preceding quote and success evidence too.
+   Successful payouts remain monitored for 30 days. Fully matched canonical failures
+   restore the bank amount plus its quoted withdrawal fee. A later matching reversal
+   preserves the original paid receipt and restores that same gross amount once.
+   Missing/stale/future evidence or changed bank, fee, account or operation stays
+   under review with the reservation held. Encrypted observations retain the quote,
+   original success and return evidence. Neither a webhook nor a POST acknowledgement
+   can release a wallet reservation. This does not refund the original purchase fee.
 
 Withdrawal requests serialize on the buyer row, so parallel requests cannot
 spend the same credit. Provider calls run after database transactions commit.
@@ -52,27 +58,31 @@ Recovery uses the existing worker, outbox, deadlines and reconciliation sweep.
 
 ## Explicit exceptions and fixed checklist ownership
 
-- **Item 2 — original fee policy amended:** newly disclosed voluntary refunds
-  retain the actual original fee after exact buyer confirmation. A ₦10,000 scope
-  with ₦200 fee and no collected commission has a ₦9,800 wallet entitlement.
-  Protected seller-fault and legacy refunds still owe their full original
-  entitlement; actual credit and outstanding shortfall stay separate. The
-  seller-fault funding route is unresolved. See [current fee policy](refund-fee-policy.md).
-- **Item 4 — provider contract:** partial item/quantity refunds while the remaining
-  escrow stays held, refunds after seller release, OTP/approval requirements,
-  exact fee/finality/reversal semantics and production custody require explicit
-  partner acceptance. Such sources are retained for review, not silently executed
-  as a full refund or SPLIT. These remain limitations of the whole integration.
-- **Item 5 — lifecycle acceptance:** no real bank withdrawal has been claimed as
-  tested. Synthetic PostgreSQL/provider-contract checks are distinct from a
-  provider-backed MartsPlaza order lifecycle and production readiness.
+- **Item 2:** [original-fee seller cash supplements](payluk-refund-funding.md) now
+  have a merchant fee-review/consent flow, reserved proceeds, original buyer
+  cash verification and late-reversal holds. Post-release refund funding and
+  retained-commission seller-fault funding remain application work. Already
+  accepted same-store credit and historical paid terms must not be double-paid or
+  rewritten. Original payment fees remain distinct from returned bank payout fees.
+- **Item 4:** the owner's meeting confirmations establish custody, item isolation,
+  any-amount wallet transfers, bank minimum and failed-payout fee return. These are
+  not unanswered provider questions. Mapping capabilities into application workers
+  remains items 2/3; rate-plan details remain an operational follow-up.
+- **Item 5:** changed failed/reversed cash paths have local PostgreSQL acceptance
+  with synthetic provider I/O. Actual provider-backed failure/reversal exercises
+  remain to be recorded. Earlier valid unchanged lifecycle evidence is preserved;
+  no real bank receipt is inferred from a local test or provider acknowledgement.
+
+Historical `review` rows are not automatically rewritten or released by this
+migration. Their holds and evidence remain available for controlled reconciliation.
 
 ## Development
 
-Apply migrations through the current head (`c03l20261118l`). The new environment setting is
+Run `alembic upgrade head`, including `c02a20261126a` for verified reversal states
+and immutable history. The compatibility-named environment setting is
 `PAYLUK_STAGING_BUYER_WALLET_ENABLED=false`; Compose maps
 `MP_PAYLUK_STAGING_BUYER_WALLET_ENABLED=false` to API/worker/dispatcher.
-Existing test credentials, merchant scope, encryption/profile keys and capture/
+Matching environment credentials, merchant scope, encryption/profile keys and capture/
 reconciliation prerequisites still apply. No credentials are committed.
 
 Automated checks are `verification/test_buyer_wallet_contracts.py` and

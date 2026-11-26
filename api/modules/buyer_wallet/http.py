@@ -37,10 +37,10 @@ def enabled():
         reject("Buyer wallet is awaiting payment-provider activation", 503)
 
 
-def recent(request):
+def recent(request, action="changing withdrawal details"):
     age = utcnow() - request.state.browser_session.authenticated_at
     if not timedelta(0) <= age <= timedelta(minutes=15):
-        reject("Sign in again before changing withdrawal details", 403)
+        reject(f"Sign in again before {action}", 403)
 
 
 def bank_dto(row):

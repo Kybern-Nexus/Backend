@@ -10,7 +10,9 @@ def digest(value):
     return sha256(canonical(value).encode()).hexdigest()
 
 
-def credit(data, *, token, customer_id, expected_minor, merchant_id=None, environment="test"):
+def credit(
+    data, *, token, customer_id, expected_minor, merchant_id=None, environment="test"
+):
     """Only the exact successful escrow credit is spendable; fee is not cash."""
     if environment not in {"test", "live"} or not isinstance(data, dict):
         raise ValueError("Invalid wallet credit")

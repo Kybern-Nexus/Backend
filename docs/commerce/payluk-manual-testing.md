@@ -142,6 +142,7 @@ No launch fee policy is changed by this test assumption.
 | Seller bank setup | `/seller/payouts`: consent, bank name resolution, confirmation | Bank-only eligibility is assessed from current evidence; this is not identity/CAC approval or a bank receipt |
 | Supported seller release/payout | Receipt for the supported complete standard escrow; merchant proceeds fee quote and explicit withdrawal confirmation | Exact canonical outcomes are mandatory; partial scope, fee/net conflict and company commission routing may remain under review |
 | Return/dispute UI | Buyer order and merchant case workflow | Local dispute hold is not a confirmed remote Payluk freeze |
+| Seller-funded original-fee cash balance | `/seller/proceeds` or `/seller/payouts`: review the actual transfer fee, confirm once, then check the original buyer wallet | Requires eligible released seller proceeds, a protected original partial refund and current worker/dispatcher; [detailed test flow](payluk-refund-funding.md). New canonical receipt shapes need provider acceptance; unknown outcomes remain held. |
 | Optional same-store credit | Eligible seller-owed protected-refund shortfall | Not cash; redeeming it through this new Payluk checkout is deliberately blocked pending the local payment/credit integration |
 
 For a seller-fault refund, any uncredited fee shortfall remains owed. Do not mark
@@ -159,8 +160,9 @@ not silently forfeited. Bank withdrawal fees are separate from original fees.
 - Changed local bank/failure/custody mappings and unconfirmed plan/capacity limits. Bank
   resolution/confirmation is the approved launch eligibility policy; extra
   identity/CAC checks are not Payluk's universal withdrawal requirement.
-- Protected below-minimum cash fee supplements, partial refunds or refunds after
-  release until the local any-amount wallet/funding and split integrations are implemented and verified.
+- Post-release seller funding, retained collected commission funding and independent
+  partial-quantity refund/split execution. Original-fee cash supplements now have a
+  merchant flow to exercise; their actual provider acceptance is still unrecorded.
 - The new seller-requested Payluk notification/24-hour release path and exact
   item-isolation mapping. Current three-day local checks are not the adopted process.
 

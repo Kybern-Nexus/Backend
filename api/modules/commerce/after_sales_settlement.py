@@ -129,6 +129,8 @@ def record(
     now=None,
     outcome=None,
     store_credit_grant=None,
+    refund_funding=None,
+    funding_minor=0,
 ):
     now = now or utcnow()
     item = db.get(LedgerItem, UUID(line["item_id"]))
@@ -155,9 +157,13 @@ def record(
         quantity=decimal_quantity(line["refund_quantity"]),
         outcome=outcome or ("repriced" if kind == "revised_price" else "refunded"),
         data={
-            "seller_deduction_minor": debit,
-            "store_credit_grant_id": str(store_credit_grant.id) if store_credit_grant else None,
-            "cash_payment_confirmed": bool(operation or journal) and store_credit_grant is None,
+            "seller_deduction_minor": debit + funding_minor,
+            **({"wallet_funding_id": str(refund_funding.id)} if refund_funding else {}),
+            "store_credit_grant_id": str(store_credit_grant.id)
+            if store_credit_grant
+            else None,
+            "cash_payment_confirmed": bool(operation or journal)
+            and store_credit_grant is None,
             "line": line,
             "journal_id": str(journal.id) if journal else None,
         },
@@ -166,6 +172,7 @@ def record(
     db.add(fact)
     db.flush()
     from . import store_credit
+
     store_credit.restore(db, order, fact, line)
     if kind == "dispute":
         from .dispute_models import DisputeItem

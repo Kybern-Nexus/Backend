@@ -1,14 +1,18 @@
 """Durable withdrawal fences; an uncertain POST is recovered only by reading."""
 
 from datetime import timedelta
+from decimal import Decimal
+import json
 from uuid import UUID, uuid4
+from fastapi import HTTPException
 
 from sqlalchemy import select
 
 from api.infrastructure import payluk_budget as budget
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import OutboxEvent, utcnow
-from api.infrastructure.payluk_crypto import seal
+from api.infrastructure.payluk_crypto import open_payload, seal
+from api.infrastructure.payluk_financial_evidence import transaction_time
 from api.infrastructure.payluk_json import canonical
 from api.infrastructure.payluk_models import PaylukCustomerBinding
 from api.infrastructure.payluk_order_bindings import credential_scope
@@ -20,7 +24,33 @@ from .models import WalletBank, WalletWithdrawal
 from .provider import WalletAPI
 
 RUN = "buyer_wallet.withdraw"
-DONE = {"failed", "review", "expired", "quoted"}
+DONE = {"failed", "reversed", "review", "expired", "quoted"}
+
+
+def canonical_time(row, data, config):
+    """A stale terminal snapshot cannot unlock a newer wallet reservation."""
+    now = utcnow()
+    observed = transaction_time(
+        data, earliest=row.submitted_at or row.created_at, now=now
+    )
+    if row.encrypted_record and row.record_digest:
+        previous = json.loads(
+            open_payload(
+                row.encrypted_record,
+                f"payluk:wallet-withdrawal:v1:{row.id}:{row.credential_scope}:{row.record_digest}",
+                config,
+            ),
+            parse_float=Decimal,
+        )
+        if contracts.digest(previous) != row.record_digest:
+            raise ValueError("Prior withdrawal evidence changed")
+        if previous.get("updatedAt") or previous.get("createdAt"):
+            prior = transaction_time(previous, earliest=row.created_at, now=now)
+            if observed < prior:
+                raise ValueError("Stale withdrawal evidence")
+        elif row.paid_at and observed < row.paid_at:
+            raise ValueError("Reversal precedes historical payout")
+    return observed
 
 
 def configure(config):
@@ -133,6 +163,11 @@ async def run(factory, ident, config, *, api=None):
             else "lookup"
         )
         if action in {"quote", "execute"}:
+            try:
+                service.totals(db, user.id, config)
+            except HTTPException:
+                row.state, row.reason = "review", "wallet_reconciliation_required"
+                return
             current = service.binding(db, user, config)
             if (
                 current.id != row.binding_id
@@ -213,7 +248,9 @@ async def run(factory, ident, config, *, api=None):
                 row,
                 utcnow()
                 + timedelta(
-                    seconds=max(7 if error is None else 30, getattr(error, "retry_after", 0))
+                    seconds=max(
+                        7 if error is None else 30, getattr(error, "retry_after", 0)
+                    )
                 ),
             )
             return
@@ -238,10 +275,13 @@ async def run(factory, ident, config, *, api=None):
                 row.quote_version = service.quote_version(row)
                 row.state = "quoted" if row.expires_at > utcnow() else "expired"
             else:
+                observed = canonical_time(row, data, config)
                 if state == "reversed":
-                    row.state, row.reason = "review", "provider_reversal"
+                    if row.paid_at is None:
+                        raise ValueError("Reversal without verified success")
+                    row.state, row.reason = "reversed", "provider_reversal"
                 elif state == "success":
-                    row.state, row.paid_at = "succeeded", row.paid_at or utcnow()
+                    row.state, row.paid_at = "succeeded", row.paid_at or observed
                 elif row.paid_at is not None:
                     row.state, row.reason = "review", "post_success_discrepancy"
                 elif state == "failed":

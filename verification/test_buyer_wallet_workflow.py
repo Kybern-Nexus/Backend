@@ -197,6 +197,7 @@ class API:
                 "amount": Decimal(row.amount_minor) / 100,
                 "fee": Decimal(self.fee) / 100,
                 "status": self.status,
+                "updatedAt": utcnow().isoformat(),
                 "withdrawalDetails": bank,
             }
 
@@ -454,7 +455,7 @@ def test_changed_fee_requires_review_and_preserves_reservation(wallet):
         assert service.totals(db, ctx[2], cfg)["available_minor"] == 878925
 
 
-def test_late_reversal_never_restores_unverified_wallet_cash(wallet):
+def test_canonical_late_reversal_restores_amount_and_fee_once(wallet):
     ctx, cfg, _ = wallet
     ident, _ = request(wallet)
     api = API(wallet, ident)
@@ -477,8 +478,14 @@ def test_late_reversal_never_restores_unverified_wallet_cash(wallet):
     run(wallet, ident, api)
     with ctx[0]() as db:
         row = db.get(WalletWithdrawal, ident)
-        assert row.state == "review" and row.paid_at
-        assert service.totals(db, ctx[2], cfg)["available_minor"] == 878925
+        assert row.state == "reversed" and row.paid_at
+        assert service.totals(db, ctx[2], cfg)["available_minor"] == 980000
+        assert "quoted fee" in service.dto(row)["message"]
+    calls = list(api.calls)
+    run(wallet, ident, api)
+    assert api.calls == calls
+    with ctx[0]() as db:
+        assert service.totals(db, ctx[2], cfg)["available_minor"] == 980000
 
 
 def test_database_rejects_mutating_a_consented_withdrawal(wallet):
@@ -670,3 +677,151 @@ def test_unknown_dispute_write_is_inspected_without_resubmitting(
     with scope[0][0]() as db:
         assert db.get(WalletRefund, scope[2]).state == "credited"
     assert api.calls.count("buyer_dispute") == 1
+
+
+def submitted_withdrawal(wallet):
+    ident, _ = request(wallet)
+    api = API(wallet, ident)
+    run(wallet, ident, api)
+    ctx, cfg, _ = wallet
+    with ctx[0].begin() as db:
+        row = db.get(WalletWithdrawal, ident)
+        service.confirm(
+            db,
+            ctx[2],
+            row.reference,
+            client_id=uuid4(),
+            version=row.quote_version,
+            acknowledged=True,
+            config=cfg,
+        )
+    run(wallet, ident, api)
+    return ident, api
+
+
+def test_canonical_failed_withdrawal_restores_principal_and_fee_once(wallet):
+    ctx, cfg, _ = wallet
+    ident, api = submitted_withdrawal(wallet)
+    api.status = "failed"
+    run(wallet, ident, api)
+    with ctx[0]() as db:
+        row = db.get(WalletWithdrawal, ident)
+        assert row.state == "failed" and row.paid_at is None
+        assert row.reserved_minor == 101075 and row.fee_minor == 1075
+        assert service.totals(db, ctx[2], cfg)["available_minor"] == 980000
+        assert "quoted fee" in service.dto(row)["message"]
+    before = list(api.calls)
+    run(wallet, ident, api)
+    assert api.calls == before
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        "missing_time",
+        "stale",
+        "future",
+        "wrong_bank",
+        "wrong_customer",
+        "changed_fee",
+        "without_success",
+    ],
+)
+def test_unverified_reversal_keeps_full_wallet_reservation(wallet, problem):
+    ctx, cfg, _ = wallet
+    ident, api = submitted_withdrawal(wallet)
+    if problem != "without_success":
+        api.status = "success"
+        run(wallet, ident, api)
+    with ctx[0]() as db:
+        row = db.get(WalletWithdrawal, ident)
+        paid_at = row.paid_at
+    api.status = "reversed"
+    original = api.fact
+
+    def bad_record():
+        data = original()
+        if problem == "missing_time":
+            data.pop("updatedAt")
+        if problem == "stale":
+            data["updatedAt"] = (paid_at - timedelta(microseconds=1)).isoformat()
+        if problem == "future":
+            data["updatedAt"] = (utcnow() + timedelta(days=1)).isoformat()
+        if problem == "wrong_bank":
+            data["withdrawalDetails"]["accountNumber"] = "9999999999"
+        if problem == "wrong_customer":
+            data["customerId"] = "0" * 24
+        if problem == "changed_fee":
+            data["fee"] = 0
+        return data
+
+    api.fact = bad_record
+    run(wallet, ident, api)
+    with ctx[0]() as db:
+        row = db.get(WalletWithdrawal, ident)
+        assert row.state == "review" and row.paid_at == paid_at
+        assert service.totals(db, ctx[2], cfg)["available_minor"] == 878925
+    assert api.calls.count("execute") == 1
+
+
+def test_verified_reversal_prevents_destructive_downgrade_and_history_rewrite(wallet):
+    import importlib.util
+    from pathlib import Path
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy.exc import DBAPIError
+
+    ctx, _, _ = wallet
+    ident, api = submitted_withdrawal(wallet)
+    api.status = "success"
+    run(wallet, ident, api)
+    api.status = "reversed"
+    run(wallet, ident, api)
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "api/v1/database/migrations/versions/c02a20261126a_wallet_reversals.py"
+    )
+    spec = importlib.util.spec_from_file_location("wallet_reversal_migration", path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    with ctx[0].begin() as db:
+        with pytest.raises(DBAPIError), db.begin_nested():
+            db.get(WalletWithdrawal, ident).state = "succeeded"
+            db.flush()
+        with pytest.raises(DBAPIError), db.begin_nested():
+            with Operations.context(MigrationContext.configure(db.connection())):
+                migration.downgrade()
+
+
+def test_wallet_reversal_migration_roundtrip_preserves_a_paid_withdrawal(wallet):
+    import importlib.util
+    from pathlib import Path
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    ctx, cfg, _ = wallet
+    ident, api = submitted_withdrawal(wallet)
+    api.status = "success"
+    run(wallet, ident, api)
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "api/v1/database/migrations/versions/c02a20261126a_wallet_reversals.py"
+    )
+    spec = importlib.util.spec_from_file_location("wallet_return_roundtrip", path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    with ctx[0].begin() as db:
+        before = service.dto(db.get(WalletWithdrawal, ident))
+        with Operations.context(MigrationContext.configure(db.connection())):
+            migration.downgrade()
+            migration.upgrade()
+        assert (
+            service.dto(db.get(WalletWithdrawal, ident, populate_existing=True))
+            == before
+        )
+        assert service.totals(db, ctx[2], cfg)["available_minor"] == 878925
+    api.status = "reversed"
+    run(wallet, ident, api)
+    with ctx[0]() as db:
+        assert db.get(WalletWithdrawal, ident).state == "reversed"
+        assert service.totals(db, ctx[2], cfg)["available_minor"] == 980000

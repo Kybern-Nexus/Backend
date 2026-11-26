@@ -34,7 +34,9 @@ class WalletAPI(StagingAPI):
         }
         if status == "SPLIT":
             if seller_amount_minor is None or buyer_amount_minor is None:
-                raise ValueError("Split dispute resolution requires seller and buyer amounts")
+                raise ValueError(
+                    "Split dispute resolution requires seller and buyer amounts"
+                )
             fields["sellerAmount"] = major_units(seller_amount_minor)
             fields["buyerAmount"] = major_units(buyer_amount_minor)
         return await self._request(
@@ -98,3 +100,35 @@ class WalletAPI(StagingAPI):
 
     async def history(self, customer_id, reference):
         return (await self.transaction(reference, customer_id=customer_id)).data
+
+    async def customer(self, customer_id):
+        from api.infrastructure.payluk_api import identifier
+
+        return await self._request("GET", "/v1/customer/get/" + identifier(customer_id))
+
+    async def verify_phone(self, customer_id, phone):
+        import re
+
+        if not isinstance(phone, str) or not re.fullmatch(r"0[789]\d{9}", phone):
+            raise ValueError("Invalid recipient phone")
+        return await self._request(
+            "GET", "/v1/payment/verify-phone/" + phone, customer_id=customer_id
+        )
+
+    async def transfer_intent(self, customer_id, reference, amount_minor, recipient):
+        if type(amount_minor) is not int or amount_minor < 1:
+            raise ValueError("Positive integer kobo required")
+        body = {
+            "amount": Decimal(major_units(amount_minor)),
+            "reference": reference,
+            "transactionType": "wallet_transfer",
+            "currency": "NGN",
+            "walletDetails": recipient,
+        }
+        return await self._request(
+            "POST",
+            "/v1/payment/create-intent",
+            customer_id=customer_id,
+            content=canonical(body).encode(),
+            json_content=True,
+        )

@@ -473,3 +473,66 @@ def test_parallel_confirmation_reserves_only_once(quote_scope):
             db.scalars(select(PayoutRequest).where(PayoutRequest.store_id == s.ctx[3]))
         )
         assert len(payouts_created) == 1 and payouts_created[0].amount_minor == 101075
+
+
+@pytest.mark.parametrize("terminal", ["failed", "reversed"])
+def test_canonical_payout_return_restores_principal_and_fee_once(quote_scope, terminal):
+    from api.modules.commerce.payout_adapters import execute
+    from api.modules.commerce.ledger_models import LedgerJournal
+    from sqlalchemy import func
+
+    s = quote_scope
+    with s.factory() as db:
+        initial = int(
+            ledger.merchant_summary(db, db.get(User, s.ctx[1]))["available_minor"]
+        )
+    quoted = prepare_quote(s)
+    with s.factory.begin() as db:
+        result = quotes.confirm(
+            db,
+            db.get(User, s.ctx[1]),
+            UUID(quoted["id"]),
+            quoted["quote_version"],
+            uuid4(),
+            True,
+            s.cfg,
+        )
+    if terminal == "failed":
+
+        async def fail(reference, **kwargs):
+            s.api.verifies += 1
+            s.api.records[reference].update(
+                status="failed", updatedAt=utcnow().isoformat()
+            )
+            return CanonicalRecord({"message": "Rejected"})
+
+        s.api.verify_payment = fail
+    adapter = PaylukPayoutAdapter(s.cfg, adapter=s.api, session_factory=s.factory)
+    first = asyncio.run(execute(s.factory, UUID(result["id"]), adapter))
+    if terminal == "reversed":
+        assert first["state"] == "succeeded"
+        s.api.records[result["reference"]].update(
+            status="reversed", updatedAt=utcnow().isoformat()
+        )
+        first = asyncio.run(
+            execute(s.factory, UUID(result["id"]), adapter, lookup_only=True)
+        )
+    assert first["state"] == terminal
+    assert first["returned_minor"] == 101075 and not first["reconciliation_required"]
+    with s.factory() as db:
+        assert (
+            int(ledger.merchant_summary(db, db.get(User, s.ctx[1]))["available_minor"])
+            == initial
+        )
+        journals = db.scalar(select(func.count()).select_from(LedgerJournal))
+    repeated = asyncio.run(
+        execute(s.factory, UUID(result["id"]), adapter, lookup_only=True)
+    )
+    assert repeated["state"] == terminal
+    with s.factory() as db:
+        assert db.scalar(select(func.count()).select_from(LedgerJournal)) == journals
+        assert (
+            int(ledger.merchant_summary(db, db.get(User, s.ctx[1]))["available_minor"])
+            == initial
+        )
+    assert s.api.creates == 1 and s.api.verifies == 1

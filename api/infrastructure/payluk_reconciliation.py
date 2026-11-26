@@ -88,6 +88,8 @@ def sweep(factory, config, *, limit=25, now=None):
         with factory.begin() as db:
             count += sweep_commission_polls(db, config, limit=min(limit, 100), now=now)
     with factory.begin() as db:
+        from api.modules.buyer_wallet.funding_runner import sweep as sweep_funding
+        count += sweep_funding(db, config, limit=min(limit, 100), now=now)
         from api.modules.buyer_wallet.runner import sweep as sweep_wallet
         count += sweep_wallet(db, config, limit=min(limit, 100), now=now)
         from api.modules.buyer_wallet.refunds import sweep as sweep_wallet_refunds

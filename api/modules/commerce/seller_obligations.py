@@ -30,14 +30,15 @@ def assess(db, store_id, seller_id):
                     OR u.consumed+u.reserved>g.amount_minor),false) AS invalid
             FROM grants g LEFT JOIN usage u ON u.id=g.id
         ), refunds AS (
-            SELECT r.expected_minor-r.credited_minor-coalesce(g.amount_minor,0) AS pending,
-                (r.state='review' OR (r.credited_minor>0 AND
+            SELECT r.expected_minor-r.credited_minor-coalesce(g.amount_minor,0)-coalesce(f.amount_minor,0) AS pending,
+                (r.state='review' OR f.reconciliation_required_at IS NOT NULL OR (r.credited_minor>0 AND
                     (w.id IS NULL OR w.journal_id IS NULL OR w.amount_minor<>r.credited_minor))) AS invalid
             FROM buyer_wallet_refunds r
             JOIN commerce_checkout_orders o ON o.id=r.order_id
             JOIN payluk_order_bindings b ON b.attempt_id=r.attempt_id
             JOIN payluk_customer_bindings s ON s.id=b.seller_binding_id
             LEFT JOIN grants g ON g.refund_id=r.id
+            LEFT JOIN buyer_refund_funding f ON f.refund_id=r.id AND f.state='credited'
             LEFT JOIN buyer_wallet_credits w ON w.refund_id=r.id
             WHERE o.store_id=:store_id AND s.user_id=:seller_id
         )

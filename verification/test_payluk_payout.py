@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import timedelta
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -25,7 +26,7 @@ def payout_case():
         "bankName": "Bank",
     }
     request = PayoutSubmission(
-        "payluk", "WD-recovery", 1000000, 0, 1000000, "NGN", f"payluk:bank:{uuid4()}"
+        "payluk", "WD-recovery", 1001075, 1075, 1000000, "NGN", f"payluk:bank:{uuid4()}"
     )
     cfg = SimpleNamespace(
         PAYLUK_VERIFICATION_TIMEOUT_SECONDS=1,
@@ -51,7 +52,7 @@ def payout_case():
                 "creditType": "debit",
                 "currency": "NGN",
                 "amount": 10000,
-                "fee": 0,
+                "fee": Decimal("10.75"),
                 "status": "success",
                 "customerId": "c" * 24,
                 "withdrawalDetails": bank.copy(),
@@ -104,9 +105,9 @@ def test_exact_canonical_withdrawal_is_required(payout_case, action, state):
         else adapter.lookup(request.reference)
     )
     assert result.outcome == ("succeeded" if state == "success" else state)
-    assert (
-        result.returned_minor is None
-    )  # No invented return of cash on failure/reversal.
+    assert result.returned_minor == (
+        request.amount_minor if state in {"failed", "reversed"} else None
+    )
     assert result.bank_net_minor == request.bank_net_minor
     assert api.transaction.await_count == (2 if action == "submit" else 1)
     api.transaction.assert_awaited_with(request.reference, customer_id="c" * 24)
@@ -135,9 +136,13 @@ def test_exact_canonical_withdrawal_is_required(payout_case, action, state):
         {"withdrawalDetails": {"bankCode": "044", "accountNumber": "9999999999"}},
     ],
 )
-def test_wrong_or_incomplete_bank_receipt_never_completes(payout_case, action, change):
+@pytest.mark.parametrize("state", ["success", "failed", "reversed"])
+def test_wrong_or_incomplete_bank_receipt_never_completes(
+    payout_case, action, change, state
+):
     adapter, api, request, _, record = payout_case
     data = record().data
+    data["status"] = state
     data.update(change)
     api.transaction.side_effect = None
     api.transaction.return_value = CanonicalRecord(data)

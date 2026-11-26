@@ -278,7 +278,8 @@ async def run(factory, ident, config, *, api=None):
                     or data["totalQuantity"] != 1
                     or data.get("buyerId", expected.buyer_id) != expected.buyer_id
                     or data.get("sellerId", expected.seller_id) != expected.seller_id
-                    or data.get("environment", expected.environment) != expected.environment
+                    or data.get("environment", expected.environment)
+                    != expected.environment
                     or (
                         "merchantId" in data
                         and (

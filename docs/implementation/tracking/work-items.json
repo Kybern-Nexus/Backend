@@ -1482,7 +1482,9 @@
         "E-C02-035",
         "E-C02-036",
         "E-C02-037",
-        "E-C02-038"
+        "E-C02-038",
+        "E-C02-039",
+        "E-C02-040"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1674,10 +1676,26 @@
         "api/v1/database/migrations/versions/c03s20261119c_payluk_environment_scope.py",
         "verification/test_payluk_environment_migration.py",
         "docs/commerce/payluk-runtime-configuration.md",
-        "docs/commerce/payluk-meeting-confirmations-2026-11-26.md"
+        "docs/commerce/payluk-meeting-confirmations-2026-11-26.md",
+        "api/infrastructure/payluk_payout.py",
+        "api/v1/database/migrations/versions/c02a20261126a_wallet_reversals.py",
+        "verification/test_payluk_payout_quotes.py",
+        "docs/implementation/evidence/payluk-withdrawal-returns-2026-11-26.md",
+        "api/modules/buyer_wallet/funding.py",
+        "api/modules/buyer_wallet/funding_models.py",
+        "api/modules/buyer_wallet/funding_runner.py",
+        "api/modules/buyer_wallet/funding_http.py",
+        "api/modules/buyer_wallet/transfers.py",
+        "api/v1/database/migrations/versions/c02b20261126b_refund_funding.py",
+        "verification/test_refund_funding.py",
+        "verification/test_refund_funding_contracts.py",
+        "docs/commerce/payluk-refund-funding.md",
+        "docs/implementation/evidence/payluk-refund-funding-2026-11-26.md",
+        "frontend:components/commerce/refund-funding.tsx",
+        "frontend:e2e/refund-funding.spec.ts"
       ],
       "blocker": "",
-      "next_action": "Provider meeting/capability decisions are accepted in E-C02-038; implement the approved seller-requested Payluk 24-hour notice/release mapping, single-escrow item isolation/multi-line payment, actual local waitlist waiver, any-amount seller-funded wallet supplements/post-release recovery, retained commission with seller-fault funding and failed-payout gross/fee restoration. Preserve existing durable idempotency/canonical guards and accepted old terms. Existing fixed items 2/3 own this work; item 5 validates changed paths. Rate-plan detail is an operational follow-up, not a blanket provider-reply blocker.",
+      "next_action": "Original-fee seller cash supplements have scoped local acceptance in E-C02-040; canonical failed/reversed withdrawal gross restoration is in E-C02-039. Finish item 2 post-release seller funding and retained collected commission at seller cost. Finish item 3 adopted seller-requested Payluk 24-hour notice/release mapping, single-escrow item isolation/multi-line payment and actual local waitlist waiver/commission cash effects. Item 5 records actual provider acceptance of changed paths. Preserve original receipts, accepted credit, durable idempotency/canonical guards and historical paid terms. Meeting confirmations in E-C02-038 are accepted; rate-plan detail is an operational follow-up, not a blanket provider-reply blocker.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2028,8 +2046,8 @@
         "../Frontend/components/seller/MerchantVerification.tsx",
         "../Frontend/components/seller/MerchantBankSetup.tsx"
       ],
-      "blocker": "Revised release/waiver and failed-payout fee-return paths need application implementation/alignment and executed acceptance. Item-dispute and payout/refund capabilities are owner-confirmed; do not retain them as unanswered provider questions. Physical delivery/partial handover and operational dependencies remain with T-02/DEC-03/DEC-06.",
-      "next_action": "Keep existing full-standard release, bank-only eligibility, exact payout quote/consent and read-only recovery evidence. Implement the approved seller-requested Payluk buyer-notice/24-hour path and single-escrow item isolation, plus actual local commission/waiver cash effects. Native waiver is not supplied; the remediation is our work. Verify changed canonical claim/credit and failed-payout amount-plus-fee outcomes. Old three-day acceptance is retained as superseded history, not current proof.",
+      "blocker": "Revised release/waiver paths need application implementation/alignment and executed acceptance; failed/reversed withdrawal gross restoration has scoped local evidence in C-02, with provider exercise still pending. Item-dispute and payout/refund capabilities are owner-confirmed; do not retain them as unanswered provider questions. Physical delivery/partial handover and operational dependencies remain with T-02/DEC-03/DEC-06.",
+      "next_action": "Keep existing full-standard release, bank-only eligibility, exact payout quote/consent and read-only recovery evidence. Implement the approved seller-requested Payluk buyer-notice/24-hour path and single-escrow item isolation, plus actual local commission/waiver cash effects. Native waiver is not supplied; the remediation is our work. Verify changed canonical claim/credit outcomes and perform provider-backed failure/reversal acceptance for the locally tested gross restoration. Old three-day acceptance is retained as superseded history, not current proof.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6834,6 +6852,41 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/shared-feedback-2026-11-26.md"
+      ]
+    },
+    {
+      "id": "E-C02-039",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-26",
+      "revision": "Backend 9566557 plus canonical withdrawal return working tree",
+      "environment": "Isolated loopback PostgreSQL backend_verify and synthetic provider adapters; current official docs read-only",
+      "commands": [
+        "Applied c02a20261126a only to isolated backend_verify",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_payluk_payout.py verification/test_payluk_payout_quotes.py verification/test_buyer_wallet_workflow.py verification/test_buyer_wallet_contracts.py verification/test_payouts.py verification/test_payout_execution.py verification/test_durable_payout_dispatch.py --tb=short",
+        "ruff check --config ruff-security.toml api main.py"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-withdrawal-returns-2026-11-26.md"
+      ]
+    },
+    {
+      "id": "E-C02-040",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-26",
+      "revision": "Backend 9566557 and Frontend 50f4239 plus original-fee refund funding working tree",
+      "environment": "Isolated PostgreSQL backend_verify/Redis; synthetic provider I/O; real cookie HTTP and desktop/mobile component browser fixtures; no provider writes or deployment",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_refund_funding.py verification/test_refund_funding_contracts.py verification/test_payluk_payout.py verification/test_payluk_payout_quotes.py verification/test_buyer_wallet_workflow.py verification/test_buyer_wallet_contracts.py verification/test_payouts.py verification/test_payout_execution.py verification/test_durable_payout_dispatch.py verification/test_store_credit.py verification/test_refund_buyer_fee.py --tb=short: 286 passed, 1 existing opt-in browser skipped",
+        "Final transfer contracts and action-specific recent-auth copy: 20 passed",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:controls: 22 passed",
+        "npm run type-check; npm run lint:baseline; npm run build; npm run build:vinext: passed",
+        "ruff check --config ruff-security.toml api main.py: passed",
+        "Isolated empty c02a/c02b downgrade to r03b20261125c then upgrade head; populated funding downgrade refusal: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-refund-funding-2026-11-26.md"
       ]
     }
   ],

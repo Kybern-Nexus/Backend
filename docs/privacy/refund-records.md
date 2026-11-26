@@ -42,3 +42,14 @@ this implementation does not invent a retention period or publish raw evidence.
 Known commission update processing additionally retains canonical resource identity, source verification/digest, and encrypted failure descriptors when a canonical archive cannot be read. A failure descriptor is review evidence, never a monetary receipt. Queue messages contain local references only; raw provider responses and identifiers are not exported as metric labels or customer-facing names.
 
 Bound commission polling additionally retains the original receipt link, monitoring deadlines, attempt/lease state and an encrypted latest canonical response with its digest and observed timestamp. Queue messages carry only the local poll reference. These are private operational/financial records, not public verification badges or proof of bank settlement; approved archival must preserve the associated monitoring/review evidence.
+
+Seller-funded refund cash additionally retains the immutable original buyer/seller
+binding, approved debt, merchant fee-quote version and explicit confirmation,
+source proceeds reservations, encrypted recipient-resolution checks, and separate
+encrypted canonical debit/credit observations. Late changed outcomes create a
+reconciliation hold while preserving the earlier receipt. Only the original
+public order/refund reference, amounts and safe state messages reach the merchant
+screen; the buyer's provider phone/name and private customer identifiers do not.
+Provider I/O and queue diagnostics exclude these payloads. These records follow
+the same approved financial access, key-management and archival obligations; the
+polling window is not a legal retention/deletion schedule.

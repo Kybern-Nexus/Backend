@@ -74,6 +74,7 @@ handlers = {
     "shipping.track": lambda db, event: None,
     "payluk.commission.poll": payluk_commission_poll,
     "payluk.commission.update": payluk_commission,
+    "buyer_wallet.funding": lambda db, event: None,
     "buyer_wallet.withdraw": lambda db, event: None,
     "buyer_wallet.refund": lambda db, event: None,
     "payluk.settlement.poll": payluk_poll,
@@ -148,6 +149,8 @@ def execute(self, event_id):
             asyncio.run(process_settlement_poll(SessionLocal, event_id))
             from api.infrastructure.payluk_commission_poll import process_event as process_commission_poll
             asyncio.run(process_commission_poll(SessionLocal, event_id))
+            from api.modules.buyer_wallet.funding_runner import process_event as process_funding
+            asyncio.run(process_funding(SessionLocal, event_id))
             from api.modules.buyer_wallet.runner import process_event as process_wallet
             asyncio.run(process_wallet(SessionLocal, event_id))
             from api.modules.buyer_wallet.refunds import process_event as process_wallet_refund

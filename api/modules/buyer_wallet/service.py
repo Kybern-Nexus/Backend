@@ -120,6 +120,29 @@ def totals(db, buyer_id, config):
             WalletCredit.buyer_id == buyer_id, WalletRefund.credential_scope == scope
         )
     )
+    from .funding_models import RefundFunding
+
+    supplementary = (
+        db.scalar(
+            select(func.coalesce(func.sum(RefundFunding.amount_minor), 0)).where(
+                RefundFunding.buyer_id == buyer_id,
+                RefundFunding.credential_scope == scope,
+                RefundFunding.state == "credited",
+            )
+        )
+        or 0
+    )
+    credits += supplementary
+    holds = int(
+        db.scalar(
+            select(func.coalesce(func.sum(RefundFunding.amount_minor), 0)).where(
+                RefundFunding.buyer_id == buyer_id,
+                RefundFunding.credential_scope == scope,
+                RefundFunding.reconciliation_required_at.is_not(None),
+            )
+        )
+        or 0
+    )
     reserved = db.scalar(
         select(func.coalesce(func.sum(WalletWithdrawal.reserved_minor), 0)).where(
             WalletWithdrawal.buyer_id == buyer_id,
@@ -137,15 +160,23 @@ def totals(db, buyer_id, config):
         )
     )
     from api.modules.commerce.store_credit_models import StoreCredit
-    elected_credit = db.scalar(select(func.coalesce(func.sum(StoreCredit.amount_minor),0)).join(WalletRefund,StoreCredit.refund_id==WalletRefund.id).where(WalletRefund.buyer_id==buyer_id,WalletRefund.credential_scope==scope))
-    pending -= elected_credit
+
+    elected_credit = db.scalar(
+        select(func.coalesce(func.sum(StoreCredit.amount_minor), 0))
+        .join(WalletRefund, StoreCredit.refund_id == WalletRefund.id)
+        .where(
+            WalletRefund.buyer_id == buyer_id, WalletRefund.credential_scope == scope
+        )
+    )
+    pending -= elected_credit + supplementary
     if pending < 0:
-        reject("Refund and store credit require reconciliation",409)
-    if reserved > credits:
+        reject("Refund and store credit require reconciliation", 409)
+    if reserved > credits - holds:
         reject("Wallet requires financial reconciliation", 409)
     return {
         "currency": "NGN",
-        "available_minor": int(credits - reserved),
+        "available_minor": int(credits - reserved - holds),
+        "reconciliation_hold_minor": holds,
         "reserved_or_withdrawn_minor": int(reserved),
         "credited_minor": int(credits),
         "refund_pending_minor": int(pending),
@@ -216,6 +247,8 @@ def dto(row, *, now=None):
         "paid_at": row.paid_at,
         "message": "Check with support before retrying this withdrawal."
         if row.state == "review"
+        else "The withdrawal amount and its quoted fee were returned to your wallet."
+        if row.state in {"failed", "reversed"}
         else None,
     }
 
@@ -289,6 +322,7 @@ def confirm(
 ):
     now = now or utcnow()
     user = owner(db, user_id)
+    totals(db, user_id, config)
     current = binding(db, user, config)
     row = db.scalar(
         select(WalletWithdrawal).where(

@@ -92,3 +92,18 @@ Source: https://docs.payluk.ng/api-reference/payments/create-payment-intent
 and https://docs.payluk.ng/api-reference/payments/verify-payment. The documented
 intent response includes amount, fee, bank details, reference and pending status;
 verify is the separate money-moving step.
+
+## Confirmed payout returns — 26 November 2026
+
+The owner confirmed that failed payouts return both the bank amount and the
+withdrawal fee/VAT. The current [webhook contract](https://docs.payluk.ng/concepts/webhooks)
+also describes terminal withdrawal failure as making the customer wallet whole.
+A fully matched customer-scoped canonical failed/reversed withdrawal now restores
+the original gross reservation once; the execution acknowledgement is still not
+a receipt. Existing operation/reference, bank, currency, amount, fee, provider
+scope and timestamp validation remains enforced. Buyer wallet withdrawal returns
+use the same accepted contract and preserve original success history.
+
+For a ₦1,000 payout with ₦10.75 quoted fee, ₦1,010.75 returns to availability.
+This concerns withdrawal charges, not the non-refundable original purchase fee.
+See [implementation evidence](../implementation/evidence/payluk-withdrawal-returns-2026-11-26.md).

@@ -359,6 +359,10 @@ def accept_shortfall(db, buyer_id, reference, *, acknowledged, expected_minor):
         if old.amount_minor != expected_minor:
             reject("The accepted credit amount changed", 409)
         return old
+    from api.modules.buyer_wallet.funding import blocks_credit
+
+    if blocks_credit(db, refund.id):
+        reject("A cash refund transfer is already being reviewed or processed", 409)
     order = db.get(CheckoutOrder, refund.order_id)
     credit = db.scalar(select(WalletCredit).where(WalletCredit.refund_id == refund.id))
     pending = refund.expected_minor - refund.credited_minor
@@ -438,9 +442,12 @@ def refund_status(db, refund):
     from api.modules.buyer_wallet.models import WalletCredit
 
     grant = db.scalar(select(StoreCredit).where(StoreCredit.refund_id == refund.id))
-    amount = refund.expected_minor - refund.credited_minor
+    from api.modules.buyer_wallet.funding import cash, blocks_credit
+
+    amount = refund.expected_minor - refund.credited_minor - cash(db, refund.id)
     eligible = bool(
         not grant
+        and not blocks_credit(db, refund.id)
         and refund.state == "partial"
         and refund.reason == "original_escrow_fee_pending"
         and 0 < amount < settings.PAYLUK_TRANSFER_MINIMUM_MINOR

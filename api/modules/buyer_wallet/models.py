@@ -200,12 +200,16 @@ class WalletWithdrawal(Base):
     __table_args__ = (
         UniqueConstraint("buyer_id", "client_id", name="uq_wallet_withdrawal_command"),
         CheckConstraint(
-            "amount_minor>=100000 AND reserved_minor>=amount_minor AND (fee_minor IS NULL OR fee_minor>=0) AND state IN ('quoting','quote_unknown','quoted','confirmed','submitting','unknown','pending','succeeded','failed','review','expired')",
+            "amount_minor>=100000 AND reserved_minor>=amount_minor AND (fee_minor IS NULL OR fee_minor>=0) AND state IN ('quoting','quote_unknown','quoted','confirmed','submitting','unknown','pending','succeeded','failed','reversed','review','expired')",
             name="ck_wallet_withdrawal",
         ),
         CheckConstraint(
-            "state NOT IN ('confirmed','submitting','unknown','pending','succeeded') OR (confirmed_at IS NOT NULL AND confirmation_id IS NOT NULL AND fee_minor IS NOT NULL AND reserved_minor=amount_minor+fee_minor)",
+            "state NOT IN ('confirmed','submitting','unknown','pending','succeeded','reversed') OR (confirmed_at IS NOT NULL AND confirmation_id IS NOT NULL AND fee_minor IS NOT NULL AND reserved_minor=amount_minor+fee_minor)",
             name="ck_wallet_withdrawal_consent",
+        ),
+        CheckConstraint(
+            "state<>'reversed' OR (submitted_at IS NOT NULL AND paid_at IS NOT NULL AND provider_id IS NOT NULL AND record_digest IS NOT NULL AND encrypted_record IS NOT NULL AND reason='provider_reversal')",
+            name="ck_wallet_withdrawal_reversal",
         ),
         Index("ix_wallet_withdrawal_due", "state", "next_at"),
     )

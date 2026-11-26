@@ -240,8 +240,12 @@ class PaylukPayoutAdapter:
             currency=request.currency,
             beneficiary_token=request.beneficiary_token,
             observed_at=observed_at,
-            # Failed/reversed status alone does not establish cash returned.
-            returned_minor=None,
+            # Payluk's accepted contract restores the withdrawal AND its fee.
+            # Only the fully matched customer-scoped canonical transaction above
+            # authorizes this; an acknowledgement/webhook never restores cash.
+            returned_minor=request.amount_minor
+            if status in {"failed", "reversed"}
+            else None,
         )
 
 

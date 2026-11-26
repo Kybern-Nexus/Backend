@@ -100,3 +100,6 @@ api_router.include_router(shipping_test_router, prefix="/api/v1/commerce/shippin
 
 from api.modules.shipping.webhook import router as shipbubble_webhook_router
 api_router.include_router(shipbubble_webhook_router)
+
+from api.modules.buyer_wallet.funding_http import router as refund_funding_router
+api_router.include_router(refund_funding_router)
