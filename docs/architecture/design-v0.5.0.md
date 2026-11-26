@@ -305,10 +305,13 @@ Issue buyer-held codes with scoped order/shipment/quantity linkage, limited
 attempts, hashed verification material, and audit events. Only a verified event
 consumes the code and records handover. A code is not product-quality approval.
 
-Record the platform-configured three-day release deadline from verified handover.
-Receipt confirmation or deadline processing checks item allocations and active
-holds in a transaction before making eligible proceeds available. Expected arrival
-and pickup-ready dates cannot substitute for handover.
+Owner amendment, 26 November 2026: use the Payluk seller-requested buyer-notice
+and 24-hour response process in the [confirmation record](../commerce/payluk-meeting-confirmations-2026-11-26.md).
+Explicit buyer confirmation or verified provider claim/release processing checks
+item allocations and active holds before booking eligible proceeds. Delivery,
+expected arrival and pickup readiness alone cannot invent a notification or
+expired response window. The prior three-day runtime path requires alignment;
+this design amendment does not claim that implementation has already changed.
 
 ### Dispute and release race
 

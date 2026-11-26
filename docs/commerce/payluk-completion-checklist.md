@@ -1,6 +1,6 @@
 # Payluk completion checklist — current review
 
-Updated 25 November 2026. The five owner-agreed items below keep their original
+Updated 26 November 2026. [Meeting answers and policy approvals](payluk-meeting-confirmations-2026-11-26.md) supersede the former pending-provider labels. The five owner-agreed items below keep their original
 scope and numbering. Implementation, historical reported staging observations,
 fresh automated checks, provider contract acceptance and actual bank receipt are
 separate facts. See the [review register](../implementation/upstream-review-status.md)
@@ -9,10 +9,10 @@ and [provider matrix](payluk-provider-acceptance-matrix.md).
 | Item | Agreed scope | Current status | Remaining acceptance / implementation |
 | --- | --- | --- | --- |
 | 1 | Settlement-change polling for verified payments | Implemented with scoped automated evidence. | Actual state-change/failure/reversal lifecycle acceptance remains item 5. |
-| 2 | Refund verification/execution and independent withdrawals | Supported wallet/refund/fee-consent/withdrawal and optional same-store-credit paths implemented. | Partial/released escrow funding, below-minimum cash supplements and actual bank/finality acceptance remain open. Seller-fault entitlement is not reduced by an unsupported transfer; credit is optional and is not wallet cash. |
-| 3 | Seller release, company commission and merchant withdrawals | Release/payout adapters and bank-only eligibility are registered and tested for their supported scope. Review issues 1–4 corrected recovery, financial evidence, fee consent and eligibility. | Whole-standard-escrow release cannot represent a partial item/quantity release. Exact company commission collection/waiver routing and fee/net mismatches remain explicit; commission observation is not initiation. Fresh provider-backed acceptance is required after the safety fixes. |
-| 4 | Provider confirmation of partial refunds, fees and custody/release rules | Partially answered; not complete. Bank-only requirement is owner-reported and approved. Public API descriptions inform implementation. | Resolve each still-open matrix row with its source, exact environment/schema, policy fit and accountable acceptance. API availability or an agent skill does not certify custody, three-day release control, item isolation or every fee/refund rule. |
-| 5 | Buyer checkout and complete provider-backed lifecycle | Earlier reported staging journeys retained as historical observations; current full acceptance remains incomplete. | Retest the changed release/payout guards, ordinary/waived/promoted sales, supported quoted delivery, protected/voluntary refunds, uncertain outcomes, notifications and actual bank outcomes with scoped evidence. Test Bank success is not a real bank receipt. |
+| 2 | Refund verification/execution and independent withdrawals | Existing supported wallet/refund/consent/withdrawal paths retain their evidence; new funding/retention work is on MartsPlaza. | Implement any-amount cash supplements, post-release seller funding, retained collected commission with seller-fault cost coverage and canonical failed-payout fee restoration. Preserve accepted credit and historical paid terms; do not wait for a native provider remedy. |
+| 3 | Seller release, company commission and merchant withdrawals | Existing adapters/tests retained; Payluk capability answers are confirmed and the owner adopted its 24-hour request/notice process. | Implement the new request/notice/canonical-claim mapping, single-escrow item isolation and actual local waitlist waiver/commission cash effects. Current whole-standard-escrow and one-line limits are application work. |
+| 4 | Provider confirmation of partial refunds, fees and custody/release rules | Meeting confirmations recorded and accepted within their scope; no blanket awaiting-reply blocker. | Rate-plan details remain an operational follow-up. The assistant-introduced separate-wallet question is not a new launch gate. Protocol mapping and execution belong to items 2/3/5. |
+| 5 | Buyer checkout and complete provider-backed lifecycle | Preserve earlier valid scoped tests/journeys; changed paths still need executed acceptance. | Test the approved 24-hour request/notice path, item isolation, real waiver/small wallet transfers, new refund cost allocation and failed-payout gross/fee restoration. Do not repeat unchanged verification merely to re-answer confirmed capability questions. |
 
 ## Current operating boundaries
 
@@ -26,8 +26,11 @@ and [provider matrix](payluk-provider-acceptance-matrix.md).
   Payluk capabilities. The application cart can hold more than that paid scope.
 - 5% commission uses the agreed merchandise price before promotion, excluding
   delivery, with the eligible 30-day waiver. Actual fee/commission records and the
-  protected-versus-voluntary refund rules control deductions; unknown is not zero.
-- Bank resolution plus merchant confirmation is the approved Payluk launch gate.
+  protected-versus-voluntary refund rules control who bears each charge; collected
+  post-delivery company commission is retained on seller-fault refunds too, funded
+  by the seller while the buyer receives the full approved amount.
+- The owner confirmed any-amount wallet transfers and bank payout minimum ₦1,000.
+  Escrow minima remain separate. Bank resolution plus merchant confirmation is the approved Payluk launch gate.
   It is not identity/CAC verification and does not prove a bank received money.
 - Shipbubble-arranged delivery and store pickup are current fulfilment choices;
   merchant delivery is deferred. Signed carrier callback/physical route acceptance

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-11-25",
-  "current_focus": "R-03",
+  "last_updated": "2026-11-26",
+  "current_focus": "C-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -77,16 +77,17 @@
     {
       "id": "DEC-01",
       "title": "Financial partner custody, stock/payment protocol and operation capabilities",
-      "status": "open",
+      "status": "resolved",
       "owner_role": "product/provider/legal",
-      "owner": null,
-      "resolution": null,
+      "owner": "Product owner (meeting confirmations and explicit policy approvals, recorded 2026-11-26)",
+      "resolution": "Owner-reported Payluk meeting answers recorded 26 November resolve custody/capability choice: Payluk holds money; buyer confirmation or seller-requested Payluk notification/24-hour process releases undisputed funds; item disputes/splitting need no new escrow; refunds go to buyer wallets; wallet transfers support any amount, bank payout minimum is \u20a61,000; failed payout fees reverse. Bank-only eligibility remains approved. MartsPlaza owns waiver, post-release refund funding and idempotency. No extra requirements reported. This is provider/product decision acceptance, not completed revised runtime or legal/operational certification.",
       "evidence_refs": [
         "E-C02-003",
         "E-C02-004",
-        "E-C02-005"
+        "E-C02-005",
+        "E-C02-038"
       ],
-      "next_action": "Owner-reported Payluk meeting clarification on 2026-11-24 resolves the launch verification question: bank resolution only; no additional provider KYC requirement/service. Implemented the approved bank-only policy; see docs/product/merchant-verification-launch-policy.md and PLK-10. Retain remaining custody, commission, partial-release/refund, finality and production-capacity/provider agreement acceptance as separate pending work."
+      "next_action": "Implement and test the approved revised paths under existing Payluk items 2/3/5. Preserve valid unchanged evidence. Track actual rate-plan/capacity details separately; do not require another provider reply for the recorded answers. See docs/commerce/payluk-meeting-confirmations-2026-11-26.md."
     },
     {
       "id": "DEC-02",
@@ -164,12 +165,14 @@
     {
       "id": "DEC-08",
       "title": "Commercial fees and refund/cancellation adjustments",
-      "status": "open",
+      "status": "resolved",
       "owner_role": "product/financial",
-      "owner": null,
-      "resolution": null,
-      "evidence_refs": [],
-      "next_action": "Owner amendment 2026-11-18: 5% pre-promotion agreed merchandise commission, unchanged qualifying 30-day waiver; new disclosed voluntary refunds retain actual original provider fees and only already-collected commission with exact buyer consent. Seller-fault/undelivered remedies remain full entitlements. Historical paid terms stay locked. Provider fee/tax, released/partial refund and collection/custody contracts remain pending; see docs/product/launch-commercial-policy.md. Owner also approved optional same-store redemption of seller-owed protected-refund shortfalls; the supported sub-minimum remedy is implemented, separate from wallet cash, with exact consent, atomic reservation/retry/restoration accounting and the standard-escrow minimum enforced. Exact live monetary supplement and other partner acceptance remain item 4/5 gates. See docs/commerce/refund-store-credit.md. Use PLK-05\u201309 and PLK-15 in docs/commerce/payluk-provider-acceptance-matrix.md to review the pending partner answer; retain 5% pre-promotion commission, eligible waitlist waiver, exact voluntary deductions and protected seller-fault entitlement unless the owner explicitly changes policy.",
+      "owner": "Product owner (meeting confirmations and explicit policy approvals, recorded 2026-11-26)",
+      "resolution": "Owner approves the existing 5% pre-promotion/ex-delivery commission and eligible 30-day waiver, with actual processing fee charged at payment/non-refundable and withdrawal fees/VAT at payout. Actually collected post-delivery company commission is retained on voluntary and seller-fault refunds; for seller fault the seller covers retained charges and the buyer receives full approved entitlement. Refund allocated delivery before dispatch. Refund funding/waiver execution belongs to MartsPlaza. Preserve prior immutable paid terms and version new disclosures; approval does not itself move money.",
+      "evidence_refs": [
+        "E-C02-038"
+      ],
+      "next_action": "Implement and test the approved revised paths under existing Payluk items 2/3/5. Preserve valid unchanged evidence. Track actual rate-plan/capacity details separately; do not require another provider reply for the recorded answers. See docs/commerce/payluk-meeting-confirmations-2026-11-26.md.",
       "confirmed_pre_dispatch_refund": "Return allocated prepaid delivery on pre-dispatch cancellations. Voluntary refunds may retain disclosed original processing fees and only already-collected commission after buyer confirmation. Seller-fault/deadline remedies preserve full entitlement."
     },
     {
@@ -207,12 +210,14 @@
     {
       "id": "DEC-12",
       "title": "Financial item/quantity allocation and rounding rules",
-      "status": "open",
+      "status": "resolved",
       "owner_role": "engineering/product/financial",
-      "owner": null,
-      "resolution": null,
-      "evidence_refs": [],
-      "next_action": "Owner-approved exact allocation, frozen financial snapshots, commission arithmetic and supported local ledger/refund paths are implemented. Existing paid terms stay locked. The amended commercial policy retains actual original fees and only already-collected commission on disclosed voluntary refunds; protected seller-fault refunds remain full entitlements. Confirm provider-only fee/commission/delivery/tax composition and exact partial/refund mappings against PLK-04\u201309 and PLK-15 in docs/commerce/payluk-provider-acceptance-matrix.md before payable launch; unknown provider costs are not zero."
+      "owner": "Product owner (meeting confirmations and explicit policy approvals, recorded 2026-11-26)",
+      "resolution": "Existing owner-approved exact item/quantity allocation, proportional discounts/delivery, pre-promotion commission and deterministic kobo rounding remain. The 26 November answers settle the retained-charge cost bearer, any-amount wallet supplement capability and single-escrow item-dispute capability; MartsPlaza must map, fund and verify the resulting operations. Standard-escrow and bank minima remain distinct. No generic unanswered-provider-composition decision is retained as a substitute for application implementation.",
+      "evidence_refs": [
+        "E-C02-038"
+      ],
+      "next_action": "Implement and test the approved revised paths under existing Payluk items 2/3/5. Preserve valid unchanged evidence. Track actual rate-plan/capacity details separately; do not require another provider reply for the recorded answers. See docs/commerce/payluk-meeting-confirmations-2026-11-26.md."
     },
     {
       "id": "DEC-13",
@@ -1246,7 +1251,7 @@
         "backend",
         "frontend"
       ],
-      "status": "implemented",
+      "status": "verified",
       "owner_role": "engineering",
       "owner": "Codex",
       "depends_on": [
@@ -1370,8 +1375,8 @@
         "docs/implementation/evidence/c-01-local-flow-completion.md",
         "api/v1/database/migrations/versions/c01h20261026h_review_retention_index.py"
       ],
-      "blocker": "Cart/one-store order construction is implemented. Integrated Payluk payment currently rejects multi-line baskets and store credit; its one-line scope accepts a known quoted delivery charge. C-02/DEC-01/DEC-12 financial capability acceptance and DEC-03 carrier/route acceptance remain open. Test-key payments and paid stock coordination exist; this is not a claim that all payment authority is disabled.",
-      "next_action": "Retain durable cart/immutable checkout evidence and verify the full supported paid flow under C-02. Keep multi-line/store-credit payment limitations explicit. Provider fee/tax, custody and Shipbubble delivery/return acceptance remain external gates; no new C-01 implementation is silently scheduled after this completed slice.",
+      "blocker": "",
+      "next_action": "Local durable cart and one-store immutable order-construction scope is verified using retained passing C-01 evidence now that DEC-12 is resolved. No unchanged cart tests are repeated solely for this status. C-02 still owns actual paid multi-line/store-credit and revised provider integration; T-05 owns new refund policy execution/disclosures. This verification does not certify those separate paths.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1414,7 +1419,7 @@
         "backend",
         "frontend"
       ],
-      "status": "blocked",
+      "status": "in_progress",
       "owner_role": "engineering",
       "owner": "Codex",
       "depends_on": [
@@ -1476,7 +1481,8 @@
         "E-C02-034",
         "E-C02-035",
         "E-C02-036",
-        "E-C02-037"
+        "E-C02-037",
+        "E-C02-038"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1667,10 +1673,11 @@
         "verification/test_payluk_runtime_config.py",
         "api/v1/database/migrations/versions/c03s20261119c_payluk_environment_scope.py",
         "verification/test_payluk_environment_migration.py",
-        "docs/commerce/payluk-runtime-configuration.md"
+        "docs/commerce/payluk-runtime-configuration.md",
+        "docs/commerce/payluk-meeting-confirmations-2026-11-26.md"
       ],
-      "blocker": "Payment core and supported release/payout adapters are implemented. Multi-line/store-credit payment and partial standard-escrow release remain unsupported. Exact company commission/waiver routing, partial/released refund funding and fee/tax/custody contracts, plus fresh full provider/bank acceptance, are incomplete. Test/live share one runtime; live checkout also requires accepted financial terms.",
-      "next_action": "Use the current fixed five-item Payluk checklist and provider matrix. Complete remaining commission/waiver and partial-scope capability work without hiding the one-line/store-credit checkout limits; obtain the scoped partner answers and record fresh provider-backed lifecycle evidence after review fixes 1\u20134. Supported quoted delivery is already wired; release/payout adapters and bank-only eligibility are not missing. Preserve mode, account, fee consent, submit-once and canonical-outcome guards.",
+      "blocker": "",
+      "next_action": "Provider meeting/capability decisions are accepted in E-C02-038; implement the approved seller-requested Payluk 24-hour notice/release mapping, single-escrow item isolation/multi-line payment, actual local waitlist waiver, any-amount seller-funded wallet supplements/post-release recovery, retained commission with seller-fault funding and failed-payout gross/fee restoration. Preserve existing durable idempotency/canonical guards and accepted old terms. Existing fixed items 2/3 own this work; item 5 validates changed paths. Rate-plan detail is an operational follow-up, not a blanket provider-reply blocker.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1747,7 +1754,7 @@
         "docs/implementation/evidence/t-01-local-ledger.md"
       ],
       "blocker": "Local accounting, allocation, proceeds buckets and reconciliation core are implemented. Only live provider/statement/custody/fee-tax/reversal acceptance remains user-deferred under DEC-01/DEC-08/DEC-12. Completed purchase qualification also needs T-02/T-04 evidence; release/dispute/refund authority belongs to T-03/T-04/T-05, not a public ledger bypass.",
-      "next_action": "Obtain signed provider operation/statement acceptance before live settlement. R-01 now consumes local verified receipt/dispute/refund coverage for bounded purchase-count eligibility; incomplete/legacy/truncated evidence remains unknown. Retain actual provider/production acceptance as pending.",
+      "next_action": "Preserve existing item allocation and balanced ledger evidence. Implement/verify changed retained-commission seller-funding and actual waiver/cash-supplement legs with T-03/T-05; provider custody/capability answers are recorded. Reconcile actual scoped transactions and preserve old paid terms before release acceptance.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1930,7 +1937,7 @@
         "MER-03"
       ],
       "acceptance_criteria": [
-        "Implement receipt confirmation and guarded three-day automatic release.",
+        "Implement buyer receipt release and the owner-approved seller-requested Payluk notification/24-hour undisputed release process.",
         "Enforce approved provider-specific payout eligibility (bank-only for launch Payluk) and atomic earmarking of requested available payout amounts.",
         "Demonstrate provider timeout lookup, idempotency, reversal/failure and reconciliation."
       ],
@@ -2021,15 +2028,13 @@
         "../Frontend/components/seller/MerchantVerification.tsx",
         "../Frontend/components/seller/MerchantBankSetup.tsx"
       ],
-      "blocker": "Payluk bank-only launch eligibility is approved by the owner following the reported provider meeting. Identity/CAC documents are not universal launch gates; current resolved/confirmed bank evidence, fee consent, available proceeds, revocation and financial holds remain mandatory. Review fixes 1\u20134 have isolated evidence (E-T03-007\u2013010). Partial standard-escrow release and historical fee/net discrepancies require reconciliation; live bank receipt and remaining provider/launch acceptance are not established by these tests.",
-      "next_action": "Review fixes 1\u20134 are implemented: read-only recovery, canonical release/bank evidence, actual fee consent and owner-approved bank-only eligibility. Retest supported full-standard-escrow release/payout with exact canonical outcomes; resolve commission/waiver routing, partial-scope and fee/net contract gaps via the provider matrix. Shipping issue 6 and deployment issue 7 are tracked separately; no instruction remains to begin their completed code work.",
+      "blocker": "Revised release/waiver and failed-payout fee-return paths need application implementation/alignment and executed acceptance. Item-dispute and payout/refund capabilities are owner-confirmed; do not retain them as unanswered provider questions. Physical delivery/partial handover and operational dependencies remain with T-02/DEC-03/DEC-06.",
+      "next_action": "Keep existing full-standard release, bank-only eligibility, exact payout quote/consent and read-only recovery evidence. Implement the approved seller-requested Payluk buyer-notice/24-hour path and single-escrow item isolation, plus actual local commission/waiver cash effects. Native waiver is not supplied; the remediation is our work. Verify changed canonical claim/credit and failed-payout amount-plus-fee outcomes. Old three-day acceptance is retained as superseded history, not current proof.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "pending",
-          "evidence_refs": [
-            "E-T03-005"
-          ]
+          "evidence_refs": []
         },
         {
           "criterion": 2,
@@ -2052,6 +2057,20 @@
         "MP-10",
         "MP-11",
         "MP-15"
+      ],
+      "superseded_acceptance_results": [
+        {
+          "recorded_at": "2026-11-26",
+          "reason": "Owner-approved policy/capability amendment; retain prior scoped evidence without claiming it verifies the revised criterion.",
+          "criterion": "Implement receipt confirmation and guarded three-day automatic release.",
+          "result": {
+            "criterion": 1,
+            "status": "pending",
+            "evidence_refs": [
+              "E-T03-005"
+            ]
+          }
+        }
       ]
     },
     {
@@ -2206,7 +2225,7 @@
       "acceptance_criteria": [
         "Implement return/waiver evidence, seller confirmation and three-day return deadline.",
         "Verify approved refund credits to the provider-held buyer wallet; collect confirmed bank details and explicit fee consent only for separately requested eligible withdrawals.",
-        "Verify food policy, delivery/fee allocation, partial quantities and uncertain operation recovery."
+        "Verify food policy, exact delivery/quantity allocation, retained collected commission with seller-funded seller-fault refunds, any-amount cash supplements and uncertain-operation recovery."
       ],
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
@@ -2260,8 +2279,8 @@
         "docs/commerce/payluk-buyer-wallet.md",
         "docs/implementation/evidence/c-02-buyer-wallet-2026-11-18.md"
       ],
-      "blocker": "Supported wallet-refund, independent withdrawal and small-shortfall store-credit implementation has local evidence. Seller-fault entitlement remains owed; optional store credit is not cash. Actual below-minimum cash supplements, partial/released-escrow funding/finality, real bank outcomes and complete provider lifecycle acceptance remain pending. Store change-of-mind preferences never remove seller-fault protection.",
-      "next_action": "Retain implemented return/quantity, wallet credit, separately consented bank withdrawal and optional same-store-credit evidence. Resolve exact small cash supplements, partial/released escrow funding and provider finality under the existing Payluk items 4/5; record fresh protected/voluntary lifecycle acceptance after the financial review fixes. Earlier direct-bank-refund evidence is historical.",
+      "blocker": "Local revised refund funding/retention and any-amount supplement integration remain incomplete; they are no longer waiting for Payluk to supply those policy decisions. Seller-fault entitlement stays full, collected commission stays retained at seller cost under the new version, and existing accepted credit/cash cannot be paid twice. Actual changed-path acceptance and physical return dependencies remain.",
+      "next_action": "Implement seller-funded retained collected commission on protected refunds without buyer deductions, any-amount wallet cash supplements and post-release funding/recovery. Payluk capability is confirmed; current transfer minimum/adapter and credit conservation need alignment. Preserve original paid terms/accepted credit and valid unchanged return/withdrawal evidence; verify only changed funding/fee paths before current acceptance.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2283,14 +2302,26 @@
         {
           "criterion": 3,
           "status": "pending",
-          "evidence_refs": [
-            "E-T05-003",
-            "E-T05-004"
-          ]
+          "evidence_refs": []
         }
       ],
       "scenarios": [
         "MP-14"
+      ],
+      "superseded_acceptance_results": [
+        {
+          "recorded_at": "2026-11-26",
+          "reason": "Owner-approved policy/capability amendment; retain prior scoped evidence without claiming it verifies the revised criterion.",
+          "criterion": "Verify food policy, delivery/fee allocation, partial quantities and uncertain operation recovery.",
+          "result": {
+            "criterion": 3,
+            "status": "pending",
+            "evidence_refs": [
+              "E-T05-003",
+              "E-T05-004"
+            ]
+          }
+        }
       ]
     },
     {
@@ -3304,7 +3335,7 @@
         "docs/implementation/evidence/documentation-tracker-review-2026-11-25.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Incoming review issue 8 documentation/tracker reconciliation is complete within its recorded scope (E-R03-020); current guidance distinguishes implemented adapters, actual payment limits, reported history and provider acceptance. Logo repair 098833f passed hosted 2362-test verification and both affected public WebP image checks (E-R03-019); session fix 9e5a7ce is deployed. Continue independent release assessment, administrator branch-protection confirmation, real Google consent/legacy-link review and R-01/DEC-07 acceptance. Shipbubble unsigned callbacks and the explicit Payluk capability/contract/lifecycle gaps remain open; R-04/R-05 are planned.",
+      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6735,6 +6766,25 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/documentation-tracker-review-2026-11-25.md"
+      ]
+    },
+    {
+      "id": "E-C02-038",
+      "task_id": "C-02",
+      "recorded_at": "2026-11-26",
+      "revision": "Backend 8dce281 plus owner-confirmation/policy/tracker working tree; current financial runtime unchanged",
+      "environment": "Owner-reported Payluk meeting answers and explicit product approvals; installed skill 1.0.2 and current official webhook documentation read-only",
+      "commands": [
+        "Recorded all fifteen answers, withdrew assistant-introduced separate-wallet question as a provider gate, and kept rate-plan details unconfirmed",
+        "Owner explicitly adopted seller-requested Payluk notice/24-hour process and retained collected commission on seller-fault refunds at seller cost, preserving full buyer entitlement",
+        "Resolved scoped DEC-01/DEC-08/DEC-12 provider/product decisions; C-02 resumes in_progress for local integration, not blanket awaiting reply",
+        "Retained all existing scoped runtime test evidence; revised T-03/T-05 acceptance criteria are pending with superseded results preserved",
+        "C-01 local cart/order construction retains all passing acceptance evidence and now satisfies resolved decision prerequisites; separate C-02 paid limits remain explicit",
+        "Validated tracker/dashboard, release coverage and edited document links; no provider financial write, flag change, balance adjustment or revised runtime execution was performed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-meeting-confirmations-2026-11-26.md"
       ]
     }
   ],

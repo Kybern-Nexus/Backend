@@ -5,6 +5,12 @@ Status: Product baseline approved by the product owner; not an implementation cl
 Date: 2026-10-19  
 Scope: First release, future scope, cross-product relationships, and open decisions
 
+Owner amendment, 26 November 2026: the
+[Payluk meeting/policy record](../commerce/payluk-meeting-confirmations-2026-11-26.md)
+and [launch policy](launch-commercial-policy.md) govern the adopted seller-requested
+24-hour response process and retained collected commission with seller-funded
+seller-fault refunds. Revised runtime implementation is tracked separately.
+
 Approval recorded: 2026-10-19. Approval establishes the requirements baseline;
 explicitly open decisions and external dependencies remain unresolved.
 
@@ -163,8 +169,8 @@ handling are external dependencies.
 | ID | Requirement |
 | --- | --- |
 | PAY-01 | Buyer payment remains held by the financial partner until release conditions are satisfied. Seller sees pending proceeds separately from available proceeds. |
-| PAY-02 | A buyer-held delivery/pickup code is provided at physical handover. Successful verification records handover and starts the buyer's confirmation window; it does not approve quality or immediately release funds. |
-| PAY-03 | Explicit buyer receipt confirmation releases the applicable undisputed funds immediately. Otherwise automatic release defaults to three days after verified handover, with reminders and a visible deadline. |
+| PAY-02 | A buyer-held delivery/pickup code is provided at physical handover. Successful verification records handover; it does not approve quality, immediately release funds or by itself start the Payluk seller-claim notification window. |
+| PAY-03 | Explicit buyer receipt confirmation releases applicable undisputed proceeds. Otherwise a seller requests release for a delivered order; Payluk notifies the buyer and applies its 24-hour no-confirmation/no-dispute process. No unconditional local release solely from a delivery timestamp. |
 | PAY-04 | Expected arrival alone, seller-marked delivery alone, or pickup readiness alone cannot start the release clock. |
 | PAY-05 | Holds, release, disputes, and refunds operate at item/quantity level. Unaffected items follow their normal release schedule. |
 | PAY-06 | MartsPlaza must not itself custody customer money. A suitable licensed financial partner holds and disburses funds; the displayed balances are accounting records of proceeds. |
@@ -339,7 +345,7 @@ is still open. A dispute over one unit of several must identify that quantity.
 | Pre-dispatch retention discussion | 24 hours | Buyer's explicit choice to let seller respond | Seller permission to block cancellation |
 | Dispatch / ready for pickup | Promised timeframe, maximum seven days | Paid order | Verified buyer receipt |
 | Pickup collection | Seven days | Ready status plus buyer notification | Fund release |
-| Buyer receipt confirmation | Three days, platform-configured | Verified handover | Loss of dispute right before deadline |
+| Buyer response to Payluk release request | 24 hours | Payluk buyer notification after seller request for a delivered order | Release solely from delivery, assumed notice or an unresolved dispute |
 | Seller return confirmation | Three days, platform-configured | Verified return delivery | Automatic rejection of buyer's return |
 | Unresolved dispute escalation | 48 hours | Formal dispute opening | An automatic financial decision |
 | Support-decision review | 48 hours | Decision publication/notice; exact notice semantics open | Immediate movement of disputed funds |
@@ -373,7 +379,7 @@ Normal purchase path:
 4. Register lightly or use social login if needed, preserving guest context.
 5. Check out one store, select fulfilment, validate stock/terms, and pay the partner.
 6. Merchant fulfils within the disclosed deadline; buyer-held code verifies handover.
-7. Buyer confirms or the three-day window completes without dispute; eligible
+7. Buyer confirms, or the seller-requested Payluk notification/24-hour process completes without dispute; eligible
    item proceeds become available.
 8. Verified seller requests any eligible payout amount from the financial partner.
 9. Buyer reviews the experience and can return to the same store conversation.

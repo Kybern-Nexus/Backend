@@ -1,6 +1,6 @@
 # Payluk response review worksheet — fixed item 4
 
-Prepared 18 November 2026. Blank template; no provider answer is represented.
+Prepared 18 November 2026. The [26 November answers](payluk-meeting-confirmations-2026-11-26.md) are recorded; this remains a template for genuinely new clarifications, not a request to repeat those answers.
 Use one section per [matrix ID](payluk-provider-acceptance-matrix.md), including
 multiple sections when a reply covers several requirements. Keep the evidence
 separate from our interpretation.
@@ -9,7 +9,7 @@ separate from our interpretation.
 
 - Provider reply date / channel:
 - Provider representative / role, if supplied:
-- Evidence reference: durable email/ticket/document reference; store sensitive originals privately.
+- Evidence reference: owner-reported meeting/conversation, documentation or email/ticket reference; store sensitive originals privately. A signed reply is not required merely to recognize an accepted meeting answer.
 - Exact relevant answer or sanitized quotation:
 - API/contract URL, version and test/live applicability:
 - Request method/path and required authority/customer context:

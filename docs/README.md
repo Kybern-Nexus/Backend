@@ -1,6 +1,11 @@
 # MartsPlaza implementation baseline
 
-Updated: 2026-11-25.
+Updated: 2026-11-26.
+
+Latest owner amendment, 26 November: [Payluk meeting confirmations](commerce/payluk-meeting-confirmations-2026-11-26.md)
+resolve the supplied provider questions and record the approved 24-hour
+request/notice process and seller-funded retained commission. Revised runtime
+integration is tracked separately from those accepted answers.
 
 These are the current contracts. Earlier versioned files remain historical; do
 not implement an older recommendation when the current baseline supersedes it.

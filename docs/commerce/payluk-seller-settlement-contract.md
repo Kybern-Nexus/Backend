@@ -1,3 +1,5 @@
+> 26 November update: [the owner confirmation record](payluk-meeting-confirmations-2026-11-26.md) supersedes the earlier pending-provider questions below. Custody, item disputes, wallet transfer amounts, payout fee reversals and the adopted request/notice release policy are confirmed. Waiver and post-release refund funding belong to MartsPlaza; remaining integration is not a blanket request for another provider reply.
+
 # Payluk seller settlement preflight and remaining contracts
 
 > Current review, 25 November 2026: this document describes the read-only

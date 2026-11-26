@@ -1,5 +1,14 @@
 # Seller-owed refund credit — implemented 18 November 2026
 
+26 November amendment: the owner confirmed that Payluk wallet-to-wallet transfers
+support any amount. The former ₦1,000 transfer-minimum assumption below is no
+longer a provider constraint. Small cash supplements and post-release funding
+are MartsPlaza implementation work; bank payout/escrow minima remain separate.
+The existing runtime minimum and cash-transfer path still need alignment. Honor
+already accepted credit and prevent duplicate cash/credit recovery; do not force
+a new purchase merely because the amount is below the bank withdrawal minimum.
+See [the confirmation record](payluk-meeting-confirmations-2026-11-26.md).
+
 ## What the buyer receives
 
 A protected seller-fault refund's original-fee shortfall remains a debt owed by

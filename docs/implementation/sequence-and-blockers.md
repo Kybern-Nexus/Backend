@@ -1,5 +1,13 @@
 # Implementation sequence and explicit deferrals
 
+26 November owner update: [Payluk meeting confirmations](../commerce/payluk-meeting-confirmations-2026-11-26.md)
+resolve the recorded capability questions and approve the seller-requested
+24-hour buyer-notice process and retained collected commission. Small wallet
+transfers, item disputes, refund destination and failed-payout fee reversals are
+confirmed; local waiver/funding/idempotency work is our responsibility. The
+newly introduced separate-wallet question is not a new provider gate. The
+tracker separates this unblocked implementation from executed acceptance.
+
 Current guidance reconciled 25 November 2026. Read the
 [generated status](status.md) and [incoming-review register](upstream-review-status.md)
 for current next actions. The dated rollout notes below preserve earlier scope,

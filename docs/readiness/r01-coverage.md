@@ -50,7 +50,7 @@ Run these assertions against the recorded candidate; inspect the full scenario b
 - [verification/test_checkout_orders.py](../../verification/test_checkout_orders.py)
 - [verification/test_marketplace_cart.py](../../verification/test_marketplace_cart.py)
 
-Verify separate real provider funding for each store when accounts are ready.
+Exercise actual per-store funding correlation with configured accounts; keep current multi-line payment limits explicit.
 
 ## MP-07 — partial
 
@@ -78,14 +78,14 @@ Run these assertions against the recorded candidate; inspect the full scenario b
 - [verification/test_guarded_item_release.py::test_default_missing_coverage_never_makes_confirmed_funds_available](../../verification/test_guarded_item_release.py)
 - [verification/test_receipt_confirmation.py::test_receipt_without_verified_handover_cannot_create_receipt_or_review](../../verification/test_receipt_confirmation.py)
 
-Confirm partner custody does not release by expected delivery date.
+Map the owner-approved seller-requested Payluk notification/24-hour process; never initiate release solely from expected delivery.
 
 ## MP-11 — partial
 
 - [verification/test_item_disputes.py::test_open_holds_exact_quantity_with_private_finite_response_and_replay](../../verification/test_item_disputes.py)
 - [verification/test_guarded_item_release.py::test_partial_coverage_limits_release_to_undisputed_quantity](../../verification/test_guarded_item_release.py)
 
-Confirm independent item holds/releases with Payluk.
+Item-level capability is owner-confirmed. Implement and execute the single-escrow application hold/release mapping with exact quantity and canonical money evidence.
 
 ## MP-12 — partial
 
@@ -97,20 +97,20 @@ Named operational support and actual escalation-channel delivery still need acce
 
 - [verification/test_human_dispute_reviews.py::test_pending_and_accepted_reviews_hold_after_original_deadline](../../verification/test_human_dispute_reviews.py)
 
-Confirm partner hold remains active during review.
+Verify the mapped provider item hold remains effective during MartsPlaza review and the adopted 24-hour request process.
 
 ## MP-14 — partial
 
 - [verification/test_returns.py::test_only_trusted_delivery_starts_one_original_three_day_clock](../../verification/test_returns.py)
 - [verification/test_refund_contracts.py](../../verification/test_refund_contracts.py)
 
-Real return evidence, refund funding and full bank credit remain partner acceptance.
+Execute actual return-evidence/refund funding and separately requested withdrawal; the seller-return confirmation window is unchanged.
 
 ## MP-15 — partial
 
 - [verification/test_payouts.py::test_missing_kyc_or_bank_eligibility_never_reserves_available_money](../../verification/test_payouts.py)
 
-Partner KYC, verified beneficiary, minimum withdrawal and actual bank receipt need acceptance.
+Bank-only eligibility and ₦1,000 bank minimum are confirmed. Exercise current beneficiary/fee consent and canonical bank outcomes, not a blanket extra-KYC requirement.
 
 ## MP-16 — mapped
 
@@ -380,7 +380,7 @@ Run these assertions against the recorded candidate; inspect the full scenario b
 - [verification/test_payment_stock_coordination.py::test_sixteen_captured_orders_contending_for_stock_preserve_recovery_and_ledger](../../verification/test_payment_stock_coordination.py)
 - [verification/test_payment_stock_coordination.py::test_thirty_two_duplicate_capture_notifications_allocate_and_account_once](../../verification/test_payment_stock_coordination.py)
 
-Confirm real payment-before-stock recovery and provider refund semantics.
+Exercise actual bound payment-before-stock recovery and wallet refund; do not repeat the confirmed refund-destination question.
 
 ## INV-06 — partial
 
@@ -388,7 +388,7 @@ Confirm real payment-before-stock recovery and provider refund semantics.
 - [verification/test_checkout_financial_terms.py](../../verification/test_checkout_financial_terms.py)
 - [verification/test_eligible_proceeds_rounding.py](../../verification/test_eligible_proceeds_rounding.py)
 
-Reconcile real provider fees, settlement, merchant withdrawal and bank receipts.
+Reconcile actual fee/commission/waiver, seller funds and bank outcomes for the revised paths.
 
 ## INV-07 — partial
 
@@ -403,7 +403,7 @@ Authenticated real partner webhooks/signatures and exact capability contracts re
 - [verification/test_item_disputes.py](../../verification/test_item_disputes.py)
 - [verification/test_local_coverage_scope.py](../../verification/test_local_coverage_scope.py)
 
-Partner independent item hold/release behaviour remains unverified.
+Item hold/split capability is owner-confirmed; application mapping and executed scoped custody acceptance remain.
 
 ## INV-09 — partial
 
@@ -411,7 +411,7 @@ Partner independent item hold/release behaviour remains unverified.
 - [verification/test_payouts.py::test_missing_kyc_or_bank_eligibility_never_reserves_available_money](../../verification/test_payouts.py)
 - [verification/test_payout_execution.py](../../verification/test_payout_execution.py)
 
-Partner KYC/bank verification and timeout lookup acceptance remain unverified.
+Bank-only policy and failed-payout fee reversal are confirmed; execute revised canonical gross/fee recovery and beneficiary checks.
 
 ## INV-10 — partial
 
@@ -419,7 +419,7 @@ Partner KYC/bank verification and timeout lookup acceptance remain unverified.
 - [verification/test_fulfilment_lifecycle.py](../../verification/test_fulfilment_lifecycle.py)
 - [verification/test_returns.py](../../verification/test_returns.py)
 
-GIGL physical receipt authenticity and partner release clocks need live acceptance.
+Verify actual Shipbubble/store-pickup handover evidence and the adopted Payluk request/notice release mapping; signed carrier callback acceptance remains open.
 
 ## INV-11 — partial
 

@@ -1,4 +1,38 @@
-# Launch commercial and refund policy — amended 18 November 2026
+# Launch commercial and refund policy — amended 26 November 2026
+
+## Latest owner amendment — 26 November
+
+The [Payluk meeting record](../commerce/payluk-meeting-confirmations-2026-11-26.md)
+supersedes earlier statements below where they conflict. This is the approved
+new policy; the revised runtime paths are implementation work until tested.
+
+- Payluk holds customer funds. Buyer receipt confirmation releases undisputed
+  proceeds. Otherwise use the seller-requested Payluk notification/24-hour
+  response process for a delivered order, replacing the earlier three-day rule.
+  Delivery alone does not start an automatic local 24-hour release timer.
+- Payluk processing fees are charged at payment and are non-refundable.
+  Withdrawal fees/VAT arise on payout; failed payouts reverse their fees too.
+  Continue using actual quotes and canonical outcomes, not assumed zero charges.
+- MartsPlaza commission is collected after delivery and, once actually collected,
+  is retained on both voluntary and seller-fault refunds. For seller fault, the
+  seller funds retained company commission and processing charges so the buyer
+  receives the full approved entitlement. No buyer deduction is permitted for
+  those seller-fault costs. Waived/uncollected commission is not a retained fee.
+- Refund allocated original delivery on pre-dispatch cancellation. This is the
+  owner's product rule; third-party carrier costs must not silently reduce the
+  approved buyer amount.
+- Any amount can move between Payluk wallets. The ₦1,000 bank payout minimum
+  remains separate from wallet transfers and escrow creation. Implement small
+  seller-funded cash shortfalls; keep existing accepted store credit conserved.
+- Eligible waitlist waiver and after-release refund funding/recovery are
+  MartsPlaza responsibilities, not unresolved requests for native Payluk features.
+
+The 5% pre-promotion commission basis, excluded delivery, qualifying 30-day waiver
+and exact item allocations remain. Version new disclosures/financial terms;
+existing immutable paid terms and accepted refunds are not rewritten. A policy
+answer does not itself change runtime flags, balances or executed payments.
+
+## Earlier policy detail and unchanged rules
 
 This owner-approved amendment supersedes the previous 3% launch rate and the
 seller-borne original processing fee for voluntary refunds. Existing immutable

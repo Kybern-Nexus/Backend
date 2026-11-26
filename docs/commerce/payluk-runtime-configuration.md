@@ -39,11 +39,12 @@ Read-only discovery scripts and Test Bank helpers remain intentionally test-only
 
 ## Existing acceptance limits
 
-Changing credentials does not settle the outstanding Payluk contract questions.
+The [26 November meeting record](payluk-meeting-confirmations-2026-11-26.md) settles the recorded provider capability questions and policy choices. Changing credentials does not implement or validate the revised flows.
 `PAYLUK_FINANCIAL_TERMS_ACCEPTED` defaults to false and gates live checkout until
-the fee/tax contract for the implemented quote is accepted. It is a deployment
-configuration requirement, not an alternative adapter. Leave it false while
-awaiting the partner reply. Test quotes retain the provider's aggregate fee and
+the accepted financial terms and their implemented quote/settlement behavior
+are aligned. It is a deployment configuration requirement, not an alternative
+adapter. Do not enable a changed path merely by toggling it; do not require
+another provider reply for facts already confirmed by the owner. Test quotes retain the provider's aggregate fee and
 simulate zero additional taxes; this does not establish the live tax contract.
 
 Checkout currently supports one order line, no store credit, the configured
@@ -51,8 +52,9 @@ provider minimum, and a known quoted MartsPlaza delivery charge when applicable.
 Multi-line/store-credit payment remains rejected in both modes. Full-standard-
 escrow release and merchant payout adapters are implemented; their canonical
 outcome, exact fee consent and bank-only eligibility guards remain active.
-Partial release, exact commission/waiver routing and remaining partner financial
-contracts/lifecycle acceptance are still open. Changing keys does not certify
+The new request/notice release process, item isolation, actual local waiver,
+small wallet transfers and retained-commission refund funding still need local
+implementation/alignment and executed acceptance. Changing keys does not certify
 those capabilities; it also does not require rewriting the existing adapters.
 
 Apply [local migrations](local-provider-migrations.md) before testing. Preserve

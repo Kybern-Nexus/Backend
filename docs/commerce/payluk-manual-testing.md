@@ -2,10 +2,12 @@
 
 Current configuration: [shared Payluk runtime](payluk-runtime-configuration.md). This guide uses test credentials through the same customer workflow as live deployments; it does not approve live financial terms.
 
-Updated 25 November 2026. Pull **both Backend and Frontend development branches**.
+Updated 26 November 2026. See the [confirmed capabilities and approved policy changes](payluk-meeting-confirmations-2026-11-26.md); existing code is not yet claimed to implement every new path. Pull **both Backend and Frontend development branches**.
 This enables test-key experimentation, not production payments. No real money
 moves through Payluk Test Bank. Use separate buyer and merchant test accounts.
-Seller release/commission/withdrawal contract acceptance is still pending.
+Supported existing release/withdrawal tests retain their evidence. The adopted
+24-hour request/notice, item isolation, actual waiver and refund funding changes
+need application alignment and focused acceptance, not another blanket provider reply.
 
 ## 1. Local configuration and startup
 
@@ -134,13 +136,13 @@ No launch fee policy is changed by this test assumption.
 | Availability changes | Unavailable stock blocks preparation; stock lost after funding requires recovery | Payment success cannot invent stock |
 | Unpaid cancellation | Buyer order cancellation | No refund needed for an unfunded order |
 | Paid cancellation/full held-escrow refund | Buyer order cancellation/dispute flow; then buyer wallet | Only supported full held-escrow refund path; provider may reject unsupported states |
-| Refund disclosure | Buyer sees exact voluntary deductions and confirms them; seller-fault entitlement remains full | Fee split/finality still needs partner acceptance |
+| Refund disclosure | Buyer sees exact voluntary deductions and confirms them; seller-fault entitlement remains full | Use the approved fee split; updated retained-commission/seller funding paths still need implementation and acceptance |
 | Buyer wallet and bank setup | `/account/wallet`: provider-held credit, bank resolution/confirmation, fee quote/consent | Empty wallet is expected before a verified refund; no fabricated balance |
 | Buyer bank withdrawal | Wallet-funded request, minimum bank amount ₦1,000 plus confirmed fee | Staging may acknowledge intent without a final bank outcome; do not call it paid out until verified |
 | Seller bank setup | `/seller/payouts`: consent, bank name resolution, confirmation | Bank-only eligibility is assessed from current evidence; this is not identity/CAC approval or a bank receipt |
 | Supported seller release/payout | Receipt for the supported complete standard escrow; merchant proceeds fee quote and explicit withdrawal confirmation | Exact canonical outcomes are mandatory; partial scope, fee/net conflict and company commission routing may remain under review |
 | Return/dispute UI | Buyer order and merchant case workflow | Local dispute hold is not a confirmed remote Payluk freeze |
-| Optional same-store credit | Eligible seller-owed protected-refund shortfall | Not cash; redeeming it through this new Payluk checkout is deliberately blocked pending supported provider handling |
+| Optional same-store credit | Eligible seller-owed protected-refund shortfall | Not cash; redeeming it through this new Payluk checkout is deliberately blocked pending the local payment/credit integration |
 
 For a seller-fault refund, any uncredited fee shortfall remains owed. Do not mark
 it resolved merely because a wallet credit exists. Below-minimum transfers are
@@ -154,13 +156,13 @@ not silently forfeited. Bank withdrawal fees are separate from original fees.
   their full current provider/bank acceptance is still incomplete.
 - Multi-line/multi-escrow collection, store-credit payment, custom tax calculations and
   independent item/partial-quantity financial settlement through checkout.
-- Remaining provider bank/finality/custody/production-limit acceptance. Bank
+- Changed local bank/failure/custody mappings and unconfirmed plan/capacity limits. Bank
   resolution/confirmation is the approved launch eligibility policy; extra
   identity/CAC checks are not Payluk's universal withdrawal requirement.
 - Protected below-minimum cash fee supplements, partial refunds or refunds after
-  release unless Payluk confirms and we implement their exact supported contract.
-- Proof that MartsPlaza dispute/receipt timing prevents an independent Payluk
-  claim/release. Current local controls are not a remote custody guarantee.
+  release until the local any-amount wallet/funding and split integrations are implemented and verified.
+- The new seller-requested Payluk notification/24-hour release path and exact
+  item-isolation mapping. Current three-day local checks are not the adopted process.
 
 ## 6. Troubleshooting and reporting
 
