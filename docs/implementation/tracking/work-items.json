@@ -2977,7 +2977,9 @@
         "E-R01-002",
         "E-R01-003",
         "E-R01-004",
-        "E-R01-005"
+        "E-R01-005",
+        "E-R01-006",
+        "E-R01-007"
       ],
       "implementation_refs": [
         "docs/readiness/r01-coverage.json",
@@ -3007,7 +3009,16 @@
         "frontend:components/store/hours-editor.tsx",
         "frontend:components/modal/modal.tsx",
         "frontend:e2e/keyboard.spec.ts",
-        "docs/implementation/evidence/r-01-keyboard-dialogs-2026-11-11.md"
+        "docs/implementation/evidence/r-01-keyboard-dialogs-2026-11-11.md",
+        "frontend:components/ui/select.tsx",
+        "frontend:components/ui/dropdown.tsx",
+        "frontend:e2e/shared-controls.spec.ts",
+        "frontend:docs/components/shared-controls.md",
+        "frontend:components/ui/inline-alert.tsx",
+        "frontend:components/ui/confirmation-dialog.tsx",
+        "frontend:components/ui/toast-viewport.tsx",
+        "frontend:lib/feedback.ts",
+        "frontend:docs/components/feedback.md"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
       "next_action": "R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval.",
@@ -6785,6 +6796,44 @@
       "result": "passed",
       "report_paths": [
         "docs/commerce/payluk-meeting-confirmations-2026-11-26.md"
+      ]
+    },
+    {
+      "id": "E-R01-006",
+      "task_id": "R-01",
+      "recorded_at": "2026-11-26",
+      "revision": "Frontend 0cdb88b plus shared-controls working tree",
+      "environment": "Local production builds and real Chromium component fixtures; no provider I/O",
+      "commands": [
+        "npm run type-check",
+        "npm run lint:baseline",
+        "npm run build",
+        "npm run build:vinext",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:controls",
+        "python3 scripts/check_ci_actions.py"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/shared-controls-2026-11-26.md"
+      ]
+    },
+    {
+      "id": "E-R01-007",
+      "task_id": "R-01",
+      "recorded_at": "2026-11-26",
+      "revision": "Frontend 0cdb88b plus shared-controls/feedback working tree",
+      "environment": "Local production builds and actual Chromium desktop/mobile component fixtures; no provider I/O",
+      "commands": [
+        "npm run type-check",
+        "npm run lint:baseline",
+        "npm run build",
+        "npm run build:vinext",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:controls",
+        "python3 scripts/check_ci_actions.py"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/shared-feedback-2026-11-26.md"
       ]
     }
   ],
