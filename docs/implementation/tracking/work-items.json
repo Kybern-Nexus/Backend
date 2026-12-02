@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-12-02",
-  "current_focus": "R-04",
+  "current_focus": "C-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -1488,7 +1488,8 @@
         "E-C02-041",
         "E-C02-042",
         "E-C02-043",
-        "E-C02-044"
+        "E-C02-044",
+        "E-C02-045"
       ],
       "implementation_refs": [
         "api/modules/commerce/reservation_models.py",
@@ -1713,10 +1714,17 @@
         "verification/test_payluk_release.py",
         "verification/test_guarded_item_release.py",
         "docs/commerce/payluk-seller-claim-contract.md",
-        "docs/implementation/evidence/payluk-receipt-release-safety-2026-12-02.md"
+        "docs/implementation/evidence/payluk-receipt-release-safety-2026-12-02.md",
+        "api/infrastructure/payluk_basket_plan.py",
+        "verification/test_payluk_basket_plan.py",
+        "docs/commerce/payluk-multi-item-checkout.md",
+        "api/infrastructure/payluk_milestone_contract.py",
+        "verification/test_payluk_milestone_contract.py",
+        "verification/test_payluk_basket_order.py",
+        "docs/implementation/evidence/payluk-multi-item-contracts-2026-12-02.md"
       ],
       "blocker": "",
-      "next_action": "Owner-verified normal non-waived sandbox checkout, pickup/handover, available proceeds, successful payout and both fee deductions remain accepted (E-C02-043). The old Payluk three-day release fallback/countdown is removed and full buyer confirmation rechecked at submission; 150 receipt/release/fulfilment/refund checks passed on 2 December (E-C02-044). Remaining focused launch areas are unchanged: current-deployment basic refund/independent withdrawal acceptance; actual eligible waitlist commission cash benefit; seller-requested release API mapping. The official claim endpoint still describes a payment/delivery-window clock, not documented request/notice timestamps; exact clarification is drafted in docs/commerce/payluk-seller-claim-contract.md. Do not fabricate a notice clock or reopen confirmed custody/capability answers. Advanced physical-return shortfall financing, conflicting-source recovery and legacy company-funded reversal automation remain owner-deferred post-launch, with debts/holds preserved. Existing single-line/item-isolation limits remain explicit.",
+      "next_action": "E-C02-045 implements immutable multi-item basket/child mapping, exact milestone transport and complete-held-set guards: 69 checks passed, one pre-existing browser opt-in case not run. No multi-item payment is enabled; existing STANDARD flow remains unchanged. Next: exact meeting-described split-payment protocol and selective-held refund/cash references, then durable versioned binding, capture/stock, child release, commission/delivery/refund and real UI/provider lifecycle wiring. Current public schema supports seller-paid milestone fees/delivery but generic dispute resolution closes all pending children; never use it for a subset or pre-release unrelated items. Preserve owner-verified normal sandbox purchase/payout, basic deployed refund/withdrawal and actual waitlist cash acceptance queue, and post-launch advanced-refund deferrals; do not invent seller-notified 24-hour API behavior.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7154,6 +7162,22 @@
       "report_paths": [
         "docs/implementation/evidence/r-04-local-restore-2026-12-02.md",
         "docs/operations/database-recovery.md"
+      ]
+    },
+    {
+      "id": "E-C02-045",
+      "task_id": "C-02",
+      "recorded_at": "2026-12-02",
+      "revision": "Backend 681c5d8 plus multi-item contract foundation; existing payment routes unchanged",
+      "environment": "Isolated backend_verify PostgreSQL, synthetic provider HTTP/MockTransport, same configured test/live transport semantics; no actual provider write, multi-item payment enablement, frontend change or money movement",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_payluk_basket_plan.py verification/test_payluk_basket_order.py verification/test_payluk_milestone_contract.py verification/test_payluk_sandbox.py --tb=short -rs: 69 passed; one pre-existing explicit Payluk browser opt-in case skipped",
+        "Security Ruff; new-module F/I/S; tracker/release-map and git diff checks: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-multi-item-contracts-2026-12-02.md",
+        "docs/commerce/payluk-multi-item-checkout.md"
       ]
     }
   ],
