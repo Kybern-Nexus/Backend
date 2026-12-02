@@ -48,7 +48,7 @@ responses without a tracking code can gain it through an owned, read-only
 shipment refresh. No existing booking is recreated to obtain it.
 
 A booking is not pickup, delivery,
-buyer receipt or permission to release escrow. Standalone label booking does not mutate orders, stock or Payluk balances. Paid-order dispatch uses the frozen checkout plan through the order workflow. The shipping-wallet funding model remains a separate provider/operational acceptance gate.
+buyer receipt or permission to release escrow. Standalone label booking does not mutate orders, stock or Payluk balances. Paid-order courier booking uses the frozen checkout plan and leaves the order packed. Explicit seller-reported collection is a separate action guarded by complete current parcel bindings. The shipping-wallet funding model remains a separate provider/operational acceptance gate.
 
 Reference contract clarified during the November 2026 review using Shipbubble's
 [shipment lookup documentation](https://docs.shipbubble.com/api-reference/tracking/get-multiple-specific-shipments),
@@ -112,3 +112,20 @@ The original independently matched wallet receipt remains the charge authority;
 reference, courier and addresses must still agree. Full contradictory receipts
 still require review, and an incomplete lookup cannot certify an unverified
 creation. This logic is identical for either configured provider environment.
+
+The [2 December courier handover review](courier-handover-flow.md) supersedes any
+older implication that booking records physical dispatch or that merchants can
+verify buyer delivery codes on behalf of a rider.
+
+Waybills are now available through an authenticated merchant-only route when the
+stored canonical document URL passes the configured exact HTTPS host policy.
+Parcel contents come from the immutable paid-plan package items. Current canonical
+lookup can start collection, while courier cancellation checks hold affected
+pre-dispatch refunds until safe evidence exists. This does not add rider OTP or
+financial release authority; see [the full boundaries](courier-handover-flow.md).
+
+
+Scheduled whole-order label cancellations now use the existing tracking worker and
+migration `t02k20261202`. See [courier cancellation rules](courier-handover-flow.md#cancellation-after-labels-exist).
+The documented endpoint supports future scheduled labels only; collected/processed
+or partial-order cancellation and carrier cost return require reconciliation.

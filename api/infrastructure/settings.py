@@ -143,6 +143,7 @@ class Settings(BaseSettings):
     SHIPPING_ACTIVE_KEY_ID: str = "v1"
     SHIPPING_ALLOWED_CITIES: list[str] = Field(default_factory=list)
     SHIPPING_ALLOWED_STATES: list[str] = Field(default_factory=list)
+    SHIPPING_DOCUMENT_ALLOWED_HOSTS: list[str] = Field(default_factory=lambda: ["storage.googleapis.com"])
     SHIPPING_TIMEZONE: str = "Africa/Lagos"
     SHIPPING_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
     SHIPPING_API_MIN_INTERVAL_SECONDS: float = Field(default=2, ge=1, le=60)

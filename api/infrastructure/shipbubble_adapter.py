@@ -67,10 +67,10 @@ class ShipbubblePreparation:
                 if (
                     not isinstance(result, dict)
                     or result.get("status") != "success"
-                    or not isinstance(result.get("data"), expected)
+                    or (expected is not None and not isinstance(result.get("data"), expected))
                 ):
                     raise ShippingUnavailable()
-                return result["data"]
+                return result if expected is None else result["data"]
         except (httpx.HTTPError, ValueError, RecursionError):
             raise ShippingUnavailable() from None
 
@@ -124,6 +124,14 @@ class ShipbubblePreparation:
             },
         )
         return canonical_shipment(raw)
+
+    async def cancel(self, reference):
+        import re
+
+        if not isinstance(reference, str) or not re.fullmatch(r"SB-[A-Za-z0-9-]{1,90}", reference):
+            raise ValueError("Invalid shipment reference")
+        # The documented acknowledgment has no data; it is not final cancellation proof.
+        await self.request("POST", "shipping/labels/cancel/" + reference, expected=None)
 
     async def shipment(self, reference):
         import re
@@ -242,6 +250,7 @@ def canonical_shipment(raw):
         # The SB order ID identifies private provider API reads. Only the
         # courier's separately supplied tracking code belongs in tracking UI.
         "tracking_reference": tracking or None,
+        "waybill_document": raw.get("waybill_document"),
         "status": raw.get("status"),
         "courier_name": raw["courier"].get("name")
         if isinstance(raw.get("courier"), dict)

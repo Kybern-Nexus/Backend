@@ -183,9 +183,7 @@ def decorate(db, order, row, result, *, now=None):
             buyer_actions.append("accept_extension")
         if result["ready_notice_pending"]:
             buyer_actions.append("notice")
-        eligible = (row.method == "pickup" and result["pickup_ready_notified"]) or (
-            row.method == "delivery" and row.state == "dispatched"
-        )
+        eligible = row.method == "pickup" and result["pickup_ready_notified"]
         if (
             eligible
             and not result["deadline_missed"]
@@ -259,6 +257,8 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
         reject(
             "Pickup codes and collection are available only during the store’s listed opening hours."
         )
+    if row.method == "delivery" and kind in {"code", "handover"}:
+        reject("Courier delivery handover requires an integrated rider verification channel")
     allowed = tracked["actions" if merchant else "buyer_actions"]
     action = {
         "extension_proposed": "extension",

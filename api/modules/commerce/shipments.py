@@ -213,6 +213,7 @@ def view(db, order, *, now=None):
                 "occurred_at": e.occurred_at,
                 "source": "payment_record"
                 if e.kind == "payment_confirmed"
+                else "carrier_reported" if e.data.get("source") == "carrier_verified"
                 else "merchant_reported",
                 **{
                     k: v
@@ -245,6 +246,9 @@ def view(db, order, *, now=None):
                 select(LedgerItem).where(LedgerItem.order_id == order.id)
             )
         )
+    result["collection_source"] = next((
+        e["source"] for e in result["timeline"] if e["kind"] == "dispatched"
+    ), None)
     from . import fulfilment_scope
 
     planned = fulfilment_scope.plan(db, order, now=now)
@@ -285,6 +289,12 @@ def view(db, order, *, now=None):
             a for a in result["buyer_actions"] if a in ("cancel", "extension_decision")
         ]
         result["merchant_actions_available"] = bool(result["actions"])
+    if row.method == "delivery":
+        from api.modules.shipping.collection import project
+        from api.v1.utils.config import settings
+
+        result["courier_booking"] = project(db, order, planned, settings)
+        result["delivery_handover_available"] = False
     return result
 
 

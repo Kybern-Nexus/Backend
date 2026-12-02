@@ -178,6 +178,13 @@ def scope(db, order, kind, ident, *, now=None):
         ]
     else:
         reject("Unsupported refund source", 422)
+    if kind == "cancellation" and selected:
+        from api.modules.shipping.pickup import cancellation_pending
+        from api.v1.utils.config import settings
+
+        if cancellation_pending(db, order, settings):
+            ready = False
+            blocks.append("courier_cancellation_pending")
     plans = []
     for item_id, qty, reason, revision in selected:
         if db.scalar(

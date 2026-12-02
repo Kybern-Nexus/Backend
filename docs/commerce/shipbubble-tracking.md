@@ -97,8 +97,9 @@ docker compose --env-file .env.compose -f compose.dev.yaml exec -T api venv/bin/
 ```
 
 This is read-only and reports account-scoped aggregate cursor/delay/overdue and
-unmatched-notification counts, without contact details, credentials or shipment
-references. Existing queue telemetry and the fixed `shipping.track` /
+unmatched-notification counts, plus server UTC and all-retained notification state
+counts with duplicate/latest-received/latest-seen timestamps. There is no short
+intake cutoff. No contact details, credentials or shipment references are exposed. Existing queue telemetry and the fixed `shipping.track` /
 `shipping.refresh` spans expose work and response-time behavior. A webhook HTTP
 200 proves durable receipt, not that a courier status has been verified.
 
@@ -110,14 +111,21 @@ Shipbubble documents a sandbox helper:
 configured Test Webhook URL. This is a test tool, not a special application flow.
 Do not invoke it with live credentials or treat it as actual delivery evidence.
 
-Actual Shipbubble-to-application callback acceptance remains pending a configured
-public HTTPS endpoint and an application-created sandbox booking. The automated
-checks use signed synthetic callbacks and a synthetic provider transport against
-real PostgreSQL/API/worker contracts. They do not claim actual carrier delivery
-or a provider-sent callback has occurred.
+The public HTTPS receiver and application-created sandbox bookings already exist;
+callback acceptance is not waiting for another tunnel or booking. On 25 November,
+Shipbubble's simulator acknowledged sending but the receiver logged missing
+`x-ship-signature` headers and returned HTTP 401. An independently signed control
+through the same URL succeeded. Provider-origin signed callback acceptance remains
+unresolved; authentication must stay enforced. These are recorded observations,
+not a claim that the deployed receiver was rechecked today.
 
-The earlier sandbox booking's creation fee versus lookup fee discrepancy is
-still unresolved; see [booking evidence and limits](shipbubble-booking.md).
+The creation-fee versus lookup-summary discrepancy is resolved by preserving the
+original verified wallet receipt and treating the optional list summary separately.
+Complete contradictory receipts still require review. See the
+[issue 6 acceptance evidence](../implementation/evidence/shipping-issue-6-completion.md).
+The automated checks use signed synthetic callbacks and a synthetic provider
+transport against real PostgreSQL/API/worker contracts; they do not claim actual
+carrier delivery or a provider-sent callback has occurred.
 Provider callback examples have inconsistent event fields; the implementation
 supports documented root-level events and the documented event-less snapshot,
 not arbitrary envelopes. Confirm actual delivery shape, retry/consistency behavior
@@ -135,3 +143,45 @@ weakening full receipt validation. Shipbubble's simulator acknowledges sends,
 but the development receiver has only the separately constructed signed probe;
 provider-origin delivery is not yet accepted. No webhook status itself confirms
 buyer receipt or releases proceeds; canonical polling remains the fallback.
+
+## Resume verification — 2 December 2026
+
+After the Payluk changes were pushed, the current booking, tracking, checkout-rate
+and paid-order bridge suites passed **52 checks**. The original provider-callback
+acceptance failure remains open and separate from those local results. See
+[resume evidence](../implementation/evidence/shipbubble-resume-2026-12-02.md).
+
+For the fresh simulator retry and precise EC2 diagnostics, see
+[callback acceptance](shipbubble-webhook-acceptance.md). The operator report's
+new fields require deploying the current code; the log check works on the existing
+receiver. Simulator acknowledgment remains distinct from receiver delivery.
+
+### Fresh receiver evidence — 2 December
+
+The owner supplied EC2 logs confirming eight simulator POSTs across four retry
+pairs from 06:35–06:50 UTC. Every request arrived without x-ship-signature and
+returned HTTP 401. Callback routing is established; signed provider-origin
+acceptance remains blocked on the signing discrepancy. See
+[exact receiver evidence](../implementation/evidence/shipbubble-unsigned-callbacks-2026-12-02.md).
+This supersedes the earlier pending-log wording, not the signature requirement.
+
+### Canonical collection bridge
+
+A current verified API lookup can now record that paid-order collection has
+started. Raw callbacks still only wake canonical reads. Booking confirmation or
+an unknown status never becomes collection, and collection never establishes
+buyer handover, receipt or Payluk release. Source-specific timeline/notification
+copy distinguishes courier-reported progress from seller acknowledgment. See
+[courier handover flow](courier-handover-flow.md) for replay/reconciliation,
+waybill access and the courier-cancellation refund hold.
+
+
+## Scheduled cancellation writer (2 December 2026)
+
+Apply migration `t02k20261202` before recreating API/worker/dispatcher. The existing
+tracking handler also processes final whole-order cancellations of future scheduled
+labels, with immutable per-label submit-once fences and canonical read-only recovery.
+Acknowledgment never unlocks refunds; exact cancellation history does. Full rules
+and unsupported cases are in [the courier flow](courier-handover-flow.md#cancellation-after-labels-exist).
+`report` now includes current-account `cancellation_states` grouped by fixed reason.
+No dashboard change or actual provider cancellation was performed by these local tests.

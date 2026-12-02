@@ -157,3 +157,23 @@ class ShippingStoreSettings(Base):
     revision = Column(Integer, nullable=False, default=0)
     config = Column(JSONB, nullable=False)
     __table_args__ = (CheckConstraint("revision>=0", name="ck_store_shipping_revision"),)
+
+
+class ShippingCancellation(Base):
+    """One irreversible submission fence per original courier label."""
+
+    __tablename__ = "shipping_cancellations"
+    booking_id = Column(UUID(as_uuid=True), ForeignKey("shipping_bookings.id", ondelete="CASCADE"), primary_key=True)
+    order_id = Column(UUID(as_uuid=True), nullable=False)
+    scope = Column(String(64), nullable=False)
+    provider_id = Column(String(100), nullable=False)
+    state = Column(String(16), nullable=False)
+    reason = Column(String(64), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    submitted_at = Column(DateTime(timezone=True))
+    checked_at = Column(DateTime(timezone=True))
+    __table_args__ = (
+        Index("ix_shipping_cancellation_scope", "scope", "state"),
+        CheckConstraint("state IN ('submitting','waiting','unknown','confirmed','review')", name="ck_shipping_cancellation_state"),
+        CheckConstraint("state NOT IN ('submitting','waiting','unknown') OR submitted_at IS NOT NULL", name="ck_shipping_cancellation_fence"),
+    )

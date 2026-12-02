@@ -108,3 +108,13 @@ Do not equate Payluk wallet credit with bank receipt, or a local staff review
 hold with a remote provider freeze. Staff cannot certify financial finality or
 move money. Implementation completion for item 1 does not enable payments or
 satisfy the provider-policy and live-lifecycle gates in items 4 and 5.
+
+## Courier cancellation prerequisite
+
+For paid courier orders with labels already created, the shipping checks must
+establish cancellation without prior pickup before an undispatched cancellation
+refund executes. This is a courier-safety prerequisite, not a Payluk payment
+failure or a new fee deduction. Pickup-order refunds and orders without booked
+labels retain their supported paths. After collection, existing return/dispute
+rules and protected entitlements remain; see
+[courier handover boundaries](courier-handover-flow.md).

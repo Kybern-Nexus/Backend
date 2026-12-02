@@ -145,3 +145,5 @@ from api.modules.shipping.models import ShippingTrackingCursor, ShippingWebhookI
 from api.modules.shipping.models import ShippingStoreSettings
 
 from api.modules.buyer_wallet.funding_models import RefundFunding, FundingObservation  # noqa: F401
+
+from api.modules.shipping.models import ShippingCancellation  # noqa: F401

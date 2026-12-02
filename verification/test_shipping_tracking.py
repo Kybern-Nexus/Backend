@@ -407,3 +407,71 @@ def test_courier_page_does_not_present_old_test_bookings_as_current_live_records
         data = http.overview(Response(), user=SimpleNamespace(id=case[1]), db=db)
     assert data["environment"] == "live"
     assert data["operations"] == [] and data["bookings"] == []
+
+
+def test_operator_report_keeps_empty_intake_distinct_from_an_expired_filter(tracked):
+    from datetime import datetime
+    from api.modules.shipping.report import report
+
+    (case, api, _, _), _ = tracked
+    value = report(case[0], case[2])
+    assert value["notification_states"] == []
+    assert value["unmatched_notifications"] == 0
+    assert datetime.fromisoformat(value["server_utc"]).utcoffset() == timedelta(0)
+    assert api.creates == 1 and api.reads == 0
+
+
+def test_operator_report_includes_old_intakes_and_recent_duplicate_delivery(tracked, monkeypatch):
+    from api.modules.shipping.report import report
+
+    (case, api, _, _), _ = tracked
+    cfg = case[2]
+    now = utcnow()
+    old = now - timedelta(days=2)
+    body = raw(reference="SB-private-unmatched")
+    with monkeypatch.context() as time:
+        time.setattr(tracking, "utcnow", lambda: old)
+        receive(tracked, body)
+    receive(tracked, body)
+    receive(tracked)
+    value = report(case[0], cfg)
+    states = {row["state"]:row for row in value["notification_states"]}
+    assert value["unmatched_notifications"] == 1
+    assert states["unmatched"]["records"] == 1
+    assert states["unmatched"]["duplicate_deliveries"] == 1
+    assert states["unmatched"]["latest_received_at"] == old.isoformat()
+    from datetime import datetime
+    assert datetime.fromisoformat(states["unmatched"]["latest_seen_at"]) >= now
+    assert states["matched"]["records"] == 1
+    assert states["matched"]["duplicate_deliveries"] == 0
+    encoded = json.dumps(value)
+    assert "SB-private-unmatched" not in encoded
+    assert "private@example.invalid" not in encoded
+    assert cfg.SHIPBUBBLE_API_KEY.get_secret_value() not in encoded
+    assert api.creates == 1 and api.reads == 0
+
+
+def test_operator_report_never_includes_another_provider_accounts_intake(tracked):
+    from api.modules.shipping.report import report
+
+    (case, _, _, _), _ = tracked
+    cfg = case[2]
+    other = cfg.model_copy(update={"SHIPBUBBLE_API_KEY":SecretStr("sb_sandbox_other_report")})
+    body = raw(reference="SB-other-private")
+    try:
+        tracking.record(case[0], body, signature(body, other), other)
+        assert report(case[0], cfg)["notification_states"] == []
+        assert report(case[0], other)["unmatched_notifications"] == 1
+    finally:
+        with case[0].begin() as db:
+            db.execute(delete(Intake).where(Intake.scope == service.scope(other)))
+
+
+def test_disabled_operator_report_does_not_open_a_database_connection():
+    from types import SimpleNamespace
+    from api.modules.shipping.report import report
+
+    def forbidden():
+        raise AssertionError("Disabled report must not open a database connection")
+
+    assert report(forbidden, SimpleNamespace(SHIPPING_ENABLED=False)) == {"enabled":False}

@@ -164,3 +164,14 @@ provider simulator for retained sandbox labels. A simulator acknowledgement is
 not equivalent to confirmed receipt at the application. Check authenticated intake
 and canonical tracking separately; unknown shipments are never adopted into a
 store simply because their notification has a valid account signature.
+
+## Collection boundary update — 2 December 2026
+
+Courier booking and physical collection are now separate merchant actions. The
+booking endpoint leaves the order packed. All current parcel bindings and explicit
+seller handover consent are required before collection is recorded. Buyer delivery
+codes cannot be verified through a merchant pickup route; the rider/recipient
+channel remains a separate completion requirement. See
+[courier handover flow](courier-handover-flow.md) for the implemented stages and
+remaining last-mile work. Current portal webhook configuration is reported unset
+by the owner and must be checked separately from historical callback logs.

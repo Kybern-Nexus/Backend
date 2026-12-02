@@ -80,8 +80,13 @@ def view(row, config):
         and 0 < len(tracking) <= 100
         else None
     )
+    from .documents import waybill
+
+    document = waybill(row, config)
     return {
+        "waybill_path": f"/api/v1/commerce/shipping/bookings/{row.id}/waybill" if document else None,
         "courier_status": labels.get(status, "Status unavailable"),
+        "shipment_status": status if status in labels else None,
         "id": str(row.id),
         "quote_id": str(row.quote_id),
         "option_id": str(row.option_id),
@@ -353,10 +358,12 @@ async def _refresh(factory, actor, ident, config, *, adapter=None):
         if adapter is None:
             await api.close()
         service.release(factory, config, lease, cooldown)
+    applied = False
+    observation_id = uuid4()
     with factory.begin() as db:
         row = db.get(Booking, ident, with_for_update=True)
         observation = Read(
-            id=uuid4(), booking_id=ident, created_at=utcnow(), outcome=outcome
+            id=observation_id, booking_id=ident, created_at=utcnow(), outcome=outcome
         )
         if raw is not None:
             observation.encrypted_response = crypto.seal(
@@ -364,12 +371,17 @@ async def _refresh(factory, actor, ident, config, *, adapter=None):
             )
         db.add(observation)
         if row.read_claim == claim:
+            applied = outcome == "verified"
             row.checked_at, row.read_claim = utcnow(), None
             if raw is not None:
                 row.state = outcome
                 row.encrypted_latest = crypto.seal(
                     service.encoded(raw), aad(row, "latest"), config
                 )
+    if applied:
+        from .pickup import reconcile
+
+        reconcile(factory, ident, observation_id, config)
     with factory() as db:
         row = (
             owned(db, actor, ident, config)

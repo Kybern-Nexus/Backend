@@ -301,6 +301,9 @@ async def process_event(factory, event_id, *, config=None, adapter=None):
         ident = row.id
     outcome = "unavailable"
     try:
+        from . import cancellation
+
+        await cancellation.process(factory, ident, config, adapter=adapter)
         result = await booking.refresh_system(factory, ident, config, adapter=adapter)
         outcome = result["refresh_outcome"]
     except (HTTPException, ValueError):

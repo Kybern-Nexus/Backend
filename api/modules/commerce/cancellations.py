@@ -320,7 +320,12 @@ def request(db, buyer_id, order_id, command, *, now=None):
     # The request is the durable merchant-visible awareness record. E-05 owns
     # external delivery; never enqueue a pretend notification handler.
     db.flush()
-    return view(db, row, now=now)
+    result = view(db, row, now=now)
+    if result["state"] == "refund_pending":
+        from api.modules.shipping.cancellation import wake_order
+
+        wake_order(db, order, now)
+    return result
 
 
 @observed("cancellation.end_wait")
@@ -359,7 +364,12 @@ def end_wait(db, buyer_id, order_id, request_id, command, *, now=None):
         )
     )
     db.flush()
-    return view(db, row, now=now)
+    result = view(db, row, now=now)
+    if result["state"] == "refund_pending":
+        from api.modules.shipping.cancellation import wake_order
+
+        wake_order(db, order, now)
+    return result
 
 
 @observed("cancellation.expire")
@@ -398,3 +408,6 @@ def expire(db, event, *, now=None):
             )
         )
         db.flush()
+        from api.modules.shipping.cancellation import wake_order
+
+        wake_order(db, order, now)

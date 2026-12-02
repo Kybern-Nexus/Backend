@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-12-02",
-  "current_focus": "C-02",
+  "current_focus": "T-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -114,7 +114,7 @@
         "E-T02-004",
         "E-T02-005"
       ],
-      "next_action": "Nationwide eligibility is configured; merchant delivery remains deferred. Frozen packing, automatic pre-booking cancellation repacking and actual sandbox full/partial booking/recovery/replay are implemented and accepted locally. The old fee-summary comparison is corrected with strict original receipt authority. Provider simulator acknowledgements have not yet established incoming provider-origin callbacks on EC2; obtain signed sandbox callbacks from Shipbubble: simulator callbacks lack x-ship-signature, while a signed control through the same URL succeeds. Confirm live route, prepaid funding and carrier cancellation/return/handover operations before launch acceptance."
+      "next_action": "Scheduled future whole-order cancellation now follows the published API with durable submit-once fences and canonical-only refund finality (E-T02-016); actual provider cancellation and cost-return acceptance remain open. Canonical collection and owned waybills/manifests have local evidence (E-T02-015). Obtain exact rider OTP/POD and processed/collected/partial-order stop/return/cost contracts; verify current Test/Live portal URL and signed provider-origin callbacks. Preserve fixed buyer fees and separate buyer-receipt/Payluk authority. Physical serviceability, waybills, funding and delivery acceptance remain required."
     },
     {
       "id": "DEC-04",
@@ -1827,7 +1827,7 @@
         "backend",
         "frontend"
       ],
-      "status": "implemented",
+      "status": "in_progress",
       "owner_role": "engineering",
       "owner": "Codex",
       "depends_on": [
@@ -1861,7 +1861,13 @@
         "E-T02-007",
         "E-T02-008",
         "E-T02-009",
-        "E-T02-010"
+        "E-T02-010",
+        "E-T02-011",
+        "E-T02-012",
+        "E-T02-013",
+        "E-T02-014",
+        "E-T02-015",
+        "E-T02-016"
       ],
       "implementation_refs": [
         "api/modules/commerce/shipment_models.py",
@@ -1922,10 +1928,31 @@
         "api/modules/shipping/paid_scope.py",
         "api/infrastructure/telemetry.py",
         "verification/shipbubble_acceptance.py",
-        "docs/implementation/evidence/shipping-issue-6-completion.md"
+        "docs/implementation/evidence/shipping-issue-6-completion.md",
+        "docs/implementation/evidence/shipbubble-resume-2026-12-02.md",
+        "docs/commerce/shipbubble-webhook-acceptance.md",
+        "docs/implementation/evidence/shipbubble-webhook-diagnostics-2026-12-02.md",
+        "docs/implementation/evidence/shipbubble-unsigned-callbacks-2026-12-02.md",
+        "api/modules/shipping/collection.py",
+        "verification/test_courier_collection.py",
+        "docs/commerce/courier-handover-flow.md",
+        "docs/implementation/evidence/courier-collection-boundary-2026-12-02.md",
+        "frontend:components/commerce/merchant-orders.tsx",
+        "frontend:components/commerce/fulfilment-lifecycle.tsx",
+        "frontend:e2e/courier-collection.spec.ts",
+        "api/modules/shipping/pickup.py",
+        "api/modules/shipping/documents.py",
+        "api/modules/notifications/order_updates.py",
+        "verification/test_courier_pickup.py",
+        "docs/commerce/shipbubble-delivery-operations-questions.md",
+        "docs/implementation/evidence/courier-pickup-waybill-2026-12-02.md",
+        "api/modules/shipping/cancellation.py",
+        "api/v1/database/migrations/versions/t02k20261202_courier_cancellations.py",
+        "verification/test_courier_cancellation.py",
+        "docs/implementation/evidence/courier-scheduled-cancellation-2026-12-02.md"
       ],
-      "blocker": "Issue 6 implementation is complete, including cancelled-quantity repacking and actual sandbox full/partial label creation, canonical recovery and replay. Provider-origin callback acceptance is unconfirmed: the simulator acknowledges sends and EC2 access logs show repeated HTTP 401s; only the independently signed diagnostic is persisted. Receiver diagnostics confirm x-ship-signature is missing on both fresh simulator callbacks; a signed control succeeds through the same URL. Shipbubble must confirm sandbox signing behaviour. Actual live routes, wallet funding, physical handover and carrier cancellation/return operational acceptance remain DEC-03 launch gates.",
-      "next_action": "Issue 6 implementation and actual full/partial sandbox booking/recovery are accepted locally. E-T02-010 remains failed: simulator callbacks at 12:42:55Z/12:42:58Z lack x-ship-signature; a signed non-shipment control at 12:45:07Z returns 200. Obtain Shipbubble confirmation and a signed provider-origin sandbox event; keep authentication enforced and do not claim launch verification.",
+      "blocker": "Rider/recipient OTP/POD, actual signed provider-origin callback acceptance/current portal setup and physical/live courier acceptance remain open. Scheduled future whole-order label cancellation is implemented and locally verified (E-T02-016), not provider-accepted. Processed/collected/partial-order stop/return handling and actual carrier cost returns still require exact provider contracts and reconciliation. Canonical collection, owned waybills/manifests and refund holds remain locally verified in E-T02-015; none proves buyer handover or Payluk release.",
+      "next_action": "E-T02-016 adds submit-once scheduled whole-order label cancellation via the existing tracking worker, transactional cancellation/expiry wakes, canonical-only finality, private operator state counts and guarded migration t02k20261202. 113 regression checks and 42 final cancellation/commerce checks passed (overlapping suites), plus empty migration round-trip, populated downgrade refusal and security/diff checks. Apply the migration before restarting updated services. Next: validate actual future-label cancellation/costs; resolve rider OTP/POD, processed/partial/collected stop/return contracts and signed callbacks/current portal setup using the prepared unsent questions; then physical courier acceptance. Keep store pickup/owner-verified Payluk acceptance separate.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -6979,6 +7006,106 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/payluk-receipt-release-safety-2026-12-02.md"
+      ]
+    },
+    {
+      "id": "E-T02-011",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-02",
+      "revision": "Backend e7dae0f / Frontend e861d26 development; documentation-only resume update",
+      "environment": "Restored workspace; isolated PostgreSQL backend_verify/Redis; synthetic provider transport with real API/worker contracts",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_shipping_booking.py verification/test_shipping_tracking.py verification/test_shipbubble_checkout_rates.py verification/test_shipbubble_order_bridge.py --tb=short: 52 passed, zero skipped or failed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/shipbubble-resume-2026-12-02.md"
+      ]
+    },
+    {
+      "id": "E-T02-012",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-02",
+      "revision": "Backend e7dae0f plus report/documentation working tree; Frontend e861d26 unchanged",
+      "environment": "Isolated PostgreSQL/Redis tests with synthetic provider I/O; separate actual sandbox simulator retry on retained labels; existing EC2 receiver not inspected",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_shipping_tracking.py verification/test_shipping_booking.py verification/test_shipbubble_checkout_rates.py verification/test_shipbubble_order_bridge.py --tb=short: 56 passed, no skips/failures",
+        ".venv/bin/python -m verification.shipbubble_acceptance simulate: two fresh acknowledgments, no new booking or wallet funding",
+        "Public development API /docs: HTTP 200",
+        "Read-only enhanced report executed against backend_shipbubble_acceptance; no remote receiver acceptance inferred",
+        "ruff check --config ruff-security.toml api main.py: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/shipbubble-webhook-diagnostics-2026-12-02.md"
+      ]
+    },
+    {
+      "id": "E-T02-013",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-02",
+      "revision": "Existing deployed EC2 receiver; owner-supplied logs, not a new deployment",
+      "environment": "Actual sandbox simulator requests reaching api-dev.martsplaza.com; local receiver log excerpt supplied by owner",
+      "commands": [
+        "Owner EC2 API log inspection: eight POST requests from 06:35:49Z through 06:50:53Z, each shipping.webhook.signature_missing and HTTP 401",
+        "Four observed request pairs roughly five minutes apart; no successful provider-authenticated intake established"
+      ],
+      "result": "failed",
+      "report_paths": [
+        "docs/implementation/evidence/shipbubble-unsigned-callbacks-2026-12-02.md"
+      ]
+    },
+    {
+      "id": "E-T02-014",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-02",
+      "revision": "Backend e7dae0f / Frontend e861d26 plus booking-collection-boundary working tree",
+      "environment": "Isolated real PostgreSQL/Redis with synthetic auth/provider workflow transport; actual React desktop/mobile fixtures; no deployment or provider financial/physical operation",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_courier_collection.py verification/test_shipping_packing.py verification/test_shipping_booking.py verification/test_shipping_tracking.py verification/test_fulfilment_lifecycle.py verification/test_receipt_confirmation.py verification/test_payluk_release.py --tb=short: 166 passed, no skips/failures",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:controls: 34 passed",
+        "npm run type-check; npm run lint:baseline; npm run build; npm run build:vinext: passed",
+        "ruff check --config ruff-security.toml api main.py: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/courier-collection-boundary-2026-12-02.md"
+      ]
+    },
+    {
+      "id": "E-T02-015",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-02",
+      "revision": "Backend e7dae0f / Frontend e861d26 plus pickup/documents/cancellation-safety working tree",
+      "environment": "Isolated real PostgreSQL/Redis, synthetic auth/provider I/O and React desktop/mobile HTTP fixtures; no provider operation or deployment",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_courier_pickup.py verification/test_courier_collection.py verification/test_shipping_packing.py verification/test_shipping_booking.py verification/test_shipping_tracking.py verification/test_fulfilment_lifecycle.py verification/test_receipt_confirmation.py verification/test_payluk_release.py verification/test_paid_cancellations.py verification/test_refund_contracts.py verification/test_order_notifications.py --tb=short: 249 passed, no skips/failures",
+        "Focused waybill ownership/unapproved-host/unreadable-key recheck: 2 passed",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:controls: 36 passed",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:controls -- --grep \"courier cancellation checks\": 2 passed",
+        "npm run type-check; npm run lint:baseline; npm run build; npm run build:vinext: passed",
+        "ruff check --config ruff-security.toml api main.py; docker compose --env-file .env.compose -f compose.dev.yaml config --quiet: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/courier-pickup-waybill-2026-12-02.md"
+      ]
+    },
+    {
+      "id": "E-T02-016",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-02",
+      "revision": "Backend e7dae0f plus scheduled-cancellation working tree",
+      "environment": "Isolated real PostgreSQL backend_verify, synthetic shipping adapters and MockTransport; no real provider cancellation, deployment or money movement",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_courier_cancellation.py verification/test_courier_pickup.py verification/test_courier_collection.py verification/test_shipping_tracking.py verification/test_paid_cancellations.py verification/test_refund_contracts.py --tb=short: 113 passed",
+        "Final updated cancellation/worker/transactional wake, paid-cancellation and populated-downgrade checks: verification/test_courier_cancellation.py verification/test_paid_cancellations.py: 42 passed; suites overlap",
+        "Isolated Alembic downgrade c02c20261126c and upgrade head, plus scope-index inspection: passed",
+        "ruff check --config ruff-security.toml api main.py; focused F/I checks; git diff --check in both repositories: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/courier-scheduled-cancellation-2026-12-02.md"
       ]
     }
   ],

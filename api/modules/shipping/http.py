@@ -322,3 +322,19 @@ def save_shipping_settings(
     value = packing.update(db, user, body)
     db.commit()
     return value
+
+
+@router.get("/bookings/{ident}/waybill")
+def open_waybill(ident: UUID, user=Depends(current_user), db: Session = Depends(get_db)):
+    from fastapi.responses import RedirectResponse
+    from .documents import waybill
+
+    enabled()
+    row = booking.owned(db, user.id, ident, settings)
+    try:
+        url = waybill(row, settings)
+    except (ValueError, KeyError, TypeError):
+        url = None
+    if url is None:
+        raise HTTPException(404, "Waybill unavailable. Refresh the booking or contact support.", headers=PRIVATE)
+    return RedirectResponse(url, status_code=303, headers={**PRIVATE, "Referrer-Policy":"no-referrer"})

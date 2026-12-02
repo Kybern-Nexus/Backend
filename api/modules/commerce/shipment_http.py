@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from api.infrastructure.identity.http import current_user, check_csrf, PRIVATE
 from api.v1.database.db import SessionLocal, get_db
@@ -66,7 +67,29 @@ def dispatch(
     db: Session = Depends(get_db),
 ):
     check_csrf(request, db)
-    shipments.advance(db, user, order_id, body)
+    from .order_models import CheckoutOrder
+    from . import fulfilment_scope
+    from api.modules.shipping import collection
+    from api.v1.utils.config import settings
+
+    store = shipments.merchant_store(db, user)
+    order = db.scalar(select(CheckoutOrder).where(
+        CheckoutOrder.id == order_id, CheckoutOrder.store_id == store.id
+    ).with_for_update())
+    if not order:
+        raise HTTPException(404, "Order unavailable", headers=PRIVATE)
+    from .shipment_models import FulfilmentEvent
+
+    previous = db.scalar(select(FulfilmentEvent).where(
+        FulfilmentEvent.order_id == order.id,
+        FulfilmentEvent.client_id == body.client_id,
+        FulfilmentEvent.kind == "dispatched",
+    ))
+    command = (
+        body.model_copy(update={key: previous.data.get(key, "") for key in ("carrier", "tracking_reference")})
+        if previous else collection.confirm(db, order, fulfilment_scope.plan(db, order), body, settings)
+    )
+    shipments.advance(db, user, order_id, command)
     result = shipments.merchant_read(db, user, order_id)
     db.commit()
     response.headers.update(PRIVATE)
@@ -107,22 +130,9 @@ async def ship_with_martsplaza(
         raise HTTPException(404, "Order unavailable", headers=PRIVATE)
     preflight(db, order, command=body)
     db.rollback()
-    booked = await booking.auto_ship_order(SessionLocal, user.id, order_id, settings)
-    courier = booked.get("courier_name") or "MartsPlaza courier"
-    tracking_ref = booked.get("tracking_reference") or ""
-    shipments.advance(
-        db,
-        user,
-        order_id,
-        shipments.Dispatch(
-            client_id=body.client_id,
-            expected_revision=body.expected_revision,
-            expected_scope_version=body.expected_scope_version,
-            handed_to_carrier=True,
-            carrier=courier[:100],
-            tracking_reference=tracking_ref[:100],
-        ),
-    )
+    await booking.auto_ship_order(SessionLocal, user.id, order_id, settings)
+    # A label is a booking, not physical collection. The seller records actual
+    # handover separately; courier tracking is independent evidence.
     result = shipments.merchant_read(db, user, order_id)
     db.commit()
     response.headers.update(PRIVATE)

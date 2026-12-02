@@ -98,6 +98,11 @@ def context(db, event, now):
             "Merchant reported dispatch",
             "The merchant recorded handing an order to a carrier. Open the order for tracking and current details. Dispatch is not verified delivery or receipt confirmation.",
         )
+        if record.data.get("source") == "carrier_verified":
+            title, body = (
+                "Courier collection reported",
+                "Courier tracking reports collection has started. Open your order for each parcel’s progress. This does not confirm buyer receipt or release payment.",
+            )
     elif event.event_type == "notifications.order_pickup_ready":
         if (
             fulfilment.method != "pickup"
