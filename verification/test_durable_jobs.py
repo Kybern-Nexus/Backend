@@ -30,6 +30,28 @@ from api.infrastructure.jobs.service import (
 pytestmark = pytest.mark.integration
 
 
+@pytest.fixture(autouse=True)
+def isolate_retained_work():
+    """Retain other scenarios unchanged while exercising global SKIP LOCKED scans."""
+    assert engine.url.database == "backend_verify"
+    factory = sessionmaker(bind=engine)
+    with factory() as guard:
+        guard.execute(
+            select(OutboxEvent.id)
+            .where(OutboxEvent.status.in_(["pending", "published"]))
+            .with_for_update(skip_locked=True)
+        ).all()
+        guard.execute(
+            select(PersistedDeadline.id)
+            .where(PersistedDeadline.status == "pending")
+            .with_for_update(skip_locked=True)
+        ).all()
+        try:
+            yield
+        finally:
+            guard.rollback()
+
+
 @pytest.fixture
 def work():
     assert engine.url.database == "backend_verify"

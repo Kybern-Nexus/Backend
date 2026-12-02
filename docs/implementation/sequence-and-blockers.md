@@ -1,5 +1,16 @@
 # Implementation sequence and explicit deferrals
 
+2 December 2026: Shipbubble scheduled cancellation/replay has actual sandbox
+acceptance (E-T02-017); fee returns, usable waybills/physical delivery, signed
+callbacks and rider/recipient proof remain open while provider clarification is
+awaited. Independent R-04 engineering work now includes an isolated local restore
+rehearsal (E-R04-001) with complete data/logical-schema comparison, retained work
+receipts/deadlines and uncertain courier submission fences. The proposed recovery
+targets are 15-minute RPO / one-hour RTO. Full R-04/G-06 still depends on R-01,
+DEC-07 owners/targets validation, actual backup/PITR, realistic volume, external
+reconciliation and deployed incident/release evidence. Nothing is silently skipped.
+
+
 26 November owner update: [Payluk meeting confirmations](../commerce/payluk-meeting-confirmations-2026-11-26.md)
 resolve the recorded capability questions and approve the seller-requested
 24-hour buyer-notice process and retained collected commission. Small wallet

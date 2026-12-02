@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-12-02. Plan: 0.3.0. Current focus: **T-02 — Delivery, pickup and verified handover**.
+Snapshot updated: 2026-12-02. Plan: 0.3.0. Current focus: **R-04 — Restore, migration/rollback and incident rehearsals**.
 
 **15 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,9 +10,9 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Resolve DEC-03, DEC-06.
+Needs R-01; Resolve DEC-07.
 
-E-T02-017 exercised fresh actual Shipbubble sandbox checkout quotes and two labels (87380 kobo total), confirmed both scheduled cancellations by independent lookup, and replayed with outbound cancel attempts unchanged at two. Courier refund hold cleared; no actual payment, shipping-charge return, signed callback or waybill PDF was verified. Fixed the canceled-order display discovered in this run: retain both bound original parcels, show canceled instead of review, keep collection/booking/OTP disabled. 37 backend and 40 desktop/mobile browser checks plus types/lint/security passed. Next needs provider reply for recipient OTP/POD, unsigned callbacks, processed/partial/collected stops/returns and costs; validate physical/live pickup, waybills and routes. Keep the accepted Payluk/store-pickup journey separate.
+E-R04-001 locally verifies consistent-snapshot dump/restore into a disposable quarantined database: all 173 tables/638 rows and logical schema matched, 745557-byte archive, 0.195 s backup/0.992 s restore/1.923 s total, target removed. Retained jobs/deadlines/crypto and uncertain courier submission fences, changed-rule detection and failure/source cleanup pass; 48 regression checks plus final 29 CI checks passed (overlap). CI now runs the standalone rehearsal and retains only aggregate JSON; hosted execution is pending. Continue release/schema/in-flight-job compatibility, rollback/emergency controls, managed backup/PITR and realistic recovery/provider reconciliation; assign actual operational owners and validate the proposed 15-minute RPO/one-hour RTO. Full R-04/G-06 remains open.
 
 See [incoming review issues 1–8](upstream-review-status.md) for scoped fixes and remaining acceptance.
 
@@ -24,8 +24,8 @@ The line above is one valid topological order, not a mandatory serial schedule. 
 
 | State | Tasks |
 | --- | --- |
-| planned | 2 |
-| in_progress | 5 |
+| planned | 1 |
+| in_progress | 6 |
 | blocked | 0 |
 | implemented | 10 |
 | verified | 15 |
@@ -119,7 +119,7 @@ G-01–G-08 have accountable, current evidence before production launch.
 | [R-01 — Critical browser/integration and invariant acceptance](#r-01) | in_progress | engineering | Needs E-07; Resolve DEC-03 |
 | [R-02 — Capacity, failure and sustained-load verification](#r-02) | in_progress | Codex (engineering implementer) | Needs R-01; Resolve DEC-07 |
 | [R-03 — Security assessment and remediation](#r-03) | in_progress | Codex (engineering implementer) | Needs R-01; Resolve DEC-07 |
-| [R-04 — Restore, migration/rollback and incident rehearsals](#r-04) | planned | Unassigned (engineering) | Needs R-01; Resolve DEC-07 |
+| [R-04 — Restore, migration/rollback and incident rehearsals](#r-04) | in_progress | Codex | Needs R-01; Resolve DEC-07 |
 | [R-05 — Launch evidence review and release decision](#r-05) | planned | Unassigned (engineering) | Needs R-02, R-03, R-04; Resolve DEC-03, DEC-07 |
 
 ## Decision register
@@ -134,7 +134,7 @@ Resolve engineering details within the affected slice. Product, financial or leg
 | DEC-04 — Conversation model adapter and evaluation | resolved / Codex (engineering selection delegated by user) | Start with stable Gemini 3.1 Flash-Lite behind provider-neutral structured extraction: free-tier synthetic development and paid-tier customer conversations with documented data-use terms. Engine retains pricing authority; bounded invocation/cost controls and evaluation precede activation. See docs/pricepal/conversation-model-v0.1.0.md. | P-02 |
 | DEC-05 — Negotiation policy details and seller-offer confirmation | resolved / Codex (engineering implementer within approved product authority) | D-04 defines immutable defaults/product overrides, scoped consent and explicit seller confirmation, controller epochs/tokens and guarded 10-minute handback. Conversation text and speaker-confirmed facts confer no pricing authority; no automatic below-minimum range is invented. Numerical concession/intent and engine-level small-gap tuning remain explicitly open as DEC-13 for P-01. See docs/conversations/store-context-and-control-v0.1.0.md. | D-04, P-01 |
 | DEC-06 — Deadline notices, return/food and review semantics | open / Unassigned (product/engineering) | The remaining decision is separate partial-shipment/collection codes and confirmation windows. Existing whole-order pickup uses elapsed 24-hour days, buyer acknowledgment of readiness and exact item links; pickup is restricted to listed hours under DEC-14. Return/food and verified-review policies already have owner-approved T-05/E-02 implementation/evidence; do not reopen those settled policies as unmade decisions. | T-02, T-03, T-04, T-05, E-02 |
-| DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Staff-access policy confirmed by product owner on 2026-11-04: invited accounts, mandatory MFA, case assignments, separate decision/moderation/reconciliation permissions, no own-case adjudication and no support action itself moving money. Still assign actual operational/security owners, SLO/recovery targets, independent assessment and release evidence responsibilities. | T-04, E-02, E-04, E-07, R-02, R-03, R-04, R-05 |
+| DEC-07 — SLOs, security scope and operational owners | open / Unassigned (product/operations/security) | Owner selected proposed recovery planning targets on 2026-12-02: at most 15 minutes data loss (RPO), one-hour service recovery (RTO). Verify these with managed backup/PITR, full reconciliation/restore timings and realistic volume; not yet demonstrated production guarantees. Actual operational/security owners, workload/SLOs, independent assessment and release responsibilities remain open. Existing approved staff access policy remains unchanged. | T-04, E-02, E-04, E-07, R-02, R-03, R-04, R-05 |
 | DEC-08 — Commercial fees and refund/cancellation adjustments | resolved / Product owner (meeting confirmations and explicit policy approvals, recorded 2026-11-26) | Owner approves the existing 5% pre-promotion/ex-delivery commission and eligible 30-day waiver, with actual processing fee charged at payment/non-refundable and withdrawal fees/VAT at payout. Actually collected post-delivery company commission is retained on voluntary and seller-fault refunds; for seller fault the seller covers retained charges and the buyer receives full approved entitlement. Refund allocated delivery before dispatch. Refund funding/waiver execution belongs to MartsPlaza. Preserve prior immutable paid terms and version new disclosures; approval does not itself move money. | T-01, T-05, R-05 |
 | DEC-09 — Browser session topology and lifecycle | resolved / Codex (engineering implementer) | Same-origin Next API proxy; PostgreSQL-authoritative HTTP-only access/refresh cookies, 15-minute access, seven-day rolling refresh/idle, 30-day absolute lifetime; exact-origin synchronizer CSRF, strict replay-family revocation and Web Locks multi-tab coordination. Coordinated local backend/frontend cutover verified; no legacy bearer fallback. | D-01 |
 | DEC-10 — Notification provider and push delivery | open / Unassigned (engineering/operations) | 2026-11-06: User approved standard browser Web Push and configurable SMTP, with Mailpit locally. Production SMTP sender/domain and VAPID credentials plus operational delivery acceptance remain outstanding. | E-05 |
@@ -845,7 +845,7 @@ Repositories: backend, frontend. Requirements: OPS-*, TST-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Restore a backup and validate data, jobs and external-operation reconciliation.
+Next action: E-R04-001 locally verifies consistent-snapshot dump/restore into a disposable quarantined database: all 173 tables/638 rows and logical schema matched, 745557-byte archive, 0.195 s backup/0.992 s restore/1.923 s total, target removed. Retained jobs/deadlines/crypto and uncertain courier submission fences, changed-rule detection and failure/source cleanup pass; 48 regression checks plus final 29 CI checks passed (overlap). CI now runs the standalone rehearsal and retains only aggregate JSON; hosted execution is pending. Continue release/schema/in-flight-job compatibility, rollback/emergency controls, managed backup/PITR and realistic recovery/provider reconciliation; assign actual operational owners and validate the proposed 15-minute RPO/one-hour RTO. Full R-04/G-06 remains open.
 
 Acceptance:
 
@@ -857,8 +857,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: None recorded.
-Evidence: None recorded.
+Implementation references: verification/database_restore.py, scripts/rehearse_database_restore.py, verification/test_database_restore.py, docs/operations/database-recovery.md, docs/implementation/evidence/r-04-local-restore-2026-12-02.md, .github/workflows/deploy-integration.yaml, verification/test_durable_jobs.py
+Evidence: E-R04-001
 
 ### R-05
 

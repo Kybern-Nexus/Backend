@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-12-02",
-  "current_focus": "T-02",
+  "current_focus": "R-04",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -160,7 +160,7 @@
       "owner": null,
       "resolution": null,
       "evidence_refs": [],
-      "next_action": "Staff-access policy confirmed by product owner on 2026-11-04: invited accounts, mandatory MFA, case assignments, separate decision/moderation/reconciliation permissions, no own-case adjudication and no support action itself moving money. Still assign actual operational/security owners, SLO/recovery targets, independent assessment and release evidence responsibilities."
+      "next_action": "Owner selected proposed recovery planning targets on 2026-12-02: at most 15 minutes data loss (RPO), one-hour service recovery (RTO). Verify these with managed backup/PITR, full reconciliation/restore timings and realistic volume; not yet demonstrated production guarantees. Actual operational/security owners, workload/SLOs, independent assessment and release responsibilities remain open. Existing approved staff access policy remains unchanged."
     },
     {
       "id": "DEC-08",
@@ -3476,9 +3476,9 @@
         "backend",
         "frontend"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "owner_role": "engineering",
-      "owner": null,
+      "owner": "Codex",
       "depends_on": [
         "R-01"
       ],
@@ -3497,10 +3497,20 @@
       "verification_plan": [
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
-      "evidence_refs": [],
-      "implementation_refs": [],
-      "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Restore a backup and validate data, jobs and external-operation reconciliation.",
+      "evidence_refs": [
+        "E-R04-001"
+      ],
+      "implementation_refs": [
+        "verification/database_restore.py",
+        "scripts/rehearse_database_restore.py",
+        "verification/test_database_restore.py",
+        "docs/operations/database-recovery.md",
+        "docs/implementation/evidence/r-04-local-restore-2026-12-02.md",
+        ".github/workflows/deploy-integration.yaml",
+        "verification/test_durable_jobs.py"
+      ],
+      "blocker": "Full acceptance still needs R-01, DEC-07 operational/security owners, managed backup/PITR, realistic data volume, provider reconciliation and deployed incident/rollback evidence. Owner selected proposed 15-minute data-loss and one-hour recovery targets; local execution cannot prove production targets.",
+      "next_action": "E-R04-001 locally verifies consistent-snapshot dump/restore into a disposable quarantined database: all 173 tables/638 rows and logical schema matched, 745557-byte archive, 0.195 s backup/0.992 s restore/1.923 s total, target removed. Retained jobs/deadlines/crypto and uncertain courier submission fences, changed-rule detection and failure/source cleanup pass; 48 regression checks plus final 29 CI checks passed (overlap). CI now runs the standalone rehearsal and retains only aggregate JSON; hosted execution is pending. Continue release/schema/in-flight-job compatibility, rollback/emergency controls, managed backup/PITR and realistic recovery/provider reconciliation; assign actual operational owners and validate the proposed 15-minute RPO/one-hour RTO. Full R-04/G-06 remains open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7126,6 +7136,24 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/shipbubble-sandbox-cancellation-2026-12-02.md"
+      ]
+    },
+    {
+      "id": "E-R04-001",
+      "task_id": "R-04",
+      "recorded_at": "2026-12-02",
+      "revision": "Backend f92a785 plus isolated restore/CI working tree; frontend unchanged",
+      "environment": "Real local PostgreSQL 16.15, fixed synthetic backend_verify source, generated disposable restore databases and blocked/synthetic provider I/O; no application/deployed database, real transfer, physical delivery or hosted CI acceptance",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_database_restore.py verification/test_durable_jobs.py verification/test_ci_security.py --tb=short: 48 passed",
+        "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/rehearse_database_restore.py --output var/private/recovery/latest-report.json: 173 tables/638 rows matched, logical schema matched, archive 745557 bytes, backup 0.195 s, restore 0.992 s, total 1.923 s, temporary database removed; no workers started; production recovery unverified",
+        "Final verification/test_ci_security.py after CI standalone/artifact configuration: 29 passed (overlaps regression)",
+        "scripts/check_ci_actions.py; production security Ruff; new-tool F/I/S; tracker/release-map and diff checks: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-04-local-restore-2026-12-02.md",
+        "docs/operations/database-recovery.md"
       ]
     }
   ],
