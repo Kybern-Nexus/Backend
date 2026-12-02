@@ -129,3 +129,8 @@ Scheduled whole-order label cancellations now use the existing tracking worker a
 migration `t02k20261202`. See [courier cancellation rules](courier-handover-flow.md#cancellation-after-labels-exist).
 The documented endpoint supports future scheduled labels only; collected/processed
 or partial-order cancellation and carrier cost return require reconciliation.
+
+
+Follow-up: [E-T02-017 actual sandbox acceptance](../implementation/evidence/shipbubble-sandbox-cancellation-2026-12-02.md)
+confirmed two fresh labels and their scheduled cancellation without duplicate
+submission on replay. No actual waybill document or shipping-fee return was verified.

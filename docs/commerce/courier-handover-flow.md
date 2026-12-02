@@ -78,8 +78,8 @@ rules remain intact. This change is not a completed courier delivery-proof featu
 4. Validate actual courier waybill/manifest operations during physical acceptance.
    The implemented owned document route and manifest are described below. No rider
    OTP field or undocumented provider operation is invented.
-5. Validate scheduled-label cancellation with Shipbubble and reconcile carrier
-   costs. The guarded future/full-order path below submits once; processed,
+5. Scheduled whole-order cancellation has now passed actual sandbox checks
+   (E-T02-017); reconcile carrier costs and validate live behavior. The guarded future/full-order path below submits once; processed,
    partial and collected shipments require review. No cancellation acknowledgment
    proves charge recovery or return of goods.
 6. Finish signed provider-origin callback acceptance and physical courier testing.
@@ -165,8 +165,9 @@ counts without customer or shipment identifiers.
 
 All current labels still need verified cancellation without earlier collection
 before a pre-dispatch refund is eligible. This does not prove that Shipbubble
-refunded its shipping charge. Actual scheduled-cancel/cost acceptance and handling
-processed/collected/partial shipments remain pending.
+refunded its shipping charge. Actual scheduled whole-order cancellation and replay passed sandbox acceptance
+(E-T02-017). Cost return, live behavior and handling processed/collected/partial
+shipments remain pending.
 
 ## Focused provider clarification
 
@@ -174,3 +175,14 @@ The [prepared operations questions](shipbubble-delivery-operations-questions.md)
 cover rider OTP/POD, collection instructions, cancellation/return and document
 hosting. They have not been sent. These are the remaining exact contract gaps;
 local passing tests do not replace physical/provider acceptance.
+
+
+## Confirmed cancellation display
+
+After all quantities are held and every retained original label has exact canonical
+cancellation evidence without prior collection, the read-only courier card shows
+**Courier booking canceled** and retains original parcel history. Original buyer,
+store, owner and provider/paid-plan bindings remain required. Booking, collection
+and waybill actions stay disabled. This corrects a review/hidden-history display
+found during actual sandbox acceptance; it does not confirm a refund or handover.
+See [the actual sandbox evidence](../implementation/evidence/shipbubble-sandbox-cancellation-2026-12-02.md).

@@ -377,11 +377,98 @@ async def simulate_webhook(api, reference):
         return {"provider_acknowledged": True, "message": payload.get("message")}
 
 
+async def paced(operation, cfg):
+    """Wait only for pre-I/O budget denials; never retry an HTTP provider write."""
+    from fastapi import HTTPException
+
+    for attempt in range(4):
+        try:
+            return await operation()
+        except HTTPException as exc:
+            if exc.status_code != 429 or attempt == 3:
+                raise
+            await asyncio.sleep(cfg.SHIPPING_API_MIN_INTERVAL_SECONDS + 0.1)
+
+
+async def cancel_scheduled(factory, cfg, manifest):
+    from uuid import uuid5
+
+    from sqlalchemy import select
+
+    from api.modules.commerce import cancellations
+    from api.modules.commerce.ledger_models import LedgerItem
+    from api.modules.commerce.order_models import CheckoutOrder
+    from api.modules.shipping import booking, cancellation, service
+    from api.modules.shipping.models import ShippingBooking
+
+    # This harness's runtime accepts sandbox keys only and a separate local DB.
+    # All writes below use unchanged application authorization and durable fences.
+    with factory.begin() as db:
+        order = db.get(CheckoutOrder, UUID(manifest["order_id"]))
+        items = list(
+            db.scalars(select(LedgerItem).where(LedgerItem.order_id == order.id))
+        )
+        ids = list(
+            db.scalars(
+                select(ShippingBooking.id)
+                .where(ShippingBooking.order_id == order.id)
+                .order_by(ShippingBooking.created_at)
+            )
+        )
+        if not ids:
+            raise ValueError("Book the retained sandbox scenario before cancellation")
+        cancellations.request(
+            db,
+            order.buyer_id,
+            order.id,
+            cancellations.Request(
+                client_id=uuid5(order.id, "sandbox-full-courier-cancellation"),
+                mode="cancel_now",
+                reason="Sandbox scheduled shipment cancellation acceptance",
+                items=[
+                    {"item_id": item.id, "quantity": str(item.quantity)}
+                    for item in items
+                ],
+            ),
+        )
+    manifest["full_cancellation_requested"] = True
+    private_write(PRIVATE / "session.json", manifest)
+    api = service.adapter_for(cfg)
+
+    class Counted:
+        async def cancel(self, reference):
+            manifest["cancel_write_attempts"] = (
+                manifest.get("cancel_write_attempts", 0) + 1
+            )
+            private_write(PRIVATE / "session.json", manifest)
+            await api.cancel(reference)
+
+    try:
+        for ident in ids:
+            await paced(lambda: booking.refresh_system(factory, ident, cfg), cfg)
+            await paced(
+                lambda: cancellation.process(factory, ident, cfg, adapter=Counted()),
+                cfg,
+            )
+            await paced(lambda: booking.refresh_system(factory, ident, cfg), cfg)
+            await paced(
+                lambda: cancellation.process(factory, ident, cfg, adapter=Counted()),
+                cfg,
+            )
+    finally:
+        await api.close()
+
+
 def report(factory, cfg, manifest):
     from sqlalchemy import func, select
 
-    from api.modules.shipping import booking, service
-    from api.modules.shipping.models import ShippingBooking, ShippingWebhookIntake
+    from api.modules.commerce.order_models import CheckoutOrder
+    from api.modules.shipping import booking, collection, documents, pickup, service
+    from api.modules.shipping.models import (
+        ShippingBooking,
+        ShippingCancellation,
+        ShippingWebhookIntake,
+    )
 
     order = UUID(manifest["order_id"]) if manifest.get("order_id") else None
     with factory() as db:
@@ -401,7 +488,27 @@ def report(factory, cfg, manifest):
                 .group_by(ShippingWebhookIntake.state)
             ).all()
         )
+        from api.modules.commerce import fulfilment_scope, shipments
+
+        owned_order = db.get(CheckoutOrder, order) if order else None
+        progress = (
+            collection.project(
+                db, owned_order, fulfilment_scope.plan(db, owned_order), cfg
+            )
+            if owned_order
+            else None
+        )
+        tracking = shipments.view(db, owned_order) if owned_order else None
         return {
+            "application_projection": {
+                "courier_state": progress["state"],
+                "visible_parcels": len(progress["parcels"]),
+                "can_book": progress["can_book"],
+                "can_record_collection": progress["can_record_collection"],
+                "handover_verified": tracking["handover_verified"],
+            }
+            if progress and tracking
+            else None,
             "environment": "actual_shipbubble_sandbox",
             "local_payment_evidence": manifest.get(
                 "local_payment_evidence", "not_created"
@@ -414,9 +521,31 @@ def report(factory, cfg, manifest):
                 "webhook_simulator_acknowledgements", []
             ),
             "quoted_fee_minor": manifest.get("quoted_fee_minor"),
+            "cancel_write_attempts": manifest.get("cancel_write_attempts", 0),
+            "courier_refund_hold": pickup.cancellation_pending(
+                db, db.get(CheckoutOrder, order), cfg
+            )
+            if manifest.get("full_cancellation_requested") and order
+            else None,
+            "cancellation_states": [
+                r.state
+                for r in db.scalars(
+                    select(ShippingCancellation).where(
+                        ShippingCancellation.order_id == order
+                    )
+                )
+            ]
+            if order
+            else [],
             "bookings": [
                 {
                     "state": b.state,
+                    "shipment_status": booking.view(b, cfg)["shipment_status"],
+                    "waybill_available": documents.waybill(b, cfg) is not None,
+                    "manifest_packages": sum(
+                        x["quantity"]
+                        for x in collection.parcel_info(db, b, 1, cfg)["contents"]
+                    ),
                     "fee_minor": booking.payload(b, cfg)["wallet_debit_minor"],
                 }
                 for b in bookings
@@ -438,6 +567,8 @@ async def execute(action):
         return {"dedicated_acceptance_database_ready": True}
     if action == "prepare":
         await prepare(factory, cfg, manifest)
+    elif action == "cancel":
+        await cancel_scheduled(factory, cfg, manifest)
     elif action == "partial":
         cancel_half(factory, manifest)
     elif action == "book":
@@ -514,6 +645,7 @@ def main():
             "init",
             "prepare",
             "partial",
+            "cancel",
             "book",
             "refresh",
             "simulate",

@@ -185,3 +185,11 @@ Acknowledgment never unlocks refunds; exact cancellation history does. Full rule
 and unsupported cases are in [the courier flow](courier-handover-flow.md#cancellation-after-labels-exist).
 `report` now includes current-account `cancellation_states` grouped by fixed reason.
 No dashboard change or actual provider cancellation was performed by these local tests.
+
+
+Actual scheduled whole-order cancellation and replay passed sandbox acceptance on
+2 December 2026: two original labels read as cancelled, two cancellation attempts
+total before/after replay, courier refund hold cleared, no handover/financial release.
+The read-only canceled-state display retains original parcels. Waybill PDF, carrier
+charge-return, rider proof and signed callbacks remain open. See
+[the acceptance record](../implementation/evidence/shipbubble-sandbox-cancellation-2026-12-02.md).

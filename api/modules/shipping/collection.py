@@ -109,8 +109,69 @@ def usable(row, config):
     ] not in {"cancelled", "canceled", "failed", "returned"}
 
 
+def cancelled(db, order, planned, config):
+    """Display retained original labels after all quantities are held; no authority."""
+    from api.v1.app.store.models.store_model import Store
+
+    from . import pickup
+
+    if planned["item_quantities"] or planned["waiting_for_decision"]:
+        return None
+    rows = list(
+        db.scalars(
+            select(ShippingBooking)
+            .where(ShippingBooking.order_id == order.id)
+            .order_by(ShippingBooking.created_at, ShippingBooking.id)
+        )
+    )
+    if not rows or pickup.cancellation_pending(db, order, config):
+        return None
+    root_id = (
+        order.snapshot.get("fulfilment", {}).get("terms", {}).get("shipping_quote_id")
+    )
+    root = db.get(ShippingOperation, UUID(root_id)) if root_id else None
+    store = db.get(Store, order.store_id)
+    if (
+        not root
+        or root.actor_id != order.buyer_id
+        or root.store_id != order.store_id
+        or root.scope != service.scope(config)
+        or root.state != "complete"
+        or not store
+    ):
+        raise ValueError("Original cancelled delivery plan unavailable")
+    from .paid_parcels import saved
+
+    for row in rows:
+        op = db.get(ShippingOperation, row.quote_id)
+        source = saved(op, "request", config) if op else {}
+        if (
+            row.actor_id != store.owner_id
+            or row.store_id != store.id
+            or not op
+            or op.scope != root.scope
+            or op.store_id != store.id
+            or source.get("paid_root") != str(root.id)
+            or not source.get("paid_scope")
+        ):
+            raise ValueError("Original cancelled parcel binding unavailable")
+    return {
+        "state": "cancelled",
+        "required_parcels": len(rows),
+        "booked_parcels": len(rows),
+        "can_book": False,
+        "can_record_collection": False,
+        "parcels": [
+            parcel_info(db, row, index + 1, config) for index, row in enumerate(rows)
+        ],
+    }
+
+
 def project(db, order, planned, config):
     try:
+        completed = cancelled(db, order, planned, config)
+        if completed:
+            return completed
         rows, expected = bound(db, order, planned, config)
         safe = all(usable(row, config) for row in rows)
         complete = bool(expected) and len(rows) == expected and safe

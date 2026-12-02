@@ -109,6 +109,16 @@ def test_success_waits_for_canonical_confirmation_and_never_repeats_post(courier
             r.state == "confirmed"
             for r in db.scalars(select(Intent).where(Intent.order_id == c[1]))
         )
+    value = read(c)
+    courier = value["tracking"]["courier_booking"]
+    assert courier["state"] == "cancelled"
+    assert len(courier["parcels"]) == 2
+    assert all(
+        p["courier_status"] == "Cancelled" and p["waybill_path"] is None
+        for p in courier["parcels"]
+    )
+    assert not courier["can_book"] and not courier["can_record_collection"]
+    assert not value["tracking"]["handover_verified"]
     assert not read(c)["funds_released"]
 
 

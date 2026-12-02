@@ -114,7 +114,7 @@
         "E-T02-004",
         "E-T02-005"
       ],
-      "next_action": "Scheduled future whole-order cancellation now follows the published API with durable submit-once fences and canonical-only refund finality (E-T02-016); actual provider cancellation and cost-return acceptance remain open. Canonical collection and owned waybills/manifests have local evidence (E-T02-015). Obtain exact rider OTP/POD and processed/collected/partial-order stop/return/cost contracts; verify current Test/Live portal URL and signed provider-origin callbacks. Preserve fixed buyer fees and separate buyer-receipt/Payluk authority. Physical serviceability, waybills, funding and delivery acceptance remain required."
+      "next_action": "Actual scheduled future whole-order cancellation and replay passed sandbox acceptance (E-T02-017); shipping-charge return and live behavior remain unverified. Canonical collection and owned waybills/manifests have local evidence (E-T02-015). Obtain exact rider OTP/POD, processed/collected/partial-order stop/return/cost contracts; verify current Test/Live portal URL and signed provider-origin callbacks. Preserve fixed buyer fees and separate buyer-receipt/Payluk authority. Physical serviceability, usable waybills, funding and delivery acceptance remain required."
     },
     {
       "id": "DEC-04",
@@ -1867,7 +1867,8 @@
         "E-T02-013",
         "E-T02-014",
         "E-T02-015",
-        "E-T02-016"
+        "E-T02-016",
+        "E-T02-017"
       ],
       "implementation_refs": [
         "api/modules/commerce/shipment_models.py",
@@ -1949,10 +1950,11 @@
         "api/modules/shipping/cancellation.py",
         "api/v1/database/migrations/versions/t02k20261202_courier_cancellations.py",
         "verification/test_courier_cancellation.py",
-        "docs/implementation/evidence/courier-scheduled-cancellation-2026-12-02.md"
+        "docs/implementation/evidence/courier-scheduled-cancellation-2026-12-02.md",
+        "docs/implementation/evidence/shipbubble-sandbox-cancellation-2026-12-02.md"
       ],
-      "blocker": "Rider/recipient OTP/POD, actual signed provider-origin callback acceptance/current portal setup and physical/live courier acceptance remain open. Scheduled future whole-order label cancellation is implemented and locally verified (E-T02-016), not provider-accepted. Processed/collected/partial-order stop/return handling and actual carrier cost returns still require exact provider contracts and reconciliation. Canonical collection, owned waybills/manifests and refund holds remain locally verified in E-T02-015; none proves buyer handover or Payluk release.",
-      "next_action": "E-T02-016 adds submit-once scheduled whole-order label cancellation via the existing tracking worker, transactional cancellation/expiry wakes, canonical-only finality, private operator state counts and guarded migration t02k20261202. 113 regression checks and 42 final cancellation/commerce checks passed (overlapping suites), plus empty migration round-trip, populated downgrade refusal and security/diff checks. Apply the migration before restarting updated services. Next: validate actual future-label cancellation/costs; resolve rider OTP/POD, processed/partial/collected stop/return contracts and signed callbacks/current portal setup using the prepared unsent questions; then physical courier acceptance. Keep store pickup/owner-verified Payluk acceptance separate.",
+      "blocker": "Scheduled future whole-order cancellation and no-write replay are now actual sandbox-verified (E-T02-017). Remaining delivery gates: actual shipping-charge return/fee settlement; processed/collected/partial-order stop/return contracts; usable courier waybill and physical pickup; rider OTP/recipient proof; signed provider-origin callbacks and current portal setup; physical/live nationwide acceptance. Canonical collection, private waybills/manifests and refund holds remain locally verified; no carrier status or cancellation establishes buyer handover or Payluk release.",
+      "next_action": "E-T02-017 exercised fresh actual Shipbubble sandbox checkout quotes and two labels (87380 kobo total), confirmed both scheduled cancellations by independent lookup, and replayed with outbound cancel attempts unchanged at two. Courier refund hold cleared; no actual payment, shipping-charge return, signed callback or waybill PDF was verified. Fixed the canceled-order display discovered in this run: retain both bound original parcels, show canceled instead of review, keep collection/booking/OTP disabled. 37 backend and 40 desktop/mobile browser checks plus types/lint/security passed. Next needs provider reply for recipient OTP/POD, unsigned callbacks, processed/partial/collected stops/returns and costs; validate physical/live pickup, waybills and routes. Keep the accepted Payluk/store-pickup journey separate.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7106,6 +7108,24 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/courier-scheduled-cancellation-2026-12-02.md"
+      ]
+    },
+    {
+      "id": "E-T02-017",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-02",
+      "revision": "Backend b8315ad / Frontend 699454f plus acceptance-report and canceled-state display working tree",
+      "environment": "Actual Shipbubble sandbox API, sandbox-only credential and dedicated backend_shipbubble_acceptance database; synthetic local payment/stock evidence. Separate backend_verify regression and controlled browser HTTP fixtures. No deployment, real payment or physical delivery.",
+      "commands": [
+        "verification.shipbubble_acceptance init, prepare, book, cancel, cancel, report --run scheduled-cancel-20261202: two fresh parcels, total 87380 kobo; both canonical cancelled and application confirmed; two outbound attempts before/after replay; courier refund hold false",
+        "Provider-backed read-only application projection: cancelled, two visible parcels, booking/collection disabled, handover false; no usable waybill or signed callback observed",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_courier_cancellation.py verification/test_courier_pickup.py verification/test_courier_collection.py --tb=short: 37 passed",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:controls: 40 passed; explicit desktop/mobile fixtures including provider-observed canceled contract",
+        "npm run type-check; npm run lint:baseline; backend security Ruff; focused F/I and both repository diff checks: passed"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/shipbubble-sandbox-cancellation-2026-12-02.md"
       ]
     }
   ],
