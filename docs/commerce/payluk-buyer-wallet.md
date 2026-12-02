@@ -60,8 +60,11 @@ Recovery uses the existing worker, outbox, deadlines and reconciliation sweep.
 
 - **Item 2:** [original-fee seller cash supplements](payluk-refund-funding.md) now
   have a merchant fee-review/consent flow, reserved proceeds, original buyer
-  cash verification and late-reversal holds. Post-release refund funding and
-  retained-commission seller-fault funding remain application work. Already
+  cash verification and late-reversal holds. Approved buyer-confirmed post-release refunds now have the same cash flow, including
+  retained collected commission at seller cost. Approved no-return cases whose only blocker is withdrawn original proceeds can
+  now use other eligible merchant proceeds. Physical-return shortfalls and unresolved
+  hard financial holds remain application work; see the guide
+  for original-scope and legacy-term limits. Already
   accepted same-store credit and historical paid terms must not be double-paid or
   rewritten. Original payment fees remain distinct from returned bank payout fees.
 - **Item 4:** the owner's meeting confirmations establish custody, item isolation,

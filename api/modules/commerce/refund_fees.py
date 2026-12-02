@@ -138,7 +138,9 @@ def acknowledged(db, order, plan):
 
 
 def consent(db, order, plan):
-    if not plan["eligible"] or not plan.get("deductions_minor"):
+    if not (plan["eligible"] or plan.get("seller_funding_eligible")) or not plan.get(
+        "deductions_minor"
+    ):
         reject("No current fee-bearing refund to confirm")
     if not acknowledged(db, order, plan):
         db.add(

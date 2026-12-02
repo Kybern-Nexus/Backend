@@ -21,7 +21,7 @@ def release_case():
     terms, escrow, credit, now = sample()
     credit.update(fee=0, createdAt=now.isoformat())
     request = Submission("payluk", "REL-synthetic", uuid4(), uuid4(), "1", 980000)
-    context = ReleaseContext(request, terms.expected, Decimal(1), 980000)
+    context = ReleaseContext(request, terms.expected, Decimal(1), 980000, Decimal(1))
     api = AsyncMock()
     api.confirm_delivery.return_value = CanonicalRecord(
         {"status": "COMPLETED", "state": "CLOSED"}
@@ -197,8 +197,12 @@ def test_context_uses_persisted_item_and_sealed_original_binding():
     with patch(
         "api.infrastructure.payluk_release.historical_expected",
         return_value=terms.expected,
-    ) as load:
+    ) as load, patch(
+        "api.infrastructure.payluk_release.receipts.confirmed", return_value=Decimal(1)
+    ) as confirmed:
         context = adapter._context("REL-synthetic")
+    assert context.buyer_confirmed_quantity == Decimal(1)
+    confirmed.assert_called_once_with(db, item_id)
     assert context.expected == terms.expected
     load.assert_called_once_with(db, order.buyer_id, attempt_id, config=adapter.config)
     # Independently refundable lines must not be released by a whole-escrow call.
@@ -206,3 +210,25 @@ def test_context_uses_persisted_item_and_sealed_original_binding():
     db.scalars.return_value = [item_id, uuid4()]
     with pytest.raises(ValueError):
         adapter._context("REL-synthetic")
+
+
+@pytest.mark.parametrize("quantity", [Decimal(0), Decimal("0.5"), Decimal("1.5")])
+def test_silence_or_incomplete_receipt_cannot_confirm_as_the_buyer(release_case, quantity):
+    adapter, api, context, _, _, now = release_case
+    missing_consent = replace(context, buyer_confirmed_quantity=quantity)
+    with patch.object(adapter, "_context", return_value=missing_consent):
+        result = asyncio.run(adapter.submit(context.request, now=now))
+    assert result["outcome"] == "pending" and result["approval"] is None
+    api.confirm_delivery.assert_not_awaited()
+    api.claim_funds.assert_not_awaited()
+    api.escrow.assert_not_awaited()
+    api.escrow_credit.assert_not_awaited()
+
+
+def test_recovery_can_read_actual_seller_cash_without_replaying_buyer_consent(release_case):
+    adapter, api, context, _, _, now = release_case
+    with patch.object(adapter, "_context", return_value=replace(context, buyer_confirmed_quantity=Decimal(0))):
+        result = asyncio.run(adapter.lookup(context.request.reference, now=now))
+    assert result["outcome"] == "approved"
+    api.confirm_delivery.assert_not_awaited()
+    api.claim_funds.assert_not_awaited()

@@ -1,3 +1,10 @@
+> **28 November launch update:** the owner verified the normal non-waived test
+> purchase, pickup/handover, seller release and successful payout, with both fee
+> deductions. See [accepted scope and remaining focused checks](payluk-launch-closeout.md).
+> Advanced refund financing cases are deferred post-launch; preserve pending
+> entitlements. For the remaining basic refund check, use sections 3/4 below and
+> record actual wallet credit and separate withdrawal, rather than a quote alone.
+
 # Payluk owner testing guide — shared runtime
 
 Current configuration: [shared Payluk runtime](payluk-runtime-configuration.md). This guide uses test credentials through the same customer workflow as live deployments; it does not approve live financial terms.
@@ -136,13 +143,13 @@ No launch fee policy is changed by this test assumption.
 | Availability changes | Unavailable stock blocks preparation; stock lost after funding requires recovery | Payment success cannot invent stock |
 | Unpaid cancellation | Buyer order cancellation | No refund needed for an unfunded order |
 | Paid cancellation/full held-escrow refund | Buyer order cancellation/dispute flow; then buyer wallet | Only supported full held-escrow refund path; provider may reject unsupported states |
-| Refund disclosure | Buyer sees exact voluntary deductions and confirms them; seller-fault entitlement remains full | Use the approved fee split; updated retained-commission/seller funding paths still need implementation and acceptance |
+| Refund disclosure | Buyer sees exact voluntary deductions and confirms them; seller-fault entitlement remains full | Use the approved fee split; retained-commission and supported seller-funding paths have local acceptance, with actual provider exercises separately recorded |
 | Buyer wallet and bank setup | `/account/wallet`: provider-held credit, bank resolution/confirmation, fee quote/consent | Empty wallet is expected before a verified refund; no fabricated balance |
 | Buyer bank withdrawal | Wallet-funded request, minimum bank amount ₦1,000 plus confirmed fee | Staging may acknowledge intent without a final bank outcome; do not call it paid out until verified |
 | Seller bank setup | `/seller/payouts`: consent, bank name resolution, confirmation | Bank-only eligibility is assessed from current evidence; this is not identity/CAC approval or a bank receipt |
 | Supported seller release/payout | Receipt for the supported complete standard escrow; merchant proceeds fee quote and explicit withdrawal confirmation | Exact canonical outcomes are mandatory; partial scope, fee/net conflict and company commission routing may remain under review |
 | Return/dispute UI | Buyer order and merchant case workflow | Local dispute hold is not a confirmed remote Payluk freeze |
-| Seller-funded original-fee cash balance | `/seller/proceeds` or `/seller/payouts`: review the actual transfer fee, confirm once, then check the original buyer wallet | Requires eligible released seller proceeds, a protected original partial refund and current worker/dispatcher; [detailed test flow](payluk-refund-funding.md). New canonical receipt shapes need provider acceptance; unknown outcomes remain held. |
+| Seller-funded original-fee or after-release refund | `/seller/proceeds` or `/seller/payouts`: review the actual transfer fee, confirm once, then check the original buyer wallet | Requires an approved original-fee shortfall or verified buyer-confirmed released sale, eligible funds and current worker/dispatcher; [detailed test flow](payluk-refund-funding.md). New canonical receipt shapes need provider acceptance; unknown outcomes remain held. |
 | Optional same-store credit | Eligible seller-owed protected-refund shortfall | Not cash; redeeming it through this new Payluk checkout is deliberately blocked pending the local payment/credit integration |
 
 For a seller-fault refund, any uncredited fee shortfall remains owed. Do not mark
@@ -160,9 +167,12 @@ not silently forfeited. Bank withdrawal fees are separate from original fees.
 - Changed local bank/failure/custody mappings and unconfirmed plan/capacity limits. Bank
   resolution/confirmation is the approved launch eligibility policy; extra
   identity/CAC checks are not Payluk's universal withdrawal requirement.
-- Post-release seller funding, retained collected commission funding and independent
-  partial-quantity refund/split execution. Original-fee cash supplements now have a
-  merchant flow to exercise; their actual provider acceptance is still unrecorded.
+- Physical-return shortfall financing, unresolved hard financial holds and ongoing
+  held-escrow item split execution. Approved no-return refunds after withdrawn
+  original proceeds can now use other eligible merchant proceeds, with financial
+  review clearing only after verified buyer cash. Approved buyer-confirmed post-release whole or
+  partial-quantity cash refunds now have a merchant flow to exercise, including
+  seller-funded retained commission; actual provider acceptance is still unrecorded.
 - The new seller-requested Payluk notification/24-hour release path and exact
   item-isolation mapping. Current three-day local checks are not the adopted process.
 
@@ -186,3 +196,33 @@ Share the displayed order number, scenario, timestamp, expected result, actual
 message and screenshot. Omit cookies, keys, full bank details, session tokens and
 raw financial payloads. Record whether the observation came from our UI, Payluk
 Test Bank, canonical API verification or a final bank result.
+
+## Focused remaining basic-refund exercise — 28 November
+
+The normal non-waived purchase/pickup/payout journey is already owner-verified.
+For a fresh refund check, use a separate single-line test order that has been paid
+but not dispatched, handed over or released. As the buyer, request paid-order
+cancellation through its order page. Complete any merchant response required by
+the displayed cancellation state. Review the exact retained Payluk processing
+charge and net wallet refund; collected commission must not be invented on this
+unreleased order. Confirm the refund breakdown once.
+
+Allow the worker to reconcile the original escrow and actual buyer credit. Check
+the order refund progress and `/account/wallet`; a pending operation or expected
+refund alone must not increase available cash. Resolve and confirm the buyer's
+bank account, request a supported withdrawal of at least ₦1,000, review its fresh
+fee and total debit, then confirm once. Verify the final provider outcome and
+remaining wallet balance; refresh each page to confirm persistence. Keep only the
+public order reference and sanitized amounts/statuses as test evidence. Test keys
+cannot prove actual bank receipt. Do not retry uncertain financial writes outside
+the application's existing recovery flow.
+
+### Payluk receipt and release clock
+
+Payluk orders no longer display or use the old three-day automatic release
+review clock. Verified handover and buyer receipt confirmation remain separate.
+Confirm receipt explicitly to exercise the accepted buyer-confirmed release
+path. Seller-silence release is not yet exposed: its documented API clock differs
+from the meeting's request/notification process. See the
+[exact contract gap and safeguards](payluk-seller-claim-contract.md). Do not call
+buyer confirmation as the seller or bypass it by editing local deadlines.

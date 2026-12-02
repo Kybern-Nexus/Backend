@@ -53,3 +53,11 @@ screen; the buyer's provider phone/name and private customer identifiers do not.
 Provider I/O and queue diagnostics exclude these payloads. These records follow
 the same approved financial access, key-management and archival obligations; the
 polling window is not a legal retention/deletion schedule.
+
+After-release refund funding also retains the original closed-escrow and exact
+seller-credit observations, their frozen fingerprint, reversible versus collected
+commission scope and source-account reservations. These establish the original
+sale and financial liability; they are not public financial badges or a new
+permission to read unrelated buyer/store activity. Merchant responses expose only
+verification readiness and public refund/order references, never the stored
+provider records.

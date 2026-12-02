@@ -131,6 +131,7 @@ def record(
     store_credit_grant=None,
     refund_funding=None,
     funding_minor=0,
+    seller_funding_minor=None,
 ):
     now = now or utcnow()
     item = db.get(LedgerItem, UUID(line["item_id"]))
@@ -157,7 +158,9 @@ def record(
         quantity=decimal_quantity(line["refund_quantity"]),
         outcome=outcome or ("repriced" if kind == "revised_price" else "refunded"),
         data={
-            "seller_deduction_minor": debit + funding_minor,
+            "seller_deduction_minor": debit
+            + (funding_minor if seller_funding_minor is None else seller_funding_minor),
+            **({"wallet_funding_minor": funding_minor} if refund_funding else {}),
             **({"wallet_funding_id": str(refund_funding.id)} if refund_funding else {}),
             "store_credit_grant_id": str(store_credit_grant.id)
             if store_credit_grant

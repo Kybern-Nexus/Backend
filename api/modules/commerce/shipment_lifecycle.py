@@ -98,6 +98,9 @@ def snapshot(db, order, row, *, now=None):
         and (bool(notice) or (not ready and row.state != "dispatched"))
     )
     overdue = bool(deadline_applies and effective <= now)
+    from .receipts import uses_provider_release_request
+
+    local_release_clock = bool(handover) and not uses_provider_release_request(db, order.id)
     return {
         "lifecycle_revision": control.revision if control else 0,
         "pickup_ready_at": ready,
@@ -116,8 +119,8 @@ def snapshot(db, order, row, *, now=None):
         "refund_execution_pending": cancelled,
         "handover_verified": bool(handover),
         "handover_at": handover,
-        "confirmation_due_at": handover + timedelta(days=3) if handover else None,
-        "release_clock_started": bool(handover),
+        "confirmation_due_at": handover + timedelta(days=3) if local_release_clock else None,
+        "release_clock_started": local_release_clock,
         "deadline_missed": overdue,
         "buyer_decision_required": not cancelled
         and not handover

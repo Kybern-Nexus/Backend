@@ -1,6 +1,6 @@
 # Payluk completion checklist — current review
 
-Updated 26 November 2026. [Meeting answers and policy approvals](payluk-meeting-confirmations-2026-11-26.md) supersede the former pending-provider labels. The five owner-agreed items below keep their original
+Updated 2 December 2026. [Meeting answers and policy approvals](payluk-meeting-confirmations-2026-11-26.md) supersede the former pending-provider labels. The five owner-agreed items below keep their original
 scope and numbering. Implementation, historical reported staging observations,
 fresh automated checks, provider contract acceptance and actual bank receipt are
 separate facts. See the [review register](../implementation/upstream-review-status.md)
@@ -9,10 +9,14 @@ and [provider matrix](payluk-provider-acceptance-matrix.md).
 | Item | Agreed scope | Current status | Remaining acceptance / implementation |
 | --- | --- | --- | --- |
 | 1 | Settlement-change polling for verified payments | Implemented with scoped automated evidence. | Actual state-change/failure/reversal lifecycle acceptance remains item 5. |
-| 2 | Refund verification/execution and independent withdrawals | Existing supported wallet/refund/consent/withdrawal paths retain their evidence; new funding/retention work is on MartsPlaza. | [Original-fee cash supplements](payluk-refund-funding.md) are implemented with merchant fee consent, eligible proceeds, canonical buyer credit and reversal holds; actual provider exercise remains item 5. Remaining implementation: post-release seller funding and retained collected commission with seller-fault cost coverage. Canonical failed/reversed payout gross restoration is implemented with local acceptance; actual provider exercises remain item 5. Preserve accepted credit and historical paid terms; do not wait for a native provider remedy. |
-| 3 | Seller release, company commission and merchant withdrawals | Existing adapters/tests retained; Payluk capability answers are confirmed and the owner adopted its 24-hour request/notice process. | Implement the new request/notice/canonical-claim mapping, single-escrow item isolation and actual local waitlist waiver/commission cash effects. Current whole-standard-escrow and one-line limits are application work. |
+| 2 | Refund verification/execution and independent withdrawals | Basic refund/wallet/bank flow implemented with scoped local verification; advanced refund enhancements deferred by owner on 28 November. | One focused current-deployment provider refund/withdrawal exercise remains item 5. Unsupported cases preserve owed amounts and support/reconciliation holds. Advanced physical-return shortfall financing, conflicting funding sources and legacy company-funded reversals are post-launch work, not new launch blockers. Implemented original-fee and approved no-return funding retains its exact guards and evidence. |
+| 3 | Seller release, company commission and merchant withdrawals | Owner verified checkout, paid store pickup/handover, processing-to-available proceeds and successful sandbox payout; both Payluk fee and MartsPlaza commission were deducted on a non-waived sale. | Record this journey as user-verified, not missing evidence. The obsolete local three-day fallback is removed and full buyer confirmation is rechecked before provider submission (E-C02-044, 150 checks). Seller-requested 24-hour notice mapping still has a [documented API-clock gap](payluk-seller-claim-contract.md); actual waitlist-waiver cash effect still needs acceptance. Company receipt reconciliation requires exact canonical evidence. Item isolation retains the current single-line boundary. |
 | 4 | Provider confirmation of partial refunds, fees and custody/release rules | Meeting confirmations recorded and accepted within their scope; no blanket awaiting-reply blocker. | Rate-plan details remain an operational follow-up. The assistant-introduced separate-wallet question is not a new launch gate. Protocol mapping and execution belong to items 2/3/5. |
-| 5 | Buyer checkout and complete provider-backed lifecycle | Preserve earlier valid scoped tests/journeys; changed paths still need executed acceptance. | Test the approved 24-hour request/notice path, item isolation, real waiver/small wallet transfers, new refund cost allocation and failed-payout gross/fee restoration. Do not repeat unchanged verification merely to re-answer confirmed capability questions. |
+| 5 | Buyer checkout and complete provider-backed lifecycle | Normal non-waived purchase → pickup/handover → available proceeds → successful payout is owner-verified in sandbox on 28 November. | Focus on the current basic refund/withdrawal, eligible waitlist cash benefit and seller-requested notice path. Local failed/reversed-payment safeguards retain their test evidence; actual failure observations are distinct. No claim of live bank receipt or all exception paths verified. |
+
+See [launch scope and owner acceptance](payluk-launch-closeout.md). The owner's
+post-launch deferral changes the advanced-refund launch queue, not historical
+financial obligations or unrelated launch requirements.
 
 ## Current operating boundaries
 

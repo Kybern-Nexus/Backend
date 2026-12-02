@@ -18,7 +18,7 @@ A new signed reply is not required merely to recognize the meeting answers.
 | PLK-05 | Company commission/waiver | No native eligible waitlist waiver; MartsPlaza implements its own waiver logic. Existing 5% pre-promotion/ex-delivery basis remains. | owner_reported_no_native_waiver / accepted_local_responsibility | Implement actual commission routing and the cash effect of eligible waivers; a zero journal does not itself waive a provider collection. |
 | PLK-06 | Charges | Processing fee is non-refundable and charged at payment; withdrawal fee/VAT apply at payout. Collected MartsPlaza commission after delivery is retained. | owner_reported_confirmed / accepted | Version fee timing, canonical allocation and retained commission. Pre-dispatch delivery refund is owner policy; map documented additional-fee refund controls. |
 | PLK-07 | Refund destination | Approved refunds go to the provider-held buyer wallet. | owner_reported_confirmed / accepted | Retain exact owned credit verification and separate bank withdrawal consent. |
-| PLK-08 | After-release refund funding | MartsPlaza handles funding/recovery internally. | owner_assigned_local_responsibility / accepted | Implement seller-funded cash recovery, unavailable funds/debt and post-release accounting; do not wait for Payluk to reopen a closed escrow. |
+| PLK-08 | After-release refund funding | MartsPlaza handles funding/recovery internally. | owner_assigned_local_responsibility / accepted | Approved buyer-confirmed post-release cash recovery is implemented with original held/reversible funds plus eligible proceeds, including retained commission at seller cost. Approved no-return withdrawn-proceeds financing has local acceptance; physical-return shortfalls and hard financial holds remain application work; actual transfer acceptance is item 5. Do not reopen a closed escrow. |
 | PLK-09 | Minimums | Any amount between wallets; minimum bank payout ₦1,000. Escrow-creation minimum is separately documented. | owner_reported_confirmed / accepted | [Original-fee cash supplements](payluk-refund-funding.md) now accept positive integer kobo, require exact fee consent and exclude duplicate accepted credit. Actual transfer receipts still need item 5 provider acceptance. Do not lower bank/escrow minima by analogy. |
 | PLK-10 | Bank-only eligibility | Payluk requires/provides no extra identity/CAC KYC beyond bank resolution, as already recorded. | owner_reported_confirmed / accepted | Preserve current resolved/confirmed bank evidence; business/identity badges remain separate. |
 | PLK-11 | Payout fees/reversal | Failed payouts reverse their fees too; fees/VAT arise when payout is initiated. | owner_reported_confirmed / accepted | Gross amount-plus-fee restoration is implemented with 224 local checks (E-C02-039). Actual provider failure/reversal exercises remain item 5. Keep exact quote/consent, canonical correlation and timeout fences. |
@@ -116,3 +116,15 @@ follow-up. The changed application paths still need implementation and execution
 evidence; they are no longer described as awaiting the same provider answers.
 
 For the latest release/commission amendment and exact answer-to-work mapping, use [the 26 November record](payluk-meeting-confirmations-2026-11-26.md). Historical worked examples retain their paid terms; new seller-fault refunds also keep collected company commission and charge that cost to the seller.
+
+## Launch acceptance update — 28 November 2026
+
+The owner reports a successful non-waived sandbox purchase, pickup/handover,
+release to seller available proceeds and payout with both provider and MartsPlaza
+commission deductions. This is accepted user-verified normal-flow evidence, not
+live bank receipt or an independent company receipt. See [launch scope](payluk-launch-closeout.md)
+and E-C02-043. Do not keep describing this entire journey as unverified.
+Advanced refund recovery is owner-deferred post-launch. Remaining targeted
+acceptance covers the current basic refund/withdrawal, actual eligible waitlist
+cash benefit and the seller-requested notification/24-hour release mapping;
+existing item-isolation/checkout boundaries remain explicit.

@@ -17,6 +17,7 @@ from api.infrastructure.payluk_financial_evidence import (
 from api.infrastructure.payluk_order_bindings import historical_expected
 from api.infrastructure.payluk_persistence import staging_config
 from api.modules.catalog.precision import text
+from api.modules.commerce import receipts
 from api.modules.commerce.item_release import TrustedRelease
 from api.modules.commerce.ledger_models import LedgerItem
 from api.modules.commerce.orchestration_models import ReleaseIntent
@@ -32,6 +33,7 @@ class ReleaseContext:
     expected: ExpectedCapture
     quantity: Decimal
     seller_net_minor: int
+    buyer_confirmed_quantity: Decimal = Decimal(0)
 
 
 class PaylukReleaseAdapter:
@@ -84,7 +86,11 @@ class PaylukReleaseAdapter:
                 request, quantity=item.quantity, seller_net_minor=item.seller_net_minor
             )
             return ReleaseContext(
-                request, expected, item.quantity, item.seller_net_minor
+                request,
+                expected,
+                item.quantity,
+                item.seller_net_minor,
+                receipts.confirmed(db, item.id),
             )
 
     @staticmethod
@@ -158,6 +164,12 @@ class PaylukReleaseAdapter:
                 raise ValueError(
                     "Recorded seller entitlement differs from provider terms"
                 )
+            if submission is not None and (
+                context.buyer_confirmed_quantity != context.quantity
+            ):
+                # Never turn a local silence deadline into buyer consent. The
+                # provider's seller-claim protocol is a distinct financial write.
+                raise ValueError("Buyer receipt confirmation is required")
             api = self.adapter or StagingAPI(
                 staging_config(self.config, "PAYLUK_STAGING_RECONCILIATION_ENABLED")
             )

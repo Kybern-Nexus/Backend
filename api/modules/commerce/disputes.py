@@ -160,10 +160,12 @@ def view(db, case, *, now=None, messages=True, page=1):
                 "unit_name": selection["unit_name"],
             }
         )
-    from .refund_supplements import covers_case_shortfall
+    from .refund_supplements import covers_case_shortfall, case_cash_hold
 
     financial_review_required = (
-        case.financial_review_required and not covers_case_shortfall(db, case)
+        case.financial_review_required
+        and not covers_case_shortfall(db, case)
+        or case_cash_hold(db, case.id)
     )
     result = {
         "id": str(case.id),
@@ -326,6 +328,7 @@ def listing(db, order, *, page=1):
 
 def conversation_cases(db, conv):
     from api.modules.conversations.participants import account_id
+
     buyer_id = account_id(db, conv.buyer_id)
     rows = db.execute(
         select(DisputeCase, CheckoutOrder.reference)

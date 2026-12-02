@@ -1,9 +1,10 @@
 # Seller-funded outstanding cash refunds
 
-Updated 26 November 2026. This is part of fixed Payluk checklist **item 2**.
-It implements the owner's any-amount wallet-transfer confirmation for a protected
-original escrow refund whose retained processing fee left a buyer cash shortfall.
-It does not close post-release refund funding or retained collected commission.
+Updated 28 November 2026. This is part of fixed Payluk checklist **item 2**.
+It implements original retained-fee cash supplements and approved refunds after
+verified buyer-confirmed release of an original standard escrow. It supports
+whole and partial approved quantities within that original single-line sale.
+The limits below remain part of fixed item 2; this is not blanket completion.
 
 ## Merchant and buyer experience
 
@@ -15,8 +16,12 @@ reviews the exact amount the buyer receives, actual provider transfer fee and
 total debit, then explicitly confirms the unexpired quote. The fee is never
 assumed to be zero. The current browser sign-in must be recent.
 
-Only eligible available proceeds from this original seller's paid Payluk orders
-in the same store can fund the debit. If those proceeds cannot cover amount plus
+For an original-fee supplement, eligible available proceeds from the original
+seller's paid Payluk orders in the same store fund the debit. After verified
+release, the approved case's original held/disputed funds are used first, together
+with its reversible, uncollected commission. Remaining needs use eligible
+available seller proceeds, including available funds from that original sale.
+Collected company commission cannot be reused as seller cash. If those proceeds cannot cover amount plus
 fee, confirmation is rejected before execution. This workflow is not a general
 wallet transfer or an external balance top-up. The buyer's full protected refund
 entitlement stays owed when funds are unavailable.
@@ -63,9 +68,11 @@ transfers preserve reservations until evidence establishes their result.
 
 ## Deployment and testing
 
-Apply migrations through `c02b20261126b` using the usual migration service before
+Apply migrations through `c02c20261126c` using the usual migration service before
 starting the updated API, worker and dispatcher. `c02a20261126a` precedes it and
-adds failed/reversed bank withdrawal receipt protections. Funding history prevents
+adds failed/reversed bank withdrawal receipt protections. `c02c20261126c` adds
+the released-credit verification phase, explicit funding kind and frozen original
+release-evidence fingerprint. Existing original-fee quote hashes remain valid. Funding history prevents
 a destructive downgrade. No new provider key or test-only adapter is introduced:
 the existing common Payluk keys, endpoint, merchant identity, encryption/binding
 keys and buyer-wallet activation settings apply in each configured environment.
@@ -87,10 +94,79 @@ that Payluk sent the newly expected sender/receiver receipt shape. Execute and
 record that provider-backed lifecycle under checklist item 5 before calling the
 new cash path provider-verified. Unknown receipt shapes remain held for review.
 
-## Still outside this completed slice
+## After-release money and policy
 
-Post-release refunds and seller funding of retained collected MartsPlaza commission
-remain item 2 implementation. Local commission waiver/cash routing, the adopted
-24-hour seller-request process and item isolation remain item 3. Additional seller
-funding sources, operational resolution of held transfers and actual provider
-lifecycle acceptance must not be inferred from this original-fee supplement flow.
+A closed escrow status does not authorize a refund transfer. Two budgeted reads
+must verify the original completed escrow and its exact original-seller wallet
+credit. Currency, token, parties, amount, actual original fee, collected commission,
+identity and timestamps must reconcile with the sealed sale. Those encrypted
+observations and their fingerprint are frozen into the merchant funding command.
+A changed or missing original receipt stops confirmation/execution for review.
+No dispute/refund write is sent to an escrow already closed by buyer confirmation.
+
+For a ₦10,000 item with ₦200 original provider fee and ₦500 already collected
+MartsPlaza commission, a seller-fault refund still credits ₦10,000. The original
+₦9,300 seller proceeds are used first and the seller supplies the remaining ₦700
+from eligible funds. The ₦500 company receipt is retained. A voluntary return
+instead refunds the buyer's explicitly accepted ₦9,300, retaining the disclosed
+₦200 and ₦500 charges. If the company never collected its ₦500, that uncollected
+commission can be reversed; a voluntary return refunds ₦9,800. Provider bank payout
+charges remain separate and require their own buyer confirmation.
+
+Multiple source accounts on one item must retain their full aggregate reservation;
+checking each source share against the same balance would be insufficient. A
+verified zero-fee failure restores each original source, including any reversible
+commission, rather than converting all returned money into seller available cash.
+Transfer progress does not acquire a buyer lock after commerce locks; later cash
+holds acquire the buyer lock first to serialize with withdrawals without inversion.
+
+## Financing after the original proceeds were withdrawn
+
+An approved **refund without return** can be financed from the same merchant's
+other eligible proceeds when its only blocker is the verified original-proceeds
+shortfall. Generic refund eligibility stays false. A separate server-derived
+financing flag allows original-release verification, fee review and merchant
+funding; it cannot authorize a refund against an open escrow. The original
+completed escrow and exact seller credit must still reconcile before a quote.
+
+For example, if the merchant withdrew the original ₦9,300, a protected ₦10,000
+refund needs ₦10,000 from other eligible proceeds, plus any quoted transfer fee.
+A voluntary refund instead uses the buyer's explicitly acknowledged net amount.
+The buyer can review those deductions while financing is pending. Review,
+confirmation or a sender acknowledgement does not make money available: only
+verified buyer cash and balanced settlement evidence cover the shortfall. A later
+transfer reversal reinstates case financial review and the buyer cash hold.
+
+Fresh support requests, missing physical returns, unresolved payout reconciliation,
+commission changes, payment recovery and financial holds block this path. A quote
+whose conditions change cannot be confirmed; the merchant gets a conflict response
+and must review the case. This is not external top-up or unsecured credit.
+
+## Still outside this implemented scope
+
+- Shortfalls requiring physical-return completion and financial-review resolution,
+  unresolved hard holds and cases outside the exact approved no-return protocol
+  remain item 2 work. Funds are not created when eligible proceeds are insufficient.
+- A new case does not borrow another pending refund's encumbered original funds.
+  Conflicting/multiple outstanding sources may require review or additional
+  eligible seller money. Historical promises to refund already collected company
+  commission need their own company-funded reconciliation; old terms are preserved.
+- Seller-claimed/24-hour release mapping and ongoing held-escrow item isolation
+  remain item 3. This post-release path verifies `COMPLETED`/`CLOSED` buyer-confirmed
+  release; it does not guess the unsettled claim mapping or close a partial escrow.
+- Actual provider acceptance of the new seller and buyer transfer receipt shapes,
+  fee/failure outcomes and completed lifecycle remains item 5. Local isolated
+  PostgreSQL/HTTP/browser checks do not establish provider settlement.
+
+See [current release/refund evidence](../implementation/evidence/payluk-released-refunds-2026-11-27.md)
+and the fixed checklist for scoped verification and what remains.
+
+See [withdrawn-proceeds financing evidence](../implementation/evidence/payluk-withdrawn-proceeds-financing-2026-11-28.md) for the latest scoped local checks.
+
+## Launch priority amendment — 28 November 2026
+
+The owner deferred advanced physical-return shortfall financing, conflicting
+original-source resolution and legacy company-funded reversals until after
+launch. Those limits above remain valid, but no longer extend the launch refund
+implementation queue. Unsupported cases preserve pending entitlements and support
+review. See [current launch scope](payluk-launch-closeout.md).

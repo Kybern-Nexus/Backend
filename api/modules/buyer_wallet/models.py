@@ -66,7 +66,7 @@ class WalletRefund(Base):
     __table_args__ = (
         UniqueConstraint("source_kind", "source_id", name="uq_wallet_refund_source"),
         CheckConstraint(
-            "expected_minor>0 AND credited_minor>=0 AND credited_minor<=expected_minor AND credit_page BETWEEN 1 AND 100 AND state IN ('queued','reading','submitting','unknown','credited','partial','review') AND phase IN ('inspect','buyer_dispute','seller_response','resolve','credit','confirm_credit')",
+            "expected_minor>0 AND credited_minor>=0 AND credited_minor<=expected_minor AND credit_page BETWEEN 1 AND 100 AND state IN ('queued','reading','submitting','unknown','credited','partial','review') AND phase IN ('inspect','buyer_dispute','seller_response','resolve','credit','confirm_credit','released_credit')",
             name="ck_wallet_refund",
         ),
         Index("ix_wallet_refund_due", "state", "next_at"),

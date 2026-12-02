@@ -57,7 +57,10 @@ def prepare(db, order, config):
     configure(config)
     binding = bindings[0]
     for plan in refund_plans.all_sources(db, order):
-        if not plan["eligible"] or not plan["amount_minor"]:
+        if (
+            not (plan["eligible"] or plan.get("seller_funding_eligible"))
+            or not plan["amount_minor"]
+        ):
             continue
         if db.scalar(
             select(WalletRefund.id).where(
@@ -162,7 +165,7 @@ async def run(factory, ident, config, *, api=None):
             db, db.get(CheckoutOrder, row.order_id), row.source_kind, row.source_id
         )
         if (
-            not plan["eligible"]
+            not (plan["eligible"] or plan.get("seller_funding_eligible"))
             or plan["version"] != row.source_version
             or plan != row.plan
         ):
@@ -179,9 +182,6 @@ async def run(factory, ident, config, *, api=None):
             db, db.get(CheckoutOrder, row.order_id), plan
         ):
             row.state, row.reason = "review", "refund_fee_confirmation_required"
-            return
-        if plan.get("retained_commission_minor"):
-            row.state, row.reason = "review", "released_refund_contract_required"
             return
         gross = plan.get("gross_minor", row.expected_minor)
         total_escrow_minor = expected.merchandise_minor + expected.delivery_minor
@@ -244,6 +244,14 @@ async def run(factory, ident, config, *, api=None):
             data = await client.history_page(expected.buyer_id, credit_page)
         elif action == "confirm_credit":
             data = await client.history(expected.buyer_id, candidate_reference)
+        elif action == "released_credit":
+            data = (
+                await client.escrow_credit(
+                    expected.token,
+                    customer_id=expected.seller_id,
+                    created_at=expected.created_at,
+                )
+            ).data
     except Exception as exc:
         error = exc
     finally:
@@ -298,13 +306,29 @@ async def run(factory, ident, config, *, api=None):
                     "INVESTIGATING": "resolve",
                     "REFUNDED": "credit",
                     "SPLIT": "credit",
+                    "COMPLETED": "released_credit",
                 }.get(data.get("status"))
                 if not phase:
                     raise ValueError()
+                if plan.get("seller_funding_eligible") and phase != "released_credit":
+                    row.state, row.reason = "review", "closed_release_funding_required"
+                    return
+                if phase != "released_credit" and plan.get("retained_commission_minor"):
+                    row.state, row.reason = (
+                        "review",
+                        "released_refund_contract_required",
+                    )
+                    return
                 if uncertain and phase == row.phase:
                     row.state, row.reason = "review", "uncertain_write_not_replayed"
                     return
                 row.phase, row.state = phase, "queued"
+            elif action == "released_credit":
+                from . import released
+
+                _, escrow = released.observation(db, row, "inspect", config)
+                released.credit(db, row, escrow, data, config)
+                row.state, row.reason = "partial", released.REASON
             elif writing:
                 row.phase, row.state = "inspect", "queued"
             elif action == "credit":

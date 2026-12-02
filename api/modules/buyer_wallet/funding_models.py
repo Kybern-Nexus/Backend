@@ -43,6 +43,13 @@ class RefundFunding(Base):
     client_id = Column(UUID(as_uuid=True), nullable=False)
     credential_scope = Column(String(64), nullable=False)
     source_version = Column(String(64), nullable=False)
+    funding_kind = Column(
+        String(24),
+        nullable=False,
+        default="original_fee",
+        server_default="original_fee",
+    )
+    release_fingerprint = Column(String(64))
     seller_customer_id = Column(String(24), nullable=False)
     buyer_customer_id = Column(String(24), nullable=False)
     amount_minor = Column(BigInteger, nullable=False)
@@ -72,6 +79,10 @@ class RefundFunding(Base):
     expires_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     __table_args__ = (
+        CheckConstraint(
+            "funding_kind='original_fee' AND release_fingerprint IS NULL OR funding_kind='post_release' AND release_fingerprint IS NOT NULL AND length(release_fingerprint)=64",
+            name="ck_refund_funding_kind",
+        ),
         UniqueConstraint("seller_id", "client_id", name="uq_refund_funding_command"),
         UniqueConstraint(
             "credential_scope", "sender_operation_id", name="uq_refund_funding_sender"

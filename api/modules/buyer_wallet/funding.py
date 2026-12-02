@@ -15,7 +15,14 @@ from api.infrastructure.payluk_models import PaylukCustomerBinding
 from api.infrastructure.payluk_order_bindings import credential_scope
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.modules.catalog.service import owned_store
-from api.modules.commerce import ledger, payouts, refund_plans, shipments, store_credit
+from api.modules.commerce import (
+    ledger,
+    payouts,
+    refund_fees,
+    refund_plans,
+    shipments,
+    store_credit,
+)
 from api.modules.commerce.ledger_models import LedgerEntry, LedgerItem, LedgerJournal
 from api.modules.commerce.order_models import CheckoutOrder
 from api.modules.commerce.payment_models import PaymentAttempt
@@ -25,6 +32,7 @@ from api.modules.commerce.store_credit_models import StoreCredit
 from .contracts import digest as receipt_digest
 from .funding_models import FundingObservation, RefundFunding
 from .models import WalletCredit, WalletRefund
+from . import released
 
 RUN = "buyer_wallet.funding"
 TERMINAL = {"credited", "failed", "expired", "review"}
@@ -75,18 +83,19 @@ def retain(db, row, phase, data, config):
 
 
 def version(row):
-    return ledger.digest(
-        [
-            row.reference,
-            row.source_version,
-            row.amount_minor,
-            row.fee_minor,
-            row.context,
-            row.sender_operation_id,
-            row.credential_scope,
-            row.expires_at.isoformat(),
-        ]
-    )
+    values = [
+        row.reference,
+        row.source_version,
+        row.amount_minor,
+        row.fee_minor,
+        row.context,
+        row.sender_operation_id,
+        row.credential_scope,
+        row.expires_at.isoformat(),
+    ]
+    if row.funding_kind == "post_release":
+        values.extend([row.funding_kind, row.release_fingerprint])
+    return ledger.digest(values)
 
 
 def dto(row):
@@ -111,7 +120,7 @@ def dto(row):
     }
 
 
-def validate(db, refund, config):
+def validate(db, refund, config, funding=None):
     credit = db.scalar(select(WalletCredit).where(WalletCredit.refund_id == refund.id))
     order = db.get(CheckoutOrder, refund.order_id)
     binding = db.get(PaylukOrderBinding, refund.attempt_id)
@@ -119,6 +128,7 @@ def validate(db, refund, config):
     seller = (
         db.get(PaylukCustomerBinding, binding.seller_binding_id) if binding else None
     )
+    post_release = released.is_released(refund)
     if (
         not binding
         or binding.credential_scope != credential_scope(config)
@@ -129,27 +139,49 @@ def validate(db, refund, config):
         or buyer.state != "verified"
         or seller.state != "verified"
         or refund.state != "partial"
-        or refund.reason != "original_escrow_fee_pending"
-        or not credit
-        or not credit.journal_id
-        or credit.amount_minor != refund.credited_minor
-        or not store_credit.protected_refund(db, refund)
+        or not (post_release or refund.reason == "original_escrow_fee_pending")
+        or not post_release
+        and (
+            not credit
+            or not credit.journal_id
+            or credit.amount_minor != refund.credited_minor
+            or not store_credit.protected_refund(db, refund)
+        )
+        or post_release
+        and credit is not None
         or db.scalar(select(StoreCredit.id).where(StoreCredit.refund_id == refund.id))
         or cash(db, refund.id)
     ):
         reject("This refund balance requires reconciliation", 409)
+    if post_release:
+        try:
+            fingerprint = released.proof(db, refund, config)
+        except ValueError:
+            reject("Original release evidence requires reconciliation", 409)
+        if funding and (
+            funding.funding_kind != "post_release"
+            or funding.release_fingerprint != fingerprint
+        ):
+            reject("Original release evidence changed", 409)
     plan = refund_plans.scope(db, order, refund.source_kind, refund.source_id)
     fields = ("item_id", "refund_quantity", "reason", "amount_minor")
     if (
-        not plan["eligible"]
+        not (plan["eligible"] or post_release and plan.get("seller_funding_eligible"))
+        or post_release
+        and plan != refund.plan
+        or plan.get("deductions_minor")
+        and not refund_fees.acknowledged(db, order, plan)
         or plan["amount_minor"] != refund.expected_minor
         or sorted(tuple(i.get(k) for k in fields) for i in plan["items"])
         != sorted(tuple(i.get(k) for k in fields) for i in refund.plan["items"])
     ):
         reject("The approved refund changed. Refresh before paying", 409)
     pending = refund.expected_minor - refund.credited_minor
-    if pending <= 0 or pending > sum(
-        line.get("provider_fee_reversal_cap", 0) for line in refund.plan["items"]
+    if (
+        pending <= 0
+        or not post_release
+        and pending
+        > sum(line.get("provider_fee_reversal_cap", 0) for line in refund.plan["items"])
     ):
         reject("There is no outstanding cash refund", 409)
     return order, binding, buyer, seller, pending
@@ -207,6 +239,10 @@ def request(db, user, reference, client_id, expected_minor, config):
         client_id=client_id,
         credential_scope=binding.credential_scope,
         source_version=refund.source_version,
+        funding_kind="post_release" if released.is_released(refund) else "original_fee",
+        release_fingerprint=released.proof(db, refund, config)
+        if released.is_released(refund)
+        else None,
         seller_customer_id=seller.customer_id,
         buyer_customer_id=buyer.customer_id,
         amount_minor=pending,
@@ -261,14 +297,21 @@ def selections(db, row, gross, config):
         .order_by(LedgerItem.order_id, LedgerItem.id)
         .limit(config.PAYOUT_MAX_ALLOCATION_ITEMS)
     )
+    refund = db.get(WalletRefund, row.refund_id)
+    original = (
+        released.original_sources(db, refund)
+        if row.funding_kind == "post_release"
+        else []
+    )
     candidates = []
-    covered = 0
+    covered = sum(c[2] for c in original)
     for candidate in db.execute(balances):
+        if covered >= gross:
+            break
         candidates.append(candidate)
         covered += int(candidate.cash)
         if covered >= gross:
             break
-    refund = db.get(WalletRefund, row.refund_id)
     order_ids = sorted({c.order_id for c in candidates} | {refund.order_id}, key=str)
     orders = {
         i: db.scalar(
@@ -281,6 +324,15 @@ def selections(db, row, gross, config):
     }
     left = gross
     result = []
+    if original:
+        # Recompute after acquiring the complete original/source order lock set.
+        for item, account, cap in released.original_sources(db, refund):
+            take = min(left, cap)
+            if take:
+                result.append(
+                    {"item_id": str(item.id), "account": account, "amount_minor": take}
+                )
+                left -= take
     for c in candidates:
         item = db.scalar(
             select(LedgerItem).where(LedgerItem.id == c.id).with_for_update()
@@ -288,8 +340,22 @@ def selections(db, row, gross, config):
         amount = min(
             left, max(0, ledger.item_balances(db, item.id)["seller_available"])
         )
-        if amount and shipments.paid_scope(db, orders[item.order_id]):
-            result.append({"item_id": str(item.id), "amount_minor": amount})
+        if amount and (
+            item.order_id == refund.order_id
+            and row.funding_kind == "post_release"
+            or shipments.paid_scope(db, orders[item.order_id])
+        ):
+            result.append(
+                {
+                    "item_id": str(item.id),
+                    "amount_minor": amount,
+                    **(
+                        {"account": "seller_available"}
+                        if row.funding_kind == "post_release"
+                        else {}
+                    ),
+                }
+            )
             left -= amount
         if not left:
             break
@@ -310,13 +376,17 @@ def movement(db, row, phase, source, target, now):
             db.get(CheckoutOrder, item.order_id),
             kind="proceeds_transfer",
             key=ledger.source_key(
-                "payluk", f"refund_funding_{phase}", row.reference + ":" + str(item.id)
+                "payluk", f"refund_funding_{phase}", allocation_key(row, line)
             ),
             entries=[
-                (item.id, source, line["amount_minor"]),
+                (
+                    item.id,
+                    line.get("account", source) if phase == "reserve" else source,
+                    line["amount_minor"],
+                ),
                 (
                     item.id if target != "provider_clearing" else None,
-                    target,
+                    line.get("account", target) if phase == "failure" else target,
                     -line["amount_minor"],
                 ),
             ],
@@ -343,9 +413,12 @@ def confirm(db, user, reference, quote_version, acknowledged, config):
         or acknowledged is not True
     ):
         reject("Review and confirm the current refund transfer quote", 409)
-    allocations = selections(db, row, row.amount_minor + row.fee_minor, config)
+    try:
+        allocations = selections(db, row, row.amount_minor + row.fee_minor, config)
+    except ValueError:
+        reject("Refund funding conditions changed. Review the case before paying", 409)
     store_credit.lock(db, row.buyer_id)
-    validate(db, db.get(WalletRefund, row.refund_id), config)
+    validate(db, db.get(WalletRefund, row.refund_id), config, row)
     row.allocations = allocations
     row.confirmed_at = utcnow()
     row.state = "confirmed"
@@ -367,7 +440,7 @@ def complete(db, row, observed, config):
     from . import transfers
 
     refund = db.get(WalletRefund, row.refund_id)
-    order, binding, buyer, seller, pending = validate(db, refund, config)
+    order, binding, buyer, seller, pending = validate(db, refund, config, row)
     if (
         row.amount_minor != pending
         or row.source_version != refund.source_version
@@ -376,7 +449,9 @@ def complete(db, row, observed, config):
     ):
         reject("Refund funding identity changed", 409)
     weights = {
-        line["item_id"]: line.get("provider_fee_reversal_cap", 0)
+        line["item_id"]: line["amount_minor"]
+        if row.funding_kind == "post_release"
+        else line.get("provider_fee_reversal_cap", 0)
         for line in refund.plan["items"]
     }
     if sum(weights.values()) < pending:
@@ -484,9 +559,18 @@ def complete(db, row, observed, config):
             refund.source_kind,
             refund.source_id,
             line,
-            journal=db.get(LedgerJournal, credit.journal_id),
+            journal=journal
+            if row.funding_kind == "post_release"
+            else db.get(LedgerJournal, credit.journal_id),
             refund_funding=row,
             funding_minor=shares[line["item_id"]],
+            seller_funding_minor=shares[line["item_id"]]
+            - sum(
+                a["amount_minor"]
+                for a in row.allocations
+                if a["item_id"] == line["item_id"]
+                and a.get("account") == "commission_pending"
+            ),
             now=utcnow(),
         )
     refund.state = "credited"
@@ -506,10 +590,20 @@ def blocks_credit(db, refund_id):
     )
 
 
+def allocation_key(row, line):
+    return (
+        row.reference
+        + ":"
+        + line["item_id"]
+        + (":" + line["account"] if "account" in line else "")
+    )
+
+
 def reservation_proof(db, row):
     if (
         not row.allocations
-        or len({line["item_id"] for line in row.allocations}) != len(row.allocations)
+        or len({allocation_key(row, line) for line in row.allocations})
+        != len(row.allocations)
         or any(
             type(line["amount_minor"]) is not int or line["amount_minor"] <= 0
             for line in row.allocations
@@ -518,6 +612,11 @@ def reservation_proof(db, row):
         != row.amount_minor + row.fee_minor
     ):
         raise ValueError("Refund funding reservation changed")
+    required = {}
+    for line in row.allocations:
+        required[line["item_id"]] = (
+            required.get(line["item_id"], 0) + line["amount_minor"]
+        )
     for line in row.allocations:
         item_id = UUID(line["item_id"])
         journal = db.scalar(
@@ -526,7 +625,7 @@ def reservation_proof(db, row):
                 == ledger.source_key(
                     "payluk",
                     "refund_funding_reserve",
-                    row.reference + ":" + str(item_id),
+                    allocation_key(row, line),
                 )
             )
         )
@@ -536,6 +635,6 @@ def reservation_proof(db, row):
             or journal.amount_minor != line["amount_minor"]
             or journal.provenance.get("refund_funding_id") != str(row.id)
             or ledger.item_balances(db, item_id)["seller_processing"]
-            < line["amount_minor"]
+            < required[line["item_id"]]
         ):
             raise ValueError("Verified refund funding reservation required")

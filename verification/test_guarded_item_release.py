@@ -237,3 +237,60 @@ def test_release_requires_item_membership_in_the_actual_handover(received, monke
     with pytest.raises(HTTPException):
         apply(scope, fact(scope, source), source)
     assert balances(scope)["seller_available"] == 0
+
+
+@pytest.mark.parametrize("confirmed_quantity", ["0", "0.5", "1"])
+def test_payluk_old_deadline_never_substitutes_for_buyer_confirmation(received, monkeypatch, confirmed_quantity):
+    from types import SimpleNamespace
+    from api.modules.commerce.payment_models import PaymentAttempt
+    from api.modules.commerce import release_orchestration
+
+    scope = received
+    if confirmed_quantity != "0":
+        confirm(scope, selection(scope.item_id, confirmed_quantity))
+    source = Source(scope, confirmed_quantity, "1")
+    # Keep all persisted delivery, receipt, coverage and financial state real;
+    # select the Payluk-specific policy without rewriting a sealed paid attempt.
+    at = scope.handed_at + timedelta(days=30)
+    with scope.ctx[0].begin() as db:
+        original_get = db.get
+        def get(model, ident, *args, **kwargs):
+            if model is PaymentAttempt:
+                return SimpleNamespace(provider="payluk")
+            return original_get(model, ident, *args, **kwargs)
+        monkeypatch.setattr(db, "get", get)
+        order = db.get(CheckoutOrder, scope.ident)
+        item = db.get(LedgerItem, scope.item_id)
+        plan = release.assess(db, order, item, source, now=at)
+        assert Decimal(plan["cumulative_quantity"]) == Decimal(confirmed_quantity)
+        assert balances(scope)["seller_available"] == 0
+        if confirmed_quantity == "0":
+            assert "no_additional_release_quantity" in plan["blockers"]
+            assert release_orchestration.prepare(db, item.id, source, now=at) is None
+
+
+@pytest.mark.parametrize("old_event", [False, True])
+def test_payluk_handover_never_schedules_or_consumes_the_legacy_release_clock(received, monkeypatch, old_event):
+    from types import SimpleNamespace
+    from api.modules.commerce import receipts, shipment_lifecycle
+    from api.modules.commerce.shipment_models import OrderFulfilment
+    from api.modules.commerce.receipt_models import ReleaseReview
+
+    scope = received
+    with scope.ctx[0].begin() as db:
+        order = db.get(CheckoutOrder, scope.ident)
+        proof = receipts.handover(db, order.id)
+        # A legacy event already exists in this fixture. Treat this paid order
+        # as Payluk without modifying immutable synthetic payment records.
+        monkeypatch.setattr(receipts, "uses_provider_release_request", lambda *_: True)
+        assert receipts.schedule_handover(db, proof) is None
+        row = db.get(OrderFulfilment, order.id)
+        tracking = shipment_lifecycle.snapshot(db, order, row, now=scope.handed_at)
+        assert tracking["confirmation_due_at"] is None
+        assert tracking["release_clock_started"] is False
+        assert tracking["handover_verified"] is True
+        if old_event:
+            event = SimpleNamespace(refs={"order_id":str(order.id),"handover_id":str(proof.id)})
+            receipts.review_deadline(db, event, now=scope.handed_at+timedelta(days=30))
+            assert db.scalar(select(func.count()).select_from(ReleaseReview).where(ReleaseReview.order_id==order.id,ReleaseReview.cause=="deadline")) == 0
+        assert balances(scope)["seller_available"] == 0

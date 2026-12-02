@@ -59,7 +59,15 @@ def recover(scope, result):
         row = db.get(PayoutDispatch, UUID(result["id"]))
         deadline = db.get(PersistedDeadline, row.recovery_id)
         due, ident = deadline.due_at, deadline.event_id
-    jobs.promote_deadlines(scope.ctx[0], now=due + timedelta(seconds=1))
+    # The real dispatcher repeats bounded batches. Other domain deadlines may
+    # precede this test's watchdog; one batch need not contain our event.
+    for _ in range(50):
+        jobs.promote_deadlines(scope.ctx[0], now=due + timedelta(seconds=1))
+        with scope.ctx[0]() as db:
+            if db.get(OutboxEvent, ident):
+                break
+    else:
+        pytest.fail("Payout recovery deadline was not promoted within bounded ticks")
     assert consume(scope, ident, now=due + timedelta(seconds=1)) == "completed"
     return ident, due + timedelta(seconds=1)
 
@@ -335,3 +343,55 @@ def test_sdk_timeout_must_be_shorter_than_lease():
     )
     with pytest.raises(ValueError, match="shorter"):
         config(PAYOUT_EXECUTION_LEASE_SECONDS=30, PAYOUT_IO_TIMEOUT_SECONDS=30)
+
+
+def test_timeout_recovery_survives_an_older_deadline_backlog(eligible_scope):
+    from sqlalchemy import delete
+
+    scope = eligible_scope
+    with scope.ctx[0].begin() as db:
+        rows = [
+            jobs.schedule(
+                db,
+                "test.payout.backlog",
+                {"user_id": scope.ctx[2]},
+                utcnow() - timedelta(minutes=2),
+            )
+            for _ in range(105)
+        ]
+        db.flush()
+        scheduled = [(row.id, row.event_id) for row in rows]
+    try:
+        result = reserve(scope)
+        event = event_for(scope, result)
+        assert consume(scope, event) == "completed"
+        adapter = FakeAdapter(scope, result, timeout=True)
+        assert (
+            asyncio.run(
+                dispatch.process_event(
+                    scope.ctx[0], event, adapters={scope.provider: adapter}
+                )
+            )
+            == "lookup_required"
+        )
+        recovery, due = recover(scope, result)
+        assert (
+            asyncio.run(
+                dispatch.process_event(
+                    scope.ctx[0], recovery, adapters={scope.provider: adapter}, now=due
+                )
+            )
+            == "completed"
+        )
+        assert adapter.submits == adapter.lookups == 1
+        assert balances(scope)["seller_processing"] == 0
+    finally:
+        with scope.ctx[0].begin() as db:
+            db.execute(
+                delete(PersistedDeadline).where(
+                    PersistedDeadline.id.in_([i for i, _ in scheduled])
+                )
+            )
+            db.execute(
+                delete(OutboxEvent).where(OutboxEvent.id.in_([i for _, i in scheduled]))
+            )

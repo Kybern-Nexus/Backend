@@ -24,10 +24,15 @@ from .provider import WalletAPI
 from .runner import configure
 
 
-def locked(db, ident):
+def locked(db, ident, *, wallet=False):
     stub = db.get(RefundFunding, ident)
     if not stub:
         return None
+    if wallet:
+        # A later hold changes spendable buyer cash: serialize it with bank
+        # withdrawals first. Transfer credit itself only increases cash and
+        # does not need a buyer-row lock after commerce order locks.
+        service.owner(db, stub.buyer_id, historical=True)
     payouts.gate(db, stub.store_id)
     db.refresh(stub)
     refund = db.get(WalletRefund, stub.refund_id)
@@ -41,7 +46,6 @@ def locked(db, ident):
             select(CheckoutOrder).where(CheckoutOrder.id == order_id).with_for_update()
         )
     store_credit.lock(db, stub.buyer_id)
-    service.owner(db, stub.buyer_id, historical=True)
     return db.scalar(
         select(RefundFunding)
         .where(RefundFunding.id == ident)
@@ -119,7 +123,7 @@ async def run(factory, ident, config, *, api=None):
         # Rechecking the original approved source never authorizes another write.
         if phase in {"recheck", "recheck_phone", "intent", "execute"}:
             try:
-                funding.validate(db, db.get(WalletRefund, row.refund_id), config)
+                funding.validate(db, db.get(WalletRefund, row.refund_id), config, row)
                 funding.reservation_proof(db, row)
             except (HTTPException, ValueError):
                 row.state, row.reason = "review", "funding_scope_changed"
@@ -288,7 +292,7 @@ async def monitor(factory, ident, config, *, api=None):
     """Read-only follow-up; changed transfers hold cash, never repeat the write."""
     provider = configure(config)
     with factory.begin() as db:
-        row = locked(db, ident)
+        row = locked(db, ident, wallet=True)
         now = utcnow()
         if (
             not row
@@ -329,7 +333,7 @@ async def monitor(factory, ident, config, *, api=None):
             factory, config, lease, retry_after=getattr(error, "retry_after", 0)
         )
     with factory.begin() as db:
-        row = locked(db, ident)
+        row = locked(db, ident, wallet=True)
         if not row or row.claim_id != claim:
             return
         row.claim_id = row.lease_until = None

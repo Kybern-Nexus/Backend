@@ -296,9 +296,31 @@ def scope(db, order, kind, ident, *, now=None):
             except ValueError:
                 ready = False
                 blocks.append("refund_fee_reconciliation_required")
+        elif (
+            order.snapshot.get("return_policy", {}).get("refund_fees", {}).get("policy")
+            == refund_fees.POLICY
+        ):
+            # Collected company revenue remains retained even for seller fault;
+            # buyer protection is funded by the seller, never a smaller refund.
+            try:
+                collected = refund_fees.collected(db, item.id)
+                retained = share(collected, prior + qty, item.quantity) - share(
+                    collected, prior, item.quantity
+                )
+                if retained > reversal:
+                    raise ValueError("Collected commission needs reconciliation")
+                reversal -= retained
+            except ValueError:
+                ready = False
+                blocks.append("refund_fee_reconciliation_required")
         selection = item.terms["selection"]
         credit_basis = selection.get("store_credit_minor", 0)
-        credit_restore = share(credit_basis, prior + qty, item.quantity) - share(credit_basis, prior, item.quantity) if not revision else 0
+        credit_restore = (
+            share(credit_basis, prior + qty, item.quantity)
+            - share(credit_basis, prior, item.quantity)
+            if not revision
+            else 0
+        )
         plans.append(
             {
                 "item_id": str(item.id),
@@ -357,7 +379,13 @@ def scope(db, order, kind, ident, *, now=None):
     effective_bps = (
         (deducted_total * 10000 + gross_total // 2) // gross_total if gross_total else 0
     )
+    seller_financing = False
+    if kind == "dispute" and plans and not ready:
+        from .refund_financing import eligible as finance_eligible
+
+        seller_financing = finance_eligible(db, order, case, view, blocks)
     return {
+        **({"seller_funding_eligible": True} if seller_financing else {}),
         "effective_deduction_percent": f"{effective_bps // 100}.{effective_bps % 100:02d}",
         "source_kind": kind,
         "source_id": str(ident),

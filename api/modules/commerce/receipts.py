@@ -61,6 +61,18 @@ def handover(db, order_id):
     )
 
 
+def uses_provider_release_request(db, order_id):
+    """Paid Payluk orders use provider notice/claim, not a local silence clock."""
+    from .payment_models import PaymentAttempt
+
+    return db.scalar(
+        select(PaymentAttempt.id)
+        .join(LedgerItem, LedgerItem.attempt_id == PaymentAttempt.id)
+        .where(LedgerItem.order_id == order_id, PaymentAttempt.provider == "payluk")
+        .limit(1)
+    ) is not None
+
+
 def confirmed(db, item_id):
     return db.scalar(
         select(func.coalesce(func.sum(ReceiptItem.quantity), 0)).where(
@@ -141,7 +153,11 @@ def summary(db, order, *, tracking=None):
         blockers.append("financial_reconciliation_required")
     return {
         "handover_verified": bool(proof),
-        "confirmation_due_at": proof.occurred_at + timedelta(days=3) if proof else None,
+        "confirmation_due_at": (
+            proof.occurred_at + timedelta(days=3)
+            if proof and attempt and attempt.provider != "payluk"
+            else None
+        ),
         "release_enabled": COVERAGE_SOURCE is not None
         and attempt is not None
         and attempt.provider in ADAPTERS,
@@ -168,6 +184,8 @@ def schedule_handover(db, proof):
     from .receipt_reminders import schedule
 
     schedule(db, proof)
+    if uses_provider_release_request(db, proof.order_id):
+        return None
     old = db.scalar(
         select(PersistedDeadline).where(
             PersistedDeadline.event_type == "commerce.release.review",
@@ -332,6 +350,9 @@ def review_deadline(db, event, *, now=None):
         return
     proof = handover(db, order.id)
     if not proof or proof.id != proof_id:
+        return
+    if uses_provider_release_request(db, order.id):
+        # Previously persisted deadline events may still arrive after upgrade.
         return
     if now < proof.occurred_at + timedelta(days=3):
         raise ValueError("Release review is not due")

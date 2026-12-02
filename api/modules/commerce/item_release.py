@@ -240,7 +240,15 @@ def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
         if not valid:
             blockers.append("invalid_dispute_coverage")
         elif proof and now >= proof.occurred_at:
-            cap = due if now >= proof.occurred_at + timedelta(days=3) else conf
+            from .payment_models import PaymentAttempt
+
+            attempt = db.get(PaymentAttempt, item.attempt_id)
+            if attempt and attempt.provider == "payluk":
+                # Payluk silence release requires a separate seller request and
+                # provider notice/claim evidence, never the old local timer.
+                cap = conf
+            else:
+                cap = due if now >= proof.occurred_at + timedelta(days=3) else conf
     old, epoch = position(db, item.id)
     from .disputes import held_quantity as disputed_quantity
 

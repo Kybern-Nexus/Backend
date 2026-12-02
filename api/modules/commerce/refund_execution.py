@@ -146,13 +146,15 @@ def balance(db, item_id, account):
     )
 
 
-def reserved(db, item_id, account, *, excluding=None):
+def reserved(db, item_id, account, *, excluding=None, excluding_wallet=None):
     total = 0
     item = db.get(LedgerItem, item_id)
     if not item:
         return 0
     from api.modules.buyer_wallet.models import WalletRefund
     for wallet_refund in db.scalars(select(WalletRefund).where(WalletRefund.order_id == item.order_id)):
+        if wallet_refund.id == excluding_wallet:
+            continue
         if any(line['item_id'] == str(item_id) for line in wallet_refund.plan['items']):
             # Wallet receipts are not the historical bank-settlement journal.
             # Keep the source encumbered until its separate accounting bridge

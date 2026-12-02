@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Request, Response, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -85,6 +85,19 @@ def overview(
         )
         if pending or latest:
             order = db.get(CheckoutOrder, refund.order_id)
+            ready = False
+            if pending and not grant and refund.state == "partial":
+                try:
+                    funding.validate(db, refund, settings, latest)
+                    ready = True
+                except (HTTPException, ValueError):
+                    ready = False
+            current = funding.dto(latest) if latest else None
+            if current and current["state"] == "quoted" and not ready:
+                current["confirmation_required"] = False
+                current["message"] = (
+                    "Refund conditions changed. Review the case before confirming this payment."
+                )
             result.append(
                 {
                     "refund_reference": refund.reference,
@@ -92,7 +105,9 @@ def overview(
                     "store_name": store.store_name,
                     "pending_minor": pending,
                     "store_credit_accepted": bool(grant),
-                    "funding": funding.dto(latest) if latest else None,
+                    "verification_state": refund.state,
+                    "ready_for_funding": ready,
+                    "funding": current,
                 }
             )
     db.commit()

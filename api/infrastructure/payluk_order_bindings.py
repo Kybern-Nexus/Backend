@@ -211,7 +211,7 @@ def locked_historical_attempt(db, buyer_id, attempt_id):
     return attempt, order
 
 
-def historical_expected(db, buyer_id, attempt_id, *, config):
+def historical_expected(db, buyer_id, attempt_id, *, config, lock_rows=True):
     """Read only a previously sealed binding; never adopt changed customer IDs.
 
     Existing funding can be accounted for after profile changes. This does not
@@ -220,7 +220,16 @@ def historical_expected(db, buyer_id, attempt_id, *, config):
     from datetime import datetime
     try:
         scope = credential_scope(config)
-        attempt, order = locked_historical_attempt(db, buyer_id, attempt_id)
+        if lock_rows:
+            attempt, order = locked_historical_attempt(db, buyer_id, attempt_id)
+        else:
+            # Commerce callers already serialize the original order. Reading its
+            # immutable payment binding must not acquire buyer-then-order locks
+            # after they have acquired order-then-buyer financial locks.
+            attempt = db.get(PaymentAttempt, attempt_id)
+            order = db.get(CheckoutOrder, attempt.order_id) if attempt else None
+            if not order or order.buyer_id != buyer_id:
+                raise CaptureNeedsReview()
         row = db.get(PaylukOrderBinding, attempt_id)
         if not row or row.environment != provider_environment(config) or row.merchant_id != config.PAYLUK_MERCHANT_ID or row.credential_scope != scope:
             raise CaptureNeedsReview()

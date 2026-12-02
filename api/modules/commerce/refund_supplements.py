@@ -40,12 +40,31 @@ def total(db, item_id):
     )
 
 
+def case_cash_hold(db, case_id):
+    from api.modules.buyer_wallet.funding_models import RefundFunding
+    from api.modules.buyer_wallet.models import WalletRefund
+
+    return bool(
+        db.scalar(
+            select(RefundFunding.id)
+            .join(WalletRefund, WalletRefund.id == RefundFunding.refund_id)
+            .where(
+                WalletRefund.source_kind == "dispute",
+                WalletRefund.source_id == case_id,
+                RefundFunding.reconciliation_required_at.is_not(None),
+            )
+            .limit(1)
+        )
+    )
+
+
 def covers_case_shortfall(db, case):
     from .dispute_models import DisputeItem
 
     lines = list(db.scalars(select(DisputeItem).where(DisputeItem.case_id == case.id)))
     return (
-        bool(lines)
+        not case_cash_hold(db, case.id)
+        and bool(lines)
         and any(line.shortfall_minor > 0 for line in lines)
         and all(
             int(
@@ -154,5 +173,10 @@ def consumed(db, item_id):
             )
             or 0
         )
-        value += min(funded, settled.data.get("seller_deduction_minor", 0))
+        value += min(
+            funded,
+            settled.data.get(
+                "wallet_funding_minor", settled.data.get("seller_deduction_minor", 0)
+            ),
+        )
     return value

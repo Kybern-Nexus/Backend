@@ -1,16 +1,16 @@
 # Payluk item 3 — current supported scope
 
-Reviewed 26 November 2026. [Owner-reported meeting answers and policy approvals](payluk-meeting-confirmations-2026-11-26.md) resolve the capability questions; remaining work below is application integration. Release and payout adapters **exist and are registered**.
-This corrects older tracker statements that those adapters still need to be
+Reviewed 28 November 2026. [Owner-reported meeting answers and policy approvals](payluk-meeting-confirmations-2026-11-26.md) resolve the capability questions; remaining work below is application integration. Release and payout adapters **exist and are registered**.
+The owner has now verified the normal non-waived sandbox purchase/pickup/release/payout journey and both fee deductions; see [launch acceptance](payluk-launch-closeout.md). This corrects older tracker statements that those adapters still need to be
 written. It does not certify all commission/partial-release/withdrawal contracts
 or a full current provider-backed lifecycle.
 
 | Area | Implemented and verified scope | Remaining boundary |
 | --- | --- | --- |
-| Standard release | Original binding and full quantity/net guard, buyer receipt confirmation, canonical completed escrow plus matching seller credit. | Implement the adopted seller-requested Payluk notice/24-hour process and item-isolation mapping. Keep exact canonical money/claim evidence; delivery alone is not an automatic release timer. |
+| Standard release | Original binding and full quantity/net guard, buyer receipt confirmation, canonical completed escrow plus matching seller credit. | The legacy local three-day Payluk release fallback is removed and buyer confirmation is rechecked at submission. Map the adopted seller-requested notice/24-hour process after resolving the [published claim timing discrepancy](payluk-seller-claim-contract.md); item-isolation mapping retains its boundary. Keep exact canonical money/claim evidence; delivery alone is not an automatic release timer. |
 | Seller bank/payout | Owner-approved bank-only eligibility, actual unexecuted intent fee quote, explicit consent, gross reservation, submit-once execution, canonical bank transaction lookup. | Canonical failed/reversed gross restoration is implemented and tested locally, including fee return and exactly-once accounting. Actual provider failure/reversal acceptance remains item 5; existing bank evidence/holds remain. |
 | Commission | Locked 5% pre-promotion basis, eligible waiver accounting, canonical receipt reconciliation/update/polling. | No native waitlist waiver is supplied by Payluk. Execute/reconcile the actual local commission/waiver cash effect rather than waiting for a native feature. |
-| Refund/dispute | Supported existing refund/split/wallet paths and small owed-credit remedy. | Single-escrow item disputes are confirmed. Original-fee seller cash supplements now have scoped implementation/local evidence in item 2; execute their provider acceptance in item 5. Item custody/splitting and post-release funding remain application work. |
+| Refund/dispute | Supported existing refund/split/wallet paths and small owed-credit remedy. | Single-escrow item disputes are confirmed. Original-fee seller cash supplements now have scoped implementation/local evidence in item 2; execute their provider acceptance in item 5. Approved buyer-confirmed post-release cash funding is now implemented under item 2. Approved no-return withdrawn-proceeds financing has scoped item 2 local acceptance. Item custody/splitting retains the single-line boundary. Advanced physical-return shortfall financing is owner-deferred post-launch; unresolved hard holds remain protected reconciliation cases. |
 | Notifications/recovery | Signed intake, canonical reads, durable polling and read-only uncertain-payout recovery. | A write acknowledgement, wallet balance or unrelated webhook is not final bank/escrow evidence. |
 
 The [issue 1](../implementation/evidence/payluk-payout-recovery-review-2026-11-24.md),
