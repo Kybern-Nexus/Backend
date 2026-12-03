@@ -125,7 +125,11 @@ unsharded unless `--shard-index` and `--shard-count` are supplied. Slow-test tim
 are printed; recovery artifact names include the shard number.
 
 The Docker `base` stage deliberately bypasses layer caching so `apk upgrade`
-fetches current security fixes each build. Other layers still use BuildKit cache.
+fetches current security fixes each build. The `SECURITY_PATCH_REVISION` argument
+is also set to the CI run ID and attempt: this changes dependent cache keys and
+prevents a refreshed base command from being combined with an old runtime layer.
+Manual release builds must also supply a fresh value or disable all layer cache;
+the `local` default preserves existing development Compose commands.
 A cached upgrade instruction is not continuing security maintenance. Container
 scan failures now include public package/fix coordinates without exposing raw
 scanner data. See [repair evidence](../implementation/evidence/r-03-ci-runtime-2026-12-03.md).

@@ -3431,7 +3431,7 @@
         "verification/test_ci_shards.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: fresh candidate has zero Trivy findings and four isolated verification shards preserve all checks; confirm the new hosted run, elapsed time and development rollout.",
+      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Confirm follow-up hosted image clearance and development rollout.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7211,7 +7211,7 @@
       "id": "E-R03-021",
       "task_id": "R-03",
       "recorded_at": "2026-12-03T11:45:44.682297+00:00",
-      "revision": "Working tree after fa8da25; four-shard workflow, fresh base security stage and safe package diagnostics",
+      "revision": "Follow-up to 0f4e5e9: per-run base cache key invalidates downstream runtime cache; hosted four-shard tests passed",
       "environment": "Managed cloud; synthetic CI/scanner tests; Docker candidate with current Alpine packages; checksum-verified Trivy v0.76.2 current vulnerability database",
       "commands": [
         ".venv/bin/python -m pytest -q -p no:cacheprovider verification/test_ci_shards.py verification/test_ci_security.py verification/test_security_scanners.py --tb=short",

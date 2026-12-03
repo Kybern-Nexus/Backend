@@ -62,6 +62,15 @@ def test_matrix_has_full_gate_isolation_and_fresh_os_security_layer():
         if step.get("uses", "").startswith("docker/build-push-action@")
     )
     assert image["with"]["no-cache-filters"] == "base"
+    assert (
+        "SECURITY_PATCH_REVISION=${{ github.run_id }}-${{ github.run_attempt }}"
+        in image["with"]["build-args"]
+    )
+    dockerfile = Path("Dockerfile").read_text()
+    assert dockerfile.index("ARG SECURITY_PATCH_REVISION=local") < dockerfile.index(
+        "apk upgrade"
+    )
+    assert 'test -n "$SECURITY_PATCH_REVISION"' in dockerfile
     assert image["with"]["cache-from"] == "type=gha"
 
 

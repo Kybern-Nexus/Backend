@@ -187,6 +187,10 @@ jobs:
           load: true
           # Cached package indexes must not freeze security upgrades indefinitely.
           no-cache-filters: base
+          # Also change dependency cache keys: stage-only refresh can reuse an
+          # old runtime layer even after the upgrade command executes again.
+          build-args: |
+            SECURITY_PATCH_REVISION=${{ github.run_id }}-${{ github.run_attempt }}
           tags: ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
