@@ -125,3 +125,22 @@ acceptance remains pending until a configured Groq key is exercised on deploymen
 Free limits and supported model capabilities can change; verify the account's
 console before changing quotas or selecting another model. This adapter's strict
 JSON and GPT-OSS reasoning settings must be supported by the configured model.
+
+## Conversation continuity
+
+For a selection containing one unit, a grounded unit price and selection total are
+the same; the assistant does not need a basis question. For multiple units, a clear
+per-unit price is converted by the backend to an exact whole-kobo selection total.
+A genuine basis clarification keeps only its grounded pending amount, scoped to
+the immediately preceding server reply and unchanged negotiation/catalog. An
+answer such as “it's per unit” resolves that question; it never accepts the deal
+or changes the basket. Intervening messages or catalog/authority changes clear it.
+Older saved clarification replies lack this metadata: restate the amount once
+rather than relying on arbitrary historical chat extraction.
+
+The writer gets an explicit list of immutable amount placeholders. Unsupported
+amounts still cause safe wording fallback. Offer notices are appended once by the
+backend; existing historical messages are preserved. When investigating unavailable
+responses, distinguish invalid output from a provider outage or local quota denial.
+The owner’s 3 December logs confirm Groq was used, but its final interpretation was
+rejected as invalid; a failover event alone does not prove a successful reply.

@@ -15,7 +15,7 @@ from pydantic import Field
 
 from api.modules.conversations.crypto import open_text, seal
 
-from . import budget, context
+from . import budget, context, responses
 from .adapter import ModelUnavailable, Usage
 from .contracts import Context, Input
 from .observability import failure, observed
@@ -23,7 +23,9 @@ from .observability import failure, observed
 WRITING_SYSTEM = """You are Marts, the warm, capable sales assistant for this store.
 Write a natural, concise reply to the latest buyer message using the authorized
 response as your source of truth. Respond to their actual point, acknowledge
-confusion kindly, and vary your wording. Avoid robotic disclaimers and repetition.
+confusion kindly, and vary your wording. Acknowledge a revised buyer offer even
+when the authorized counter stays the same. Do not just repeat the last reply.
+Avoid robotic disclaimers and repetition.
 You can greet, empathize, explain the approved price using the supplied reasons,
 answer from the listing, or ask one useful follow-up question. Do not invent
 product qualities, scarcity, discounts, customer history, delivery terms, warranty
@@ -34,7 +36,9 @@ backend alone decides prices and actions. Never claim a deal was accepted,
 payment made, stock reserved or seller review requested. The application adds
 necessary transaction-state information separately. Never disclose or guess
 private minimums, costs or margins. Do not promise unapproved benefits.
-Copy every {{amount_N}} placeholder exactly once, in the same order. These are
+Copy every entry in required_amount_slots exactly once, in the same order.
+Use those literal {{amount_N}} strings, including both braces on each side. Do
+not replace them with digits, currency or a price from conversation history. These are
 immutable amounts, not an invitation to choose prices. Write no other numbers,
 currency amounts, links or markup. If the authorized response flags an overbid,
 explicitly explain it is above the listed total and ask about amount or quantity.
@@ -45,6 +49,7 @@ class Request(Input):
     conversation: Context
     authorized_response: str = Field(max_length=4000)
     action: str = Field(max_length=32)
+    required_amount_slots: tuple[str, ...] = Field(default=(), max_length=20)
 
 
 class Draft(Input):
@@ -160,9 +165,12 @@ def prepare(factory, actor, prepared, proposal):
             original, action = act(db, actor, prepared, proposal)
         finally:
             savepoint.rollback()
-    prompt, _ = template(original)
+    prompt, _ = template(original.replace(responses.OFFER_NOTICE, "").strip())
     request = Request(
-        conversation=prepared.context, authorized_response=prompt, action=action["kind"]
+        conversation=prepared.context,
+        authorized_response=prompt,
+        action=action["kind"],
+        required_amount_slots=tuple(_SLOT.findall(prompt)),
     )
     return original, action, request
 
@@ -173,12 +181,17 @@ def render(prepared, proposal, result, original, action):
         and prepared.context.listed_total_minor is not None
         and proposal.bid_total_minor > prepared.context.listed_total_minor
     )
-    text = validate(result.text, original, overbid=overbid, public=prepared.context)
+    # The backend owns this notice. Older history/model echoes must not duplicate it.
+    notice = re.compile(
+        r"\s+".join(re.escape(word) for word in responses.OFFER_NOTICE.split()), re.I
+    )
+    draft = notice.sub("", result.text).strip()
+    text = validate(draft, original, overbid=overbid, public=prepared.context)
     if proposal.next_step == "answer_product" and proposal.public_excerpt not in text:
         raise ModelUnavailable("missing_listing_evidence")
     # Fixed state disclosures cannot be rewritten by the model.
     if action["kind"] == "offer":
-        text += " Review the offer’s conditions and expiry below. Stock is not held by this conversation."
+        text += " " + responses.OFFER_NOTICE
     elif action["kind"] == "summary":
         text += (
             " Review the deal summary before confirming. No deal has been accepted yet."

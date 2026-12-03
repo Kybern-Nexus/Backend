@@ -192,13 +192,21 @@ async def routed_turn(factory, prepared, route, *, timeout_seconds=8):
                     budget.finish(
                         db, attempt_id, "unavailable", {"failure_reason": last}, usage
                     )
-                if position + 1 < len(candidates):
+                following = next(
+                    (
+                        c
+                        for c in candidates[position + 1 :]
+                        if c.limits.provider not in unhealthy
+                    ),
+                    None,
+                )
+                if following is not None:
                     diagnostic(
                         "dialogue.failover",
                         stage=name,
                         reason=last,
                         source_provider=provider,
-                        target_provider=candidates[position + 1].limits.provider,
+                        target_provider=following.limits.provider,
                     )
                 continue
             try:

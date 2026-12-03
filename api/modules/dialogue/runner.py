@@ -89,7 +89,11 @@ def act(db, actor, prepared, proposal):
     offer_id = str(prepared.offer_marker[0]) if current else None
     if proposal.next_step == "clarify":
         return responses.clarification(public, proposal.clarification), {
-            "kind": "clarify"
+            "kind": "clarify",
+            "clarification": proposal.clarification,
+            "pending_offer_minor": proposal.pending_offer_minor,
+            "product_version": prepared.product_version,
+            "variant_version": prepared.variant_version,
         }
     if proposal.next_step == "answer_product":
         # Re-check exact current public evidence; persisted/model output is not authority.

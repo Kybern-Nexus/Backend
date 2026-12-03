@@ -1,6 +1,7 @@
 """Treat model extraction as untrusted; ground exact amounts in buyer text."""
 
 import re
+from decimal import Decimal, InvalidOperation
 
 from api.modules.catalog.precision import MAX_MONEY
 
@@ -35,11 +36,34 @@ def propose(text, result: Interpretation, context=None):
     if result.certainty != "clear":
         return Proposal(next_step="clarify", clarification="describe_request")
     if result.intent == "make_offer":
-        if result.price_basis != "selection_total":
-            return Proposal(next_step="clarify", clarification="confirm_quantity_basis")
         amount = grounded_amount(text, result.price_text)
+        if amount is None and result.price_text is None and context:
+            amount = context.pending_offer_minor
         if amount is None:
             return Proposal(next_step="clarify", clarification="confirm_price")
+        try:
+            quantity = Decimal(context.quantity) if context else None
+        except InvalidOperation:
+            quantity = None
+        if quantity is not None and (not quantity.is_finite() or quantity <= 0):
+            quantity = None
+        if result.price_basis == "uncertain" and quantity != 1:
+            return Proposal(
+                next_step="clarify",
+                clarification="confirm_quantity_basis",
+                pending_offer_minor=amount,
+            )
+        if result.price_basis == "per_unit":
+            if quantity is None:
+                return Proposal(
+                    next_step="clarify",
+                    clarification="confirm_quantity_basis",
+                    pending_offer_minor=amount,
+                )
+            total = Decimal(amount) * quantity
+            if total != total.to_integral_value() or not 0 < total <= MAX_MONEY:
+                return Proposal(next_step="clarify", clarification="confirm_price")
+            amount = int(total)
         return Proposal(next_step="evaluate_price", bid_total_minor=amount)
     if result.intent == "product_question":
         excerpt = result.evidence_text

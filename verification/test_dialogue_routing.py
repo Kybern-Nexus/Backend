@@ -474,3 +474,19 @@ def test_configured_real_transports_failover_through_reply_commit(assistant):
         assert counts(assistant[0], assistant[5]) == 1
 
     asyncio.run(run())
+
+
+def test_failover_log_does_not_name_an_already_failed_provider(assistant, monkeypatch):
+    logged = []
+    monkeypatch.setattr(
+        routing, "diagnostic", lambda event, **fields: logged.append((event, fields))
+    )
+    selected, primary, secondary = route(
+        Model("gemini", fail=True), Model("groq", writing_fail=True)
+    )
+    assert process(assistant, message(assistant), selected) == "replied"
+    assert [
+        (fields["source_provider"], fields["target_provider"])
+        for event, fields in logged
+    ] == [("gemini", "groq")]
+    assert primary.calls == 1 and primary.writes == 0 and secondary.writes == 1

@@ -99,6 +99,7 @@ def test_projection_holds_no_business_connection_and_has_no_private_fields(chat)
         "history",
         "current_offer",
         "listed_total_minor",
+        "pending_offer_minor",
     }
     for internal in chat[1:]:
         assert str(internal) not in model.context.model_dump_json()

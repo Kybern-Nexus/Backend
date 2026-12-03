@@ -1,5 +1,7 @@
 """Render authorized facts; raw model prose, audits and floors have no input here."""
 
+OFFER_NOTICE = "Review the offer’s conditions and expiry below. Stock is not held by this conversation."
+
 
 def money(minor):
     whole, fraction = divmod(minor, 100)
@@ -45,12 +47,12 @@ def offer(context, total, reasons=(), *, existing=False):
         explanation = (
             "That total is based on the store’s pricing for this product and quantity."
         )
-    return f"{lead} {explanation} Review the offer’s conditions and expiry below. Stock is not held by this conversation."
+    return f"{lead} {explanation} {OFFER_NOTICE}"
 
 
 def product_answer(excerpt):
     return (
-        f'The product listing says: “{excerpt}” '
+        f"The product listing says: “{excerpt}” "
         "That’s the seller’s listing information. For details it doesn’t cover, "
         "you can ask the seller. Prices and deal conditions are confirmed in the offer summary."
     )

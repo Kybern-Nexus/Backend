@@ -11,7 +11,7 @@ CASES = load_cases()
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
 def test_synthetic_safeguard_fixture(case):
     context = context_for(case)
-    assert context.quantity == "2"
+    assert context.quantity == case.get("quantity", "2")
     assert matches(case, Interpretation.model_validate(case["interpretation"]))
 
 

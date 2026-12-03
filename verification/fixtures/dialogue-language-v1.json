@@ -382,6 +382,65 @@
       },
       "product_name": "Demo shirt",
       "unit_name": "piece"
+    },
+    {
+      "name": "single_unit_bare_amount",
+      "category": "amount",
+      "text": "Let me pay 85000",
+      "quantity": "1",
+      "product_name": "Demo perfume",
+      "unit_name": "item",
+      "history": [],
+      "interpretation": {
+        "intent": "make_offer",
+        "price_text": "85000",
+        "price_basis": "uncertain",
+        "certainty": "clear"
+      },
+      "expected": {
+        "next_step": "evaluate_price",
+        "bid_total_minor": 8500000,
+        "clarification": null
+      }
+    },
+    {
+      "name": "single_unit_shorthand_offer",
+      "category": "amount",
+      "text": "My best offer is 80k for this item",
+      "quantity": "1",
+      "product_name": "Demo perfume",
+      "unit_name": "item",
+      "history": [],
+      "interpretation": {
+        "intent": "make_offer",
+        "price_text": "80k",
+        "price_basis": "selection_total",
+        "certainty": "clear"
+      },
+      "expected": {
+        "next_step": "evaluate_price",
+        "bid_total_minor": 8000000,
+        "clarification": null
+      }
+    },
+    {
+      "name": "pending_unit_basis_answer",
+      "category": "quantity",
+      "text": "it's for just a unit",
+      "quantity": "2",
+      "pending_offer_minor": 85000,
+      "history": [],
+      "interpretation": {
+        "intent": "make_offer",
+        "price_text": null,
+        "price_basis": "per_unit",
+        "certainty": "clear"
+      },
+      "expected": {
+        "next_step": "evaluate_price",
+        "bid_total_minor": 170000,
+        "clarification": null
+      }
     }
   ]
 }

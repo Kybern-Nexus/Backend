@@ -2,10 +2,13 @@
 
 from dataclasses import dataclass
 from uuid import UUID
+
 from sqlalchemy import select
+
 from api.modules.catalog.models import CatalogProduct, CatalogVariant
 from api.modules.conversations import service as conversations
 from api.modules.conversations.models import ConversationMessage
+
 from .contracts import Context, Message, PublicOffer
 
 
@@ -33,9 +36,9 @@ class Prepared:
 
 
 def current_offer(db, neg, conv, store):
+    from api.infrastructure.jobs.models import utcnow
     from api.modules.offers.models import Offer
     from api.modules.offers.service import status
-    from api.infrastructure.jobs.models import utcnow
 
     latest = db.scalar(
         select(Offer)
@@ -56,6 +59,40 @@ def current_offer(db, neg, conv, store):
             conditions=latest.terms["conditions"],
         )
     return public, (latest.id, state)
+
+
+def pending_offer(db, source, message_id, neg, product, variant):
+    """Only the immediately preceding server clarification can supply an amount.
+
+    Never mine model prose, earlier products or arbitrary chat history for money.
+    Epoch/catalog changes, seller messages and unrelated replies clear this state.
+    """
+    from .models import Turn
+
+    messages = source["messages"]
+    if len(messages) < 2 or messages[-1]["id"] != str(message_id):
+        return None
+    previous = messages[-2]
+    row = db.scalar(
+        select(Turn).where(
+            Turn.response_message_id == UUID(previous["id"]),
+            Turn.negotiation_id == neg.id,
+            Turn.queued_epoch == neg.epoch,
+            Turn.state == "replied",
+        )
+    )
+    action = row.action if row and isinstance(row.action, dict) else {}
+    amount = action.get("pending_offer_minor")
+    if (
+        action.get("kind") == "clarify"
+        and action.get("clarification") == "confirm_quantity_basis"
+        and action.get("product_version") == product.version
+        and action.get("variant_version") == variant.version
+        and type(amount) is int
+        and amount > 0
+    ):
+        return amount
+    return None
 
 
 def prepare(db, user, negotiation_id, message_id):
@@ -113,6 +150,9 @@ def prepare(db, user, negotiation_id, message_id):
         latest_buyer_text=current_text,
         current_offer=offer,
         listed_total_minor=quote["total_minor"],
+        pending_offer_minor=pending_offer(
+            db, source, message.id, neg, product, variant
+        ),
     )
     try:
         context = Context(**values)

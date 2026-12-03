@@ -1,7 +1,8 @@
 """Provider-neutral interpretation contracts. No arbitrary model actions."""
 
-from typing import Literal
 from datetime import datetime
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MAX_INPUT_BYTES = 24000
@@ -36,6 +37,7 @@ class Context(Input):
     history: tuple[Message, ...] = Field(default=(), max_length=20)
     current_offer: PublicOffer | None = None
     listed_total_minor: int | None = Field(default=None, gt=0)
+    pending_offer_minor: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def bounded(self):
@@ -56,7 +58,7 @@ class Interpretation(Input):
     ]
     evidence_text: str | None = Field(default=None, min_length=1, max_length=500)
     price_text: str | None = Field(default=None, max_length=40)
-    price_basis: Literal["selection_total", "uncertain"] = "uncertain"
+    price_basis: Literal["selection_total", "per_unit", "uncertain"] = "uncertain"
     certainty: Literal["clear", "uncertain"] = "uncertain"
 
     @model_validator(mode="after")
@@ -80,6 +82,7 @@ class Proposal(Input):
     ]
     public_excerpt: str | None = Field(default=None, min_length=1, max_length=500)
     bid_total_minor: int | None = None
+    pending_offer_minor: int | None = Field(default=None, gt=0)
     clarification: (
         Literal[
             "confirm_price",

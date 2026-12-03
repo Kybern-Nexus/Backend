@@ -30,10 +30,11 @@ def context_for(case):
         product_name=case.get("product_name", "Demo rice"),
         product_description=case.get("product_description", ""),
         variant_name="Standard",
-        quantity="2",
+        quantity=case.get("quantity", "2"),
         unit_name=case.get("unit_name", "bag"),
         latest_buyer_text=case["text"],
         history=case["history"],
+        pending_offer_minor=case.get("pending_offer_minor"),
     )
 
 

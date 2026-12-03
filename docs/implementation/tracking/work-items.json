@@ -1174,7 +1174,8 @@
         "E-P02-004",
         "E-P02-005",
         "E-P02-006",
-        "E-P02-007"
+        "E-P02-007",
+        "E-P02-008"
       ],
       "implementation_refs": [
         "api/modules/dialogue",
@@ -1209,10 +1210,11 @@
         "api/v1/database/migrations/versions/p02f20261203_model_routes.py",
         "verification/test_dialogue_groq.py",
         "verification/test_dialogue_routing.py",
-        "docs/pricepal/provider-failover.md"
+        "docs/pricepal/provider-failover.md",
+        "verification/test_dialogue_continuity.py"
       ],
       "blocker": "",
-      "next_action": "Independent Gemini-to-Groq failover implemented with durable attempt accounting, shared limits and fenced reply commit (E-P02-007). Configure the server-only Groq key, deploy migration p02f20261203, then verify live Groq language quality and deployed fallback. Historical P-02 baseline remains verified; new live-provider acceptance remains under R-01. C-02 stays paused.",
+      "next_action": "EC2 logs confirm Groq is configured and receiving fallback requests, but the owner found repeated notices and looping unit-basis clarification. Repairs are verified with isolated/synthetic regression evidence E-P02-008. Deploy and repeat fresh one-unit and multi-unit buyer conversations; live language acceptance remains under R-01. The final historic unavailable reply was Groq invalid_output after Gemini 503, not demonstrated throttling. C-02 stays paused.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3113,7 +3115,7 @@
         "frontend:docs/components/feedback.md"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval. Marts Groq fallback is implemented and verified with synthetic HTTP/isolated DB evidence E-P02-007; server key configuration, live model quality and deployed acceptance remain pending.",
+      "next_action": "R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval. Marts Groq fallback is implemented and verified with synthetic HTTP/isolated DB evidence E-P02-007; EC2 logs confirm the Groq key is configured; live quality of the E-P02-008 continuity repairs and deployed acceptance remain pending.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7264,6 +7266,23 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/p-02-groq-failover-2026-12-03.md",
+        "docs/pricepal/provider-failover.md"
+      ]
+    },
+    {
+      "id": "E-P02-008",
+      "task_id": "P-02",
+      "recorded_at": "2026-12-03T16:14:37.598296+00:00",
+      "revision": "Working tree after f1b6bba; buyer-reported conversation continuity and disclosure repair",
+      "environment": "Isolated backend_verify PostgreSQL/Redis; synthetic adapters/HTTP; owner-supplied bounded EC2 failure logs; no live provider call",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_dialogue*.py verification/test_marts_expression.py verification/test_settings.py verification/test_diagnostics.py verification/test_telemetry.py --tb=short",
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_dialogue_corpus.py --tb=short",
+        ".venv/bin/ruff check --config ruff-security.toml api main.py"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-02-conversation-continuity-2026-12-03.md",
         "docs/pricepal/provider-failover.md"
       ]
     }
