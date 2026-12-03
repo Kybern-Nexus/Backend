@@ -46,6 +46,22 @@ _ALLOWED_EVENTS = frozenset(
         "shipping.webhook.payload_invalid",
     }
 )
+DIALOGUE_OUTPUT_ISSUES = frozenset(
+    {
+        "bounds",
+        "json",
+        "shape",
+        "duplicate_key",
+        "contract",
+        "envelope",
+        "usage",
+        "field_intent",
+        "field_price_text",
+        "field_evidence_text",
+        "field_price_basis",
+        "field_certainty",
+    }
+)
 DIALOGUE_FAILURE_REASONS = frozenset(
     {
         "unknown",
@@ -133,6 +149,9 @@ class SafeJSONFormatter(logging.Formatter):
                     value if isinstance(value, str) and value in allowed else "unknown"
                 )
         if event in {"dialogue.failure", "dialogue.failover"}:
+            issue = getattr(record, "output_issue", None)
+            if isinstance(issue, str) and issue in DIALOGUE_OUTPUT_ISSUES:
+                data["output_issue"] = issue
             status = getattr(record, "status_code", None)
             if type(status) is int and 100 <= status <= 599:
                 data["status_code"] = status

@@ -12,7 +12,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 Verified.
 
-EC2 logs confirm Groq is configured and receiving fallback requests, but the owner found repeated notices and looping unit-basis clarification. Repairs are verified with isolated/synthetic regression evidence E-P02-008. Deploy and repeat fresh one-unit and multi-unit buyer conversations; live language acceptance remains under R-01. The final historic unavailable reply was Groq invalid_output after Gemini 503, not demonstrated throttling. C-02 stays paused.
+Owner EC2 logs confirm continued Gemini failures followed by Groq interpretation invalid_output on revised budgets and explanations. E-P02-009 verifies a typed wire-to-domain projection repair, explanation intent and safe output_issue diagnostics. Deploy and retest fresh buyer follow-ups; historic invalid-output subtype is unknown and live language acceptance remains open under R-01. C-02 stays paused.
 
 See [incoming review issues 1–8](upstream-review-status.md) for scoped fixes and remaining acceptance.
 
@@ -431,7 +431,7 @@ Repositories: backend, frontend. Requirements: NEG-*, BUY-04, SEC-*, OBS-*.
 
 Scenarios: PP-03, PP-04, PP-08, PP-12, PP-13, PP-14, PP-27, PP-28, PP-29, PP-30, PP-31.
 
-Next action: EC2 logs confirm Groq is configured and receiving fallback requests, but the owner found repeated notices and looping unit-basis clarification. Repairs are verified with isolated/synthetic regression evidence E-P02-008. Deploy and repeat fresh one-unit and multi-unit buyer conversations; live language acceptance remains under R-01. The final historic unavailable reply was Groq invalid_output after Gemini 503, not demonstrated throttling. C-02 stays paused.
+Next action: Owner EC2 logs confirm continued Gemini failures followed by Groq interpretation invalid_output on revised budgets and explanations. E-P02-009 verifies a typed wire-to-domain projection repair, explanation intent and safe output_issue diagnostics. Deploy and retest fresh buyer follow-ups; historic invalid-output subtype is unknown and live language acceptance remains open under R-01. C-02 stays paused.
 
 Acceptance:
 
@@ -444,7 +444,7 @@ Verification plan:
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
 Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md, api/modules/dialogue/usage.py, api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py, scripts/pricepal_usage.py, verification/test_dialogue_usage.py, ops/observability/dashboards/pricepal.json, docs/pricepal/model-operations.md, docs/implementation/evidence/p-02-completion.md, api/modules/dialogue/expression.py, verification/test_marts_expression.py, docs/pricepal/marts-natural-conversation.md, verification/test_dialogue_failures.py, api/modules/dialogue/groq.py, api/modules/dialogue/routing.py, api/v1/database/migrations/versions/p02f20261203_model_routes.py, verification/test_dialogue_groq.py, verification/test_dialogue_routing.py, docs/pricepal/provider-failover.md, verification/test_dialogue_continuity.py
-Evidence: E-P02-001, E-P02-002, E-P02-003, E-P02-004, E-P02-005, E-P02-006, E-P02-007, E-P02-008
+Evidence: E-P02-001, E-P02-002, E-P02-003, E-P02-004, E-P02-005, E-P02-006, E-P02-007, E-P02-008, E-P02-009
 
 ### C-01
 
@@ -776,7 +776,7 @@ Repositories: backend, frontend. Requirements: TST-*, AUTH-*, SEC-*, OPS-*.
 
 Scenarios: MP-*, PP-*.
 
-Next action: R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval. Marts Groq fallback is implemented and verified with synthetic HTTP/isolated DB evidence E-P02-007; EC2 logs confirm the Groq key is configured; live quality of the E-P02-008 continuity repairs and deployed acceptance remain pending.
+Next action: R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval. Marts Groq fallback is implemented and verified with synthetic HTTP/isolated DB evidence E-P02-007; EC2 logs confirm the Groq key is configured; live quality of the E-P02-008 continuity repairs and deployed acceptance remain pending. Owner live follow-up acceptance failed again; E-P02-009 repairs a reproduced schema mismatch and adds safe rejection subtypes, but deployed retest remains required.
 
 Acceptance:
 

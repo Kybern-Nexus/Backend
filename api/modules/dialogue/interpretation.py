@@ -70,6 +70,8 @@ def propose(text, result: Interpretation, context=None):
         if context and excerpt and excerpt in context.product_description:
             return Proposal(next_step="answer_product", public_excerpt=excerpt)
         return Proposal(next_step="clarify", clarification="describe_request")
+    if result.intent == "explanation_question":
+        return Proposal(next_step="explain_offer")
     if result.intent == "ask_price":
         return Proposal(next_step="evaluate_price")
     if result.intent == "acceptance_clear":

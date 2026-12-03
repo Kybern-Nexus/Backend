@@ -101,6 +101,17 @@ def act(db, actor, prepared, proposal):
         if excerpt and excerpt in public.product_description:
             return responses.product_answer(excerpt), {"kind": "continue"}
         return responses.clarification(public, "describe_request"), {"kind": "clarify"}
+    if proposal.next_step == "explain_offer":
+        if current:
+            return (
+                f"The current offer is {responses.money(current.total_minor)} for {responses.selection(public)}. "
+                "You can suggest another amount or ask the seller to continue. "
+                "The offer is still available; no deal has been accepted."
+            ), {"kind": "explain"}
+        return (
+            "There is no current offer for this selection yet. You can suggest an amount "
+            "or ask about the product. No deal has been accepted."
+        ), {"kind": "explain"}
     if proposal.next_step == "ask_wait_consent":
         return (
             "The seller will need to review your request. Would you like to wait for them? "

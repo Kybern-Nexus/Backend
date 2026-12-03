@@ -105,6 +105,7 @@ class Groq:
             "include_reasoning": False,
             "stream": False,
         }
+        phase = "envelope"
         try:
             async with self.client.stream(
                 "POST",
@@ -127,24 +128,28 @@ class Groq:
                 async for chunk in response.aiter_bytes():
                     raw.extend(chunk)
                     if len(raw) > 32768:
-                        raise ModelUnavailable("invalid_output")
+                        raise ModelUnavailable(
+                            "invalid_output", output_issue="envelope"
+                        )
             data = json.loads(raw)
             choices = data.get("choices", [])
             if len(choices) != 1:
-                raise ModelUnavailable("invalid_output")
+                raise ModelUnavailable("invalid_output", output_issue="envelope")
             choice = choices[0]
             if choice.get("finish_reason") == "length":
                 raise ModelUnavailable("provider_output_truncated")
             if choice.get("finish_reason") != "stop":
-                raise ModelUnavailable("invalid_output")
+                raise ModelUnavailable("invalid_output", output_issue="envelope")
             message = choice["message"]
             if (
                 message.get("tool_calls")
                 or message.get("function_call")
                 or message.get("refusal")
             ):
-                raise ModelUnavailable("invalid_output")
+                raise ModelUnavailable("invalid_output", output_issue="envelope")
+            phase = "contract"
             result = parse(message["content"])
+            phase = "usage"
             reported = data.get("usage")
             usage = None
             if reported is not None:
@@ -166,4 +171,4 @@ class Groq:
         except httpx.HTTPError:
             raise ModelUnavailable("provider_network_error") from None
         except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
-            raise ModelUnavailable("invalid_output") from None
+            raise ModelUnavailable("invalid_output", output_issue=phase) from None

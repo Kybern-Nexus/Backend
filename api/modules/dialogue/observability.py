@@ -7,7 +7,10 @@ from api.infrastructure.telemetry import observe, span
 
 
 def failure(stage, error, *, provider=None):
-    from api.infrastructure.diagnostics import DIALOGUE_FAILURE_REASONS
+    from api.infrastructure.diagnostics import (
+        DIALOGUE_FAILURE_REASONS,
+        DIALOGUE_OUTPUT_ISSUES,
+    )
     from api.infrastructure.telemetry import diagnostic
 
     reason = (
@@ -29,6 +32,9 @@ def failure(stage, error, *, provider=None):
     fields = {"stage": stage, "reason": reason}
     if provider in {"gemini", "groq"}:
         fields["provider"] = provider
+    issue = getattr(error, "output_issue", None)
+    if isinstance(issue, str) and issue in DIALOGUE_OUTPUT_ISSUES:
+        fields["output_issue"] = issue
     status = getattr(error, "http_status", None)
     if type(status) is int and 100 <= status <= 599:
         fields["status_code"] = status

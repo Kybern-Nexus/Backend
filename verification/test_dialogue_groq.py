@@ -232,3 +232,48 @@ def test_failover_diagnostics_allow_only_known_provider_names():
     rendered = SafeJSONFormatter().format(record)
     assert "PRIVATE_CANARY" not in rendered
     assert json.loads(rendered)["source_provider"] == "gemini"
+
+
+@pytest.mark.parametrize(
+    "content,issue",
+    [
+        ('{"intent":"other","price_text":{}}', "field_price_text"),
+        ('{"intent":"invented-intent"}', "field_intent"),
+        ("not-json", "json"),
+        ("[]", "shape"),
+        ('{"intent":"other","intent":"ask_price"}', "duplicate_key"),
+    ],
+)
+def test_invalid_output_reports_only_finite_validation_issue(content, issue):
+    with pytest.raises(ModelUnavailable) as error:
+        invoke(payload(content=content))
+    assert error.value.output_issue == issue
+    assert "intent" not in str(error.value)
+
+
+def test_invalid_provider_usage_is_distinguished_from_interpretation_contract():
+    data = payload()
+    data["usage"] = {"prompt_tokens": "not-a-number", "completion_tokens": 10}
+    with pytest.raises(ModelUnavailable) as error:
+        invoke(data)
+    assert error.value.output_issue == "usage"
+
+
+def test_output_issue_diagnostics_drop_untrusted_values():
+    import logging
+
+    from api.infrastructure.diagnostics import SafeJSONFormatter
+
+    record = logging.LogRecord(
+        "synthetic", logging.INFO, "", 0, "PRIVATE_CANARY", (), None
+    )
+    record.event = "dialogue.failure"
+    record.reason = "invalid_output"
+    record.stage = "interpretation"
+    record.output_issue = "PRIVATE_CANARY"
+    assert "PRIVATE_CANARY" not in SafeJSONFormatter().format(record)
+    record.output_issue = "field_price_text"
+    assert (
+        json.loads(SafeJSONFormatter().format(record))["output_issue"]
+        == "field_price_text"
+    )

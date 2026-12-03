@@ -205,3 +205,32 @@ See [Marts provider failover](provider-failover.md) for the Groq key settings,
 configuration/deployment steps, routing and shared quota rules, privacy controls and
 live acceptance checklist. `scripts/pricepal_usage.py` now includes per-provider
 attempt/reservation totals. Routed turn coordination is not counted as a model call.
+
+## Rejected provider output
+
+`invalid_output` can now include a safe `output_issue` field. Known values include
+`json`, `shape`, `bounds`, `duplicate_key`, `contract`, `envelope`, `usage`, and
+`field_intent`, `field_price_text`, `field_evidence_text`, `field_price_basis`,
+`field_certainty`. Inspect these with the same dialogue worker log command; never
+log response bodies or credentials to diagnose a field failure. Historical records
+without the field remain unclassified. A successful deployment and synthetic test
+do not establish that a particular historic rejection had the same cause.
+
+Provider transport validates typed extraction and drops only irrelevant optional
+fields before constructing a strict internal interpretation. This avoids rejecting
+valid intent because the provider populated an unused nullable field. Actual price
+and product-evidence grounding, extra-field rejection and financial authority guards
+remain enforced. Revised maximum budgets are offers; explanation requests preserve
+the current offer without issuing or accepting another deal.
+
+If Gemini is persistently returning 503, the existing server settings can prefer
+the configured Groq key without a code change:
+
+```dotenv
+PRICEPAL_MODEL_PROVIDER=groq
+PRICEPAL_MODEL_FALLBACK_PROVIDER=gemini
+```
+
+Recreate the containers after changing the ignored server environment. Keep both
+keys server-side. Local Compose uses the `MP_`-prefixed equivalents. This changes
+provider priority; it does not bypass shared limits or guarantee provider uptime.

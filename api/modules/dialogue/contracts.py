@@ -46,7 +46,9 @@ class Context(Input):
         return self
 
 
-class Interpretation(Input):
+class Extraction(Input):
+    """Typed provider fields before irrelevant extraction is discarded."""
+
     intent: Literal[
         "ask_price",
         "make_offer",
@@ -54,12 +56,17 @@ class Interpretation(Input):
         "acceptance_ambiguous",
         "request_seller",
         "product_question",
+        "explanation_question",
         "other",
     ]
     evidence_text: str | None = Field(default=None, min_length=1, max_length=500)
     price_text: str | None = Field(default=None, max_length=40)
     price_basis: Literal["selection_total", "per_unit", "uncertain"] = "uncertain"
     certainty: Literal["clear", "uncertain"] = "uncertain"
+
+
+class Interpretation(Extraction):
+    """Scoped internal interpretation; unused extraction is never authority."""
 
     @model_validator(mode="after")
     def price_scope(self):
@@ -79,6 +86,7 @@ class Proposal(Input):
         "ask_wait_consent",
         "continue",
         "answer_product",
+        "explain_offer",
     ]
     public_excerpt: str | None = Field(default=None, min_length=1, max_length=500)
     bid_total_minor: int | None = None

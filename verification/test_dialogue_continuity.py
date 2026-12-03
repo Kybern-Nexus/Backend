@@ -187,3 +187,148 @@ def test_writer_never_receives_notice_and_echoes_are_deduplicated(assistant):
     assert text.count(responses.OFFER_NOTICE) == 1
     assert responses.OFFER_NOTICE not in model.request.authorized_response
     assert model.request.required_amount_slots == ("{{amount_0}}",)
+
+
+def test_wire_schema_valid_irrelevant_fields_cannot_break_or_authorize_a_turn():
+    import json
+
+    from api.modules.dialogue.adapter import parse_output
+
+    text = "No, I really cannot go above 5,000"
+    result = parse_output(
+        json.dumps(
+            {
+                "intent": "make_offer",
+                "price_text": "5,000",
+                "evidence_text": text,
+                "price_basis": "selection_total",
+                "certainty": "clear",
+            }
+        )
+    )
+    assert result.evidence_text is None
+    assert propose(text, result, public_context()).bid_total_minor == 500000
+    result = parse_output(
+        json.dumps(
+            {
+                "intent": "other",
+                "price_text": "5,000",
+                "evidence_text": "invented history",
+                "certainty": "clear",
+            }
+        )
+    )
+    assert result.price_text is None and result.evidence_text is None
+    proposal = propose("what do you mean?", result, public_context())
+    assert proposal.next_step == "continue" and proposal.bid_total_minor is None
+    assert not proposal.creates_agreement
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"evidence_text": []},
+        {"price_text": {}},
+        {"intent": "approve_sale"},
+        {"minimum": 5000},
+    ],
+)
+def test_unused_field_normalization_does_not_accept_invalid_types_or_authority(change):
+    import json
+
+    from api.modules.dialogue.adapter import ModelUnavailable, parse_output
+
+    with pytest.raises(ModelUnavailable):
+        parse_output(json.dumps({"intent": "other", "certainty": "clear", **change}))
+
+
+@pytest.mark.integration
+def test_reported_revised_budget_and_explanation_do_not_create_unavailable_reply(
+    assistant,
+):
+    import json
+
+    from api.modules.dialogue.adapter import parse_output
+
+    class Followup:
+        async def interpret(self, public):
+            if public.latest_buyer_text == "what do you mean?":
+                return parse_output(
+                    json.dumps(
+                        {
+                            "intent": "explanation_question",
+                            "price_text": "5,000",
+                            "evidence_text": "repeated earlier amount",
+                            "certainty": "clear",
+                        }
+                    )
+                )
+            amount = "5,000" if "5,000" in public.latest_buyer_text else "6,000"
+            return parse_output(
+                json.dumps(
+                    {
+                        "intent": "make_offer",
+                        "price_text": amount,
+                        "evidence_text": public.latest_buyer_text,
+                        "price_basis": "selection_total",
+                        "certainty": "clear",
+                    }
+                )
+            )
+
+    from api.modules.catalog.models import CatalogProduct, CatalogVariant
+
+    with assistant[0].begin() as db:
+        selection = db.get(NegotiationSession, assistant[5])
+        variant = db.get(CatalogVariant, selection.variant_id)
+        variant.asking_price_minor = 900000
+        variant.private_minimum_minor = 700000
+        db.get(CatalogProduct, selection.product_id).name = "Daily Moisture Body Lotion"
+    model = Followup()
+    for text in (
+        "My total offer is ₦6,000 for 1 item of Daily Moisture Body Lotion. Is this acceptible offer",
+        "No, I really cannot go above 5,000",
+        "what do you mean?",
+    ):
+        mid = message(assistant, text)
+        assert process(assistant, mid, model) == "replied"
+        assert "temporarily unable" not in reply(assistant, mid)[2]["text"]
+
+
+@pytest.mark.integration
+def test_explanation_preserves_current_offer_without_new_decision_or_agreement(
+    assistant,
+):
+    from sqlalchemy import func, select
+
+    from api.modules.offers.models import Agreement, Offer
+    from verification.test_dialogue_service import Synthetic
+
+    initial = message(assistant)
+    assert process(assistant, initial, Synthetic()) == "replied"
+
+    class Explain:
+        async def interpret(self, public):
+            return Interpretation(intent="explanation_question", certainty="clear")
+
+    mid = message(assistant, "what do you mean?")
+    assert process(assistant, mid, Explain()) == "replied"
+    text = reply(assistant, mid)[2]["text"]
+    assert "current offer" in text and "no deal has been accepted" in text
+    with assistant[0].begin() as db:
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(Offer)
+                .where(Offer.negotiation_id == assistant[5])
+            )
+            == 1
+        )
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(Agreement)
+                .where(Agreement.negotiation_id == assistant[5])
+            )
+            == 0
+        )
