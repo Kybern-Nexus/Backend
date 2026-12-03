@@ -15,9 +15,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify:
+  verify-shards:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     services:
       postgres:
         image: postgres:16
@@ -81,7 +85,7 @@ jobs:
               target.write('SECRET_KEY=' + secrets.token_urlsafe(48) + '\n')
           PYKEY
       - run: python -m alembic upgrade head
-      - run: python scripts/run_verification.py --broker
+      - run: python scripts/run_verification.py --broker --shard-index ${{ matrix.shard }} --shard-count 4
         env:
           TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
       - name: Rehearse isolated database restore
@@ -90,10 +94,22 @@ jobs:
         run: python scripts/rehearse_database_restore.py --output recovery-report.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: database-recovery-rehearsal
+          name: database-recovery-rehearsal-${{ matrix.shard }}
           path: recovery-report.json
           if-no-files-found: error
           retention-days: 14
+
+  verify:
+    # Preserve the existing required check name; every matrix shard must succeed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    needs: verify-shards
+    if: always()
+    steps:
+      - name: Require every isolated verification shard
+        env:
+          SHARDS_RESULT: ${{ needs.verify-shards.result }}
+        run: test "$SHARDS_RESULT" = success
 
   security:
     name: Locked Python dependency audit
@@ -169,6 +185,8 @@ jobs:
           context: .
           push: false
           load: true
+          # Cached package indexes must not freeze security upgrades indefinitely.
+          no-cache-filters: base
           tags: ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}

@@ -55,7 +55,7 @@ def test_ci_keeps_pr_runs_read_only_and_secrets_out_of_verification():
     triggers = data.get("on", data.get(True))
     assert "pull_request_target" not in triggers
     assert data["permissions"] == {"contents": "read"}
-    for name in ["verify", "security"]:
+    for name in ["verify", "verify-shards", "security"]:
         assert not github_secret(data["jobs"][name])
     for job in data["jobs"].values():
         assert 0 < job["timeout-minutes"] <= 45
@@ -298,7 +298,7 @@ def test_remote_digest_update_preserves_private_env_and_fails_atomically(
 
 
 def test_service_health_commands_use_runner_supported_argument_quotes():
-    services = workflow()["jobs"]["verify"]["services"]
+    services = workflow()["jobs"]["verify-shards"]["services"]
     assert set(services) >= {
         "postgres",
         "redis",

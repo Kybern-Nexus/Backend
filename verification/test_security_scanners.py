@@ -214,3 +214,37 @@ def test_installer_checks_both_archive_and_binary_hashes_before_writing(
     with pytest.raises(scans.ScanError):
         scans.install("gitleaks", tmp_path / "bad-binary")
     assert not (tmp_path / "bad-binary/gitleaks").exists()
+
+
+def test_image_diagnostics_include_public_fix_coordinates_without_raw_fields():
+    report = image_report("HIGH")
+    finding = report["Results"][0]["Vulnerabilities"][0]
+    finding.update(
+        VulnerabilityID="CVE-2026-12345",
+        PkgName="libssl3",
+        InstalledVersion="3.6.0-r0",
+        FixedVersion="3.6.1-r0",
+        PkgPath="/private/path",
+        Title="private-title-canary",
+    )
+    summary = scans.image_summary(report)
+    assert summary["status"] == "blocked"
+    assert summary["packages"] == [
+        {
+            "id": "CVE-2026-12345",
+            "package": "libssl3",
+            "installed": "3.6.0-r0",
+            "fixed": "3.6.1-r0",
+            "severity": "HIGH",
+        }
+    ]
+    assert "private-" not in json.dumps(summary)
+
+
+def test_malformed_diagnostic_coordinates_cannot_export_arbitrary_content_or_clear_scan():
+    report = image_report("HIGH")
+    report["Results"][0]["Vulnerabilities"][0].update(
+        VulnerabilityID="private-secret-canary", PkgName="/private/path"
+    )
+    summary = scans.image_summary(report)
+    assert summary["packages"] == [] and summary["status"] == "blocked"

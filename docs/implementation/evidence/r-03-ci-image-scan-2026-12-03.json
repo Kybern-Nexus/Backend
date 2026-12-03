@@ -1,0 +1,8 @@
+{
+  "scanner": "trivy",
+  "scope": "container image vulnerabilities",
+  "severities": {},
+  "packages": [],
+  "end_of_life_os": false,
+  "status": "clean"
+}

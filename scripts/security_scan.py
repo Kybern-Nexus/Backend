@@ -113,6 +113,7 @@ def image_summary(data):
     ):
         raise ScanError("Invalid image scanner report")
     counts = Counter()
+    packages = []
     for result in data["Results"]:
         if not isinstance(result, dict):
             raise ScanError("Invalid image scanner report")
@@ -126,6 +127,30 @@ def image_summary(data):
             ):
                 raise ScanError("Invalid image scanner report")
             counts[finding["Severity"]] += 1
+            # Actionable public package coordinates only; never raw descriptions,
+            # filesystem paths, image configuration, URLs or environment values.
+            coordinates = {
+                "id": finding.get("VulnerabilityID", ""),
+                "package": finding.get("PkgName", ""),
+                "installed": finding.get("InstalledVersion", ""),
+                "fixed": finding.get("FixedVersion", ""),
+            }
+            if (
+                re.fullmatch(
+                    r"(?:CVE-[0-9]{4}-[0-9]{4,}|GHSA-[a-z0-9-]{10,40})",
+                    coordinates["id"],
+                )
+                and re.fullmatch(
+                    r"(?:[A-Za-z0-9][A-Za-z0-9_.+-]{0,119}|@[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)",
+                    coordinates["package"],
+                )
+                and all(
+                    isinstance(coordinates[k], str)
+                    and re.fullmatch(r"[A-Za-z0-9.+:~,_ -]{0,160}", coordinates[k])
+                    for k in ("installed", "fixed")
+                )
+            ):
+                packages.append({**coordinates, "severity": finding["Severity"]})
     os_data = data.get("Metadata", {}).get("OS") or {}
     eosl = os_data.get("EOSL", False)
     if not isinstance(eosl, bool):
@@ -135,6 +160,7 @@ def image_summary(data):
         "scanner": "trivy",
         "scope": "container image vulnerabilities",
         "severities": dict(counts),
+        "packages": packages,
         "end_of_life_os": eosl,
         "status": "blocked" if blocked else "clean",
     }

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_version": "0.3.0",
   "last_updated": "2026-12-03",
-  "current_focus": "P-02",
+  "current_focus": "R-03",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -3332,7 +3332,8 @@
         "E-R03-017",
         "E-R03-018",
         "E-R03-019",
-        "E-R03-020"
+        "E-R03-020",
+        "E-R03-021"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3426,10 +3427,11 @@
         "docs/security/store-logo-references-2026-11-25.md",
         "api/v1/database/migrations/versions/r03b20261125c_stable_store_logos.py",
         "docs/implementation/upstream-review-status.md",
-        "docs/implementation/evidence/documentation-tracker-review-2026-11-25.md"
+        "docs/implementation/evidence/documentation-tracker-review-2026-11-25.md",
+        "verification/test_ci_shards.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate.",
+      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: fresh candidate has zero Trivy findings and four isolated verification shards preserve all checks; confirm the new hosted run, elapsed time and development rollout.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7203,6 +7205,24 @@
         "docs/implementation/evidence/p-02-natural-replies-2026-12-03.md",
         "docs/implementation/evidence/p-02-natural-replies-source-2026-12-03.json",
         "docs/pricepal/marts-natural-conversation.md"
+      ]
+    },
+    {
+      "id": "E-R03-021",
+      "task_id": "R-03",
+      "recorded_at": "2026-12-03T11:45:44.682297+00:00",
+      "revision": "Working tree after fa8da25; four-shard workflow, fresh base security stage and safe package diagnostics",
+      "environment": "Managed cloud; synthetic CI/scanner tests; Docker candidate with current Alpine packages; checksum-verified Trivy v0.76.2 current vulnerability database",
+      "commands": [
+        ".venv/bin/python -m pytest -q -p no:cacheprovider verification/test_ci_shards.py verification/test_ci_security.py verification/test_security_scanners.py --tb=short",
+        "docker buildx build --load --no-cache-filter base -t martsplaza-ci:candidate . (ephemeral cloud proxy/CA configuration supplied)",
+        "python3 scripts/security_scan.py image --tool /tmp/martsplaza-security-tools/trivy --image martsplaza-ci:candidate --cache-dir /tmp/martsplaza-trivy-cache --report /tmp/martsplaza-ci-image-summary.json",
+        ".venv/bin/python scripts/check_ci_actions.py"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/r-03-ci-runtime-2026-12-03.md",
+        "docs/implementation/evidence/r-03-ci-image-scan-2026-12-03.json"
       ]
     }
   ],

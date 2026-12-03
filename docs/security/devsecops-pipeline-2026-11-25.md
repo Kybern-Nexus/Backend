@@ -115,3 +115,17 @@ hosted workflow merely from valid YAML or locally passing tests. Repository bran
 protection and required reviewers are organization settings; source workflows do
 not attest those settings are enabled. Require the named quality/security jobs on
 PRs as part of repository governance.
+
+## 3 December 2026: shorter verification and fresh OS patches
+
+Backend verification now uses four independent service-backed shards followed by
+one stable `verify` gate. Every test file is assigned once; publication waits for
+all shards and the existing security/secret gates. Local verification remains
+unsharded unless `--shard-index` and `--shard-count` are supplied. Slow-test timings
+are printed; recovery artifact names include the shard number.
+
+The Docker `base` stage deliberately bypasses layer caching so `apk upgrade`
+fetches current security fixes each build. Other layers still use BuildKit cache.
+A cached upgrade instruction is not continuing security maintenance. Container
+scan failures now include public package/fix coordinates without exposing raw
+scanner data. See [repair evidence](../implementation/evidence/r-03-ci-runtime-2026-12-03.md).
