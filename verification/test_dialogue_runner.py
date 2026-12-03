@@ -466,8 +466,11 @@ def test_configured_provider_path_uses_real_adapter_budget_and_reported_usage(as
     requests = []
     def transport(request):
         requests.append(request)
+        schema = json.loads(request.content)['generationConfig']['responseJsonSchema']
+        output = ({'text':'Happy to help! Would {{amount_0}} work for you?'}
+                  if 'text' in schema['properties'] else {'intent':'ask_price','certainty':'clear'})
         return httpx.Response(200, json={
-            'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':json.dumps({'intent':'ask_price','certainty':'clear'})}]}}],
+            'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':json.dumps(output)}]}}],
             'usageMetadata':{'promptTokenCount':1000,'candidatesTokenCount':40,'thoughtsTokenCount':5},
         })
     monkeypatch.setattr(settings,'PRICEPAL_MODEL_API_KEY',SecretStr('synthetic-only-key'))
@@ -476,7 +479,8 @@ def test_configured_provider_path_uses_real_adapter_budget_and_reported_usage(as
     assert configured_limits(settings).max_concurrent == 4
     mid = message(assistant, 'How much for this selection?')
     assert process(assistant, mid, None) == 'replied'
-    assert len(requests) == 1
+    assert reply(assistant, mid)[2]['text'].startswith('Happy to help!')
+    assert len(requests) == 2  # interpretation plus independently budgeted writing
     assert requests[0].extensions['timeout']['read'] == 3.5
     with assistant[0].begin() as db:
         call = db.get(Invocation, mid)

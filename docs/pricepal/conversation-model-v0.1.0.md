@@ -1,4 +1,10 @@
-# PricePal conversation model: initial selection
+# Marts conversation model: initial selection
+
+Update, 3 December 2026: [natural conversation](marts-natural-conversation.md)
+extends the initial extraction-only design with a separately budgeted writing
+call over the backend-authorized reply. The historical implementation and cost
+notes below describe the initial baseline; new conversational turns can use two
+requests.
 
 Engineering decision, 2026-10-21: start with **Gemini 3.1 Flash-Lite**, stable
 model `gemini-3.1-flash-lite`, using the free tier for synthetic development and

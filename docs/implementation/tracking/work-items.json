@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-12-02",
-  "current_focus": "C-02",
+  "last_updated": "2026-12-03",
+  "current_focus": "P-02",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -1171,7 +1171,8 @@
         "E-P02-001",
         "E-P02-002",
         "E-P02-003",
-        "E-P02-004"
+        "E-P02-004",
+        "E-P02-005"
       ],
       "implementation_refs": [
         "api/modules/dialogue",
@@ -1196,10 +1197,13 @@
         "verification/test_dialogue_usage.py",
         "ops/observability/dashboards/pricepal.json",
         "docs/pricepal/model-operations.md",
-        "docs/implementation/evidence/p-02-completion.md"
+        "docs/implementation/evidence/p-02-completion.md",
+        "api/modules/dialogue/expression.py",
+        "verification/test_marts_expression.py",
+        "docs/pricepal/marts-natural-conversation.md"
       ],
       "blocker": "",
-      "next_action": "Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.",
+      "next_action": "Natural-writing and above-list-offer regression repairs are verified against isolated PostgreSQL and synthetic Gemini HTTP responses (E-P02-005). Existing P-02 baseline remains verified; live quality of the new writing stage still requires configured-deployment language acceptance under R-01. Current cloud has no model key. Resume deferred C-02 multi-item work after the conversation review.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -1207,7 +1211,8 @@
           "evidence_refs": [
             "E-P02-002",
             "E-P02-003",
-            "E-P02-004"
+            "E-P02-004",
+            "E-P02-005"
           ]
         },
         {
@@ -1216,7 +1221,8 @@
           "evidence_refs": [
             "E-P02-002",
             "E-P02-003",
-            "E-P02-004"
+            "E-P02-004",
+            "E-P02-005"
           ]
         },
         {
@@ -1225,7 +1231,8 @@
           "evidence_refs": [
             "E-P02-002",
             "E-P02-003",
-            "E-P02-004"
+            "E-P02-004",
+            "E-P02-005"
           ]
         }
       ],
@@ -7178,6 +7185,24 @@
       "report_paths": [
         "docs/implementation/evidence/payluk-multi-item-contracts-2026-12-02.md",
         "docs/commerce/payluk-multi-item-checkout.md"
+      ]
+    },
+    {
+      "id": "E-P02-005",
+      "task_id": "P-02",
+      "recorded_at": "2026-12-03T10:48:16.033451+00:00",
+      "revision": "Working-tree SHA-256 manifest: docs/implementation/evidence/p-02-natural-replies-source-2026-12-03.json",
+      "environment": "Managed cloud; Python 3.14.8; isolated backend_verify PostgreSQL/Redis; synthetic adapters and Gemini HTTP MockTransport; no live model key or calls",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_marts_expression.py verification/test_dialogue_runner.py verification/test_dialogue_service.py verification/test_dialogue_usage.py verification/test_dialogue.py verification/test_dialogue_gemini.py verification/test_dialogue_corpus.py verification/test_pricepal_engine.py verification/test_pricepal_service.py verification/test_telemetry.py --tb=short",
+        ".venv/bin/python scripts/evaluate_dialogue.py",
+        ".venv/bin/ruff check --config ruff-security.toml api main.py"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-02-natural-replies-2026-12-03.md",
+        "docs/implementation/evidence/p-02-natural-replies-source-2026-12-03.json",
+        "docs/pricepal/marts-natural-conversation.md"
       ]
     }
   ],

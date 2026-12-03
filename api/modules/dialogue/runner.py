@@ -71,6 +71,10 @@ def prepare_reply(db, turn, status, prepared):
         raise HTTPException(409, "Interpretation changed")
     proposal = Proposal.model_validate(invocation.result["proposal"])
     text, action = act(db, actor, prepared, proposal)
+    if invocation.result.get("expression"):
+        from .expression import restore
+
+        text = restore(prepared, invocation.result["expression"], text)
     return prepared, text, action
 
 
@@ -110,6 +114,15 @@ def act(db, actor, prepared, proposal):
             {"kind": "continue"},
         )
     bid = proposal.bid_total_minor
+    if bid is not None and public.listed_total_minor and bid > public.listed_total_minor:
+        text = (
+            f"Your offer of {responses.money(bid)} is above the listed total of "
+            f"{responses.money(public.listed_total_minor)} for {responses.selection(public)}. "
+            "Was that intentional, or did you mean a different amount or quantity?"
+        )
+        if current and current.total_minor < public.listed_total_minor:
+            text += f" Your current offer of {responses.money(current.total_minor)} is still available."
+        return text, {"kind": "clarify"}
     # Existing seller commitments remain usable even below today's engine floor.
     # A new interpretation must never replace a valid lower offer with a higher one.
     if current and (bid is None or bid >= current.total_minor):

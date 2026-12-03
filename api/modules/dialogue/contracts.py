@@ -1,4 +1,4 @@
-"""Provider-neutral data contracts. No arbitrary model actions or reply prose."""
+"""Provider-neutral interpretation contracts. No arbitrary model actions."""
 
 from typing import Literal
 from datetime import datetime
@@ -35,6 +35,7 @@ class Context(Input):
     latest_buyer_text: str = Field(min_length=1, max_length=8000)
     history: tuple[Message, ...] = Field(default=(), max_length=20)
     current_offer: PublicOffer | None = None
+    listed_total_minor: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def bounded(self):

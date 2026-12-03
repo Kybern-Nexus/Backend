@@ -1,0 +1,27 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "api/modules/dialogue/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "api/modules/dialogue/adapter.py": "265a869eb4fca61f6416efd440f13b4a3a5a9492b3c57ab74467d9b36ae2fcc0",
+    "api/modules/dialogue/budget.py": "3d58adaf47f833094b5952863096ce10a15103c13fc104987a858c3967b5e06d",
+    "api/modules/dialogue/context.py": "b54ea2d66c13927febe02be49cb18772a21a446273c70ec5775b299e46fc1beb",
+    "api/modules/dialogue/contracts.py": "7e3915c60396bfcd4a4fd79a65e21b92c3b6ad5a2abb757171a3672c17f83ca4",
+    "api/modules/dialogue/expression.py": "1520172a6a134e2f1c845498b27e6dc8c5c43f914de292d5cb3c916b0bba4063",
+    "api/modules/dialogue/gemini.py": "14927890455113a726a54642c9b93bca00d5ca08ed959f11647db070b22bf097",
+    "api/modules/dialogue/interpretation.py": "3d07e441d5fd8a97a0c0888e502b318159a5d7bd3e1e8562ce765fe42b3f7f10",
+    "api/modules/dialogue/models.py": "710a1695a392c4ffdecc1c0c006b64b1e13dda6a039ec93fb674161ac5172699",
+    "api/modules/dialogue/observability.py": "06227a60776fc5b625c2296411528a3171b129a8cb4d9c64d5dcbf62a89df342",
+    "api/modules/dialogue/orchestration.py": "e8afb95a858ba98b03071b91ecaa634372cb79750f9d8490cc15301372b2176b",
+    "api/modules/dialogue/provider.py": "68c9c2eca4a9157221edbff4412273e2d24cdf059b7611a40903856ecb7f827a",
+    "api/modules/dialogue/queue.py": "4378b23748a6d90bfa5b57a3b5fb6567d572fd74f6c21a0da9754ea8e6ae5a0a",
+    "api/modules/dialogue/responses.py": "47db05078e542e3a706e804f17380a877a66bda7cf9fac5435c704770ef46742",
+    "api/modules/dialogue/runner.py": "cddd1aaac31b6a4a2902fc135f24c2c689440a5604ef4c7e02f027a85d97f04e",
+    "api/modules/dialogue/usage.py": "9c72eea0155a79c7395939136f6cfe783b4fc7c6ba6f4b8ced3a1065c60db3df",
+    "api/modules/pricepal/service.py": "a671cfdc447d82b28489efac634c59c86b2498de7b3a6d510521dcb6fc4bfc30",
+    "api/infrastructure/telemetry.py": "e9e1fcde49021fcada06093b75be5fd6d1238b2e6f3c9186399d696d07867e3d",
+    "verification/test_marts_expression.py": "b09b4bcc9df8a9c9c8fbe195cdebf70a352688493c8a1019d2ad95f680b5d59c",
+    "verification/test_dialogue_runner.py": "fd0a96bacd8ecca241af53a8fb276c2b3dd151004970777a9b64eae9d47814b2",
+    "verification/test_dialogue_service.py": "838e5f345fd428282560d27c613b6268690ee7312c89aa2abe655790f0af3a74",
+    "verification/test_dialogue.py": "8b124048ff6812a9cb0146fe45f549dfde14913e5ab1b13e5d9d68f38217603a"
+  }
+}

@@ -129,6 +129,7 @@ def test_context_is_bounded_and_has_no_private_or_identifier_fields():
         "latest_buyer_text",
         "history",
         "current_offer",
+        "listed_total_minor",
     }
     with pytest.raises(ValidationError):
         context(minimum=1)

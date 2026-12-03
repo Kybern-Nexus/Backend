@@ -1,4 +1,4 @@
-"""Bounded Gemini extraction transport. No tools, retries, or raw reply rendering."""
+"""Bounded Gemini interpretation and writing transport. No tools or retries."""
 
 import json
 import re
@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from .adapter import ModelUnavailable, SYSTEM, parse_output, Completion, Usage
+from .adapter import SYSTEM, Completion, ModelUnavailable, Usage, parse_output
 from .contracts import Context, Interpretation
 
 
@@ -45,16 +45,34 @@ class Gemini:
         self.timeout_seconds = timeout_seconds
 
     async def interpret(self, context: Context) -> Completion:
+        result, usage = await self._generate(
+            SYSTEM,
+            context.model_dump_json(),
+            Interpretation.model_json_schema(),
+            parse_output,
+        )
+        return Completion(result, usage)
+
+    async def compose(self, request):
+        from .expression import WRITING_SYSTEM, Draft, Writing
+
+        result, usage = await self._generate(
+            WRITING_SYSTEM,
+            request.model_dump_json(),
+            Draft.model_json_schema(),
+            lambda raw: Draft.model_validate_json(raw),
+        )
+        return Writing(result.text, usage)
+
+    async def _generate(self, system, content, schema, parse):
         body = {
-            "systemInstruction": {"parts": [{"text": SYSTEM}]},
-            "contents": [
-                {"role": "user", "parts": [{"text": context.model_dump_json()}]}
-            ],
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"text": content}]}],
             "generationConfig": {
                 "candidateCount": 1,
                 "maxOutputTokens": self.max_output_tokens,
                 "responseMimeType": "application/json",
-                "responseJsonSchema": Interpretation.model_json_schema(),
+                "responseJsonSchema": schema,
                 "thinkingConfig": {"thinkingLevel": "minimal"},
             },
         }
@@ -89,7 +107,7 @@ class Gemini:
                 raise ModelUnavailable("invalid_output")
             # Gemini may attach an opaque reasoning signature to the text part.
             # This stateless extraction call never returns/stores/replays it.
-            interpretation = parse_output(parts[0]["text"])
+            interpretation = parse(parts[0]["text"])
             raw_usage = data.get("usageMetadata")
             usage = None
             if raw_usage is not None:
@@ -98,7 +116,7 @@ class Gemini:
                     output_tokens=raw_usage["candidatesTokenCount"],
                     thinking_tokens=raw_usage.get("thoughtsTokenCount", 0),
                 )
-            return Completion(interpretation, usage)
+            return interpretation, usage
         except (
             httpx.HTTPError,
             ValueError,

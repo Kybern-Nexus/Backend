@@ -1,4 +1,14 @@
-# PricePal model operations
+# Marts model operations
+
+## Natural replies (3 December 2026)
+
+Marts now uses Gemini for both intent extraction and buyer-facing wording after
+backend decision preview. See [natural conversation](marts-natural-conversation.md)
+for the authority boundary, overbid behavior, cost impact and acceptance scenarios.
+Successful turns can consume two independently budgeted calls; the existing call
+limits count requests, not conversations. Missing/failed writing uses a valid
+backend response. Existing keys/settings activate writing automatically after
+API/worker redeployment; previous replies remain unchanged.
 
 ## Local setup
 

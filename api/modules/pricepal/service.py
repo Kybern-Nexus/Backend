@@ -81,6 +81,11 @@ def decide(
     if not product or not variant or product.store_id != store.id:
         conversations.reject("Selection unavailable", 409)
     quote = catalog.quote(db, neg.product_id, neg.variant_id, neg.unit_id, neg.quantity)
+    if body.bid_total_minor is not None and body.bid_total_minor > quote["total_minor"]:
+        conversations.reject(
+            "Your offer is above the listed total for this selection. Check the amount and quantity before submitting.",
+            422,
+        )
     base = Decimal(quote["base_quantity"])
     _, unit_floor = catalog.effective(product, variant)
     minimum = (

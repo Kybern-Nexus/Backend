@@ -1,4 +1,4 @@
-"""Durable invocation/budget ledger. Contains no chat text or private pricing."""
+"""Durable invocation/budget ledger. Reply prose is encrypted; no private pricing."""
 
 from sqlalchemy import (
     Column,

@@ -1,8 +1,10 @@
 """No model call while a business transaction/authority lock is held."""
 
 from types import SimpleNamespace
+
 from fastapi import HTTPException
-from . import context, adapter, budget
+
+from . import adapter, budget, context
 from .interpretation import propose
 from .observability import observed
 
@@ -40,7 +42,11 @@ async def interpret_turn(
     try:
         with factory.begin() as db:
             row, admitted = budget.reserve(
-                db, prepared, limits, timeout_seconds=timeout_seconds
+                db,
+                prepared,
+                limits,
+                timeout_seconds=timeout_seconds
+                * (2 if callable(getattr(model, "compose", None)) else 1),
             )
             if not admitted:
                 if row.fence != budget.fence(prepared):
@@ -65,13 +71,25 @@ async def interpret_turn(
         with factory.begin() as db:
             context.revalidate(db, actor, prepared)
             proposal = propose(
-                prepared.context.latest_buyer_text, result.interpretation, prepared.context
+                prepared.context.latest_buyer_text,
+                result.interpretation,
+                prepared.context,
             )
             response = {
                 "status": "interpreted",
                 "proposal": proposal.model_dump(),
                 "creates_agreement": False,
             }
+        if callable(getattr(model, "compose", None)):
+            from .expression import compose_turn
+
+            expression = await compose_turn(
+                factory, actor, prepared, proposal, model, limits, timeout_seconds
+            )
+            if expression:
+                response["expression"] = expression
+        with factory.begin() as db:
+            context.revalidate(db, actor, prepared)
             budget.finish(db, message_id, "interpreted", response, result.usage)
     except HTTPException:
         with factory.begin() as db:

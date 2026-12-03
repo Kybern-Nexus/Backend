@@ -12,7 +12,7 @@ def selection(context):
 
 def unavailable():
     return (
-        "I couldn’t work through that message right now. You can use the offer controls "
+        "My connection is temporarily unavailable. You can still use the offer controls "
         "below or ask the seller to continue. No deal has been accepted."
     )
 

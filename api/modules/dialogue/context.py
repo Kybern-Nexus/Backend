@@ -100,7 +100,7 @@ def prepare(db, user, negotiation_id, message_id):
     unit = db.get(CatalogUnit, neg.unit_id)
     from api.modules.catalog import service as catalog
 
-    catalog.quote(db, neg.product_id, neg.variant_id, neg.unit_id, neg.quantity)
+    quote = catalog.quote(db, neg.product_id, neg.variant_id, neg.unit_id, neg.quantity)
     current_text = conversations.message_dict(conv, message)["text"]
     offer, marker = current_offer(db, neg, conv, store)
     values = dict(
@@ -112,6 +112,7 @@ def prepare(db, user, negotiation_id, message_id):
         unit_name=unit.name,
         latest_buyer_text=current_text,
         current_offer=offer,
+        listed_total_minor=quote["total_minor"],
     )
     try:
         context = Context(**values)

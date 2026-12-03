@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-12-02. Plan: 0.3.0. Current focus: **C-02 — Reservation and stock/payment race protocol**.
+Snapshot updated: 2026-12-03. Plan: 0.3.0. Current focus: **P-02 — Conversation model orchestration**.
 
 **15 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,9 +10,9 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Ready to start / continue.
+Verified.
 
-E-C02-045 implements immutable multi-item basket/child mapping, exact milestone transport and complete-held-set guards: 69 checks passed, one pre-existing browser opt-in case not run. No multi-item payment is enabled; existing STANDARD flow remains unchanged. Next: exact meeting-described split-payment protocol and selective-held refund/cash references, then durable versioned binding, capture/stock, child release, commission/delivery/refund and real UI/provider lifecycle wiring. Current public schema supports seller-paid milestone fees/delivery but generic dispute resolution closes all pending children; never use it for a subset or pre-release unrelated items. Preserve owner-verified normal sandbox purchase/payout, basic deployed refund/withdrawal and actual waitlist cash acceptance queue, and post-launch advanced-refund deferrals; do not invent seller-notified 24-hour API behavior.
+Natural-writing and above-list-offer regression repairs are verified against isolated PostgreSQL and synthetic Gemini HTTP responses (E-P02-005). Existing P-02 baseline remains verified; live quality of the new writing stage still requires configured-deployment language acceptance under R-01. Current cloud has no model key. Resume deferred C-02 multi-item work after the conversation review.
 
 See [incoming review issues 1–8](upstream-review-status.md) for scoped fixes and remaining acceptance.
 
@@ -431,7 +431,7 @@ Repositories: backend, frontend. Requirements: NEG-*, BUY-04, SEC-*, OBS-*.
 
 Scenarios: PP-03, PP-04, PP-08, PP-12, PP-13, PP-14, PP-27, PP-28, PP-29, PP-30, PP-31.
 
-Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
+Next action: Natural-writing and above-list-offer regression repairs are verified against isolated PostgreSQL and synthetic Gemini HTTP responses (E-P02-005). Existing P-02 baseline remains verified; live quality of the new writing stage still requires configured-deployment language acceptance under R-01. Current cloud has no model key. Resume deferred C-02 multi-item work after the conversation review.
 
 Acceptance:
 
@@ -443,8 +443,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md, api/modules/dialogue/usage.py, api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py, scripts/pricepal_usage.py, verification/test_dialogue_usage.py, ops/observability/dashboards/pricepal.json, docs/pricepal/model-operations.md, docs/implementation/evidence/p-02-completion.md
-Evidence: E-P02-001, E-P02-002, E-P02-003, E-P02-004
+Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md, api/modules/dialogue/usage.py, api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py, scripts/pricepal_usage.py, verification/test_dialogue_usage.py, ops/observability/dashboards/pricepal.json, docs/pricepal/model-operations.md, docs/implementation/evidence/p-02-completion.md, api/modules/dialogue/expression.py, verification/test_marts_expression.py, docs/pricepal/marts-natural-conversation.md
+Evidence: E-P02-001, E-P02-002, E-P02-003, E-P02-004, E-P02-005
 
 ### C-01
 

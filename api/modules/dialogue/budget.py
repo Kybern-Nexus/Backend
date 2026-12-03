@@ -1,14 +1,16 @@
 """Serialize budget admission across workers before any billable network call."""
 
-from dataclasses import dataclass
 import hashlib
 import json
+from dataclasses import dataclass
 from datetime import timedelta, timezone
-from sqlalchemy import select, func, text
+
+from sqlalchemy import func, select, text
+
+from api.infrastructure.jobs.models import utcnow
 
 from .adapter import ModelUnavailable
 from .models import Invocation
-from api.infrastructure.jobs.models import utcnow
 
 
 @dataclass(frozen=True)
@@ -66,7 +68,7 @@ class Limits:
         return (numerator + 999_999) // 1_000_000
 
 
-def reserve(db, prepared, limits, *, timeout_seconds, now=None):
+def reserve(db, prepared, limits, *, timeout_seconds, now=None, parent_message_id=None):
     now = (now or utcnow()).astimezone(timezone.utc)
     # Fixed lock key, not user-controlled. Held only for a short database-only
     # transaction; never held while waiting for the provider.
@@ -80,10 +82,29 @@ def reserve(db, prepared, limits, *, timeout_seconds, now=None):
         ):
             raise ModelUnavailable("scope_mismatch")
         return existing, False
+    if parent_message_id is not None:
+        parent = db.get(Invocation, parent_message_id)
+        if (
+            not parent
+            or parent.state != "reserved"
+            or parent.deadline_at <= now
+            or (parent.buyer_id, parent.negotiation_id, parent.store_id, parent.fence)
+            != (
+                prepared.buyer_id,
+                prepared.negotiation_id,
+                prepared.store_id,
+                fence(prepared),
+            )
+        ):
+            raise ModelUnavailable("scope_mismatch")
     active = db.scalar(
         select(func.count())
         .select_from(Invocation)
-        .where(Invocation.state == "reserved", Invocation.deadline_at > now)
+        .where(
+            Invocation.state == "reserved",
+            Invocation.deadline_at > now,
+            Invocation.message_id != parent_message_id if parent_message_id else True,
+        )
     )
     if active >= limits.max_concurrent:
         raise ModelUnavailable("concurrency_limit")
