@@ -272,6 +272,9 @@ async def process_ready(factory, event_id, *, model=None, limits=None):
             try:
                 client = create_model_client(settings)
             except (OSError, ValueError):
+                from .observability import failure
+
+                failure("configuration", "client_configuration")
                 return commit_reply(factory, message_id, status="unavailable")
             async with client:
                 selected = (

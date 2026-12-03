@@ -87,7 +87,14 @@ class Gemini:
                 follow_redirects=False,
             ) as response:
                 if response.status_code != 200:
-                    raise ModelUnavailable("provider_unavailable")
+                    reason = {
+                        429: "provider_rate_limited",
+                        401: "provider_authentication",
+                        403: "provider_authentication",
+                        404: "provider_model_unavailable",
+                        400: "provider_request_rejected",
+                    }.get(response.status_code, "provider_unavailable")
+                    raise ModelUnavailable(reason)
                 raw = bytearray()
                 async for chunk in response.aiter_bytes():
                     raw.extend(chunk)
@@ -95,7 +102,14 @@ class Gemini:
                         raise ModelUnavailable("invalid_output")
             data = json.loads(raw)
             candidates = data.get("candidates", [])
-            if len(candidates) != 1 or candidates[0].get("finishReason") != "STOP":
+            if len(candidates) != 1:
+                raise ModelUnavailable("invalid_output")
+            finish = candidates[0].get("finishReason")
+            if finish == "MAX_TOKENS":
+                raise ModelUnavailable("provider_output_truncated")
+            if finish in {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT"}:
+                raise ModelUnavailable("provider_content_blocked")
+            if finish != "STOP":
                 raise ModelUnavailable("invalid_output")
             parts = candidates[0]["content"]["parts"]
             if (
@@ -117,12 +131,15 @@ class Gemini:
                     thinking_tokens=raw_usage.get("thoughtsTokenCount", 0),
                 )
             return interpretation, usage
+        except httpx.TimeoutException:
+            raise ModelUnavailable("provider_timeout") from None
+        except httpx.HTTPError:
+            raise ModelUnavailable("provider_network_error") from None
         except (
-            httpx.HTTPError,
             ValueError,
             KeyError,
             TypeError,
             AttributeError,
             RecursionError,
         ):
-            raise ModelUnavailable("provider_unavailable") from None
+            raise ModelUnavailable("invalid_output") from None

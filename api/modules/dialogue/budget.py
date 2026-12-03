@@ -128,7 +128,9 @@ def reserve(db, prepared, limits, *, timeout_seconds, now=None, parent_message_i
         ).where(Invocation.day == day)
     ).one()
     allocation = limits.reserve_cost(prepared.context)
-    if calls >= limits.daily_calls or cost + allocation > limits.daily_microusd:
+    if calls >= limits.daily_calls:
+        raise ModelUnavailable("daily_call_limit")
+    if cost + allocation > limits.daily_microusd:
         raise ModelUnavailable("daily_budget")
     recent_calls = db.scalar(
         select(func.count())
@@ -161,7 +163,11 @@ def reserve(db, prepared, limits, *, timeout_seconds, now=None, parent_message_i
             )
         )
         if count >= maximum:
-            raise ModelUnavailable("rate_limit")
+            raise ModelUnavailable(
+                "buyer_rate_limit"
+                if column is Invocation.buyer_id
+                else "store_rate_limit"
+            )
     row = Invocation(
         message_id=prepared.message_id,
         negotiation_id=prepared.negotiation_id,
@@ -209,6 +215,10 @@ def finish(db, message_id, state, result=None, usage=None):
 
 def replay(row, *, now=None):
     if row.state == "reserved":
+        if row.deadline_at <= (now or utcnow()):
+            from .observability import failure
+
+            failure("recovery", "reservation_expired")
         return {
             "status": "pending"
             if row.deadline_at > (now or utcnow())

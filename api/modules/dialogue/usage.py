@@ -5,6 +5,7 @@ from datetime import timedelta, timezone
 from sqlalchemy import BigInteger, func, null, select, update
 
 from api.infrastructure.jobs.models import utcnow
+
 from .models import Invocation, Turn
 
 
@@ -62,7 +63,31 @@ def snapshot(db, limits, *, now=None, day=None):
             > now - timedelta(seconds=limits.failure_window_seconds),
         )
     )
+    from api.infrastructure.diagnostics import DIALOGUE_FAILURE_REASONS
+
+    reasons = {}
+    for reason, count in db.execute(
+        select(Invocation.result["failure_reason"].astext, func.count())
+        .where(Invocation.day == day, Invocation.state == "unavailable")
+        .group_by(Invocation.result["failure_reason"].astext)
+    ):
+        safe = reason if reason in DIALOGUE_FAILURE_REASONS else "unknown"
+        reasons[safe] = reasons.get(safe, 0) + count
+    recent = db.scalar(
+        select(func.count())
+        .select_from(Invocation)
+        .where(Invocation.created_at > now - timedelta(minutes=1))
+    )
     return {
+        "failure_reasons": reasons,
+        "calls_last_minute": recent,
+        "limits": {
+            "daily_calls": limits.daily_calls,
+            "global_calls_per_minute": limits.global_per_minute,
+            "buyer_calls_per_minute": limits.buyer_per_minute,
+            "store_calls_per_minute": limits.store_per_minute,
+            "max_concurrent": limits.max_concurrent,
+        },
         "day_utc": day.isoformat(),
         "calls": calls,
         "reserved_microusd": int(reserved),

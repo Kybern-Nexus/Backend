@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-12-03. Plan: 0.3.0. Current focus: **R-03 — Security assessment and remediation**.
+Snapshot updated: 2026-12-03. Plan: 0.3.0. Current focus: **P-02 — Conversation model orchestration**.
 
 **15 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,9 +10,9 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Needs R-01; Resolve DEC-07.
+Verified.
 
-Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Confirm follow-up hosted image clearance and development rollout.
+Unavailable-reply diagnostics implemented and isolated regressions passed (E-P02-006). Owner report excludes exhausted daily caps, and a pause did not restore replies. Deploy diagnostics, reproduce once and inspect dialogue.failure to establish the actual cause before changing limits or provider configuration. Live conversational quality remains R-01 acceptance; C-02 remains paused.
 
 See [incoming review issues 1–8](upstream-review-status.md) for scoped fixes and remaining acceptance.
 
@@ -431,7 +431,7 @@ Repositories: backend, frontend. Requirements: NEG-*, BUY-04, SEC-*, OBS-*.
 
 Scenarios: PP-03, PP-04, PP-08, PP-12, PP-13, PP-14, PP-27, PP-28, PP-29, PP-30, PP-31.
 
-Next action: Natural-writing and above-list-offer regression repairs are verified against isolated PostgreSQL and synthetic Gemini HTTP responses (E-P02-005). Existing P-02 baseline remains verified; live quality of the new writing stage still requires configured-deployment language acceptance under R-01. Current cloud has no model key. Resume deferred C-02 multi-item work after the conversation review.
+Next action: Unavailable-reply diagnostics implemented and isolated regressions passed (E-P02-006). Owner report excludes exhausted daily caps, and a pause did not restore replies. Deploy diagnostics, reproduce once and inspect dialogue.failure to establish the actual cause before changing limits or provider configuration. Live conversational quality remains R-01 acceptance; C-02 remains paused.
 
 Acceptance:
 
@@ -443,8 +443,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md, api/modules/dialogue/usage.py, api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py, scripts/pricepal_usage.py, verification/test_dialogue_usage.py, ops/observability/dashboards/pricepal.json, docs/pricepal/model-operations.md, docs/implementation/evidence/p-02-completion.md, api/modules/dialogue/expression.py, verification/test_marts_expression.py, docs/pricepal/marts-natural-conversation.md
-Evidence: E-P02-001, E-P02-002, E-P02-003, E-P02-004, E-P02-005
+Implementation references: api/modules/dialogue, api/infrastructure/worker.py, api/modules/conversations/service.py, api/modules/conversations/http.py, api/modules/pricepal/service.py, api/v1/database/migrations/versions/p02d265cb907a_assistant_turns.py, verification/test_dialogue_runner.py, verification/test_dialogue_service.py, verification/test_dialogue_gemini.py, scripts/evaluate_dialogue.py, scripts/verify_dialogue_migration.py, scripts/browser_verification.py, ../Frontend/components/conversations/workspace.tsx, ../Frontend/components/conversations/offers.tsx, ../Frontend/e2e/identity.spec.ts, docs/pricepal/conversation-model-v0.1.0.md, api/modules/dialogue/usage.py, api/v1/database/migrations/versions/p02e376dca18b_usage_rate_snapshot.py, scripts/pricepal_usage.py, verification/test_dialogue_usage.py, ops/observability/dashboards/pricepal.json, docs/pricepal/model-operations.md, docs/implementation/evidence/p-02-completion.md, api/modules/dialogue/expression.py, verification/test_marts_expression.py, docs/pricepal/marts-natural-conversation.md, verification/test_dialogue_failures.py
+Evidence: E-P02-001, E-P02-002, E-P02-003, E-P02-004, E-P02-005, E-P02-006
 
 ### C-01
 
@@ -822,7 +822,7 @@ Repositories: backend, frontend. Requirements: SEC-*, AUTH-*, TST-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Confirm follow-up hosted image clearance and development rollout.
+Next action: Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work.
 
 Acceptance:
 

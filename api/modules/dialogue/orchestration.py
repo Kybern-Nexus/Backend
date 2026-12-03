@@ -6,7 +6,7 @@ from fastapi import HTTPException
 
 from . import adapter, budget, context
 from .interpretation import propose
-from .observability import observed
+from .observability import failure, observed
 
 
 @observed("dialogue.interpret")
@@ -31,6 +31,7 @@ async def interpret_turn(
         "creates_agreement": False,
     }
     if isinstance(model, adapter.Disabled):
+        failure("configuration", "disabled")
         return unavailable
     limits = limits or budget.Limits()
     if (
@@ -56,14 +57,16 @@ async def interpret_turn(
                         "creates_agreement": False,
                     }
                 return budget.replay(row)
-    except adapter.ModelUnavailable:
+    except adapter.ModelUnavailable as error:
+        failure("admission", error)
         return unavailable
     # Only the public provider DTO is supplied. Internal scope never reaches model.
     try:
         result = await adapter.interpret(
             model, prepared.context, timeout_seconds=timeout_seconds
         )
-    except adapter.ModelUnavailable:
+    except adapter.ModelUnavailable as error:
+        unavailable["failure_reason"] = failure("interpretation", error)
         with factory.begin() as db:
             budget.finish(db, message_id, "unavailable", unavailable)
         return unavailable

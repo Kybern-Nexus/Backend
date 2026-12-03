@@ -74,8 +74,10 @@ async def interpret(adapter: Adapter, context: Context, *, timeout_seconds=8):
         ):
             raise ModelUnavailable("invalid_output")
         return result
-    except (TimeoutError, ValidationError):
-        raise ModelUnavailable("timeout_or_invalid_output") from None
+    except TimeoutError:
+        raise ModelUnavailable("timeout") from None
+    except ValidationError:
+        raise ModelUnavailable("invalid_output") from None
 
 
 def parse_output(raw: str):

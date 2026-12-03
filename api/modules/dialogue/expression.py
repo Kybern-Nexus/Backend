@@ -18,7 +18,7 @@ from api.modules.conversations.crypto import open_text, seal
 from . import budget, context
 from .adapter import ModelUnavailable, Usage
 from .contracts import Context, Input
-from .observability import observed
+from .observability import failure, observed
 
 WRITING_SYSTEM = """You are Marts, the warm, capable sales assistant for this store.
 Write a natural, concise reply to the latest buyer message using the authorized
@@ -208,9 +208,16 @@ async def compose_turn(factory, actor, prepared, proposal, model, limits, timeou
                 "plan": digest(original),
                 "ciphertext": seal(text, aad(prepared)),
             }
-        except (ModelUnavailable, TimeoutError):
+        except (ModelUnavailable, TimeoutError) as error:
+            reason = failure("writing", error)
             with factory.begin() as db:
-                budget.finish(db, writing_id, "unavailable", usage=usage)
+                budget.finish(
+                    db,
+                    writing_id,
+                    "unavailable",
+                    {"failure_reason": reason},
+                    usage=usage,
+                )
             return None
         with factory.begin() as db:
             context.revalidate(db, actor, prepared)
@@ -222,5 +229,6 @@ async def compose_turn(factory, actor, prepared, proposal, model, limits, timeou
         with factory.begin() as db:
             budget.finish(db, writing_id, "discarded", usage=usage)
         raise
-    except ModelUnavailable:
+    except ModelUnavailable as error:
+        failure("admission", error)
         return None

@@ -151,3 +151,41 @@ merchant claims or create prices, delivery promises, agreements or stock holds.
 Absent/unsupported information asks for clarification. Relevance and naturalness
 still need live language evaluation; exact-source checking alone cannot establish
 that a quoted passage answers the buyer's question.
+
+## Diagnose unavailable replies (3 December 2026)
+
+The buyer fallback does not itself prove a network problem or rate limit. Check
+aggregate usage and the `dialogue.failure` event in the dialogue worker. The event
+exports only an allowlisted stage and reason; it never exports provider response
+bodies, prompts, keys, buyer identifiers or private pricing.
+
+From the EC2 integration directory, after reproducing with a **fresh** message:
+
+```sh
+docker compose --env-file .env.integration -f compose.integration.yaml logs --since 10m --no-log-prefix worker-dialogue 2>&1 | grep -F '"event": "dialogue.failure"'
+```
+
+- `buyer_rate_limit`, `store_rate_limit`, `global_rate_limit`: local rolling-minute
+  admission limits; no provider call was made for the denied request.
+- `daily_call_limit`, `daily_budget`, `concurrency_limit`, `provider_circuit_open`:
+  other application admission controls, not evidence of a provider HTTP 429.
+- `provider_rate_limited`: Gemini returned HTTP 429. Its own quota may differ
+  from MartsPlaza's configured limits.
+- `provider_timeout`, `provider_network_error`, `timeout`: transport or outer
+  deadline failures; do not automatically resend a potentially charged request.
+- `provider_authentication`, `provider_model_unavailable`,
+  `provider_request_rejected`: check key/project access, configured model and
+  request compatibility respectively. No raw provider error is retained.
+- `provider_output_truncated`, `provider_content_blocked`, `invalid_output`:
+  a response could not be used; this is distinct from connectivity.
+- Writing validation failures retain their bounded reason and use the authorized
+  fallback. An unavailable **writing invocation** does not necessarily mean the
+  buyer received the generic unavailable message.
+
+New failed invocations retain `failure_reason` in the existing internal JSON
+result. The aggregate usage report includes `failure_reasons`, current `limits`
+and `calls_last_minute`. Old failures without a recorded reason appear as
+`unknown`; do not retrospectively label them rate limits. Admission denials have
+no billed invocation row, so worker diagnostics are needed to identify them.
+Historical aggregates and later snapshots cannot rule out a past short-window
+limit. No limits, keys, pricing rules or retry behavior changed in this repair.

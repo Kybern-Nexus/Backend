@@ -24,6 +24,7 @@ _ALLOWED_EVENTS = frozenset(
         "service.ready",
         "service.stopping",
         "diagnostic.unclassified",
+        "dialogue.failure",
         "outbox.attempt",
         "work.attempt",
         "auth.email_failed",
@@ -43,6 +44,43 @@ _ALLOWED_EVENTS = frozenset(
         "shipping.webhook.body_invalid",
         "shipping.webhook.payload_invalid",
     }
+)
+DIALOGUE_FAILURE_REASONS = frozenset(
+    {
+        "unknown",
+        "disabled",
+        "client_configuration",
+        "concurrency_limit",
+        "scope_mismatch",
+        "provider_circuit_open",
+        "daily_budget",
+        "daily_call_limit",
+        "global_rate_limit",
+        "rate_limit",
+        "buyer_rate_limit",
+        "store_rate_limit",
+        "provider_rate_limited",
+        "provider_authentication",
+        "provider_model_unavailable",
+        "provider_request_rejected",
+        "provider_unavailable",
+        "provider_timeout",
+        "provider_network_error",
+        "provider_output_truncated",
+        "provider_content_blocked",
+        "invalid_output",
+        "timeout",
+        "timeout_or_invalid_output",
+        "reservation_expired",
+        "invalid_expression",
+        "changed_expression_amounts",
+        "unsafe_expression",
+        "missing_overbid_explanation",
+        "missing_listing_evidence",
+    }
+)
+DIALOGUE_FAILURE_STAGES = frozenset(
+    {"admission", "interpretation", "writing", "configuration", "recovery"}
 )
 _METHODS = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
 
@@ -83,6 +121,15 @@ class SafeJSONFormatter(logging.Formatter):
                 pass
             outcome = getattr(record, "outcome", "failed")
             data["outcome"] = outcome if outcome in telemetry._OUTCOMES else "failed"
+        if event == "dialogue.failure":
+            for field, allowed in (
+                ("reason", DIALOGUE_FAILURE_REASONS),
+                ("stage", DIALOGUE_FAILURE_STAGES),
+            ):
+                value = getattr(record, field, None)
+                data[field] = (
+                    value if isinstance(value, str) and value in allowed else "unknown"
+                )
         correlation = request_id.get()
         if correlation is None and trusted_http:
             correlation = getattr(record, "request_id", None)
