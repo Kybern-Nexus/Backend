@@ -189,3 +189,11 @@ and `calls_last_minute`. Old failures without a recorded reason appear as
 no billed invocation row, so worker diagnostics are needed to identify them.
 Historical aggregates and later snapshots cannot rule out a past short-window
 limit. No limits, keys, pricing rules or retry behavior changed in this repair.
+
+Non-success provider responses now also include a bounded numeric `status_code`
+in `dialogue.failure`. In particular, `provider_unavailable` with `503` identifies
+an unavailable generation route; it is distinct from HTTP `429` rate limiting.
+It does not establish a provider-wide outage. Retrying a billable generation call
+requires separate budget admission; the current implementation still makes no
+automatic retry or model switch. Persistent 503 responses need provider recovery
+or an explicitly tested model/configuration change.

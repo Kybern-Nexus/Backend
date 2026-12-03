@@ -94,7 +94,7 @@ class Gemini:
                         404: "provider_model_unavailable",
                         400: "provider_request_rejected",
                     }.get(response.status_code, "provider_unavailable")
-                    raise ModelUnavailable(reason)
+                    raise ModelUnavailable(reason, http_status=response.status_code)
                 raw = bytearray()
                 async for chunk in response.aiter_bytes():
                     raw.extend(chunk)

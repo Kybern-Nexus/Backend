@@ -26,7 +26,11 @@ def failure(stage, error):
         if isinstance(reason, str) and reason in DIALOGUE_FAILURE_REASONS
         else "unknown"
     )
-    diagnostic("dialogue.failure", stage=stage, reason=reason)
+    fields = {"stage": stage, "reason": reason}
+    status = getattr(error, "http_status", None)
+    if type(status) is int and 100 <= status <= 599:
+        fields["status_code"] = status
+    diagnostic("dialogue.failure", **fields)
     return reason
 
 

@@ -4,8 +4,10 @@ import asyncio
 import json
 from dataclasses import dataclass
 from typing import Protocol
+
 from pydantic import ValidationError
-from .contracts import Context, Interpretation, MAX_OUTPUT_BYTES
+
+from .contracts import MAX_OUTPUT_BYTES, Context, Interpretation
 from .observability import observed
 
 SYSTEM = """Interpret the buyer's latest message about the selected merchandise.
@@ -23,6 +25,14 @@ chat history as evidence of product facts. Plain "okay" or "yes" is ambiguous ac
 
 class ModelUnavailable(Exception):
     """Bounded non-sensitive failure; no raw provider response is exposed."""
+
+    def __init__(self, reason, *, http_status=None):
+        super().__init__(reason)
+        self.http_status = (
+            http_status
+            if type(http_status) is int and 100 <= http_status <= 599
+            else None
+        )
 
 
 @dataclass(frozen=True)

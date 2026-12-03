@@ -36,3 +36,30 @@ checks passed. No live Gemini key is configured in this cloud workspace.
 After deployment, reproduce with one fresh message and inspect the dialogue worker
 log command in `docs/pricepal/model-operations.md`. The root cause remains open
 until a fresh failure reason or equivalent deployed evidence is obtained.
+
+## Root-cause evidence from EC2
+
+After deployment, the owner supplied `dialogue.failure` records at 13:25:04 and
+13:26:52 UTC with stage `interpretation` and reason `provider_unavailable`.
+A one-shot synthetic probe using the deployed settings and the same structured
+interpretation request returned:
+
+```json
+{"http_status":503,"model":"gemini-3.1-flash-lite"}
+```
+
+This confirms an HTTP 503 response on the configured generation route, rather
+than local admission rejection or a provider HTTP 429. The synthetic probe also
+shows the buyer's offer wording is not required to trigger the failure. It does
+not prove a Google-wide incident, and no such outage claim is made.
+
+The follow-up preserves a validated numeric HTTP status on transport exceptions
+and safe diagnostic events, so `provider_unavailable` no longer hides which
+non-success status was returned. Raw bodies, headers, URLs and keys remain
+excluded. Follow-up checks cover status propagation and invalid/status-field
+canaries alongside the existing regression suite. Provider recovery and any
+budget-admitted retry/model fallback remain separate from this diagnostic repair;
+no automatic model switching or retry was enabled.
+
+The follow-up regression command recorded above passed **125 tests in 35.09s**,
+including the new exact-status and invalid-status diagnostic cases.

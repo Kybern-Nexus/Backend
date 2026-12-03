@@ -130,6 +130,10 @@ class SafeJSONFormatter(logging.Formatter):
                 data[field] = (
                     value if isinstance(value, str) and value in allowed else "unknown"
                 )
+        if event == "dialogue.failure":
+            status = getattr(record, "status_code", None)
+            if type(status) is int and 100 <= status <= 599:
+                data["status_code"] = status
         correlation = request_id.get()
         if correlation is None and trusted_http:
             correlation = getattr(record, "request_id", None)

@@ -46,6 +46,7 @@ def test_http_status_is_classified_without_reading_raw_error(status, reason):
             with pytest.raises(ModelUnavailable) as error:
                 await interpret(model, context())
             assert str(error.value) == reason
+            assert error.value.http_status == status
 
     asyncio.run(run())
 
@@ -186,3 +187,25 @@ def test_local_admission_limit_is_logged_without_provider_request(
         event.get("stage") == "admission" and event.get("reason") == "buyer_rate_limit"
         for event in events
     )
+
+
+def test_provider_status_is_logged_without_error_body(caplog):
+    with caplog.at_level(logging.INFO, logger="martsplaza.diagnostics"):
+        failure(
+            "interpretation", ModelUnavailable("provider_unavailable", http_status=503)
+        )
+    event = json.loads(SafeJSONFormatter().format(caplog.records[-1]))
+    assert event["status_code"] == 503
+    assert event["reason"] == "provider_unavailable"
+
+
+@pytest.mark.parametrize("status", ["PRIVATE_CANARY", True, 99, 600, None])
+def test_invalid_provider_status_cannot_escape_through_diagnostics(status, caplog):
+    with caplog.at_level(logging.INFO, logger="martsplaza.diagnostics"):
+        failure(
+            "interpretation",
+            ModelUnavailable("provider_unavailable", http_status=status),
+        )
+    event = json.loads(SafeJSONFormatter().format(caplog.records[-1]))
+    assert "status_code" not in event
+    assert "PRIVATE_CANARY" not in json.dumps(event)

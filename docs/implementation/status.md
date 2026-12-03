@@ -12,7 +12,7 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 Verified.
 
-Unavailable-reply diagnostics implemented and isolated regressions passed (E-P02-006). Owner report excludes exhausted daily caps, and a pause did not restore replies. Deploy diagnostics, reproduce once and inspect dialogue.failure to establish the actual cause before changing limits or provider configuration. Live conversational quality remains R-01 acceptance; C-02 remains paused.
+EC2 synthetic structured probe confirms HTTP 503 for gemini-3.1-flash-lite (E-P02-006), rather than local admission or HTTP 429. Exact numeric HTTP status is now retained in safe diagnostics. Provider recovery or a tested model/configuration change, and any independently budgeted retry strategy, remain needed before live conversation acceptance. C-02 remains paused.
 
 See [incoming review issues 1–8](upstream-review-status.md) for scoped fixes and remaining acceptance.
 
@@ -431,7 +431,7 @@ Repositories: backend, frontend. Requirements: NEG-*, BUY-04, SEC-*, OBS-*.
 
 Scenarios: PP-03, PP-04, PP-08, PP-12, PP-13, PP-14, PP-27, PP-28, PP-29, PP-30, PP-31.
 
-Next action: Unavailable-reply diagnostics implemented and isolated regressions passed (E-P02-006). Owner report excludes exhausted daily caps, and a pause did not restore replies. Deploy diagnostics, reproduce once and inspect dialogue.failure to establish the actual cause before changing limits or provider configuration. Live conversational quality remains R-01 acceptance; C-02 remains paused.
+Next action: EC2 synthetic structured probe confirms HTTP 503 for gemini-3.1-flash-lite (E-P02-006), rather than local admission or HTTP 429. Exact numeric HTTP status is now retained in safe diagnostics. Provider recovery or a tested model/configuration change, and any independently budgeted retry strategy, remain needed before live conversation acceptance. C-02 remains paused.
 
 Acceptance:
 

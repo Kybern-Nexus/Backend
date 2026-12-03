@@ -1205,7 +1205,7 @@
         "verification/test_dialogue_failures.py"
       ],
       "blocker": "",
-      "next_action": "Unavailable-reply diagnostics implemented and isolated regressions passed (E-P02-006). Owner report excludes exhausted daily caps, and a pause did not restore replies. Deploy diagnostics, reproduce once and inspect dialogue.failure to establish the actual cause before changing limits or provider configuration. Live conversational quality remains R-01 acceptance; C-02 remains paused.",
+      "next_action": "EC2 synthetic structured probe confirms HTTP 503 for gemini-3.1-flash-lite (E-P02-006), rather than local admission or HTTP 429. Exact numeric HTTP status is now retained in safe diagnostics. Provider recovery or a tested model/configuration change, and any independently budgeted retry strategy, remain needed before live conversation acceptance. C-02 remains paused.",
       "acceptance_results": [
         {
           "criterion": 1,
