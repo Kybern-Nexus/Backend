@@ -1,7 +1,11 @@
 """Reversible P-02 migration verification in a disposable synthetic database."""
 
 import os
+import sys
+from pathlib import Path
 from uuid import uuid4
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from verification.isolation import isolated_environment
 
 os.environ.update(isolated_environment(os.environ))
@@ -24,6 +28,10 @@ try:
     command.upgrade(cfg, "head")
     with scratch.connect() as conn:
         assert "pricepal_conversation_turns" in inspect(conn).get_table_names()
+        assert "marts_model_route_runs" in inspect(conn).get_table_names()
+        assert {"message_id", "deadline_at", "fence", "result"} <= {
+            c["name"] for c in inspect(conn).get_columns("marts_model_route_runs")
+        }
         assert "pricepal" in next(
             c["sqltext"]
             for c in inspect(conn).get_check_constraints("store_conversation_messages")
@@ -56,6 +64,7 @@ try:
     with scratch.connect() as conn:
         assert "pricepal_model_invocations" not in inspect(conn).get_table_names()
         assert "pricepal_conversation_turns" not in inspect(conn).get_table_names()
+        assert "marts_model_route_runs" not in inspect(conn).get_table_names()
         assert "message_version" not in {
             c["name"] for c in inspect(conn).get_columns("store_conversations")
         }

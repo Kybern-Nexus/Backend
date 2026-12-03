@@ -25,6 +25,9 @@ async def interpret_turn(
     actor = SimpleNamespace(id=buyer_id)
     with factory.begin() as db:
         prepared = context.prepare(db, actor, negotiation_id, message_id)
+    from .models import RouteRun
+    from .routing import Routing, replay, routed_turn
+
     unavailable = {
         "status": "unavailable",
         "proposal": None,
@@ -33,6 +36,14 @@ async def interpret_turn(
     if isinstance(model, adapter.Disabled):
         failure("configuration", "disabled")
         return unavailable
+    if isinstance(model, Routing):
+        return await routed_turn(
+            factory, prepared, model, timeout_seconds=timeout_seconds
+        )
+    with factory.begin() as db:
+        routed = db.get(RouteRun, message_id)
+        if routed:
+            return replay(routed, prepared)
     limits = limits or budget.Limits()
     if (
         getattr(model, "max_output_tokens", limits.max_output_tokens)

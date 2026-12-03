@@ -112,6 +112,7 @@ def isolated_environment(source):
         "PRICEPAL_MODEL_PROVIDER": "disabled",
         "PRICEPAL_MODEL_CHAT_ENABLED": "false",
         "PRICEPAL_MODEL_API_KEY": "",
+        "PRICEPAL_MODEL_GROQ_API_KEY": "",
         "R2_ACCESS_KEY_ID": "",
         "R2_SECRET_ACCESS_KEY": "",
         "R2_ENDPOINT_URL": "",

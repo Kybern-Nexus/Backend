@@ -2,7 +2,7 @@
 
 ## Natural replies (3 December 2026)
 
-Marts now uses Gemini for both intent extraction and buyer-facing wording after
+Marts uses the configured provider for both intent extraction and buyer-facing wording after
 backend decision preview. See [natural conversation](marts-natural-conversation.md)
 for the authority boundary, overbid behavior, cost impact and acceptance scenarios.
 Successful turns can consume two independently budgeted calls; the existing call
@@ -12,7 +12,8 @@ API/worker redeployment; previous replies remain unchanged.
 
 ## Local setup
 
-Gemini 3.1 Flash-Lite is selected. The development Compose configuration enables
+Gemini 3.1 Flash-Lite is primary; Groq GPT-OSS 20B is the optional independently
+budgeted fallback when its key is configured. The development Compose configuration enables
 chat processing when a server-side key exists. Missing keys safely disable the
 assistant and create no model turns or charges; the API still starts. Existing
 ignored Compose files override checked-in defaults, so set these explicitly in
@@ -197,3 +198,10 @@ It does not establish a provider-wide outage. Retrying a billable generation cal
 requires separate budget admission; the current implementation still makes no
 automatic retry or model switch. Persistent 503 responses need provider recovery
 or an explicitly tested model/configuration change.
+
+## Independent provider fallback
+
+See [Marts provider failover](provider-failover.md) for the Groq key settings,
+configuration/deployment steps, routing and shared quota rules, privacy controls and
+live acceptance checklist. `scripts/pricepal_usage.py` now includes per-provider
+attempt/reservation totals. Routed turn coordination is not counted as a model call.

@@ -64,15 +64,21 @@ def offline(cases):
 async def live(cases):
     from api.infrastructure.settings import load_settings
     from api.modules.dialogue.adapter import ModelUnavailable, interpret
-    from api.modules.dialogue.provider import configured_adapter, create_model_client
+    from api.modules.dialogue.provider import (
+        configured_adapter,
+        create_model_client,
+        provider_key,
+    )
 
     settings = load_settings()
     if settings.PRICEPAL_MODEL_PROVIDER == "disabled":
         raise SystemExit("Configure the server-only model provider and key first")
-    if not settings.PRICEPAL_MODEL_API_KEY.get_secret_value():
+    if not provider_key(settings, settings.PRICEPAL_MODEL_PROVIDER):
         raise SystemExit(
-            "Add PRICEPAL_MODEL_API_KEY to your ignored server environment first"
+            "Add the selected provider key to your ignored server environment first"
         )
+    # Synthetic evaluation selects one explicit provider; its cap promises no retries.
+    settings = settings.model_copy(update={"PRICEPAL_MODEL_FALLBACK_PROVIDER": "disabled"})
     from api.modules.dialogue.provider import configured_limits
 
     limits = configured_limits(settings)

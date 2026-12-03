@@ -39,9 +39,23 @@ class Invocation(Base):
     __table_args__ = (
         Index("ix_model_invocation_day", "day"),
         Index("ix_model_invocation_created", "created_at"),
-        Index("ix_model_invocation_retention", "created_at", postgresql_where=text("state!='reserved' AND result IS NOT NULL")),
-        Index("ix_model_invocation_active", "deadline_at", postgresql_where=text("state='reserved'")),
-        Index("ix_model_invocation_failure", "provider", "model", "created_at", postgresql_where=text("state='unavailable'")),
+        Index(
+            "ix_model_invocation_retention",
+            "created_at",
+            postgresql_where=text("state!='reserved' AND result IS NOT NULL"),
+        ),
+        Index(
+            "ix_model_invocation_active",
+            "deadline_at",
+            postgresql_where=text("state='reserved'"),
+        ),
+        Index(
+            "ix_model_invocation_failure",
+            "provider",
+            "model",
+            "created_at",
+            postgresql_where=text("state='unavailable'"),
+        ),
         Index("ix_model_invocation_buyer_time", "buyer_id", "created_at"),
         Index("ix_model_invocation_store_time", "store_id", "created_at"),
     )
@@ -69,5 +83,35 @@ class Turn(Base):
     created_at = Column(DateTime(timezone=True), nullable=False)
 
     __table_args__ = (
-        Index("ix_model_turn_queued", "created_at", postgresql_where=text("state='queued'")),
+        Index(
+            "ix_model_turn_queued",
+            "created_at",
+            postgresql_where=text("state='queued'"),
+        ),
+    )
+
+
+class RouteRun(Base):
+    """One turn coordinator; it is not a billable invocation."""
+
+    __tablename__ = "marts_model_route_runs"
+    message_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("store_conversation_messages.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    negotiation_id = Column(UUID(as_uuid=True), nullable=False)
+    store_id = Column(UUID(as_uuid=True), nullable=False)
+    buyer_id = Column(UUID(as_uuid=True), nullable=False)
+    fence = Column(String(64), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    deadline_at = Column(DateTime(timezone=True), nullable=False)
+    state = Column(String(16), nullable=False)
+    result = Column(JSONB)
+    __table_args__ = (
+        Index(
+            "ix_marts_route_retention",
+            "created_at",
+            postgresql_where=text("state!='reserved' AND result IS NOT NULL"),
+        ),
     )

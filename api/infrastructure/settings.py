@@ -189,7 +189,17 @@ class Settings(BaseSettings):
     PAYLUK_PROFILE_BINDING_KEY: SecretStr = SecretStr("")
     PAYLUK_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
     PAYLUK_ACTIVE_KEY_ID: str = Field(default="v1", pattern=r"^[a-zA-Z0-9_-]{1,32}$")
-    PRICEPAL_MODEL_PROVIDER: Literal["disabled", "gemini"] = "gemini"
+    PRICEPAL_MODEL_PROVIDER: Literal["disabled", "gemini", "groq"] = "gemini"
+    PRICEPAL_MODEL_FALLBACK_PROVIDER: Literal["disabled", "gemini", "groq"] = "groq"
+    PRICEPAL_MODEL_TURN_TIMEOUT_SECONDS: float = Field(default=30, ge=1, le=60)
+    PRICEPAL_MODEL_GROQ_API_KEY: SecretStr = SecretStr("")
+    PRICEPAL_MODEL_GROQ_NAME: str = Field(
+        default="openai/gpt-oss-20b", pattern=r"^[a-zA-Z0-9._/-]{1,100}$"
+    )
+    PRICEPAL_MODEL_GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
+    PRICEPAL_MODEL_GROQ_MAX_OUTPUT_TOKENS: int = Field(default=1024, ge=128, le=1024)
+    PRICEPAL_MODEL_GROQ_INPUT_MICROUSD_PER_MILLION: int = Field(default=170_000, ge=1)
+    PRICEPAL_MODEL_GROQ_OUTPUT_MICROUSD_PER_MILLION: int = Field(default=360_000, ge=1)
     PRICEPAL_MODEL_CHAT_ENABLED: bool = False
     PRICEPAL_MODEL_NAME: str = Field(
         default="gemini-3.1-flash-lite", pattern=r"^[a-zA-Z0-9._-]{1,100}$"
@@ -398,6 +408,16 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def model_configuration(self):
+        endpoint = urlsplit(self.PRICEPAL_MODEL_GROQ_BASE_URL)
+        if (
+            endpoint.scheme != "https"
+            or not endpoint.hostname
+            or endpoint.username
+            or endpoint.password
+            or endpoint.query
+            or endpoint.fragment
+        ):
+            raise ValueError("Groq endpoint must be HTTPS without embedded credentials")
         endpoint = urlsplit(self.PRICEPAL_MODEL_BASE_URL)
         if (
             endpoint.scheme != "https"

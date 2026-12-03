@@ -1173,7 +1173,8 @@
         "E-P02-003",
         "E-P02-004",
         "E-P02-005",
-        "E-P02-006"
+        "E-P02-006",
+        "E-P02-007"
       ],
       "implementation_refs": [
         "api/modules/dialogue",
@@ -1202,10 +1203,16 @@
         "api/modules/dialogue/expression.py",
         "verification/test_marts_expression.py",
         "docs/pricepal/marts-natural-conversation.md",
-        "verification/test_dialogue_failures.py"
+        "verification/test_dialogue_failures.py",
+        "api/modules/dialogue/groq.py",
+        "api/modules/dialogue/routing.py",
+        "api/v1/database/migrations/versions/p02f20261203_model_routes.py",
+        "verification/test_dialogue_groq.py",
+        "verification/test_dialogue_routing.py",
+        "docs/pricepal/provider-failover.md"
       ],
       "blocker": "",
-      "next_action": "EC2 synthetic structured probe confirms HTTP 503 for gemini-3.1-flash-lite (E-P02-006), rather than local admission or HTTP 429. Exact numeric HTTP status is now retained in safe diagnostics. Provider recovery or a tested model/configuration change, and any independently budgeted retry strategy, remain needed before live conversation acceptance. C-02 remains paused.",
+      "next_action": "Independent Gemini-to-Groq failover implemented with durable attempt accounting, shared limits and fenced reply commit (E-P02-007). Configure the server-only Groq key, deploy migration p02f20261203, then verify live Groq language quality and deployed fallback. Historical P-02 baseline remains verified; new live-provider acceptance remains under R-01. C-02 stays paused.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3106,7 +3113,7 @@
         "frontend:docs/components/feedback.md"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval.",
+      "next_action": "R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval. Marts Groq fallback is implemented and verified with synthetic HTTP/isolated DB evidence E-P02-007; server key configuration, live model quality and deployed acceptance remain pending.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7241,6 +7248,23 @@
       "report_paths": [
         "docs/implementation/evidence/p-02-failure-diagnostics-2026-12-03.md",
         "docs/pricepal/model-operations.md"
+      ]
+    },
+    {
+      "id": "E-P02-007",
+      "task_id": "P-02",
+      "recorded_at": "2026-12-03T15:30:30.736988+00:00",
+      "revision": "Working tree after 166424e; independently budgeted Groq fallback and durable routed-turn coordination",
+      "environment": "Isolated backend_verify PostgreSQL/Redis and disposable migration database; synthetic adapters/HTTP MockTransport; no live provider call",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_dialogue*.py verification/test_marts_expression.py verification/test_settings.py verification/test_diagnostics.py verification/test_telemetry.py --tb=short",
+        "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/verify_dialogue_migration.py",
+        ".venv/bin/ruff check --config ruff-security.toml api main.py"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/p-02-groq-failover-2026-12-03.md",
+        "docs/pricepal/provider-failover.md"
       ]
     }
   ],

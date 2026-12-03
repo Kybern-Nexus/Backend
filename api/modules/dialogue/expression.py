@@ -148,7 +148,7 @@ async def generate(model, request, timeout):
     return result
 
 
-async def compose_turn(factory, actor, prepared, proposal, model, limits, timeout):
+def prepare(factory, actor, prepared, proposal):
     # Preview the *real* authority path and roll back its entire savepoint. This
     # does not publish an offer, consume a concession or advance an epoch.
     from .runner import act
@@ -164,6 +164,38 @@ async def compose_turn(factory, actor, prepared, proposal, model, limits, timeou
     request = Request(
         conversation=prepared.context, authorized_response=prompt, action=action["kind"]
     )
+    return original, action, request
+
+
+def render(prepared, proposal, result, original, action):
+    overbid = (
+        proposal.bid_total_minor is not None
+        and prepared.context.listed_total_minor is not None
+        and proposal.bid_total_minor > prepared.context.listed_total_minor
+    )
+    text = validate(result.text, original, overbid=overbid, public=prepared.context)
+    if proposal.next_step == "answer_product" and proposal.public_excerpt not in text:
+        raise ModelUnavailable("missing_listing_evidence")
+    # Fixed state disclosures cannot be rewritten by the model.
+    if action["kind"] == "offer":
+        text += " Review the offer’s conditions and expiry below. Stock is not held by this conversation."
+    elif action["kind"] == "summary":
+        text += (
+            " Review the deal summary before confirming. No deal has been accepted yet."
+        )
+    elif action["kind"] == "ask_wait":
+        text += " Use Request seller review below if you agree to wait. No review has been requested yet."
+    elif action["kind"] == "confirm_readiness":
+        text += " Confirm readiness in the offer controls below. No review has been requested yet."
+    envelope = {
+        "plan": digest(original),
+        "ciphertext": seal(text, aad(prepared)),
+    }
+    return envelope
+
+
+async def compose_turn(factory, actor, prepared, proposal, model, limits, timeout):
+    original, action, request = prepare(factory, actor, prepared, proposal)
     writing_id = uuid5(NAMESPACE_URL, f"martsplaza:expression:{prepared.message_id}")
     writing_prepared = replace(prepared, message_id=writing_id, context=request)
     try:
@@ -182,32 +214,7 @@ async def compose_turn(factory, actor, prepared, proposal, model, limits, timeou
         try:
             result = await generate(model, request, timeout)
             usage = result.usage
-            overbid = (
-                proposal.bid_total_minor is not None
-                and prepared.context.listed_total_minor is not None
-                and proposal.bid_total_minor > prepared.context.listed_total_minor
-            )
-            text = validate(
-                result.text, original, overbid=overbid, public=prepared.context
-            )
-            if (
-                proposal.next_step == "answer_product"
-                and proposal.public_excerpt not in text
-            ):
-                raise ModelUnavailable("missing_listing_evidence")
-            # Fixed state disclosures cannot be rewritten by the model.
-            if action["kind"] == "offer":
-                text += " Review the offer’s conditions and expiry below. Stock is not held by this conversation."
-            elif action["kind"] == "summary":
-                text += " Review the deal summary before confirming. No deal has been accepted yet."
-            elif action["kind"] == "ask_wait":
-                text += " Use Request seller review below if you agree to wait. No review has been requested yet."
-            elif action["kind"] == "confirm_readiness":
-                text += " Confirm readiness in the offer controls below. No review has been requested yet."
-            envelope = {
-                "plan": digest(original),
-                "ciphertext": seal(text, aad(prepared)),
-            }
+            envelope = render(prepared, proposal, result, original, action)
         except (ModelUnavailable, TimeoutError) as error:
             reason = failure("writing", error)
             with factory.begin() as db:

@@ -1,25 +1,27 @@
 """Recoverable external inference followed by one fenced database reply/action."""
 
 from datetime import timedelta
-from types import SimpleNamespace
-from uuid import UUID, uuid5, NAMESPACE_URL
 from time import perf_counter
+from types import SimpleNamespace
+from uuid import NAMESPACE_URL, UUID, uuid5
+
 from fastapi import HTTPException
 from sqlalchemy import select
 
 from api.infrastructure.jobs.models import OutboxEvent
-from api.infrastructure.telemetry import span, observe
+from api.infrastructure.telemetry import observe, span
 from api.modules.conversations import service as conversations
 from api.modules.conversations.models import Conversation, NegotiationSession
-from api.modules.pricepal.service import decide
-from api.modules.pricepal.schemas import Evaluate
 from api.modules.offers import service as offers
 from api.modules.offers.schemas import Issue
+from api.modules.pricepal.schemas import Evaluate
+from api.modules.pricepal.service import decide
 from api.v1.utils.config import settings
+
 from . import budget, context, queue, responses
 from .adapter import Disabled
 from .contracts import Proposal
-from .models import Turn, Invocation
+from .models import Invocation, RouteRun, Turn
 from .orchestration import interpret_turn
 from .provider import configured_adapter, configured_limits, create_model_client
 
@@ -62,7 +64,9 @@ def prepare_reply(db, turn, status, prepared):
     check_queue_fence(prepared, turn)
     if status != "interpreted":
         return prepared, responses.unavailable(), {"kind": "unavailable"}
-    invocation = db.get(Invocation, turn.message_id)
+    invocation = db.get(RouteRun, turn.message_id) or db.get(
+        Invocation, turn.message_id
+    )
     if (
         not invocation
         or invocation.state != "interpreted"
@@ -114,7 +118,11 @@ def act(db, actor, prepared, proposal):
             {"kind": "continue"},
         )
     bid = proposal.bid_total_minor
-    if bid is not None and public.listed_total_minor and bid > public.listed_total_minor:
+    if (
+        bid is not None
+        and public.listed_total_minor
+        and bid > public.listed_total_minor
+    ):
         text = (
             f"Your offer of {responses.money(bid)} is above the listed total of "
             f"{responses.money(public.listed_total_minor)} for {responses.selection(public)}. "
@@ -306,7 +314,7 @@ async def process_ready(factory, event_id, *, model=None, limits=None):
     if result["status"] == "pending":
         with factory.begin() as db:
             turn = db.get(Turn, message_id, with_for_update=True)
-            invocation = db.get(Invocation, message_id)
+            invocation = db.get(RouteRun, message_id) or db.get(Invocation, message_id)
             if turn and turn.state == "queued":
                 queue.recovery(db, turn, invocation.deadline_at + timedelta(seconds=5))
         return "pending"

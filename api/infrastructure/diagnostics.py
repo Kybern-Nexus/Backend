@@ -25,6 +25,7 @@ _ALLOWED_EVENTS = frozenset(
         "service.stopping",
         "diagnostic.unclassified",
         "dialogue.failure",
+        "dialogue.failover",
         "outbox.attempt",
         "work.attempt",
         "auth.email_failed",
@@ -72,6 +73,7 @@ DIALOGUE_FAILURE_REASONS = frozenset(
         "timeout",
         "timeout_or_invalid_output",
         "reservation_expired",
+        "turn_timeout",
         "invalid_expression",
         "changed_expression_amounts",
         "unsafe_expression",
@@ -121,7 +123,7 @@ class SafeJSONFormatter(logging.Formatter):
                 pass
             outcome = getattr(record, "outcome", "failed")
             data["outcome"] = outcome if outcome in telemetry._OUTCOMES else "failed"
-        if event == "dialogue.failure":
+        if event in {"dialogue.failure", "dialogue.failover"}:
             for field, allowed in (
                 ("reason", DIALOGUE_FAILURE_REASONS),
                 ("stage", DIALOGUE_FAILURE_STAGES),
@@ -130,10 +132,15 @@ class SafeJSONFormatter(logging.Formatter):
                 data[field] = (
                     value if isinstance(value, str) and value in allowed else "unknown"
                 )
-        if event == "dialogue.failure":
+        if event in {"dialogue.failure", "dialogue.failover"}:
             status = getattr(record, "status_code", None)
             if type(status) is int and 100 <= status <= 599:
                 data["status_code"] = status
+        if event in {"dialogue.failure", "dialogue.failover"}:
+            for field in ("provider", "source_provider", "target_provider"):
+                value = getattr(record, field, None)
+                if isinstance(value, str) and value in {"gemini", "groq"}:
+                    data[field] = value
         correlation = request_id.get()
         if correlation is None and trusted_http:
             correlation = getattr(record, "request_id", None)

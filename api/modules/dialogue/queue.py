@@ -1,26 +1,27 @@
 """Database-only preparation; broker messages contain references, never chat."""
 
 from datetime import timedelta
-from sqlalchemy import select, or_
+
+from sqlalchemy import or_, select
+
 from api.infrastructure.jobs.models import PersistedDeadline, utcnow
 from api.infrastructure.jobs.service import (
+    PermanentWorkError,
+    cancel_deadline,
     enqueue,
     schedule,
-    cancel_deadline,
-    PermanentWorkError,
 )
 from api.modules.conversations import service as conversations
 from api.modules.conversations.models import NegotiationSession
 from api.v1.utils.config import settings
+
 from .models import Turn
 
 
 def enabled():
-    return (
-        settings.PRICEPAL_MODEL_CHAT_ENABLED
-        and settings.PRICEPAL_MODEL_PROVIDER != "disabled"
-        and bool(settings.PRICEPAL_MODEL_API_KEY.get_secret_value())
-    )
+    from .provider import configured_available
+
+    return settings.PRICEPAL_MODEL_CHAT_ENABLED and configured_available(settings)
 
 
 def recovery(db, turn, due):
@@ -60,7 +61,14 @@ def queue_message(db, message, conv, store):
     recovery(
         db,
         turn,
-        utcnow() + timedelta(seconds=settings.PRICEPAL_MODEL_TIMEOUT_SECONDS + 30),
+        utcnow()
+        + timedelta(
+            seconds=max(
+                settings.PRICEPAL_MODEL_TIMEOUT_SECONDS,
+                settings.PRICEPAL_MODEL_TURN_TIMEOUT_SECONDS,
+            )
+            + 30
+        ),
     )
     db.flush()
 

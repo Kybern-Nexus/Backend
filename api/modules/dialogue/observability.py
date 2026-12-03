@@ -6,7 +6,7 @@ from time import perf_counter
 from api.infrastructure.telemetry import observe, span
 
 
-def failure(stage, error):
+def failure(stage, error, *, provider=None):
     from api.infrastructure.diagnostics import DIALOGUE_FAILURE_REASONS
     from api.infrastructure.telemetry import diagnostic
 
@@ -27,6 +27,8 @@ def failure(stage, error):
         else "unknown"
     )
     fields = {"stage": stage, "reason": reason}
+    if provider in {"gemini", "groq"}:
+        fields["provider"] = provider
     status = getattr(error, "http_status", None)
     if type(status) is int and 100 <= status <= 599:
         fields["status_code"] = status

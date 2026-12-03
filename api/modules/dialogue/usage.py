@@ -6,7 +6,7 @@ from sqlalchemy import BigInteger, func, null, select, update
 
 from api.infrastructure.jobs.models import utcnow
 
-from .models import Invocation, Turn
+from .models import Invocation, RouteRun, Turn
 
 
 def snapshot(db, limits, *, now=None, day=None):
@@ -78,7 +78,30 @@ def snapshot(db, limits, *, now=None, day=None):
         .select_from(Invocation)
         .where(Invocation.created_at > now - timedelta(minutes=1))
     )
+    providers = []
+    for provider, model, count, cost, failed in db.execute(
+        select(
+            Invocation.provider,
+            Invocation.model,
+            func.count(),
+            func.sum(Invocation.reserved_microusd),
+            func.count().filter(Invocation.state == "unavailable"),
+        )
+        .where(Invocation.day == day)
+        .group_by(Invocation.provider, Invocation.model)
+    ):
+        if provider in {"gemini", "groq"}:
+            providers.append(
+                {
+                    "provider": provider,
+                    "model": model,
+                    "calls": count,
+                    "reserved_microusd": int(cost),
+                    "unavailable": failed,
+                }
+            )
     return {
+        "providers": providers,
         "failure_reasons": reasons,
         "calls_last_minute": recent,
         "limits": {
@@ -134,10 +157,30 @@ def prune_results(db, *, retention_days=90, batch_size=500, now=None):
             .with_for_update(skip_locked=True)
         )
     )
+    route_ids = list(
+        db.scalars(
+            select(RouteRun.message_id)
+            .where(
+                RouteRun.created_at < cutoff,
+                RouteRun.state != "reserved",
+                RouteRun.result.is_not(None),
+                RouteRun.message_id.not_in(pending),
+            )
+            .order_by(RouteRun.created_at)
+            .limit(batch_size)
+            .with_for_update(skip_locked=True)
+        )
+    )
+    if route_ids:
+        db.execute(
+            update(RouteRun)
+            .where(RouteRun.message_id.in_(route_ids))
+            .values(result=null())
+        )
     if ids:
         db.execute(
             update(Invocation)
             .where(Invocation.message_id.in_(ids))
             .values(result=null())
         )
-    return len(ids)
+    return len(ids) + len(route_ids)

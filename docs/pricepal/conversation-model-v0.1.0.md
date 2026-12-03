@@ -226,3 +226,12 @@ again when committing the reply. This is attributed listing information, not
 free-form model prose or an independently verified merchant claim. A product
 answer cannot issue offers, change permissions or create agreements. No live
 provider evaluation has been performed without a key.
+
+## Provider failover update — 3 December 2026
+
+Gemini remains primary; configured Groq GPT-OSS 20B can now interpret and write
+through the same authority and grounding guards. Each attempt is budgeted independently
+with shared global limits and provider-specific circuits. See
+[provider failover](provider-failover.md) for configuration, durable replay and live
+acceptance requirements. This update supersedes the single-provider-only routing
+description above; it does not relax any pricing or acceptance rules.
