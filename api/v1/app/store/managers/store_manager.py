@@ -1,6 +1,8 @@
 """Owner-only first-release store lifecycle, guarded by a database uniqueness index."""
 
 from uuid import UUID
+import re
+
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -9,6 +11,10 @@ from api.v1.app.user.models.user_model import User
 from api.v1.app.enums.enums import RoleType, StoreStatus
 from api.infrastructure.identity.sessions import utcnow
 from api.modules.discovery.locations import inferred_state
+
+
+def slugify_store_name(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", (name or "").lower().strip()).strip("-")
 
 
 def public_store(store, db):
@@ -31,6 +37,7 @@ def public_store(store, db):
         )
     } | {
         "logo_url": trusted_logo(db, store),
+        "slug": slugify_store_name(store.store_name),
         "hours_timezone": "Africa/Lagos",
         "accepting_orders": store.accepting_orders
         and store.store_status == StoreStatus.ACTIVE,
