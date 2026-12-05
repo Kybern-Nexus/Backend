@@ -86,6 +86,7 @@ class PaylukReleaseAdapter:
                 db, order.buyer_id, item.attempt_id, config=self.config
             )
             milestone_id = None
+            item_balanced = True
             if len(items) >= 2:
                 dispatch = db.get(PaylukEscrowDispatch, item.attempt_id)
                 if not dispatch or not dispatch.encrypted_response:
@@ -105,10 +106,10 @@ class PaylukReleaseAdapter:
                     plan, saved.get("milestones"), seller_id=expected.seller_id
                 )
                 milestone_id = bound[item.order_item_key].milestone_id
-            item_balanced = (
-                item.seller_net_minor + item.commission_minor + item.provider_fee_minor
-                == item.paid_merchandise_minor
-            )
+                item_balanced = (
+                    item.seller_net_minor + item.commission_minor + item.provider_fee_minor
+                    == item.paid_merchandise_minor
+                )
             request = Submission(
                 self.provider,
                 reference,

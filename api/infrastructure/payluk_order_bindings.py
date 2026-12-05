@@ -51,7 +51,9 @@ def commercial_context(db, attempt, order, config):
     if not items or len(items) > 100 or any(sum(v.values()) for v in [quote.buyer_taxes, quote.seller_taxes]):
         raise CaptureNeedsReview()
     keys = {item['key'] for item in items}
-    if any(set(v) != keys for v in [quote.provider_fees, quote.buyer_taxes, quote.seller_taxes]):
+    if len(keys) != len(items) or any(set(v) != keys for v in [quote.provider_fees, quote.buyer_taxes, quote.seller_taxes]):
+        raise CaptureNeedsReview()
+    if not hasattr(order, 'store_id'):
         raise CaptureNeedsReview()
     merchant = db.get(Store,order.store_id).owner_id
     identities=[]
@@ -102,10 +104,12 @@ def escrow_purpose(order):
 
 def context(db, attempt, order, token, escrow_id, config):
     identities,terms=commercial_context(db,attempt,order,config)
+    settlement_type = 'STANDARD' if len(order.snapshot['items']) == 1 else 'MILESTONE'
     expected=ExpectedCapture(escrow_id,token,identities[0].customer_id,identities[1].customer_id,
-        terms['reference'],terms['merchandise_minor'],terms['delivery_minor'],terms['seller_fee_minor'],attempt.created_at,config.PAYLUK_MERCHANT_ID,provider_environment(config))
+        terms['reference'],terms['merchandise_minor'],terms['delivery_minor'],terms['seller_fee_minor'],attempt.created_at,config.PAYLUK_MERCHANT_ID,provider_environment(config),settlement_type)
     payload=asdict(expected)
     if expected.environment == 'test':payload.pop('environment')
+    if expected.settlement_type == 'STANDARD':payload.pop('settlement_type')
     payload['created_at']=expected.created_at.isoformat()
     payload['order_digest']=terms['order_digest']
     encoded=json.dumps(payload,sort_keys=True,separators=(',',':'))

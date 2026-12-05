@@ -36,6 +36,7 @@ class ExpectedCapture:
     created_at: datetime
     merchant_id: int
     environment: str = "test"
+    settlement_type: str = "STANDARD"
 
     def __post_init__(self):
         for value in [self.escrow_id, self.buyer_id, self.seller_id]:
@@ -43,6 +44,7 @@ class ExpectedCapture:
         payment_token(self.token)
         if (
             self.environment not in {"test", "live"}
+            or self.settlement_type not in {"STANDARD", "MILESTONE"}
             or type(self.merchant_id) is not int or not 0 < self.merchant_id <= 9223372036854775807
             or self.buyer_id == self.seller_id
             or not isinstance(self.reference, str)
@@ -83,13 +85,13 @@ def validate_escrow_snapshot(expected, escrow, *, now, allow_pending=False):
             or escrow.get("paymentToken") != expected.token
             or escrow.get("isSeller") is not True
             or escrow.get("whoPays") != "seller"
-            or escrow.get("settlementType") not in {"STANDARD", "MILESTONE"}
+            or escrow.get("settlementType") != expected.settlement_type
             or (
-                escrow.get("settlementType") == "STANDARD"
+                expected.settlement_type == "STANDARD"
                 and (type(escrow.get("totalQuantity")) is not int or escrow["totalQuantity"] != 1)
             )
             or (
-                escrow.get("settlementType") == "MILESTONE"
+                expected.settlement_type == "MILESTONE"
                 and "totalQuantity" in escrow
                 and (type(escrow.get("totalQuantity")) is not int or escrow["totalQuantity"] != 1)
             )
