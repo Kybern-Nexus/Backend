@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from sqlalchemy import select
 
-from api.infrastructure import payluk_budget as budget
+from api.infrastructure import payluk_basket_plan, payluk_budget as budget
 from api.infrastructure.jobs.models import utcnow
 from api.infrastructure.payluk import provider_environment
 from api.infrastructure.payluk_api import (
@@ -24,12 +24,19 @@ from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
 from api.infrastructure.payluk_escrows import aad as escrow_aad
 from api.infrastructure.payluk_escrows import current
 from api.infrastructure.payluk_json import canonical
+from api.infrastructure.payluk_milestone_contract import (
+    CommittedWrite,
+    MilestoneSpec,
+    create_digest,
+    create_milestone,
+)
 from api.infrastructure.payluk_models import PaylukCustomerBinding
 from api.infrastructure.payluk_order_bindings import (
     bind_attempt,
     credential_scope,
     escrow_purpose,
 )
+from api.modules.commerce.allocation import allocate_delivery
 from api.infrastructure.payluk_persistence import (
     eligible_user,
     profile_digest,
@@ -78,17 +85,23 @@ def context(db, buyer, order_id, config):
         if fulfilment_info.get("method") == "delivery"
         else 0
     )
-    if (
-        len(items) != 1
-        or order.snapshot.get("store_credit")
-        or type(delivery_minor) is not int
-        or delivery_minor < 0
-        or order.snapshot.get("known_total_minor") != items[0]["total_minor"] + delivery_minor
-        or items[0]["total_minor"] < config.PAYLUK_STANDARD_MINIMUM_MINOR
-    ):
-        reject(
-            "Checkout needs one order line, no store credit, and at least ₦1,000"
-        )
+    if not items or order.snapshot.get("store_credit") or type(delivery_minor) is not int or delivery_minor < 0:
+        reject("Checkout needs at least one order line, no store credit, and valid delivery terms")
+    if len(items) == 1:
+        if (
+            order.snapshot.get("known_total_minor") != items[0]["total_minor"] + delivery_minor
+            or items[0]["total_minor"] < config.PAYLUK_STANDARD_MINIMUM_MINOR
+        ):
+            reject(
+                "Checkout needs one order line, no store credit, and at least ₦1,000"
+            )
+    else:
+        try:
+            payluk_basket_plan.build(
+                order.snapshot, minimum_minor=config.PAYLUK_STANDARD_MINIMUM_MINOR
+            )
+        except ValueError as error:
+            reject(str(error))
     merchant = db.get(Store, order.store_id).owner_id
     if merchant == buyer:
         reject("Use a separate buyer account to pay your store")
@@ -159,25 +172,46 @@ async def advance(
                 if fulfilment_info.get("method") == "delivery"
                 else 0
             )
+            items = order.snapshot["items"]
             amount, additional_fee, seller, purpose = (
-                order.snapshot["items"][0]["total_minor"],
+                sum(item["total_minor"] for item in items),
                 delivery_minor,
                 customers[1].customer_id,
                 escrow_purpose(order),
+            )
+            basket_plan = (
+                payluk_basket_plan.build(
+                    order.snapshot, minimum_minor=config.PAYLUK_STANDARD_MINIMUM_MINOR
+                )
+                if len(items) >= 2
+                else None
             )
     if phase == "create":
         api = adapter or StagingAPI(provider)
         data, state, cooldown, retryable = None, "unknown", 0, False
         try:
-            record = await asyncio.wait_for(
-                api.create_standard(
+            if basket_plan is not None:
+                spec = MilestoneSpec(
+                    plan=basket_plan,
                     seller_id=seller,
-                    amount_minor=amount,
                     purpose=purpose,
                     max_delivery_days=7,
-                ),
-                config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-            )
+                )
+                fence = CommittedWrite(row.client_id, create_digest(spec))
+                record = await asyncio.wait_for(
+                    create_milestone(api, spec, fence=fence),
+                    config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
+            else:
+                record = await asyncio.wait_for(
+                    api.create_standard(
+                        seller_id=seller,
+                        amount_minor=amount,
+                        purpose=purpose,
+                        max_delivery_days=7,
+                    ),
+                    config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                )
             tok = payment_token(record.data.get("paymentToken"))
             identifier(record.data.get("id"))
             if additional_fee > 0:
@@ -267,8 +301,21 @@ async def advance(
                 or record.data.get("paymentToken") != saved["paymentToken"]
             ):
                 reject("Provider checkout correlation needs review")
-            key = order.snapshot["items"][0]["key"]
+            items = order.snapshot["items"]
             fee = minor_units(record.data.get("fee"))
+            if len(items) == 1:
+                key = items[0]["key"]
+                provider_fees = {key: fee}
+                zero_taxes = {key: 0}
+            else:
+                provider_fees = allocate_delivery(
+                    fee,
+                    {
+                        item["key"]: item.get("agreed_total_minor", item["total_minor"])
+                        for item in items
+                    },
+                )
+                zero_taxes = {item["key"]: 0 for item in items}
             # Sandbox only: preserve the returned aggregate fee; zero additional taxes
             # are a test assumption, not production fee/tax contract acceptance.
             quote = payments.TrustedCheckoutQuote(
@@ -276,9 +323,9 @@ async def advance(
                 quote_id="payluk-" + str(order_id),
                 protocol="capture_then_allocate_or_recover",
                 expires_at=min(order.expires_at, utcnow() + timedelta(minutes=15)),
-                provider_fees={key: fee},
-                buyer_taxes={key: 0},
-                seller_taxes={key: 0},
+                provider_fees=provider_fees,
+                buyer_taxes=zero_taxes,
+                seller_taxes=zero_taxes,
             )
             result = payments.create_attempt(db, buyer, order_id, row.client_id, quote)
             attempt_id = result["id"]

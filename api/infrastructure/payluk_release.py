@@ -1,18 +1,29 @@
 """Full standard-escrow release backed by canonical seller cash evidence."""
 
 import asyncio
+import json
 from dataclasses import dataclass
 from decimal import Decimal
+from uuid import uuid4
 
 import httpx
 from sqlalchemy import select
 
+from api.infrastructure import payluk_basket_plan
 from api.infrastructure.jobs.models import utcnow
 from api.infrastructure.payluk_api import PaylukAPIUnavailable, StagingAPI
 from api.infrastructure.payluk_capture import ExpectedCapture
+from api.infrastructure.payluk_crypto import open_payload
+from api.infrastructure.payluk_escrow_models import PaylukEscrowDispatch
+from api.infrastructure.payluk_escrows import aad as escrow_aad
 from api.infrastructure.payluk_financial_evidence import (
     full_release_scope,
     release_evidence,
+)
+from api.infrastructure.payluk_milestone_contract import (
+    CommittedWrite,
+    confirm_milestone,
+    confirmation_digest,
 )
 from api.infrastructure.payluk_order_bindings import historical_expected
 from api.infrastructure.payluk_persistence import staging_config
@@ -34,6 +45,8 @@ class ReleaseContext:
     quantity: Decimal
     seller_net_minor: int
     buyer_confirmed_quantity: Decimal = Decimal(0)
+    milestone_id: str | None = None
+    item_balanced: bool = True
 
 
 class PaylukReleaseAdapter:
@@ -67,10 +80,34 @@ class PaylukReleaseAdapter:
                     )
                 )
             )
-            if len(items) != 1 or items[0] != item.id:
-                raise ValueError("Standard escrow must cover exactly one item")
+            if not items or item.id not in items:
+                raise ValueError("Escrow does not cover this ledger item")
             expected = historical_expected(
                 db, order.buyer_id, item.attempt_id, config=self.config
+            )
+            milestone_id = None
+            if len(items) >= 2:
+                dispatch = db.get(PaylukEscrowDispatch, item.attempt_id)
+                if not dispatch or not dispatch.encrypted_response:
+                    raise ValueError("Missing milestone escrow dispatch provenance")
+                saved = json.loads(
+                    open_payload(
+                        dispatch.encrypted_response,
+                        escrow_aad(dispatch),
+                        self.config,
+                    )
+                )
+                plan = payluk_basket_plan.build(
+                    order.snapshot,
+                    minimum_minor=self.config.PAYLUK_STANDARD_MINIMUM_MINOR,
+                )
+                bound = payluk_basket_plan.bind_milestones(
+                    plan, saved.get("milestones"), seller_id=expected.seller_id
+                )
+                milestone_id = bound[item.order_item_key].milestone_id
+            item_balanced = (
+                item.seller_net_minor + item.commission_minor + item.provider_fee_minor
+                == item.paid_merchandise_minor
             )
             request = Submission(
                 self.provider,
@@ -91,6 +128,8 @@ class PaylukReleaseAdapter:
                 item.quantity,
                 item.seller_net_minor,
                 receipts.confirmed(db, item.id),
+                milestone_id=milestone_id,
+                item_balanced=item_balanced,
             )
 
     @staticmethod
@@ -157,12 +196,17 @@ class PaylukReleaseAdapter:
                 quantity=context.quantity,
                 seller_net_minor=context.seller_net_minor,
             )
-            if (
-                context.seller_net_minor + context.expected.seller_fee_minor
-                != context.expected.merchandise_minor
-            ):
+            if context.milestone_id is None:
+                if (
+                    context.seller_net_minor + context.expected.seller_fee_minor
+                    != context.expected.merchandise_minor
+                ):
+                    raise ValueError(
+                        "Recorded seller entitlement differs from provider terms"
+                    )
+            elif not context.item_balanced:
                 raise ValueError(
-                    "Recorded seller entitlement differs from provider terms"
+                    "Recorded seller entitlement differs from item terms"
                 )
             if submission is not None and (
                 context.buyer_confirmed_quantity != context.quantity
@@ -174,12 +218,33 @@ class PaylukReleaseAdapter:
                 staging_config(self.config, "PAYLUK_STAGING_RECONCILIATION_ENABLED")
             )
             if submission is not None:
-                await asyncio.wait_for(
-                    api.confirm_delivery(
-                        context.expected.escrow_id, buyer_id=context.expected.buyer_id
-                    ),
-                    timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
-                )
+                if context.milestone_id is not None:
+                    fence = CommittedWrite(
+                        uuid4(),
+                        confirmation_digest(
+                            context.expected.escrow_id,
+                            context.milestone_id,
+                            context.expected.buyer_id,
+                        ),
+                    )
+                    await asyncio.wait_for(
+                        confirm_milestone(
+                            api,
+                            escrow_id=context.expected.escrow_id,
+                            milestone_id=context.milestone_id,
+                            buyer_id=context.expected.buyer_id,
+                            fence=fence,
+                        ),
+                        timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                    )
+                else:
+                    await asyncio.wait_for(
+                        api.confirm_delivery(
+                            context.expected.escrow_id,
+                            buyer_id=context.expected.buyer_id,
+                        ),
+                        timeout=self.config.PAYLUK_VERIFICATION_TIMEOUT_SECONDS,
+                    )
             # Ignore the write acknowledgement. Both paths use identical scoped
             # canonical reads; a closed/refunded/split escrow cannot approve cash.
             return await self._read(api, context, now=now)

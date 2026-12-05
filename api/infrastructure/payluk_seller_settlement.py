@@ -132,19 +132,21 @@ def inspect_order(factory, reference, *, config, now=None):
                 .with_for_update()
             )
         )
-        if len(items) != 1:
+        if not items:
             raise CaptureNeedsReview()
-        item = items[0]
         if (
-            item.paid_merchandise_minor != expected.merchandise_minor
-            or item.provider_fee_minor != expected.seller_fee_minor
-            or item.fulfilment_minor != expected.delivery_minor
-            or item.buyer_tax_minor
-            or item.seller_tax_minor
-            or item.seller_net_minor + item.commission_minor + item.provider_fee_minor
-            != item.paid_merchandise_minor
+            sum(i.paid_merchandise_minor for i in items) != expected.merchandise_minor
+            or sum(i.provider_fee_minor for i in items) != expected.seller_fee_minor
+            or sum(i.fulfilment_minor for i in items) != expected.delivery_minor
+            or any(i.buyer_tax_minor or i.seller_tax_minor for i in items)
+            or any(
+                i.seller_net_minor + i.commission_minor + i.provider_fee_minor
+                != i.paid_merchandise_minor
+                for i in items
+            )
         ):
             raise CaptureNeedsReview()
+        item = items[0]
         plan = item_release.assess(db, order, item, LocalCoverage(), now=now)
         blockers = set(plan["blockers"])
         try:

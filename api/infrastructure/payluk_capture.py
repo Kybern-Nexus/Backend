@@ -83,8 +83,16 @@ def validate_escrow_snapshot(expected, escrow, *, now, allow_pending=False):
             or escrow.get("paymentToken") != expected.token
             or escrow.get("isSeller") is not True
             or escrow.get("whoPays") != "seller"
-            or escrow.get("settlementType") != "STANDARD"
-            or type(escrow.get("totalQuantity")) is not int or escrow["totalQuantity"] != 1
+            or escrow.get("settlementType") not in {"STANDARD", "MILESTONE"}
+            or (
+                escrow.get("settlementType") == "STANDARD"
+                and (type(escrow.get("totalQuantity")) is not int or escrow["totalQuantity"] != 1)
+            )
+            or (
+                escrow.get("settlementType") == "MILESTONE"
+                and "totalQuantity" in escrow
+                and (type(escrow.get("totalQuantity")) is not int or escrow["totalQuantity"] != 1)
+            )
             or not (allow_pending and escrow.get("status")=="PENDING" and escrow.get("state")=="AWAITING_PAYMENT"
                     or escrow.get("status") in FUNDED_STATES and FUNDED_STATES[escrow["status"]]==escrow.get("state"))
             or minor_units(escrow.get("amount")) != expected.merchandise_minor

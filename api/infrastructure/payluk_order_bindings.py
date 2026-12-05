@@ -48,11 +48,10 @@ def commercial_context(db, attempt, order, config):
     if quote.provider != attempt.provider or payments.fingerprint(quote.model_dump(mode='json')) != attempt.fingerprint:
         raise CaptureNeedsReview()
     items = order.snapshot['items']
-    # Preserve item-level isolation; this internal prototype never pools lines.
-    if len(items)!=1 or any(sum(v.values()) for v in [quote.buyer_taxes,quote.seller_taxes]):
+    if not items or len(items) > 100 or any(sum(v.values()) for v in [quote.buyer_taxes, quote.seller_taxes]):
         raise CaptureNeedsReview()
-    keys={items[0]['key']}
-    if any(set(v)!=keys for v in [quote.provider_fees,quote.buyer_taxes,quote.seller_taxes]):
+    keys = {item['key'] for item in items}
+    if any(set(v) != keys for v in [quote.provider_fees, quote.buyer_taxes, quote.seller_taxes]):
         raise CaptureNeedsReview()
     merchant = db.get(Store,order.store_id).owner_id
     identities=[]
@@ -67,7 +66,10 @@ def commercial_context(db, attempt, order, config):
             raise CaptureNeedsReview()
         identifier(binding.customer_id)
         identities.append(binding)
-    merchandise=items[0]['total_minor'];total=order.snapshot['known_total_minor']
+    if any(type(item.get('total_minor')) is not int or item['total_minor'] <= 0 for item in items):
+        raise CaptureNeedsReview()
+    merchandise = sum(item['total_minor'] for item in items)
+    total = order.snapshot['known_total_minor']
     if type(merchandise) is not int or type(total) is not int or total<merchandise or attempt.quote['payable_total_minor']!=total:
         raise CaptureNeedsReview()
     if identities[0].customer_id==identities[1].customer_id:
@@ -81,16 +83,21 @@ def commercial_context(db, attempt, order, config):
 
 def escrow_purpose(order):
     """Buyer-visible provider label uses product/store names, never private IDs."""
-    items=order.snapshot['items']
-    if len(items)!=1:raise CaptureNeedsReview()
-    names=[]
-    for key,size in [('product_name',60),('store_name',45)]:
-        value=items[0].get(key) if key=='product_name' else order.snapshot.get(key)
-        if not isinstance(value,str):raise CaptureNeedsReview()
-        label=' '.join(''.join(c for c in value if c.isprintable() or c.isspace()).split())
-        if not label:raise CaptureNeedsReview()
-        names.append(label[:size])
-    return ' · '.join(names)
+    items = order.snapshot['items']
+    if not items:
+        raise CaptureNeedsReview()
+    first = items[0].get('product_name')
+    store_name = order.snapshot.get('store_name')
+    if not isinstance(first, str) or not isinstance(store_name, str):
+        raise CaptureNeedsReview()
+    clean = lambda v, size: ' '.join(''.join(c for c in v if c.isprintable() or c.isspace()).split())[:size]
+    first_label = clean(first, 50)
+    store_label = clean(store_name, 45)
+    if not first_label or not store_label:
+        raise CaptureNeedsReview()
+    if len(items) == 1:
+        return f"{first_label} · {store_label}"
+    return f"{first_label} + {len(items) - 1} more · {store_label}"[:120]
 
 
 def context(db, attempt, order, token, escrow_id, config):
@@ -129,8 +136,14 @@ def bind_attempt(db,buyer_id,attempt_id,escrow,*,config,now=None):
         # Retain access to already-bound engineering records created before
         # human-readable provider labels; never create new bindings with IDs.
         legacy_purpose=old is not None and data.get('purpose')=='MartsPlaza payment '+attempt.reference
+        expected_type = 'STANDARD' if len(order.snapshot['items']) == 1 else 'MILESTONE'
+        qty_ok = (
+            type(data.get('totalQuantity')) is int and data['totalQuantity'] == 1
+            if expected_type == 'STANDARD'
+            else data.get('totalQuantity', 1) == 1
+        )
         if (data.get('isSeller') is not True or data.get('whoPays')!='seller'
-            or data.get('settlementType')!='STANDARD' or type(data.get('totalQuantity')) is not int or data['totalQuantity']!=1
+            or data.get('settlementType')!=expected_type or not qty_ok
             or (data.get('purpose')!=escrow_purpose(order) and not legacy_purpose)
             or minor_units(data.get('amount'))!=expected.merchandise_minor
             or minor_units(data.get('additionalFee'))!=expected.delivery_minor
@@ -246,16 +259,18 @@ def historical_expected(db, buyer_id, attempt_id, *, config, lock_rows=True):
         if expected.environment != row.environment:raise CaptureNeedsReview()
         quote = payments.TrustedCheckoutQuote.model_validate({k: v for k, v in attempt.quote.items() if k != 'payable_total_minor'})
         items = order.snapshot['items']
+        expected_merchandise = sum(item['total_minor'] for item in items) if items else -1
+        expected_keys = {item['key'] for item in items}
         if (attempt.provider != 'payluk' or quote.provider != 'payluk'
             or payments.fingerprint(quote.model_dump(mode='json')) != attempt.fingerprint
             or expected.reference != attempt.reference or expected.created_at != attempt.created_at
             or expected.escrow_id != row.escrow_id or expected.merchant_id != config.PAYLUK_MERCHANT_ID
-            or len(items) != 1 or expected.merchandise_minor != items[0]['total_minor']
-            or expected.delivery_minor != order.snapshot['known_total_minor'] - items[0]['total_minor']
+            or not items or expected.merchandise_minor != expected_merchandise
+            or expected.delivery_minor != order.snapshot['known_total_minor'] - expected_merchandise
             or attempt.quote['payable_total_minor'] != order.snapshot['known_total_minor']
             or expected.seller_fee_minor != sum(quote.provider_fees.values())
             or any(sum(values.values()) for values in [quote.buyer_taxes, quote.seller_taxes])
-            or any(set(values) != {items[0]['key']} for values in [quote.provider_fees, quote.buyer_taxes, quote.seller_taxes])):
+            or any(set(values) != expected_keys for values in [quote.provider_fees, quote.buyer_taxes, quote.seller_taxes])):
             raise CaptureNeedsReview()
         for binding_id, customer_id in [(row.buyer_binding_id, expected.buyer_id), (row.seller_binding_id, expected.seller_id)]:
             customer = db.get(PaylukCustomerBinding, binding_id)

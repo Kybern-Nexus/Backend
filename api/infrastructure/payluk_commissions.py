@@ -76,7 +76,7 @@ def load(db, order_reference, config):
             .with_for_update()
         )
     )
-    if len(items) != 1 or items[0].paid_merchandise_minor != expected.merchandise_minor:
+    if not items or sum(item.paid_merchandise_minor for item in items) != expected.merchandise_minor:
         raise CaptureNeedsReview()
     return attempts[0], items[0], expected
 
