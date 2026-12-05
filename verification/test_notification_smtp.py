@@ -48,6 +48,8 @@ def test_smtp_outcomes_and_stable_message_id(monkeypatch, caplog, error, expecte
         == expected
     )
     message = send.call_args.args[0]
-    assert message["Message-ID"] == f"<notification-{ident}@martsplaza.invalid>"
+    sender = smtp.settings.SMTP_FROM or smtp.settings.SMTP_USER
+    expected_domain = sender.rsplit("@", 1)[1].strip(" >") if "@" in sender else "martsplaza.com"
+    assert message["Message-ID"] == f"<notification-{ident}@{expected_domain}>"
     assert send.call_args.kwargs["validate_certs"]
     assert "private" not in caplog.text

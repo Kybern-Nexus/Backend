@@ -12,9 +12,12 @@ async def send(recipient, title, body, delivery_id):
     sender = settings.SMTP_FROM or settings.SMTP_USER
     if not sender or not settings.SMTP_HOST:
         return "retry"
+    sender_domain = (
+        sender.rsplit("@", 1)[1].strip(" >") if "@" in sender else "martsplaza.com"
+    )
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = sender, recipient, title
-    message["Message-ID"] = f"<notification-{delivery_id}@martsplaza.invalid>"
+    message["Message-ID"] = f"<notification-{delivery_id}@{sender_domain}>"
     plain_body = (
         body
         + "\n\nSign in to MartsPlaza and open Your updates to view the current details."
