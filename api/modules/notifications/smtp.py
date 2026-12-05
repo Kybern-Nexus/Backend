@@ -8,18 +8,22 @@ from api.v1.utils.config import settings
 from api.v1.utils.email_template import render_martsplaza_email
 
 
-async def send(recipient, title, body, delivery_id):
+async def send(recipient, title, body, delivery_id, href=None):
     sender = settings.SMTP_FROM or settings.SMTP_USER
     if not sender or not settings.SMTP_HOST:
         return "retry"
     sender_domain = (
         sender.rsplit("@", 1)[1].strip(" >") if "@" in sender else "martsplaza.com"
     )
+    base_url = (settings.FRONTEND_URL or "").rstrip("/")
+    target_path = href if isinstance(href, str) and href.startswith("/") else "/notifications"
+    cta_url = f"{base_url}{target_path}" if base_url else None
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = sender, recipient, title
     message["Message-ID"] = f"<notification-{delivery_id}@{sender_domain}>"
     plain_body = (
         body
+        + (f"\n\nOpen in MartsPlaza: {cta_url}" if cta_url else "")
         + "\n\nSign in to MartsPlaza and open Your updates to view the current details."
     )
     message.set_content(plain_body)
@@ -27,6 +31,7 @@ async def send(recipient, title, body, delivery_id):
         render_martsplaza_email(
             title,
             plain_body,
+            cta_url=cta_url,
             footer_reason="You're receiving this email because you have an account on MartsPlaza",
         ),
         subtype="html",

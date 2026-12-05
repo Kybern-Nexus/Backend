@@ -129,12 +129,17 @@ async def _process_event(factory, event_id, *, adapter=None, now=None):
         row.state, row.updated_at = "running", now
         recovery(db, row, row.lease_until, event_type)
         ident, title, body = row.id, data[1], data[2]
+        href = data[3].get(row.user_id) if len(data) > 3 and isinstance(data[3], dict) else None
         subscription_id = subscription.id if subscription else None
     try:
+        if adapter is not None:
+            coro = adapter(address, title, body, ident)
+        elif is_push:
+            coro = web_push.send(address, title, body, ident)
+        else:
+            coro = smtp.send(address, title, body, ident, href=href)
         outcome = await asyncio.wait_for(
-            (adapter or (web_push.send if is_push else smtp.send))(
-                address, title, body, ident
-            ),
+            coro,
             timeout=settings.IO_TIMEOUT_SECONDS,
         )
     except Exception:  # noqa: BLE001 - preserve unknown external-effect outcome, never exception content
