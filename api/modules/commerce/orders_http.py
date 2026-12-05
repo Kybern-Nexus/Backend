@@ -2,12 +2,14 @@
 
 from uuid import UUID
 from typing import Literal
-from fastapi import APIRouter, Depends, Request, Response, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from api.infrastructure.identity.http import current_user, check_csrf, PRIVATE
 from api.v1.database.db import get_db
 from api.modules.catalog.observability import observed
 from . import orders
+from .order_models import CheckoutOrder
 from .refund_execution import enqueue as prepare_refunds
 
 router = APIRouter(prefix="/api/v1/commerce", tags=["Checkout orders"])
@@ -54,13 +56,24 @@ def listing(
 
 @router.get("/orders/{order_id}")
 def read(
-    order_id: UUID,
+    order_id: str,
     response: Response,
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
     response.headers.update(PRIVATE)
-    return orders.read(db, user.id, order_id)
+    try:
+        ident = UUID(order_id)
+    except ValueError:
+        ident = db.scalar(
+            select(CheckoutOrder.id).where(
+                CheckoutOrder.reference == order_id.strip(),
+                CheckoutOrder.buyer_id == user.id,
+            )
+        )
+        if not ident:
+            raise HTTPException(404, "Order not found") from None
+    return orders.read(db, user.id, ident)
 
 
 @router.post("/orders/{order_id}/cancel")

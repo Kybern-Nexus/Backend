@@ -1,5 +1,6 @@
 """Same-origin cookie/CSRF transport with explicit participant projections."""
 
+from typing import Literal
 from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import select, or_, func
@@ -134,10 +135,20 @@ def _mark_read(db: Session, conv: Conversation, user) -> int:
 def listing(
     page: int = Query(1, ge=1, le=10000),
     size: int = Query(20, ge=1, le=50),
+    role: Literal["all", "buyer", "seller"] = Query("all"),
     user=Depends(conversation_user),
     db: Session = Depends(get_db),
 ):
     from .models import ConversationParticipant
+
+    buyer_filter = Conversation.buyer_id.in_(participants.identities(db, user.id))
+    seller_filter = Store.owner_id == user.id
+    if role == "buyer":
+        scope_filter = buyer_filter
+    elif role == "seller":
+        scope_filter = seller_filter
+    else:
+        scope_filter = or_(buyer_filter, seller_filter)
 
     ranked = (
         select(
@@ -158,12 +169,7 @@ def listing(
         .join(
             ConversationParticipant, ConversationParticipant.id == Conversation.buyer_id
         )
-        .where(
-            or_(
-                Conversation.buyer_id.in_(participants.identities(db, user.id)),
-                Store.owner_id == user.id,
-            )
-        )
+        .where(scope_filter)
         .subquery()
     )
     rows = list(
@@ -206,16 +212,74 @@ def listing(
             or 0
         )
 
-    items = [
-        {
-            **relationship(r, db),
-            "message_version": int(r.message_version or 0),
-            "unread": bool(
-                not is_guest and int(r.message_version or 0) > read_map.get(r.id, 0)
-            ),
-        }
-        for r in rows
-    ]
+    latest_messages: dict = {}
+    if rows:
+        conv_ids = [r.id for r in rows]
+        msg_ranked = (
+            select(
+                ConversationMessage.id,
+                func.row_number()
+                .over(
+                    partition_by=ConversationMessage.conversation_id,
+                    order_by=(
+                        ConversationMessage.created_at.desc(),
+                        ConversationMessage.id.desc(),
+                    ),
+                )
+                .label("mrank"),
+            )
+            .where(ConversationMessage.conversation_id.in_(conv_ids))
+            .subquery()
+        )
+        for msg in db.scalars(
+            select(ConversationMessage)
+            .join(msg_ranked, msg_ranked.c.id == ConversationMessage.id)
+            .where(msg_ranked.c.mrank == 1)
+        ):
+            latest_messages[msg.conversation_id] = msg
+
+    def _preview(conv, msg):
+        if not msg:
+            return None
+        try:
+            text = open_text(
+                msg.ciphertext,
+                binding(
+                    conv,
+                    msg.id,
+                    "message:"
+                    + msg.author_kind
+                    + ":"
+                    + str(msg.negotiation_id or "-"),
+                    msg.author_id,
+                ),
+            )
+        except Exception:
+            return None
+        cleaned = " ".join((text or "").split())
+        if len(cleaned) > 90:
+            return cleaned[:87].rstrip() + "..."
+        return cleaned or None
+
+    items = []
+    for r in rows:
+        last_msg = latest_messages.get(r.id)
+        unread_msgs = (
+            max(0, int(r.message_version or 0) - read_map.get(r.id, 0))
+            if not is_guest
+            else 0
+        )
+        items.append(
+            {
+                **relationship(r, db),
+                "message_version": int(r.message_version or 0),
+                "unread": bool(unread_msgs > 0),
+                "unread_messages_count": unread_msgs,
+                "last_message_preview": _preview(r, last_msg),
+                "last_message_at": last_msg.created_at if last_msg else r.created_at,
+                "last_message_author": last_msg.author_kind if last_msg else None,
+            }
+        )
     return {
         "items": items,
         "page": page,

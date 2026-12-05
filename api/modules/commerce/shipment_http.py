@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from api.infrastructure.identity.http import current_user, check_csrf, PRIVATE
 from api.v1.database.db import SessionLocal, get_db
 from . import shipments
+from .order_models import CheckoutOrder
 
 router = APIRouter(prefix="/api/v1/commerce/fulfilments", tags=["Merchant fulfilment"])
 
@@ -31,13 +32,23 @@ def listing(
 
 @router.get("/merchant/{order_id}")
 def detail(
-    order_id: UUID,
+    order_id: str,
     response: Response,
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
     response.headers.update(PRIVATE)
-    return shipments.merchant_read(db, user, order_id)
+    try:
+        ident = UUID(order_id)
+    except ValueError:
+        ident = db.scalar(
+            select(CheckoutOrder.id).where(
+                CheckoutOrder.reference == order_id.strip()
+            )
+        )
+        if not ident:
+            raise HTTPException(404, "Order not found") from None
+    return shipments.merchant_read(db, user, ident)
 
 
 @router.post("/merchant/{order_id}/pack")
