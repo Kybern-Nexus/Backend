@@ -2,7 +2,7 @@
 
 > Generated from tracking/work-items.json. Update the source and regenerate; do not edit this dashboard by hand.
 
-Snapshot updated: 2026-12-03. Plan: 0.3.0. Current focus: **P-02 — Conversation model orchestration**.
+Snapshot updated: 2026-12-05. Plan: 0.3.0. Current focus: **R-01 — Critical browser/integration and invariant acceptance**.
 
 **15 of 32 new-baseline tasks verified.** This counts verified tasks, not feature completeness or launch approval. Historical baseline checks are recorded separately.
 
@@ -10,9 +10,9 @@ No code scan, provider call, test execution or deployment is performed by this g
 
 ## What comes next
 
-Verified.
+Needs E-07; Resolve DEC-03.
 
-Owner EC2 logs confirm continued Gemini failures followed by Groq interpretation invalid_output on revised budgets and explanations. E-P02-009 verifies a typed wire-to-domain projection repair, explanation intent and safe output_issue diagnostics. Deploy and retest fresh buyer follow-ups; historic invalid-output subtype is unknown and live language acceptance remains open under R-01. C-02 stays paused.
+Seven December review code fixes implemented and validated (E-R01-008): stable unique store slugs, order-reference actions/reviews, shared selection/feedback, merchant read state and atomic cursors. Deploy backend migration d02s20261205 before frontend, then confirm deployed flows. Credential rotation/history cleanup remain under R-03; existing live provider, operational and Marts language acceptance gates remain open.
 
 See [incoming review issues 1–8](upstream-review-status.md) for scoped fixes and remaining acceptance.
 
@@ -776,7 +776,7 @@ Repositories: backend, frontend. Requirements: TST-*, AUTH-*, SEC-*, OPS-*.
 
 Scenarios: MP-*, PP-*.
 
-Next action: R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval. Marts Groq fallback is implemented and verified with synthetic HTTP/isolated DB evidence E-P02-007; EC2 logs confirm the Groq key is configured; live quality of the E-P02-008 continuity repairs and deployed acceptance remain pending. Owner live follow-up acceptance failed again; E-P02-009 repairs a reproduced schema mismatch and adds safe rejection subtypes, but deployed retest remains required.
+Next action: Seven December review code fixes implemented and validated (E-R01-008): stable unique store slugs, order-reference actions/reviews, shared selection/feedback, merchant read state and atomic cursors. Deploy backend migration d02s20261205 before frontend, then confirm deployed flows. Credential rotation/history cleanup remain under R-03; existing live provider, operational and Marts language acceptance gates remain open.
 
 Acceptance:
 
@@ -788,8 +788,8 @@ Verification plan:
 
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
-Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts, docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md, docs/implementation/guest-conversations.md, verification/test_guest_conversations.py, frontend:e2e/guest-conversations.spec.ts, api/modules/pricepal/ledger_purchases.py, verification/test_local_purchase_history.py, docs/pricepal/local-purchase-history.md, verification/test_store_availability.py, frontend:components/store/physical-hours.tsx, frontend:lib/store-hours.ts, docs/implementation/evidence/r-01-store-availability-2026-11-09.md, api/modules/commerce/pickup_hours.py, verification/test_pickup_hours.py, frontend:components/store/hours-editor.tsx, frontend:components/modal/modal.tsx, frontend:e2e/keyboard.spec.ts, docs/implementation/evidence/r-01-keyboard-dialogs-2026-11-11.md, frontend:components/ui/select.tsx, frontend:components/ui/dropdown.tsx, frontend:e2e/shared-controls.spec.ts, frontend:docs/components/shared-controls.md, frontend:components/ui/inline-alert.tsx, frontend:components/ui/confirmation-dialog.tsx, frontend:components/ui/toast-viewport.tsx, frontend:lib/feedback.ts, frontend:docs/components/feedback.md
-Evidence: E-R01-001, E-R01-002, E-R01-003, E-R01-004, E-R01-005, E-R01-006, E-R01-007
+Implementation references: docs/readiness/r01-coverage.json, docs/readiness/r01-coverage.md, scripts/check_release_coverage.py, docs/readiness/partner-acceptance-plan.md, compose.dev.yaml, verification/test_compose.py, docs/readiness/r01-findings.md, docs/implementation/evidence/r-01-local-review-2026-11-08.md, docs/implementation/evidence/r-01-source-snapshot-2026-11-08.json, frontend:app/messages/page.tsx, frontend:e2e/web-quality.spec.ts, docs/implementation/evidence/r-01-guest-conversations-2026-11-08.md, docs/implementation/guest-conversations.md, verification/test_guest_conversations.py, frontend:e2e/guest-conversations.spec.ts, api/modules/pricepal/ledger_purchases.py, verification/test_local_purchase_history.py, docs/pricepal/local-purchase-history.md, verification/test_store_availability.py, frontend:components/store/physical-hours.tsx, frontend:lib/store-hours.ts, docs/implementation/evidence/r-01-store-availability-2026-11-09.md, api/modules/commerce/pickup_hours.py, verification/test_pickup_hours.py, frontend:components/store/hours-editor.tsx, frontend:components/modal/modal.tsx, frontend:e2e/keyboard.spec.ts, docs/implementation/evidence/r-01-keyboard-dialogs-2026-11-11.md, frontend:components/ui/select.tsx, frontend:components/ui/dropdown.tsx, frontend:e2e/shared-controls.spec.ts, frontend:docs/components/shared-controls.md, frontend:components/ui/inline-alert.tsx, frontend:components/ui/confirmation-dialog.tsx, frontend:components/ui/toast-viewport.tsx, frontend:lib/feedback.ts, frontend:docs/components/feedback.md, verification/test_december_review.py, api/v1/database/migrations/versions/d02s20261205_store_slugs.py, frontend:e2e/review-fixes.spec.ts
+Evidence: E-R01-001, E-R01-002, E-R01-003, E-R01-004, E-R01-005, E-R01-006, E-R01-007, E-R01-008
 
 ### R-02
 
@@ -822,7 +822,7 @@ Repositories: backend, frontend. Requirements: SEC-*, AUTH-*, TST-*.
 
 Scenarios: Foundation / cross-cutting checks..
 
-Next action: Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work.
+Next action: Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work. December frontend credential file is removed from tracking and ignored; owner must rotate any real demo-account passwords. Old-history cleanup requires coordinated branch/tag rewriting and clone cleanup; current-file removal does not revoke exposure.
 
 Acceptance:
 

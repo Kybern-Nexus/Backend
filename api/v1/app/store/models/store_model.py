@@ -5,21 +5,22 @@ import uuid
 from sqlalchemy import (
     Boolean,
     Column,
-    String,
-    Text,
-    ForeignKey,
     DateTime,
     Enum,
-    Index,
+    FetchedValue,
     Float,
+    ForeignKey,
+    Index,
+    String,
+    Text,
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from api.v1.app.enums.enums import StoreStatus
-from api.v1.database.db import Base
 from api.v1.app.user.models.user_model import User
+from api.v1.database.db import Base
 
 
 class Store(Base):
@@ -45,6 +46,10 @@ class Store(Base):
     )
     verification_state = Column(
         String(24), nullable=False, default="unverified", server_default="unverified"
+    )
+
+    slug = Column(
+        String(128), nullable=False, unique=True, server_default=FetchedValue()
     )
 
     # Store Basic Information

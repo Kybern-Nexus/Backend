@@ -332,6 +332,7 @@ def product_dict(db, product, *, private=False):
         "store": {
             "id": str(store.id),
             "name": store.store_name,
+            "slug": store.slug,
             "location": store.location,
             "logo_url": trusted_logo(db, store),
             "verification_state": getattr(store, "verification_state", "unverified"),

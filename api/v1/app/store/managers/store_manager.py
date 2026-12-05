@@ -37,7 +37,7 @@ def public_store(store, db):
         )
     } | {
         "logo_url": trusted_logo(db, store),
-        "slug": slugify_store_name(store.store_name),
+        "slug": store.slug,
         "hours_timezone": "Africa/Lagos",
         "accepting_orders": store.accepting_orders
         and store.store_status == StoreStatus.ACTIVE,

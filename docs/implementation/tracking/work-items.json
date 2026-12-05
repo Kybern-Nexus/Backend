@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-12-03",
-  "current_focus": "P-02",
+  "last_updated": "2026-12-05",
+  "current_focus": "R-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
   "statuses": {
@@ -3074,7 +3074,8 @@
         "E-R01-004",
         "E-R01-005",
         "E-R01-006",
-        "E-R01-007"
+        "E-R01-007",
+        "E-R01-008"
       ],
       "implementation_refs": [
         "docs/readiness/r01-coverage.json",
@@ -3113,10 +3114,13 @@
         "frontend:components/ui/confirmation-dialog.tsx",
         "frontend:components/ui/toast-viewport.tsx",
         "frontend:lib/feedback.ts",
-        "frontend:docs/components/feedback.md"
+        "frontend:docs/components/feedback.md",
+        "verification/test_december_review.py",
+        "api/v1/database/migrations/versions/d02s20261205_store_slugs.py",
+        "frontend:e2e/review-fixes.spec.ts"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "R01-F11 local keyboard and affected regression acceptance is complete. Continue real-device/screen-reader, actual-model, provider and deployed operational acceptance, retaining current scenario gaps and scoped evidence. Local browser results do not establish full accessibility or launch approval. Marts Groq fallback is implemented and verified with synthetic HTTP/isolated DB evidence E-P02-007; EC2 logs confirm the Groq key is configured; live quality of the E-P02-008 continuity repairs and deployed acceptance remain pending. Owner live follow-up acceptance failed again; E-P02-009 repairs a reproduced schema mismatch and adds safe rejection subtypes, but deployed retest remains required.",
+      "next_action": "Seven December review code fixes implemented and validated (E-R01-008): stable unique store slugs, order-reference actions/reviews, shared selection/feedback, merchant read state and atomic cursors. Deploy backend migration d02s20261205 before frontend, then confirm deployed flows. Credential rotation/history cleanup remain under R-03; existing live provider, operational and Marts language acceptance gates remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3443,7 +3447,7 @@
         "verification/test_ci_shards.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work.",
+      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work. December frontend credential file is removed from tracking and ignored; owner must rotate any real demo-account passwords. Old-history cleanup requires coordinated branch/tag rewriting and clone cleanup; current-file removal does not revoke exposure.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7302,6 +7306,26 @@
       "report_paths": [
         "docs/implementation/evidence/p-02-followup-output-2026-12-03.md",
         "docs/pricepal/model-operations.md"
+      ]
+    },
+    {
+      "id": "E-R01-008",
+      "task_id": "R-01",
+      "recorded_at": "2026-12-05T22:08:14.470045+00:00",
+      "revision": "Working tree after Backend 1f9db49 / Frontend 79a4b41; seven scoped review fixes",
+      "environment": "Isolated backend_verify PostgreSQL/Redis and disposable migration database; locked-dependency temporary frontend checkout; real Chromium desktop/mobile with synthetic HTTP; no live accounts or provider I/O",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_december_review.py verification/test_catalog.py verification/test_public_catalog_security.py verification/test_conversations.py verification/test_guest_conversations.py verification/test_conversation_security.py verification/test_notification_smtp.py verification/test_store_availability.py verification/test_store_logos.py --tb=short",
+        "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/verify_dialogue_migration.py",
+        "npm test",
+        "npm run lint:baseline",
+        "node_modules/.bin/tsc --noEmit --incremental false",
+        "node_modules/.bin/next build --webpack",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:controls"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/december-review-fixes-2026-12-05.md"
       ]
     }
   ],

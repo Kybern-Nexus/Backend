@@ -1,16 +1,17 @@
 """store resources."""
 
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, status, Request, Response
+
+from fastapi import APIRouter, Depends, Query, Request, Response, status
+from sqlalchemy.orm import Session
+
 from api.v1.app.store.managers.store_manager import StoreManager
 from api.v1.app.store.schemas.requests.store import (
     StoreCreateRequest,
     StoreUpdateRequest,
 )
-from api.v1.utils.auth2 import is_merchant, oauth2_schema, User
-
 from api.v1.database.db import get_db
-from sqlalchemy.orm import Session
+from api.v1.utils.auth2 import User, is_merchant, oauth2_schema
 
 router = APIRouter(prefix="/api/v1/store", tags=["Store Management Endpoints"])
 
@@ -104,11 +105,13 @@ def delete_store(
 def public_identity(store_id: str, response: Response, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     from uuid import UUID
-    from sqlalchemy import select
+
     from fastapi import HTTPException
-    from api.v1.app.store.models.store_model import Store
+    from sqlalchemy import select
+
     from api.v1.app.enums.enums import StoreStatus
-    from api.v1.app.store.managers.store_manager import public_store, slugify_store_name
+    from api.v1.app.store.managers.store_manager import public_store
+    from api.v1.app.store.models.store_model import Store
 
     store = None
     try:
@@ -125,18 +128,15 @@ def public_identity(store_id: str, response: Response, db: Session = Depends(get
             )
         ).scalar_one_or_none()
     else:
-        target_slug = slugify_store_name(store_id)
-        if target_slug:
-            candidates = db.execute(
-                select(Store).where(
-                    Store.deleted_at.is_(None),
-                    Store.store_status != StoreStatus.SUSPENDED,
-                )
-            ).scalars().all()
-            store = next(
-                (item for item in candidates if slugify_store_name(item.store_name) == target_slug),
-                None,
+        store = db.scalar(
+            select(Store).where(
+                Store.slug == store_id.lower(),
+                Store.deleted_at.is_(None),
+                Store.store_status != StoreStatus.SUSPENDED,
             )
+        )
     if not store:
-        raise HTTPException(404, "Store not found", headers={"Cache-Control": "no-store"})
+        raise HTTPException(
+            404, "Store not found", headers={"Cache-Control": "no-store"}
+        )
     return public_store(store, db)

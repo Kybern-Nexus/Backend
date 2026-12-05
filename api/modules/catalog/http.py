@@ -38,15 +38,15 @@ def public_store_inventory(
     response.headers["X-Robots-Tag"] = "noindex"
     visible = (Store.deleted_at.is_(None), Store.store_status != StoreStatus.SUSPENDED)
     total = db.scalar(select(func.count()).select_from(Store).where(*visible))
-    rows = db.scalars(
-        select(Store.id)
+    rows = db.execute(
+        select(Store.id, Store.slug)
         .where(*visible)
         .order_by(Store.id)
         .offset((page - 1) * size)
         .limit(size)
     ).all()
     return {
-        "items": [{"id": str(ident)} for ident in rows],
+        "items": [{"id": str(row.id), "slug": row.slug} for row in rows],
         "total": total,
         "page": page,
         "size": size,

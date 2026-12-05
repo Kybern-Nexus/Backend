@@ -2,35 +2,39 @@
 
 from typing import Literal
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, Request, Response
-from sqlalchemy import select, or_, func
+from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
-from api.v1.database.db import get_db
+
 from api.infrastructure.identity.http import current_user
+from api.modules.catalog.observability import observed
 from api.modules.catalog.service import owned_store
 from api.modules.media.service import trusted_logo
-from api.modules.catalog.observability import observed
 from api.v1.app.store.models.store_model import Store
-from . import service, participants
+from api.v1.database.db import get_db
+
+from . import participants, service
+from .crypto import binding, open_text
 from .guest_http import conversation_user
 from .models import (
-    Conversation,
-    NegotiationSession,
-    ConversationMessage,
     ContextFact,
+    Conversation,
+    ConversationMessage,
     ConversationRead,
+    NegotiationSession,
 )
 from .schemas import (
-    RelationshipCreate,
-    PolicyWrite,
-    Start,
-    MessageCreate,
     Control,
-    ReviewRequest,
-    ReviewDecision,
     FactCreate,
+    MessageCreate,
+    PolicyWrite,
+    RelationshipCreate,
+    ReviewDecision,
+    ReviewRequest,
+    Start,
 )
-from .crypto import binding, open_text
 
 router = APIRouter(
     prefix="/api/v1/conversations", tags=["Store conversations and seller control"]
@@ -114,21 +118,20 @@ def write_policy(
 def _mark_read(db: Session, conv: Conversation, user) -> int:
     if getattr(user, "is_guest", False) or not getattr(user, "id", None):
         return 0
-    existing = db.get(ConversationRead, (conv.id, user.id))
     version = int(conv.message_version or 0)
-    if existing is None:
-        db.add(
-            ConversationRead(
-                conversation_id=conv.id,
-                user_id=user.id,
-                last_read_version=version,
-            )
-        )
-        return version
-    if existing.last_read_version < version:
-        existing.last_read_version = version
-        existing.updated_at = func.now()
-    return int(existing.last_read_version)
+    statement = insert(ConversationRead).values(
+        conversation_id=conv.id, user_id=user.id, last_read_version=version
+    )
+    statement = statement.on_conflict_do_update(
+        index_elements=[ConversationRead.conversation_id, ConversationRead.user_id],
+        set_={
+            "last_read_version": func.greatest(
+                ConversationRead.last_read_version, statement.excluded.last_read_version
+            ),
+            "updated_at": func.now(),
+        },
+    ).returning(ConversationRead.last_read_version)
+    return int(db.scalar(statement))
 
 
 @router.get("")
@@ -247,10 +250,7 @@ def listing(
                 binding(
                     conv,
                     msg.id,
-                    "message:"
-                    + msg.author_kind
-                    + ":"
-                    + str(msg.negotiation_id or "-"),
+                    "message:" + msg.author_kind + ":" + str(msg.negotiation_id or "-"),
                     msg.author_id,
                 ),
             )

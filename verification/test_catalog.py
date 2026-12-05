@@ -704,8 +704,10 @@ def test_store_sitemap_inventory_is_public_bounded_and_tracks_visibility(catalog
         assert response.headers["cache-control"] == "no-store"
         assert response.headers["x-robots-tag"] == "noindex"
         body = response.json()
-        assert {"id": str(store_id)} in body["items"]
-        assert all(set(item) == {"id"} for item in body["items"])
+        item = next(item for item in body["items"] if item["id"] == str(store_id))
+        with factory() as db:
+            assert item["slug"] == db.get(Store, store_id).slug
+        assert all(set(item) == {"id", "slug"} for item in body["items"])
         assert body["total"] >= 1
         assert client.get("/api/v1/catalog/seo/stores?size=1001").status_code == 422
         assert client.get("/api/v1/catalog/seo/stores?page=0").status_code == 422
@@ -714,16 +716,16 @@ def test_store_sitemap_inventory_is_public_bounded_and_tracks_visibility(catalog
         assert first["total"] == body["total"]
         with factory.begin() as db:
             db.get(Store, store_id).store_status = StoreStatus.SUSPENDED
-        assert {"id": str(store_id)} not in client.get(
+        assert not any(item["id"] == str(store_id) for item in client.get(
             "/api/v1/catalog/seo/stores"
-        ).json()["items"]
+        ).json()["items"])
         with factory.begin() as db:
             store = db.get(Store, store_id)
             store.store_status = StoreStatus.ACTIVE
             store.deleted_at = sessions.utcnow()
-        assert {"id": str(store_id)} not in client.get(
+        assert not any(item["id"] == str(store_id) for item in client.get(
             "/api/v1/catalog/seo/stores"
-        ).json()["items"]
+        ).json()["items"])
 
 
 def test_product_sitemap_and_public_reads_follow_current_catalog_facts(catalog):
