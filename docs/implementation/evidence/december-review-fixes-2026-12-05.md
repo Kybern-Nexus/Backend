@@ -71,3 +71,28 @@ run its normal migrate service before starting updated API/workers. This evidenc
 closes the seven scoped code findings, with credential rotation/history cleanup
 explicitly retained under R-03. It does not clear provider, recovery, operational
 or live-language release gates. Frontend's guide documents the owner follow-up.
+
+## Integrated upstream changes and CI follow-up
+
+The fixes were rebased onto the owner's concurrent Backend dd7d50e and Frontend
+1a1b179 updates, preserving the new Payluk milestone work, store picker/navigation
+and error screens. The merged frontend passed TypeScript, all eight new browser
+checks and a fresh production build. Frontend hosted CI run 47576775175 passed
+verification, dependency audit, secret scanning and Cloudflare deployment.
+
+Backend hosted run 47575853292 found two failures: older financial downgrade tests
+attempted the entire downgrade chain, so the new storefront guard stopped them
+before their intended commission guard. The tests now invoke their exact financial
+migration under Alembic Operations, retaining the original archival-error assertions
+and head/evidence preservation check. No production guard or business rule was
+removed or relaxed. Both financial test modules plus the seven new store/cursor
+regressions passed: **57 passed in 46.07s**. The rebased conversation/SMTP selection
+also passed **33 tests, one opt-in skip**. Hosted backend verification/deployment
+must rerun before the migration is considered deployed.
+
+A sanitized frontend development-history mirror is prepared separately: the file
+tree matches the published code and the credential file occurs in no rewritten
+commit. Only development is affected in the source; other shared branches need
+no rewrite. It has not been force-pushed. The review manifest is outside the code
+repositories at `/workspace/martsplaza-history-cleanup-review.json`; it records the
+old/new heads and a lease-protected single-branch push, without credential values.

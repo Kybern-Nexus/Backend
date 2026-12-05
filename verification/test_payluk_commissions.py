@@ -4,8 +4,7 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from datetime import timedelta
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -27,22 +26,22 @@ from api.infrastructure.payluk_crypto import open_payload
 from api.modules.commerce import payouts, refund_fees
 from api.modules.commerce.ledger_models import LedgerItem, LedgerJournal
 from api.modules.commerce.orchestration_models import FinanceCase
-from api.modules.commerce.payment_models import PaymentAttempt
 from api.modules.commerce.order_models import CheckoutOrder
+from api.modules.commerce.payment_models import PaymentAttempt
 from api.modules.commerce.payout_models import PayoutRequest
 from api.modules.commerce.refund_fee_models import CommissionCollection
+from verification.test_checkout_orders import prepared as original_prepared
 from verification.test_payluk_seller_preflight import (
-    seller_order,
+    buyer_cart,
     capture,
     case,
-    scenario,
-    buyer_cart,
-    chat,
     catalog,
+    chat,
     identity,
+    scenario,
+    seller_order,
     work,
 )
-from verification.test_checkout_orders import prepared as original_prepared
 
 pytestmark = pytest.mark.integration
 
@@ -58,8 +57,8 @@ def prepared(request, buyer_cart, commission_mode):
         from api.infrastructure.jobs.models import utcnow
         from api.modules.commerce import benefits
         from api.modules.commerce.benefit_models import WaitlistEntry
-        from api.v1.app.user.models.user_model import User
         from api.v1.app.store.models.store_model import Store
+        from api.v1.app.user.models.user_model import User
 
         ctx, _ = buyer_cart
         with ctx[0].begin() as db:
@@ -411,8 +410,11 @@ def test_existing_financial_hold_preserves_receipt_for_review(scope):
 
 
 def test_populated_commission_evidence_prevents_downgrade(scope):
-    from alembic import command
+    from importlib import import_module
+
     from alembic.config import Config
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
     from alembic.script import ScriptDirectory
     from sqlalchemy import text
 
@@ -420,7 +422,12 @@ def test_populated_commission_evidence_prevents_downgrade(scope):
     with pytest.raises(
         DBAPIError, match="Commission evidence requires explicit archival"
     ):
-        command.downgrade(Config("alembic.ini"), "c03n20261118n")
+        # Exercise this financial guard, independent of later guarded migrations.
+        with scope[0].begin() as db:
+            with Operations.context(MigrationContext.configure(db.connection())):
+                import_module(
+                    "api.v1.database.migrations.versions.c03o20261118o_commission_observations"
+                ).downgrade()
     with scope[0]() as db:
         assert (
             db.scalar(text("SELECT version_num FROM alembic_version"))

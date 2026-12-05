@@ -10,29 +10,33 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import delete, func, select
-from api.infrastructure import payluk_commission_poll as poll, payluk_budget as budget
+
+from api.infrastructure import payluk_budget as budget
+from api.infrastructure import payluk_commission_poll as poll
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import OutboxEvent
 from api.infrastructure.payluk_api import CanonicalRecord, PaylukAPIUnavailable
 from api.infrastructure.payluk_commission_models import (
-    PaylukCommissionPoll as Poll,
     PaylukCommissionObservation as Observation,
+)
+from api.infrastructure.payluk_commission_models import (
+    PaylukCommissionPoll as Poll,
 )
 from api.modules.commerce import commission_safety, refund_fees
 from api.modules.commerce.refund_fee_models import CommissionCollection
 from verification.test_payluk_commissions import (
-    scope,
     apply,
-    commission_mode,
-    prepared,
-    seller_order,
+    buyer_cart,
     capture,
     case,
-    scenario,
-    buyer_cart,
-    chat,
     catalog,
+    chat,
+    commission_mode,
     identity,
+    prepared,
+    scenario,
+    scope,
+    seller_order,
     work,
 )
 
@@ -322,10 +326,13 @@ def test_encryption_failure_cannot_refresh_financial_freshness(watch, monkeypatc
 
 
 def test_poll_registration_and_populated_downgrade_guard(watch, monkeypatch):
-    from alembic import command
-    from alembic.config import Config
-    from api.v1.utils.config import settings
+    from importlib import import_module
+
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
     from sqlalchemy.exc import DBAPIError
+
+    from api.v1.utils.config import settings
 
     with monkeypatch.context() as patch:
         patch.setattr(settings, "BROKER_URL", SecretStr("amqp://127.0.0.1:1//"))
@@ -334,7 +341,12 @@ def test_poll_registration_and_populated_downgrade_guard(watch, monkeypatch):
     with pytest.raises(
         DBAPIError, match="Commission monitoring requires explicit archival"
     ):
-        command.downgrade(Config("alembic.ini"), "c03p20261118p")
+        # Do not let an unrelated newer migration mask the monitoring guard.
+        with watch.factory.begin() as db:
+            with Operations.context(MigrationContext.configure(db.connection())):
+                import_module(
+                    "api.v1.database.migrations.versions.c03q20261118q_commission_poll"
+                ).downgrade()
 
 
 def test_poll_survives_production_session_expiration(watch):
