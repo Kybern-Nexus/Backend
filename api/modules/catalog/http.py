@@ -89,26 +89,28 @@ def public_product_inventory(
 
 @router.get("/stores")
 def public_stores(
-    q: str = Query(..., min_length=2, max_length=100),
+    q: str | None = Query(None, min_length=2, max_length=100),
+    size: int = Query(20, ge=1, le=20),
     db: Session = Depends(get_db),
 ):
     from api.v1.app.store.models.store_model import Store
     from api.v1.app.enums.enums import StoreStatus
 
-    rows = (
-        db.execute(
+    if q is not None and len(q.strip()) < 2:
+        rows = []
+    else:
+        stmt = (
             select(Store.id, Store.store_name, Store.location)
             .where(
                 Store.deleted_at.is_(None),
                 Store.store_status == StoreStatus.ACTIVE,
-                Store.store_name.icontains(q.strip(), autoescape=True),
             )
             .order_by(Store.store_name, Store.id)
-            .limit(20)
+            .limit(size)
         )
-        if len(q.strip()) >= 2
-        else []
-    )
+        if q is not None:
+            stmt = stmt.where(Store.store_name.icontains(q.strip(), autoescape=True))
+        rows = db.execute(stmt)
     return {
         "items": [
             {"id": str(row.id), "name": row.store_name, "location": row.location}

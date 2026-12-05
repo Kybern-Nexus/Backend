@@ -207,6 +207,29 @@ def split(profile, quantity, total_minor, *, name, description, line_key):
     return result
 
 
+def _fallback_profile(product, category_id=1):
+    """Default parcel profile so stores can offer delivery without per-product setup."""
+    return Profile(
+        id=UUID(int=0),
+        name="Standard store parcel",
+        category_id=category_id,
+        quantity_kind=product.quantity_kind,
+        base_unit=product.base_unit,
+        content_weight_kg_per_base=Decimal("0.5"),
+        packs=[
+            Pack(
+                capacity=Decimal("5") if product.quantity_kind == "count" else Decimal("10"),
+                tare_weight_kg=Decimal("0.1"),
+                dimensions_cm=Dimensions(
+                    length=Decimal("20"),
+                    width=Decimal("15"),
+                    height=Decimal("10"),
+                ),
+            )
+        ],
+    )
+
+
 def plan(db, buyer_id, store_id, *, selection=None):
     from api.modules.commerce.service import locked_cart, view
 
@@ -242,13 +265,30 @@ def plan(db, buyer_id, store_id, *, selection=None):
     for item in sorted(group["items"], key=lambda i: i["key"]):
         if item["availability"] != "available":
             reject("Review unavailable items before calculating delivery")
-        profile = profiles.get(assignments.get(item["variant_id"]))
         unit = db.get(CatalogUnit, UUID(item["unit_id"]))
-        if profile is None or unit is None:
+        product = db.get(CatalogProduct, UUID(item["product_id"]))
+        if unit is None or product is None:
             reject(
                 f"Delivery is not configured for {item['product_name']}. Store pickup may still be available"
             )
-        product = db.get(CatalogProduct, UUID(item["product_id"]))
+        profile = profiles.get(assignments.get(item["variant_id"]))
+        auto_category = False
+        if profile is None:
+            profile = next(
+                (
+                    p
+                    for p in parsed.profiles
+                    if (p.quantity_kind, p.base_unit)
+                    == (product.quantity_kind, product.base_unit)
+                ),
+                None,
+            )
+        if profile is None:
+            auto_category = not parsed.profiles
+            profile = _fallback_profile(
+                product,
+                category_id=parsed.profiles[0].category_id if parsed.profiles else 1,
+            )
         if (product.quantity_kind, product.base_unit) != (
             profile.quantity_kind,
             profile.base_unit,
@@ -257,16 +297,18 @@ def plan(db, buyer_id, store_id, *, selection=None):
         from api.modules.catalog.precision import converted
 
         quantity = converted(Decimal(item["quantity"]), unit.base_units_per_unit)
-        parcels.extend(
-            split(
-                profile,
-                quantity,
-                item["total_minor"],
-                name=item["product_name"],
-                description=item["variant_name"],
-                line_key=item["key"],
-            )
+        item_parcels = split(
+            profile,
+            quantity,
+            item["total_minor"],
+            name=item["product_name"],
+            description=item["variant_name"],
+            line_key=item["key"],
         )
+        if auto_category:
+            for parcel in item_parcels:
+                parcel["auto_category"] = True
+        parcels.extend(item_parcels)
         lines.append(
             {
                 **{
