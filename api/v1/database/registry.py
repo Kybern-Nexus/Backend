@@ -44,6 +44,7 @@ from api.modules.conversations.models import (
     ConversationMessage,
     ContextFact,
     SellerReview,
+    ConversationRead,
 )
 from api.modules.pricepal.models import DecisionRecord
 from api.modules.offers.models import Offer, Agreement

@@ -185,3 +185,22 @@ class SellerReview(Base):
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class ConversationRead(Base):
+    __tablename__ = "store_conversation_reads"
+    conversation_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("store_conversations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+        index=True,
+    )
+    last_read_version = Column(BigInteger, nullable=False, default=0, server_default="0")
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

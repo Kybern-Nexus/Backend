@@ -12,7 +12,13 @@ from api.modules.catalog.observability import observed
 from api.v1.app.store.models.store_model import Store
 from . import service, participants
 from .guest_http import conversation_user
-from .models import Conversation, NegotiationSession, ConversationMessage, ContextFact
+from .models import (
+    Conversation,
+    NegotiationSession,
+    ConversationMessage,
+    ContextFact,
+    ConversationRead,
+)
 from .schemas import (
     RelationshipCreate,
     PolicyWrite,
@@ -104,6 +110,26 @@ def write_policy(
     return result
 
 
+def _mark_read(db: Session, conv: Conversation, user) -> int:
+    if getattr(user, "is_guest", False) or not getattr(user, "id", None):
+        return 0
+    existing = db.get(ConversationRead, (conv.id, user.id))
+    version = int(conv.message_version or 0)
+    if existing is None:
+        db.add(
+            ConversationRead(
+                conversation_id=conv.id,
+                user_id=user.id,
+                last_read_version=version,
+            )
+        )
+        return version
+    if existing.last_read_version < version:
+        existing.last_read_version = version
+        existing.updated_at = func.now()
+    return int(existing.last_read_version)
+
+
 @router.get("")
 def listing(
     page: int = Query(1, ge=1, le=10000),
@@ -140,15 +166,62 @@ def listing(
         )
         .subquery()
     )
-    rows = db.scalars(
-        select(Conversation)
-        .join(ranked, ranked.c.id == Conversation.id)
-        .where(ranked.c.rank == 1)
-        .order_by(Conversation.created_at.desc(), Conversation.id)
-        .offset((page - 1) * size)
-        .limit(size)
+    rows = list(
+        db.scalars(
+            select(Conversation)
+            .join(ranked, ranked.c.id == Conversation.id)
+            .where(ranked.c.rank == 1)
+            .order_by(Conversation.created_at.desc(), Conversation.id)
+            .offset((page - 1) * size)
+            .limit(size)
+        )
     )
-    return {"items": [relationship(r, db) for r in rows], "page": page, "size": size}
+    is_guest = bool(getattr(user, "is_guest", False))
+    read_map: dict = {}
+    unread_count = 0
+    if not is_guest and getattr(user, "id", None):
+        if rows:
+            reads = db.scalars(
+                select(ConversationRead).where(
+                    ConversationRead.user_id == user.id,
+                    ConversationRead.conversation_id.in_([r.id for r in rows]),
+                )
+            )
+            read_map = {r.conversation_id: int(r.last_read_version) for r in reads}
+        unread_count = int(
+            db.scalar(
+                select(func.count(Conversation.id))
+                .join(ranked, ranked.c.id == Conversation.id)
+                .outerjoin(
+                    ConversationRead,
+                    (ConversationRead.conversation_id == Conversation.id)
+                    & (ConversationRead.user_id == user.id),
+                )
+                .where(
+                    ranked.c.rank == 1,
+                    Conversation.message_version
+                    > func.coalesce(ConversationRead.last_read_version, 0),
+                )
+            )
+            or 0
+        )
+
+    items = [
+        {
+            **relationship(r, db),
+            "message_version": int(r.message_version or 0),
+            "unread": bool(
+                not is_guest and int(r.message_version or 0) > read_map.get(r.id, 0)
+            ),
+        }
+        for r in rows
+    ]
+    return {
+        "items": items,
+        "page": page,
+        "size": size,
+        "unread_count": unread_count,
+    }
 
 
 @router.post("", status_code=201)
@@ -243,9 +316,22 @@ def message(
 ):
     row = service.post_message(db, user, ident, body)
     conv, _ = service.access(db, user, row.conversation_id)
+    _mark_read(db, conv, user)
     result = service.message_dict(conv, row)
     db.commit()
     return result
+
+
+@router.post("/{ident}/read")
+def mark_read(
+    ident: UUID,
+    user=Depends(conversation_user),
+    db: Session = Depends(get_db),
+):
+    conv, _ = service.access(db, user, ident)
+    version = _mark_read(db, conv, user)
+    db.commit()
+    return {"conversation_id": str(conv.id), "last_read_version": version}
 
 
 @router.post("/{ident}/negotiations", status_code=201)
