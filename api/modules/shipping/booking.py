@@ -379,9 +379,10 @@ async def _refresh(factory, actor, ident, config, *, adapter=None):
                     service.encoded(raw), aad(row, "latest"), config
                 )
     if applied:
-        from .pickup import reconcile
+        from .pickup import reconcile, reconcile_delivery
 
         reconcile(factory, ident, observation_id, config)
+        reconcile_delivery(factory, ident, observation_id, config)
     with factory() as db:
         row = (
             owned(db, actor, ident, config)

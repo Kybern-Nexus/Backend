@@ -13,6 +13,7 @@ from .models import ShippingBooking as Booking
 from .models import ShippingBookingRead as Read
 
 COLLECTED = {"picked_up", "in_transit", "completed", "delivered"}
+DELIVERED = {"completed", "delivered"}
 CANCELLED = {"cancelled", "canceled"}
 
 
@@ -193,6 +194,104 @@ def reconcile(factory, ident, observation_id, config):
             order_id=order.id,
             client_id=ident,
             kind="dispatched",
+            fingerprint=digest(facts),
+            data=facts,
+            occurred_at=utcnow(),
+        )
+        db.add(event)
+        db.flush()
+        publish(db, event)
+        return "recorded"
+
+
+def reconcile_delivery(factory, ident, observation_id, config):
+    """Bridge carrier-verified delivery to handover_verified without auto-releasing funds."""
+    from api.modules.commerce import fulfilment_scope
+    from api.modules.commerce.order_models import CheckoutOrder
+    from api.modules.commerce.shipment_models import LifecycleEvent, OrderFulfilment
+    from api.modules.notifications.order_updates import publish
+
+    from . import collection
+
+    with factory.begin() as db:
+        stub = db.get(Booking, ident)
+        if not stub or not stub.order_id:
+            return "standalone"
+        order = db.scalar(
+            select(CheckoutOrder)
+            .where(CheckoutOrder.id == stub.order_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        row = db.scalar(
+            select(Booking)
+            .where(Booking.id == ident)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        observation = db.get(Read, observation_id)
+        if not order or not observation or row.state != "verified" or row.read_claim:
+            return "unavailable"
+        try:
+            data = evidence(row, observation, config)
+            latest = json.loads(
+                crypto.open_text(
+                    row.encrypted_latest, booking.aad(row, "latest"), config
+                )
+            )
+            if data != latest or status(data) not in DELIVERED:
+                return "not_delivered"
+        except (ValueError, TypeError, KeyError):
+            return "unverified"
+        if db.scalar(
+            select(LifecycleEvent.id).where(
+                LifecycleEvent.order_id == order.id,
+                LifecycleEvent.kind == "handover_verified",
+            )
+        ):
+            return "recorded"
+        physical = db.get(OrderFulfilment, order.id)
+        try:
+            planned = fulfilment_scope.plan(db, order)
+            rows, expected = collection.bound(db, order, planned, config)
+            if (
+                not physical
+                or order.status != "paid"
+                or physical.state != "dispatched"
+                or planned["waiting_for_decision"]
+                or planned["refund_pending"]
+                or not fulfilment_scope.matches(db, order, planned)
+            ):
+                return "not_ready"
+            if len(rows) != expected or any(not collection.usable(r, config) for r in rows):
+                return "waiting_for_parcels"
+            for r in rows:
+                r_latest = (
+                    json.loads(
+                        crypto.open_text(
+                            r.encrypted_latest, booking.aad(r, "latest"), config
+                        )
+                    )
+                    if r.encrypted_latest
+                    else {}
+                )
+                if status(r_latest) not in DELIVERED:
+                    return "waiting_for_parcels"
+        except (ValueError, TypeError, KeyError, service.HTTPException):
+            return "review"
+        request = booking.payload(row, config)
+        facts = {
+            "source": "carrier_verified",
+            "booking_id": str(row.id),
+            "observation_id": str(observation.id),
+            "carrier": request["courier_name"],
+            "tracking_reference": booking.view(row, config)["tracking_reference"] or "",
+            "observed_status": status(data),
+        }
+        event = LifecycleEvent(
+            order_id=order.id,
+            client_id=uuid5(order.id, "carrier-delivery-observed"),
+            kind="handover_verified",
             fingerprint=digest(facts),
             data=facts,
             occurred_at=utcnow(),

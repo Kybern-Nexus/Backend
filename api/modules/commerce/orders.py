@@ -31,6 +31,43 @@ def effective_status(row, now=None):
     return row.status
 
 
+def _buyer_shipping_tracking(db, row):
+    if not settings.SHIPPING_ENABLED or (row.snapshot.get("fulfilment") or {}).get("method") != "delivery":
+        return []
+    try:
+        from api.modules.shipping import booking, service
+        from api.modules.shipping.models import ShippingBooking
+
+        scope = service.scope(settings)
+        rows = list(
+            db.scalars(
+                select(ShippingBooking)
+                .where(
+                    ShippingBooking.order_id == row.id,
+                    ShippingBooking.scope == scope,
+                    ShippingBooking.state == "verified",
+                )
+                .order_by(ShippingBooking.created_at.asc(), ShippingBooking.id.asc())
+            )
+        )
+        items = []
+        for item in rows:
+            info = booking.view(item, settings)
+            items.append(
+                {
+                    "id": info["id"],
+                    "courier_name": info.get("courier_name"),
+                    "courier_status": info.get("courier_status"),
+                    "shipment_status": info.get("shipment_status"),
+                    "tracking_reference": info.get("tracking_reference"),
+                    "checked_at": info.get("checked_at"),
+                }
+            )
+        return items
+    except Exception:
+        return []
+
+
 def output(row, *, db=None):
     from . import reservations, shipments, receipts, disputes
     from .payment_models import PaymentAttempt, PaymentRecovery
@@ -129,6 +166,7 @@ def output(row, *, db=None):
         ),
         "reservations": holds,
         "fulfilment_tracking": tracking,
+        "shipping_tracking": _buyer_shipping_tracking(db, row) if db is not None else [],
         "disputes": case_summary,
         "receipt_confirmation": receipts.summary(db, row, tracking=tracking)
         if db is not None
