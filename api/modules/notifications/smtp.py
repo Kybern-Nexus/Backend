@@ -15,7 +15,7 @@ async def send(recipient, title, body, delivery_id, href=None):
     sender_domain = (
         sender.rsplit("@", 1)[1].strip(" >") if "@" in sender else "martsplaza.com"
     )
-    base_url = (settings.FRONTEND_URL or "").rstrip("/")
+    base_url = (getattr(settings, "FRONTEND_URL", "") or "").rstrip("/")
     target_path = href if isinstance(href, str) and href.startswith("/") else "/notifications"
     cta_url = f"{base_url}{target_path}" if base_url else None
     message = EmailMessage()
