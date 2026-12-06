@@ -12,7 +12,7 @@ def details(source):
     source = source if isinstance(source, dict) else {}
     courier = source.get("courier")
     courier = courier if isinstance(courier, dict) else {}
-    rider = source.get("rider_info")
+    rider = courier.get("rider_info") or source.get("rider_info")
     rider = rider if isinstance(rider, dict) else {}
     phone = rider.get("phone") or courier.get("phone")
     if (

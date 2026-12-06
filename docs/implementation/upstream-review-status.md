@@ -1,6 +1,6 @@
 # Development review: current disposition
 
-Updated 25 November 2026. This is the review of the incoming development changes,
+Shipping row updated 6 December 2026; other rows retain their dated evidence. This is the review of the incoming development changes,
 not a new product roadmap. Task status and launch decisions remain in the
 [generated dashboard](status.md) and [source register](tracking/work-items.json).
 
@@ -11,7 +11,7 @@ not a new product roadmap. Task status and launch decisions remain in the
 | 3 | Seller withdrawal assumed a zero fee | Fixed: actual intent quote, exact consent, gross reservation and canonical execution outcome. | [Fee review](evidence/payluk-payout-fees-review-2026-11-24.md). |
 | 4 | Bank resolution was represented as financial identity verification | Owner-approved bank-only launch policy implemented and tested; no identity/CAC claim. | [Policy review](evidence/payluk-bank-policy-review-2026-11-24.md). |
 | 5 | Automatic-shipping category request/response mismatch | Fixed in the owner's incoming commit; checked against current source. | [Category review](evidence/shipping-category-upstream-review-2026-11-24.md). |
-| 6 | Shipping used placeholder packing/contact data | Implementation and scoped full/partial sandbox booking/recovery passed. Provider callback acceptance remains open. | [Shipping completion](evidence/shipping-issue-6-completion.md). Simulator requests lacked `x-ship-signature`; signed control succeeded. No signature bypass. |
+| 6 | Shipping used placeholder packing/contact data | Explicit merchant packing defaults and mass/category checks fixed and locally verified. Provider-origin signed sandbox intake now passed; physical/live and deployed known-order lifecycle acceptance remain. | [Packing fix](evidence/packing-defaults-2026-12-06.md), [actual signed intake](evidence/shipbubble-signed-intake-2026-12-06.md). No signature bypass or automatic release. |
 | 7 | Deployments could bypass verification/security checks | Gated backend/frontend pipelines passed and deployed. Google explicit-linking policy is implemented. | [Hosted gates and regressions](evidence/devsecops-and-google-linking-2026-11-25.md). Cloudflare session and [logo-reference](../security/store-logo-references-2026-11-25.md) regressions are fixed and deployed; both affected logo images passed actual byte checks. Branch protection remains an administrative follow-up. |
 | 8 | Completion claims, setup guidance and tracker disagree | Current guidance reconciled against scoped implementation/evidence; historical observations retained as dated history. | [Documentation review](evidence/documentation-tracker-review-2026-11-25.md). This does not accept unresolved provider contracts or upgrade release gates. |
 

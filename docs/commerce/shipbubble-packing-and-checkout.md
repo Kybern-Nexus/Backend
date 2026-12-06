@@ -21,11 +21,13 @@ existing Compose port overrides. Recreate API/workers when changing configuratio
 3. Add a named reusable profile. Explicitly choose a current shipping category,
    matching product base unit, content weight in kg per base unit, and measured
    empty-packaging weight and length/width/height for each pack capacity.
-4. Assign profiles to variants using their product/variant names. Save. A profile
+4. Assign profiles to variants using their product/variant names, or explicitly select a store default for the same quantity kind and base unit. Specific assignments take priority; merely saving a compatible profile never makes it a default. Save. A profile
    with a different quantity kind or base unit cannot be assigned. Stale edits
    cannot overwrite another session's changes.
 
 Request a fresh checkout after configuring profiles: older saved quotes do not contain the confirmed packing plan. Already-paid legacy orders are retained for internal review, never silently rebuilt with invented details.
+
+For known mass units (kg/g/mg/tonne), content weight equals the exact mass conversion; add packaging tare separately. No default weight, box dimensions or shipping category is invented. Old incorrect saved weights must be reviewed and saved.
 
 Products remain publishable without profiles. Such selections cannot use courier
 checkout until configured; eligible store pickup remains available. Saving a

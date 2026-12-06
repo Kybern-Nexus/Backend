@@ -60,3 +60,15 @@ def test_bad_contacts_do_not_hide_good_tracking_or_raise():
         "courier_email": None,
         "tracking_url": None,
     }
+
+
+def test_rider_contact_uses_documented_nested_courier_shape():
+    result = details(
+        {
+            "courier": {
+                "phone": "08012345678",
+                "rider_info": {"phone": "+234 (802) 111-2222"},
+            }
+        }
+    )
+    assert result["courier_phone"] == "+2348021112222"

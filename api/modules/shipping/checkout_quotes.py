@@ -193,11 +193,6 @@ async def rates(factory, actor, body, config, *, adapter=None):
     try:
         cats = await call(factory, config, api.categories)
         supported = {c["id"] for c in cats}
-        if cats:
-            fallback_cat = cats[0]["id"]
-            for p in frozen["parcels"]:
-                if p.get("auto_category") and p["category_id"] not in supported:
-                    p["category_id"] = fallback_cat
         if any(p["category_id"] not in supported for p in frozen["parcels"]):
             service.reject(
                 "The merchant needs to update an unsupported shipping category", 422

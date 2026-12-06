@@ -47,6 +47,20 @@ class Profile(Input):
             c != c.to_integral_value() for c in capacities
         ):
             raise ValueError("Counted products need whole-item pack capacities")
+        mass_kg = {
+            "kg": Decimal(1),
+            "g": Decimal("0.001"),
+            "mg": Decimal("0.000001"),
+            "tonne": Decimal(1000),
+        }
+        if (
+            self.quantity_kind == "measure"
+            and self.base_unit.casefold() in mass_kg
+            and self.content_weight_kg_per_base != mass_kg[self.base_unit.casefold()]
+        ):
+            raise ValueError(
+                "Content weight must match the product’s mass base unit; record packaging separately"
+            )
         if any(
             p.capacity * self.content_weight_kg_per_base + p.tare_weight_kg > 1000
             for p in self.packs
@@ -64,6 +78,7 @@ class Settings(Input):
     origin: CheckoutAddress | None = None
     profiles: list[Profile] = Field(default_factory=list, max_length=100)
     assignments: list[Assignment] = Field(default_factory=list, max_length=1000)
+    default_profile_ids: list[UUID] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="after")
     def unique(self):
@@ -73,6 +88,19 @@ class Settings(Input):
             raise ValueError("Profiles and variant assignments must be unique")
         if any(a.profile_id not in ids for a in self.assignments):
             raise ValueError("Choose a saved shipping profile")
+        defaults = {p.id: p for p in self.profiles}
+        if len(set(self.default_profile_ids)) != len(self.default_profile_ids) or any(
+            ident not in defaults for ident in self.default_profile_ids
+        ):
+            raise ValueError("Choose each saved default profile once")
+        bases = [
+            (defaults[ident].quantity_kind, defaults[ident].base_unit)
+            for ident in self.default_profile_ids
+        ]
+        if len(set(bases)) != len(bases):
+            raise ValueError(
+                "Choose one default profile per quantity type and base unit"
+            )
         return self
 
 
@@ -96,6 +124,9 @@ def read(db, store_id, *, lock=False):
     return {
         "revision": row.revision if row else 0,
         **(row.config if row else Settings().model_dump(mode="json")),
+        "default_profile_ids": (row.config or {}).get("default_profile_ids", [])
+        if row
+        else [],
     }
 
 
@@ -207,38 +238,20 @@ def split(profile, quantity, total_minor, *, name, description, line_key):
     return result
 
 
-def _fallback_profile(product, category_id=1):
-    """Default parcel profile so stores can offer delivery without per-product setup."""
-    return Profile(
-        id=UUID(int=0),
-        name="Standard store parcel",
-        category_id=category_id,
-        quantity_kind=product.quantity_kind,
-        base_unit=product.base_unit,
-        content_weight_kg_per_base=Decimal("0.5"),
-        packs=[
-            Pack(
-                capacity=Decimal("5") if product.quantity_kind == "count" else Decimal("10"),
-                tare_weight_kg=Decimal("0.1"),
-                dimensions_cm=Dimensions(
-                    length=Decimal("20"),
-                    width=Decimal("15"),
-                    height=Decimal("10"),
-                ),
-            )
-        ],
-    )
-
-
 def plan(db, buyer_id, store_id, *, selection=None):
     from api.modules.commerce.service import locked_cart, view
 
     if selection is None:
         selection = locked_cart(db, buyer_id)
     config = read(db, store_id, lock=True)
-    parsed = Settings.model_validate(
-        {k: v for k, v in config.items() if k != "revision"}
-    )
+    try:
+        parsed = Settings.model_validate(
+            {k: v for k, v in config.items() if k != "revision"}
+        )
+    except ValueError:
+        reject(
+            "The merchant needs to review shipping weights and packing settings. Store pickup may still be available"
+        )
     if parsed.origin is None:
         reject(
             "Delivery is unavailable until the merchant confirms a collection address. Store pickup may still be available"
@@ -272,22 +285,19 @@ def plan(db, buyer_id, store_id, *, selection=None):
                 f"Delivery is not configured for {item['product_name']}. Store pickup may still be available"
             )
         profile = profiles.get(assignments.get(item["variant_id"]))
-        auto_category = False
         if profile is None:
             profile = next(
                 (
-                    p
-                    for p in parsed.profiles
-                    if (p.quantity_kind, p.base_unit)
+                    profiles[ident]
+                    for ident in parsed.default_profile_ids
+                    if (profiles[ident].quantity_kind, profiles[ident].base_unit)
                     == (product.quantity_kind, product.base_unit)
                 ),
                 None,
             )
         if profile is None:
-            auto_category = not parsed.profiles
-            profile = _fallback_profile(
-                product,
-                category_id=parsed.profiles[0].category_id if parsed.profiles else 1,
+            reject(
+                f"Delivery packing is not configured for {item['product_name']}. Store pickup may still be available"
             )
         if (product.quantity_kind, product.base_unit) != (
             profile.quantity_kind,
@@ -305,9 +315,6 @@ def plan(db, buyer_id, store_id, *, selection=None):
             description=item["variant_name"],
             line_key=item["key"],
         )
-        if auto_category:
-            for parcel in item_parcels:
-                parcel["auto_category"] = True
         parcels.extend(item_parcels)
         lines.append(
             {

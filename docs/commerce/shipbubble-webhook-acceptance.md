@@ -1,5 +1,15 @@
 # Shipbubble callback acceptance
 
+## Current result — 6 December 2026
+
+Provider-origin sandbox callbacks now passed authenticated deployed intake (two
+HTTP 200s at 08:36 UTC), with unsigned rejection intact. Owner confirmed the saved
+Test Webhook URL. See [current evidence](../implementation/evidence/shipbubble-signed-intake-2026-12-06.md).
+The missing-signature observations below are historical. Known deployed order →
+canonical refresh → delivery notification/receipt and physical/live acceptance
+remain separate; unmatched fresh labels belong to the isolated acceptance DB.
+
+
 Updated 2 December 2026. Booking, canonical recovery and periodic tracking are
 implemented. Provider-origin signed callback acceptance remains separate.
 
@@ -95,7 +105,4 @@ chain. Periodic canonical polling continues as the implemented recovery path.
 
 ## Current portal setting
 
-The owner subsequently checked the portal and reports no webhook URL currently
-visible. Treat that current setting as unset/unconfirmed; the historical requests
-above do not prove a saved setting today. Verify the account and Test/Live tab
-before configuring the existing callback URL. No dashboard mutation was performed.
+On 6 December the owner confirmed the Test Webhook URL is saved, and the two provider-origin sends were accepted by the deployed receiver. No dashboard mutation was performed by the agent. Verify Live configuration separately before live acceptance.

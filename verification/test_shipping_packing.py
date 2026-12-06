@@ -61,7 +61,7 @@ def test_fractional_content_does_not_become_capacity():
 
 def test_split_keeps_exact_money_and_quantity_and_rounds_weight_up():
     parcels = packing.split(
-        profile(content_weight_kg_per_base="0.111111"),
+        profile(base_unit="litre", content_weight_kg_per_base="0.111111"),
         Decimal("27.5"),
         100001,
         name="Rice",
@@ -120,11 +120,26 @@ def test_backend_rate_choice_does_not_invent_unknown_transit():
 
 
 @pytest.mark.integration
-def test_real_cart_quote_freezes_parcels_address_and_current_amounts(shipping, catalog):
+@pytest.mark.parametrize(
+    "assignment_mode",
+    [
+        "explicit",
+        "default",
+        "override",
+        "unconfirmed",
+        "missing",
+        "bad_weight",
+        "bad_category",
+    ],
+)
+def test_real_cart_quote_freezes_parcels_address_and_current_amounts(
+    shipping, catalog, assignment_mode
+):
     factory, actor, cfg = shipping
     store_id = catalog[2]
     product, variant, unit = seeded(catalog)
-    p = profile()
+    p = profile(category_id=999 if assignment_mode == "bad_category" else 1)
+    other = profile(name="Unrelated kg default")
     address = {
         "recipient": "Synthetic Buyer",
         "phone": "08030000001",
@@ -150,10 +165,22 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(shipping, c
                 packing.Update(
                     expected_revision=0,
                     origin=address,
-                    profiles=[p],
+                    profiles=[]
+                    if assignment_mode == "missing"
+                    else [p, other]
+                    if assignment_mode == "override"
+                    else [p],
                     assignments=[
                         packing.Assignment(variant_id=variant, profile_id=p.id)
-                    ],
+                    ]
+                    if assignment_mode
+                    in {"explicit", "override", "bad_weight", "bad_category"}
+                    else [],
+                    default_profile_ids=[p.id]
+                    if assignment_mode == "default"
+                    else [other.id]
+                    if assignment_mode == "override"
+                    else [],
                 ),
             )
             cart_service.put_item(
@@ -167,10 +194,25 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(shipping, c
                     expected_revision=0,
                 ),
             )
+        if assignment_mode == "bad_weight":
+            from api.modules.shipping.models import ShippingStoreSettings
+
+            with factory.begin() as db:
+                row = db.get(ShippingStoreSettings, store_id)
+                saved = json.loads(json.dumps(row.config))
+                saved["profiles"][0]["content_weight_kg_per_base"] = "0.5"
+                row.config = saved
         api = API()
         command = schemas.CheckoutRates(
             client_id=uuid4(), store_id=store_id, address=address
         )
+        if assignment_mode in {"unconfirmed", "missing", "bad_weight", "bad_category"}:
+            with pytest.raises(HTTPException) as failure:
+                asyncio.run(
+                    service.checkout_rates(factory, actor, command, cfg, adapter=api)
+                )
+            assert failure.value.status_code in {409, 422}
+            return
         result = asyncio.run(
             service.checkout_rates(factory, actor, command, cfg, adapter=api)
         )
@@ -184,6 +226,11 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(shipping, c
             from api.modules.shipping.models import ShippingOperation
 
             op = db.get(ShippingOperation, UUID(result["id"]))
+            frozen = json.loads(
+                crypto.open_text(op.encrypted_request, service.aad(op, "request"), cfg)
+            )["packing"]
+            assert frozen["lines"][0]["shipping"]["profile"]["id"] == str(p.id)
+            assert frozen["parcels"][0]["category_id"] == p.category_id
             response = json.loads(
                 crypto.open_text(
                     op.encrypted_response, service.aad(op, "response"), cfg
@@ -772,3 +819,33 @@ def test_paid_service_selection_reserves_budget_for_every_parcel():
     assert [o["option_id"] for o in selected] == ["fast", "standard"]
     assert sum(o["wallet_debit_minor"] for o in selected) == 1200
     assert select_paid_rates([options, options], 799, cfg) is None
+
+
+def test_mass_content_weight_cannot_be_guessed_or_underdeclared():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="mass base unit"):
+        profile(content_weight_kg_per_base="0.5")
+    parcel = packing.split(
+        profile(),
+        Decimal(10),
+        100000,
+        name="Rice",
+        description="10 kg",
+        line_key="rice",
+    )[0]
+    assert parcel["package_items"][0]["unit_weight_kg"] == "10.050"
+
+
+def test_defaults_must_be_explicit_unique_and_reference_saved_profiles():
+    from pydantic import ValidationError
+
+    p, other = profile(), profile(name="Another kg pack")
+    assert packing.Settings(profiles=[p]).default_profile_ids == []
+    assert packing.Settings(
+        profiles=[p], default_profile_ids=[p.id]
+    ).default_profile_ids == [p.id]
+    with pytest.raises(ValidationError, match="one default"):
+        packing.Settings(profiles=[p, other], default_profile_ids=[p.id, other.id])
+    with pytest.raises(ValidationError, match="saved default"):
+        packing.Settings(profiles=[p], default_profile_ids=[uuid4()])

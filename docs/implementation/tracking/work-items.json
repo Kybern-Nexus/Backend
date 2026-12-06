@@ -112,9 +112,11 @@
         "E-T02-002",
         "E-T02-003",
         "E-T02-004",
-        "E-T02-005"
+        "E-T02-005",
+        "E-T02-020",
+        "E-T02-021"
       ],
-      "next_action": "Actual scheduled future whole-order cancellation and replay passed sandbox acceptance (E-T02-017); shipping-charge return and live behavior remain unverified. Canonical collection and owned waybills/manifests have local evidence (E-T02-015). Obtain exact rider OTP/POD, processed/collected/partial-order stop/return/cost contracts; verify current Test/Live portal URL and signed provider-origin callbacks. Preserve fixed buyer fees and separate buyer-receipt/Payluk authority. Physical serviceability, usable waybills, funding and delivery acceptance remain required."
+      "next_action": "Owner confirmed Test Webhook URL saved; actual provider-origin signed sandbox intake passed 6 December (E-T02-021), superseding the earlier missing-signature blocker for this run. Confirm deployed known-order callback/read/receipt flow and physical/live nationwide pickup, waybill and delivery. Rider OTP/POD is deferred with interim explicit buyer receipt policy approved. Remaining processed/collected/partial stop/return costs and actual shipping-charge refund acceptance require provider/operational evidence; fixed buyer fees remain protected."
     },
     {
       "id": "DEC-04",
@@ -1897,7 +1899,9 @@
         "E-T02-016",
         "E-T02-017",
         "E-T02-018",
-        "E-T02-019"
+        "E-T02-019",
+        "E-T02-020",
+        "E-T02-021"
       ],
       "implementation_refs": [
         "api/modules/commerce/shipment_models.py",
@@ -1988,10 +1992,13 @@
         "docs/implementation/evidence/shipping-tracking-merge-2026-12-06.md",
         "api/modules/shipping/contacts.py",
         "verification/test_shipping_contacts.py",
-        "frontend:e2e/review-fixes.spec.ts"
+        "frontend:e2e/review-fixes.spec.ts",
+        "docs/implementation/evidence/packing-defaults-2026-12-06.md",
+        "docs/implementation/evidence/shipbubble-signed-intake-2026-12-06.md",
+        "frontend:e2e/shipping-packing.spec.ts"
       ],
-      "blocker": "Courier-delivered buyer notification, explicit receipt/dispute and no-local-release-clock policy are implemented and locally verified (E-T02-018); deployed acceptance remains pending. Rider OTP/POD is deferred pending Shipbubble confirmation and is not a prerequisite for the interim buyer receipt flow. Other remaining gates: signed provider callbacks/current portal setup, physical/live courier and waybill acceptance, shipping charge refunds/fees, and processed/partial/collected stop/return contracts. Payluk notification-first seller request contract remains with T-03.",
-      "next_action": "Latest incoming parcel milestone/contact work merged and corrected with 48 backend and 10 desktop/mobile checks plus types/lint (E-T02-019). Carrier-delivered buyer receipt/dispute remains locally verified (E-T02-018). Deploy t02g20261206 before API/workers/frontend and confirm deployed notifications/receipt. Payluk notification-first release API, signed Shipbubble callbacks and physical/live acceptance remain outstanding; rider OTP/POD deferred pending provider confirmation. Earlier packing-default review findings remain open.",
+      "blocker": "Interim buyer receipt flow and confirmed packing/defaults locally verified; signed provider sandbox intake now verified. Remaining: deployed known-order lifecycle correlation, physical/live courier and waybill acceptance, shipping-charge refund/fee settlement and processed/partial/collected stop/return contracts. Rider OTP/POD deferred pending Shipbubble confirmation; it does not gate the interim explicit buyer receipt flow. Payluk notification-first seller request contract remains with T-03.",
+      "next_action": "Packing accuracy/default selection fixed and locally verified: 67 backend and 6 desktop/mobile checks (E-T02-020). Deploy backend/frontend together, then merchants must confirm actual packing/defaults for new delivery. Provider-origin signed sandbox intake now passed with EC2 logs/report (E-T02-021); current Test URL saved, two earlier matched intakes and no overdue reads observed. Next correlate a deployed known-order callback to canonical refresh and buyer receipt/notification; perform physical/live pickup, waybill and delivery acceptance, plus unresolved carrier return/cancellation cost checks.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2059,7 +2066,8 @@
         "E-T03-007",
         "E-T03-008",
         "E-T03-009",
-        "E-T03-010"
+        "E-T03-010",
+        "E-T03-011"
       ],
       "implementation_refs": [
         "api/modules/commerce/receipt_models.py",
@@ -2135,10 +2143,11 @@
         "docs/implementation/evidence/carrier-delivery-receipt-2026-12-06.md",
         "docs/commerce/carrier-delivery-receipt-policy.md",
         "verification/test_carrier_delivery_receipt.py",
-        "api/v1/database/migrations/versions/t02g20261206_carrier_delivery_review.py"
+        "api/v1/database/migrations/versions/t02g20261206_carrier_delivery_review.py",
+        "docs/commerce/payluk-release-contract-follow-up-2026-12-06.md"
       ],
       "blocker": "Revised release/waiver paths need application implementation/alignment and executed acceptance; failed/reversed withdrawal gross restoration has scoped local evidence in C-02, with provider exercise still pending. Item-dispute and payout/refund capabilities are owner-confirmed; do not retain them as unanswered provider questions. Physical delivery/partial handover and operational dependencies remain with T-02/DEC-03/DEC-06.",
-      "next_action": "6 December courier delivery review policy implemented; 87 backend, 10 desktop/mobile browser, 41 frontend unit, TypeScript/lint and isolated migration checks passed. Courier delivered is separate from verified handover and enables buyer receipt/dispute with no local release clock. Apply t02g20261206 before API/workers/frontend and confirm deployed notification/receipt flow. Payluk notification-first seller-request API and Shipbubble signed callback/OTP/POD/physical acceptance remain outstanding.",
+      "next_action": "Current Payluk index/claim documentation rechecked 6 December (E-T03-011): claim-funds still closes escrow after a paid delivery-window interval; notification-first seller request/timestamp contract remains undocumented. Obtain that exact contract and test it; never use claim GET as a discovery read or invent a local timer. Explicit buyer receipt flow remains locally verified. Continue provider acceptance and revised waiver/refund work separately.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3134,7 +3143,7 @@
         "frontend:e2e/review-fixes.spec.ts"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "6 December courier-delivery receipt amendment implemented and locally verified (E-T02-018); deploy t02g20261206 plus API/workers/frontend, then confirm buyer notification, receipt and dispute flow. Payluk notification-first seller request and physical/live provider acceptance remain open. The earlier December review fixes remain recorded in E-R01-008; other packing/default review findings remain open. Git history is unchanged per owner instruction.",
+      "next_action": "Packing defaults and physical mass/category checks now fixed with 67 backend / 6 browser checks (E-T02-020). Actual provider-origin signed Shipbubble sandbox intake accepted (E-T02-021); no missing-signature bypass or remaining blocker for that tested boundary. Deploy packing changes and confirm full deployed known-order delivery lifecycle. Payluk notification-first release contract, physical/live provider acceptance and other existing launch gates remain open. Git history is unchanged.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7373,6 +7382,52 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/shipping-tracking-merge-2026-12-06.md"
+      ]
+    },
+    {
+      "id": "E-T02-020",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-06T08:46:59.981168+00:00",
+      "revision": "Working tree after Backend 0e50ae4 / Frontend 4351de6; packing and provider acceptance follow-up",
+      "environment": "Isolated backend_verify PostgreSQL/Redis and Chromium desktop/mobile; synthetic HTTP, no provider financial I/O",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_shipping_packing.py verification/test_shipping_contacts.py verification/test_carrier_delivery_receipt.py verification/test_shipping_tracking.py --tb=short",
+        "node_modules/.bin/tsc --noEmit --incremental false",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node_modules/.bin/playwright test --config playwright.controls.config.ts e2e/shipping-packing.spec.ts"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/packing-defaults-2026-12-06.md"
+      ]
+    },
+    {
+      "id": "E-T02-021",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-06T08:46:59.981168+00:00",
+      "revision": "Working tree after Backend 0e50ae4 / Frontend 4351de6; packing and provider acceptance follow-up",
+      "environment": "Actual Shipbubble sandbox simulator to deployed EC2 API; owner-provided receiver logs and aggregate report; independent signed/unsigned controls",
+      "commands": [
+        "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m verification.shipbubble_acceptance simulate",
+        "docker compose --env-file .env.integration -f compose.integration.yaml exec -T api venv/bin/python -m api.modules.shipping.report"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/shipbubble-signed-intake-2026-12-06.md"
+      ]
+    },
+    {
+      "id": "E-T03-011",
+      "task_id": "T-03",
+      "recorded_at": "2026-12-06T08:46:59.981168+00:00",
+      "revision": "Working tree after Backend 0e50ae4 / Frontend 4351de6; packing and provider acceptance follow-up",
+      "environment": "Read-only current official Payluk API index and claim endpoint documentation; no financial provider API call",
+      "commands": [
+        "Read https://docs.payluk.ng/llms.txt",
+        "Read https://docs.payluk.ng/api-reference/escrow/claim-funds.md"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/commerce/payluk-release-contract-follow-up-2026-12-06.md"
       ]
     }
   ],
