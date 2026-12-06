@@ -169,7 +169,7 @@ handling are external dependencies.
 | ID | Requirement |
 | --- | --- |
 | PAY-01 | Buyer payment remains held by the financial partner until release conditions are satisfied. Seller sees pending proceeds separately from available proceeds. |
-| PAY-02 | A buyer-held delivery/pickup code is provided at physical handover. Successful verification records handover; it does not approve quality, immediately release funds or by itself start the Payluk seller-claim notification window. |
+| PAY-02 | Store pickup uses a buyer-held handover code. Pending Shipbubble OTP/POD confirmation, canonical courier-delivered evidence for all paid parcels enables buyer receipt confirmation or dispute and a buyer notification; it is not code-verified handover, buyer receipt or release authority. Seller-initiated Payluk notice starts its 24-hour response period only after provider confirmation, never from delivery alone. See [delivery review policy](../commerce/carrier-delivery-receipt-policy.md). |
 | PAY-03 | Explicit buyer receipt confirmation releases applicable undisputed proceeds. Otherwise a seller requests release for a delivered order; Payluk notifies the buyer and applies its 24-hour no-confirmation/no-dispute process. No unconditional local release solely from a delivery timestamp. |
 | PAY-04 | Expected arrival alone, seller-marked delivery alone, or pickup readiness alone cannot start the release clock. |
 | PAY-05 | Holds, release, disputes, and refunds operate at item/quantity level. Unaffected items follow their normal release schedule. |

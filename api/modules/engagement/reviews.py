@@ -3,15 +3,18 @@
 import re
 from decimal import Decimal
 from uuid import UUID
+
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from api.modules.commerce.order_models import CheckoutOrder
-from api.modules.commerce.ledger_models import LedgerItem
-from api.modules.commerce.receipts import handover
+
 from api.modules.commerce.fulfilment_scope import plan
+from api.modules.commerce.ledger_models import LedgerItem
+from api.modules.commerce.order_models import CheckoutOrder
+from api.modules.commerce.receipts import receipt_evidence
 from api.v1.app.store.models.store_model import Store
+
 from .review_models import Review, ReviewComment, ReviewReport
 
 
@@ -48,7 +51,7 @@ def eligible(db, user, order_id):
     )
     if not order:
         raise HTTPException(404, "Purchase unavailable")
-    if not handover(db, order.id):
+    if not receipt_evidence(db, order.id):
         raise HTTPException(
             409,
             "Verified delivery or pickup is required before reviewing this purchase",

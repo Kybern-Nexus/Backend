@@ -1,5 +1,9 @@
 # Courier booking, collection and buyer handover
 
+Current policy: [6 December delivery review amendment](carrier-delivery-receipt-policy.md).
+Earlier handover-only delivery restrictions and three-day Payluk release guidance
+below are historical where they conflict with that amendment.
+
 Updated 2 December 2026 following the owner's dispatch/handover review. MartsPlaza
 arranges delivery through Shipbubble; the selected courier physically transports
 the parcels. Store pickup remains a distinct merchant-to-buyer flow.

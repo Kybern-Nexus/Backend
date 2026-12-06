@@ -4,19 +4,23 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from fractions import Fraction
-from typing import Protocol, Annotated, Literal
+from typing import Annotated, Literal, Protocol
 from uuid import UUID, uuid4
-from pydantic import BaseModel, ConfigDict, Field, AwareDatetime, field_validator
-from sqlalchemy import select, func, text as sql
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import func, select
+from sqlalchemy import text as sql
+
 from api.infrastructure.jobs.models import utcnow
+from api.modules.catalog.models import CatalogProduct
 from api.modules.catalog.observability import observed
 from api.modules.catalog.precision import MAX_MONEY, decimal_quantity, text
-from api.modules.catalog.models import CatalogProduct
-from . import ledger, shipments, receipts
+
+from . import ledger, receipts, shipments
+from .execution_models import ItemRelease, ItemReleaseReceipt
 from .ledger_models import LedgerItem
 from .order_models import CheckoutOrder
 from .receipt_models import ReceiptConfirmation, ReceiptItem
-from .execution_models import ItemRelease, ItemReleaseReceipt
 from .service import reject
 
 
@@ -96,11 +100,11 @@ def position(db, item_id):
 
 def eligible_money(db, item, quantity):
     from . import cancellations, disputes
-    from .dispute_models import DisputeItem
-    from .cancellation_models import CancellationItem
     from .after_sales_models import AfterSaleSettlement
     from .after_sales_settlement import retired, seller_deductions
     from .allocation import cumulative_eligible_proceeds
+    from .cancellation_models import CancellationItem
+    from .dispute_models import DisputeItem
 
     cancelled = cancellations.held_quantity(db, item.id)
     disputed = disputes.held_quantity(db, item.id)
@@ -168,7 +172,7 @@ def eligible_money(db, item, quantity):
 def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
     now = now or utcnow()
     tracking = shipments.view(db, order, now=now)
-    proof = receipts.handover(db, order.id)
+    proof = receipts.receipt_evidence(db, order.id)
     blockers = []
     from .payouts import unresolved_store
 
@@ -243,13 +247,15 @@ def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
             from .payment_models import PaymentAttempt
 
             attempt = db.get(PaymentAttempt, item.attempt_id)
-            if attempt and attempt.provider == "payluk":
+            if (proof and proof.kind == "carrier_delivered") or (
+                attempt and attempt.provider == "payluk"
+            ):
                 # Payluk silence release requires a separate seller request and
                 # provider notice/claim evidence, never the old local timer.
                 cap = conf
             else:
                 cap = due if now >= proof.occurred_at + timedelta(days=3) else conf
-    old, epoch = position(db, item.id)
+    old, _epoch = position(db, item.id)
     from .disputes import held_quantity as disputed_quantity
 
     disputed = disputed_quantity(db, item.id)
@@ -334,7 +340,7 @@ def apply(db, fact: TrustedRelease, source: CoverageSource | None = None, *, now
         db.flush()
         return old_operation
     scope = shipments.paid_scope(db, order)
-    proof = receipts.handover(db, order.id)
+    proof = receipts.receipt_evidence(db, order.id)
     if (
         not scope
         or scope[0].provider != fact.provider

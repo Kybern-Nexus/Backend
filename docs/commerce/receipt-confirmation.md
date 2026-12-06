@@ -1,5 +1,9 @@
 # T-03 receipt confirmation and release-review foundation
 
+Current policy: [6 December delivery review amendment](carrier-delivery-receipt-policy.md).
+Earlier handover-only delivery restrictions and three-day Payluk release guidance
+below are historical where they conflict with that amendment.
+
 First implementation slice, 2026-10-27. T-03 remains in progress: this does not
 activate partner release, earned commission, bank payouts or withdrawals.
 

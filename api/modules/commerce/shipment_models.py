@@ -1,19 +1,21 @@
 """Frozen paid-order fulfilment scope and append-only seller-reported activity."""
 
 from uuid import uuid4
+
 from sqlalchemy import (
+    CheckConstraint,
     Column,
-    String,
-    ForeignKey,
     DateTime,
+    ForeignKey,
+    Index,
     Integer,
     Numeric,
+    String,
     UniqueConstraint,
-    CheckConstraint,
-    Index,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
 from api.v1.database.db import Base
 
 
@@ -151,7 +153,7 @@ class LifecycleEvent(Base):
             ),
         ),
         CheckConstraint(
-            "kind IN ('ready','notice','extension_proposed','extension_accepted','extension_declined','cancel_requested','code_issued','handover_verified')",
+            "kind IN ('ready','notice','extension_proposed','extension_accepted','extension_declined','cancel_requested','code_issued','handover_verified','carrier_delivered')",
             name="ck_fulfilment_lifecycle_kind",
         ),
     )

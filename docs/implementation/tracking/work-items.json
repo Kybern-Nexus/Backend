@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-12-05",
+  "last_updated": "2026-12-06",
   "current_focus": "R-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
@@ -1895,7 +1895,8 @@
         "E-T02-014",
         "E-T02-015",
         "E-T02-016",
-        "E-T02-017"
+        "E-T02-017",
+        "E-T02-018"
       ],
       "implementation_refs": [
         "api/modules/commerce/shipment_models.py",
@@ -1978,10 +1979,14 @@
         "api/v1/database/migrations/versions/t02k20261202_courier_cancellations.py",
         "verification/test_courier_cancellation.py",
         "docs/implementation/evidence/courier-scheduled-cancellation-2026-12-02.md",
-        "docs/implementation/evidence/shipbubble-sandbox-cancellation-2026-12-02.md"
+        "docs/implementation/evidence/shipbubble-sandbox-cancellation-2026-12-02.md",
+        "docs/implementation/evidence/carrier-delivery-receipt-2026-12-06.md",
+        "docs/commerce/carrier-delivery-receipt-policy.md",
+        "verification/test_carrier_delivery_receipt.py",
+        "api/v1/database/migrations/versions/t02g20261206_carrier_delivery_review.py"
       ],
-      "blocker": "Scheduled future whole-order cancellation and no-write replay are now actual sandbox-verified (E-T02-017). Remaining delivery gates: actual shipping-charge return/fee settlement; processed/collected/partial-order stop/return contracts; usable courier waybill and physical pickup; rider OTP/recipient proof; signed provider-origin callbacks and current portal setup; physical/live nationwide acceptance. Canonical collection, private waybills/manifests and refund holds remain locally verified; no carrier status or cancellation establishes buyer handover or Payluk release.",
-      "next_action": "E-T02-017 exercised fresh actual Shipbubble sandbox checkout quotes and two labels (87380 kobo total), confirmed both scheduled cancellations by independent lookup, and replayed with outbound cancel attempts unchanged at two. Courier refund hold cleared; no actual payment, shipping-charge return, signed callback or waybill PDF was verified. Fixed the canceled-order display discovered in this run: retain both bound original parcels, show canceled instead of review, keep collection/booking/OTP disabled. 37 backend and 40 desktop/mobile browser checks plus types/lint/security passed. Next needs provider reply for recipient OTP/POD, unsigned callbacks, processed/partial/collected stops/returns and costs; validate physical/live pickup, waybills and routes. Keep the accepted Payluk/store-pickup journey separate.",
+      "blocker": "Courier-delivered buyer notification, explicit receipt/dispute and no-local-release-clock policy are implemented and locally verified (E-T02-018); deployed acceptance remains pending. Rider OTP/POD is deferred pending Shipbubble confirmation and is not a prerequisite for the interim buyer receipt flow. Other remaining gates: signed provider callbacks/current portal setup, physical/live courier and waybill acceptance, shipping charge refunds/fees, and processed/partial/collected stop/return contracts. Payluk notification-first seller request contract remains with T-03.",
+      "next_action": "6 December courier delivery review policy implemented; 87 backend, 10 desktop/mobile browser, 41 frontend unit, TypeScript/lint and isolated migration checks passed. Courier delivered is separate from verified handover and enables buyer receipt/dispute with no local release clock. Apply t02g20261206 before API/workers/frontend and confirm deployed notification/receipt flow. Payluk notification-first seller-request API and Shipbubble signed callback/OTP/POD/physical acceptance remain outstanding.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -2121,10 +2126,14 @@
         "docs/implementation/evidence/payluk-bank-policy-review-2026-11-24.md",
         "api/infrastructure/payluk_seller_bank.py",
         "../Frontend/components/seller/MerchantVerification.tsx",
-        "../Frontend/components/seller/MerchantBankSetup.tsx"
+        "../Frontend/components/seller/MerchantBankSetup.tsx",
+        "docs/implementation/evidence/carrier-delivery-receipt-2026-12-06.md",
+        "docs/commerce/carrier-delivery-receipt-policy.md",
+        "verification/test_carrier_delivery_receipt.py",
+        "api/v1/database/migrations/versions/t02g20261206_carrier_delivery_review.py"
       ],
       "blocker": "Revised release/waiver paths need application implementation/alignment and executed acceptance; failed/reversed withdrawal gross restoration has scoped local evidence in C-02, with provider exercise still pending. Item-dispute and payout/refund capabilities are owner-confirmed; do not retain them as unanswered provider questions. Physical delivery/partial handover and operational dependencies remain with T-02/DEC-03/DEC-06.",
-      "next_action": "Keep existing full-standard release, bank-only eligibility, exact payout quote/consent and read-only recovery evidence. Implement the approved seller-requested Payluk buyer-notice/24-hour path and single-escrow item isolation, plus actual local commission/waiver cash effects. Native waiver is not supplied; the remediation is our work. Verify changed canonical claim/credit outcomes and perform provider-backed failure/reversal acceptance for the locally tested gross restoration. Old three-day acceptance is retained as superseded history, not current proof.",
+      "next_action": "6 December courier delivery review policy implemented; 87 backend, 10 desktop/mobile browser, 41 frontend unit, TypeScript/lint and isolated migration checks passed. Courier delivered is separate from verified handover and enables buyer receipt/dispute with no local release clock. Apply t02g20261206 before API/workers/frontend and confirm deployed notification/receipt flow. Payluk notification-first seller-request API and Shipbubble signed callback/OTP/POD/physical acceptance remain outstanding.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3120,7 +3129,7 @@
         "frontend:e2e/review-fixes.spec.ts"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "Seven December review code fixes implemented and validated (E-R01-008): stable unique store slugs, order-reference actions/reviews, shared selection/feedback, merchant read state and atomic cursors. Deploy backend migration d02s20261205 before frontend, then confirm deployed flows. Credential rotation/history cleanup remain under R-03; existing live provider, operational and Marts language acceptance gates remain open.",
+      "next_action": "6 December courier-delivery receipt amendment implemented and locally verified (E-T02-018); deploy t02g20261206 plus API/workers/frontend, then confirm buyer notification, receipt and dispute flow. Payluk notification-first seller request and physical/live provider acceptance remain open. The earlier December review fixes remain recorded in E-R01-008; other packing/default review findings remain open. Git history is unchanged per owner instruction.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7326,6 +7335,23 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/december-review-fixes-2026-12-05.md"
+      ]
+    },
+    {
+      "id": "E-T02-018",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-06T08:12:30.409811+00:00",
+      "revision": "Working tree after Backend 3e420e6 / Frontend b23d132; owner-approved carrier delivery review amendment",
+      "environment": "Isolated backend_verify PostgreSQL/Redis, migration round trip, real Chromium desktop/mobile component fixture with synthetic HTTP; no external provider I/O or deployment",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_carrier_delivery_receipt.py verification/test_courier_pickup.py verification/test_receipt_confirmation.py verification/test_guarded_item_release.py verification/test_purchase_reviews.py verification/test_order_notifications.py --tb=short",
+        "node_modules/.bin/tsc --noEmit --incremental false",
+        "npm test",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node_modules/.bin/playwright test --config playwright.controls.config.ts e2e/courier-collection.spec.ts"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/carrier-delivery-receipt-2026-12-06.md"
       ]
     }
   ],

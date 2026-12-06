@@ -10,20 +10,23 @@ import secrets
 from datetime import datetime, timedelta
 from typing import Annotated
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field, AwareDatetime
-from sqlalchemy import select, func
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
+
 from api.infrastructure.jobs.models import utcnow
-from api.v1.utils.config import settings
 from api.modules.catalog.observability import observed
+from api.v1.utils.config import settings
+
 from .ledger import digest
 from .order_models import CheckoutOrder
-from .shipment_models import (
-    OrderFulfilment,
-    FulfilmentControl,
-    LifecycleEvent,
-    FulfilmentEvent,
-)
 from .service import reject
+from .shipment_models import (
+    FulfilmentControl,
+    FulfilmentEvent,
+    LifecycleEvent,
+    OrderFulfilment,
+)
 
 
 class Command(BaseModel):
@@ -60,7 +63,7 @@ def snapshot(db, order, row, *, now=None):
     now = now or utcnow()
     history = events(db, order.id)
     control = db.get(FulfilmentControl, order.id)
-    ready = notice = handover = None
+    ready = notice = handover = delivery = None
     extension = None
     effective = row.action_due_at
     cancelled = False
@@ -83,6 +86,8 @@ def snapshot(db, order, row, *, now=None):
                 effective = datetime.fromisoformat(event.data["until"])
         elif event.kind == "cancel_requested":
             cancelled = True
+        elif event.kind == "carrier_delivered":
+            delivery = event.occurred_at
         elif event.kind == "handover_verified":
             handover = event.occurred_at
     if (
@@ -100,7 +105,9 @@ def snapshot(db, order, row, *, now=None):
     overdue = bool(deadline_applies and effective <= now)
     from .receipts import uses_provider_release_request
 
-    local_release_clock = bool(handover) and not uses_provider_release_request(db, order.id)
+    local_release_clock = bool(handover) and not uses_provider_release_request(
+        db, order.id
+    )
     return {
         "lifecycle_revision": control.revision if control else 0,
         "pickup_ready_at": ready,
@@ -118,8 +125,12 @@ def snapshot(db, order, row, *, now=None):
         "cancellation_requested": cancelled,
         "refund_execution_pending": cancelled,
         "handover_verified": bool(handover),
+        "carrier_delivery_reported": bool(delivery),
+        "carrier_delivered_at": delivery,
         "handover_at": handover,
-        "confirmation_due_at": handover + timedelta(days=3) if local_release_clock else None,
+        "confirmation_due_at": handover + timedelta(days=3)
+        if local_release_clock
+        else None,
         "release_clock_started": local_release_clock,
         "deadline_missed": overdue,
         "buyer_decision_required": not cancelled
@@ -129,7 +140,9 @@ def snapshot(db, order, row, *, now=None):
             {
                 "kind": e.kind,
                 "occurred_at": e.occurred_at,
-                "source": "buyer_confirmed"
+                "source": "carrier_reported"
+                if e.kind == "carrier_delivered"
+                else "buyer_confirmed"
                 if e.kind
                 in {
                     "notice",
@@ -258,7 +271,9 @@ def perform(db, user, order_id, kind, command, *, merchant=False, now=None):
             "Pickup codes and collection are available only during the store’s listed opening hours."
         )
     if row.method == "delivery" and kind in {"code", "handover"}:
-        reject("Courier delivery handover requires an integrated rider verification channel")
+        reject(
+            "Courier delivery handover requires an integrated rider verification channel"
+        )
     allowed = tracked["actions" if merchant else "buyer_actions"]
     action = {
         "extension_proposed": "extension",

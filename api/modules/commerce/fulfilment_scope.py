@@ -19,10 +19,10 @@ def plan(db, order, *, now=None):
     from . import cancellations
     from .after_sales_models import RefundOperation
     from .after_sales_settlement import retired
-    from .receipts import handover
+    from .receipts import receipt_evidence
     from .shipment_models import OrderFulfilment
 
-    proof = handover(db, order.id)
+    proof = receipt_evidence(db, order.id)
     physical = db.get(OrderFulfilment, order.id)
     packed = (
         latest(db, order.id) if physical and physical.state == "dispatched" else None
@@ -86,7 +86,7 @@ def plan(db, order, *, now=None):
                 RefundOperation.state.in_(
                     [
                         "awaiting_confirmation",
-                    "prepared",
+                        "prepared",
                         "submitting",
                         "unknown",
                         "pending",
@@ -98,7 +98,10 @@ def plan(db, order, *, now=None):
         )
     )
     from api.modules.buyer_wallet.models import WalletRefund
-    if frozen is None and db.scalar(select(WalletRefund.id).where(WalletRefund.order_id == order.id).limit(1)):
+
+    if frozen is None and db.scalar(
+        select(WalletRefund.id).where(WalletRefund.order_id == order.id).limit(1)
+    ):
         refund_pending = True
     return {
         "refund_pending": refund_pending,

@@ -1,5 +1,7 @@
 # Launch commercial and refund policy — amended 26 November 2026
 
+6 December delivery amendment: [courier-delivered buyer review](../commerce/carrier-delivery-receipt-policy.md) enables explicit receipt/dispute without claiming rider-code verification. Delivery alone never starts Payluk’s 24-hour notification period or releases payment.
+
 ## Latest owner amendment — 26 November
 
 The [Payluk meeting record](../commerce/payluk-meeting-confirmations-2026-11-26.md)

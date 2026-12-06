@@ -1,5 +1,8 @@
 # T-02 fulfilment, deadline decisions and verified handover
 
+Current delivery/receipt/release rules: [6 December amendment](carrier-delivery-receipt-policy.md).
+The three-day Payluk release clock and delivery-code requirement below are superseded.
+
 Provider-independent implementation, 2026-10-27. Live GIGL and financial execution
 remain explicitly deferred; T-02 is not represented as fully launch-verified.
 

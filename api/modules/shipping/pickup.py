@@ -205,10 +205,14 @@ def reconcile(factory, ident, observation_id, config):
 
 
 def reconcile_delivery(factory, ident, observation_id, config):
-    """Bridge carrier-verified delivery to handover_verified without auto-releasing funds."""
+    """Record delivery evidence and notify the buyer; never acknowledge receipt."""
     from api.modules.commerce import fulfilment_scope
     from api.modules.commerce.order_models import CheckoutOrder
-    from api.modules.commerce.shipment_models import LifecycleEvent, OrderFulfilment
+    from api.modules.commerce.shipment_models import (
+        FulfilmentControl,
+        LifecycleEvent,
+        OrderFulfilment,
+    )
     from api.modules.notifications.order_updates import publish
 
     from . import collection
@@ -246,7 +250,7 @@ def reconcile_delivery(factory, ident, observation_id, config):
         if db.scalar(
             select(LifecycleEvent.id).where(
                 LifecycleEvent.order_id == order.id,
-                LifecycleEvent.kind == "handover_verified",
+                LifecycleEvent.kind.in_(["carrier_delivered", "handover_verified"]),
             )
         ):
             return "recorded"
@@ -263,7 +267,9 @@ def reconcile_delivery(factory, ident, observation_id, config):
                 or not fulfilment_scope.matches(db, order, planned)
             ):
                 return "not_ready"
-            if len(rows) != expected or any(not collection.usable(r, config) for r in rows):
+            if len(rows) != expected or any(
+                not collection.usable(r, config) for r in rows
+            ):
                 return "waiting_for_parcels"
             for r in rows:
                 r_latest = (
@@ -279,8 +285,20 @@ def reconcile_delivery(factory, ident, observation_id, config):
                     return "waiting_for_parcels"
         except (ValueError, TypeError, KeyError, service.HTTPException):
             return "review"
+        control = db.get(FulfilmentControl, order.id)
+        if control is None:
+            control = FulfilmentControl(
+                order_id=order.id, revision=0, failed_attempts=0
+            )
+            db.add(control)
+        control.revision += 1
         request = booking.payload(row, config)
         facts = {
+            "item_ids": list(planned["item_quantities"]),
+            "item_quantities": planned["item_quantities"],
+            "scope_version": planned["scope_version"],
+            "receipt_confirmed": False,
+            "funds_released": False,
             "source": "carrier_verified",
             "booking_id": str(row.id),
             "observation_id": str(observation.id),
@@ -291,7 +309,8 @@ def reconcile_delivery(factory, ident, observation_id, config):
         event = LifecycleEvent(
             order_id=order.id,
             client_id=uuid5(order.id, "carrier-delivery-observed"),
-            kind="handover_verified",
+            sequence=control.revision,
+            kind="carrier_delivered",
             fingerprint=digest(facts),
             data=facts,
             occurred_at=utcnow(),

@@ -35,7 +35,7 @@ class LocalCoverage:
         from .retention_models import RetentionAcceptance
 
         order = db.get(CheckoutOrder, item.order_id)
-        proof = receipts.handover(db, order.id)
+        proof = receipts.receipt_evidence(db, order.id)
         ids = [str(item.id), str(order.id), order.status]
         times = [item.created_at]
         timeline = []

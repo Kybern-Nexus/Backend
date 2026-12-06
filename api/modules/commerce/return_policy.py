@@ -39,7 +39,15 @@ def snapshot(db, store_id):
     )
     return {
         "revision": row.revision if row else 0,
-        "refund_fees": {"policy": "voluntary-refund-retained-fees-v2", "provider_rate_basis_points": 200, "standard_commission_basis_points": 500, "commission_retained_only_if_collected": True, "destination": "buyer_wallet", "bank_minimum_net_minor": 100000, "bank_fee_separate": True},
+        "refund_fees": {
+            "policy": "voluntary-refund-retained-fees-v2",
+            "provider_rate_basis_points": 200,
+            "standard_commission_basis_points": 500,
+            "commission_retained_only_if_collected": True,
+            "destination": "buyer_wallet",
+            "bank_minimum_net_minor": 100000,
+            "bank_fee_separate": True,
+        },
         "terms": row.terms if row else Terms().model_dump(),
         "fault_remedies_preserved": True,
         "opened_or_perishable_food_change_of_mind": False,
@@ -78,10 +86,10 @@ def update(db, user, body, *, now=None):
 
 
 def eligibility(db, order, *, now=None):
-    from .receipts import handover
+    from .receipts import receipt_evidence
 
     policy = order.snapshot.get("return_policy")
-    proof = handover(db, order.id)
+    proof = receipt_evidence(db, order.id)
     due = (
         proof.occurred_at + timedelta(days=policy["terms"]["window_days"])
         if proof and policy

@@ -3,23 +3,25 @@
 from datetime import timedelta
 from decimal import Decimal
 from fractions import Fraction
-from api.modules.catalog.models import CatalogProduct
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from sqlalchemy import select, func
-from api.infrastructure.jobs.models import utcnow, PersistedDeadline
+from sqlalchemy import func, select
+
 from api.infrastructure.jobs import service as jobs
-from api.modules.catalog.precision import decimal_quantity, text
+from api.infrastructure.jobs.models import PersistedDeadline, utcnow
+from api.modules.catalog.models import CatalogProduct
 from api.modules.catalog.observability import observed
+from api.modules.catalog.precision import decimal_quantity, text
+from api.v1.utils.config import settings
+
 from . import shipments
 from .ledger import digest
 from .ledger_models import LedgerItem
 from .order_models import CheckoutOrder
-from .shipment_models import LifecycleEvent
 from .receipt_models import ReceiptConfirmation, ReceiptItem, ReleaseReview
 from .service import reject
-
-from api.v1.utils.config import settings
+from .shipment_models import LifecycleEvent
 
 BLOCKERS = (
     ["dispute_workflow_unavailable"] if not settings.DISPUTE_COVERAGE_ENABLED else []
@@ -61,16 +63,38 @@ def handover(db, order_id):
     )
 
 
+def receipt_evidence(db, order_id):
+    """Code-verified handover or canonical courier delivery permits buyer review.
+
+    Carrier evidence is not buyer receipt, code verification or release authority.
+    The existing receipt foreign key references this immutable lifecycle evidence.
+    """
+    proof = handover(db, order_id)
+    return (
+        proof
+        if proof is not None
+        else db.scalar(
+            select(LifecycleEvent).where(
+                LifecycleEvent.order_id == order_id,
+                LifecycleEvent.kind == "carrier_delivered",
+            )
+        )
+    )
+
+
 def uses_provider_release_request(db, order_id):
     """Paid Payluk orders use provider notice/claim, not a local silence clock."""
     from .payment_models import PaymentAttempt
 
-    return db.scalar(
-        select(PaymentAttempt.id)
-        .join(LedgerItem, LedgerItem.attempt_id == PaymentAttempt.id)
-        .where(LedgerItem.order_id == order_id, PaymentAttempt.provider == "payluk")
-        .limit(1)
-    ) is not None
+    return (
+        db.scalar(
+            select(PaymentAttempt.id)
+            .join(LedgerItem, LedgerItem.attempt_id == PaymentAttempt.id)
+            .where(LedgerItem.order_id == order_id, PaymentAttempt.provider == "payluk")
+            .limit(1)
+        )
+        is not None
+    )
 
 
 def confirmed(db, item_id):
@@ -82,10 +106,10 @@ def confirmed(db, item_id):
 
 
 def remaining(db, item):
-    from . import disputes, cancellations
+    from . import cancellations, disputes
     from .after_sales_settlement import retired
 
-    proof = handover(db, item.order_id)
+    proof = receipt_evidence(db, item.order_id)
     handed = (
         Decimal(
             proof.data.get("item_quantities", {}).get(str(item.id), str(item.quantity))
@@ -107,7 +131,7 @@ def remaining(db, item):
 
 
 def summary(db, order, *, tracking=None):
-    proof = handover(db, order.id)
+    proof = receipt_evidence(db, order.id)
     tracking = tracking or shipments.view(db, order)
     available = bool(
         proof
@@ -132,9 +156,9 @@ def summary(db, order, *, tracking=None):
         ).all()
     )
     from .execution_models import ItemRelease
-    from .release_orchestration import COVERAGE_SOURCE, ADAPTERS
     from .payment_models import PaymentAttempt
     from .payouts import unresolved_store
+    from .release_orchestration import ADAPTERS, COVERAGE_SOURCE
 
     released = dict(
         db.execute(
@@ -152,10 +176,14 @@ def summary(db, order, *, tracking=None):
     if unresolved_store(db, order.store_id):
         blockers.append("financial_reconciliation_required")
     return {
-        "handover_verified": bool(proof),
+        "handover_verified": bool(proof and proof.kind == "handover_verified"),
+        "carrier_delivery_reported": bool(proof and proof.kind == "carrier_delivered"),
         "confirmation_due_at": (
             proof.occurred_at + timedelta(days=3)
-            if proof and attempt and attempt.provider != "payluk"
+            if proof
+            and proof.kind == "handover_verified"
+            and attempt
+            and attempt.provider != "payluk"
             else None
         ),
         "release_enabled": COVERAGE_SOURCE is not None
@@ -218,7 +246,7 @@ def review(db, order, source_id, cause, *, now=None):
     blockers = list(
         (summary(db, order, tracking=tracked) or {}).get("release_blockers", BLOCKERS)
     )
-    if not tracked or not tracked["handover_verified"]:
+    if not tracked or not receipt_evidence(db, order.id):
         blockers.append("handover_unverified")
     if not tracked or tracked["payment_blocked"]:
         blockers.append("payment_recovery_required")
@@ -264,14 +292,16 @@ def confirm(db, buyer_id, order_id, command, *, now=None):
             reject("This receipt confirmation changed")
         return old
     tracked = shipments.view(db, order, now=now)
-    proof = handover(db, order.id)
+    proof = receipt_evidence(db, order.id)
     if (
         not proof
         or not tracked
         or tracked["payment_blocked"]
         or tracked["cancellation_requested"]
     ):
-        reject("Verified handover and an unreconciled-payment-free order are required")
+        reject(
+            "Verified handover or courier-reported delivery and a reconciled payment are required"
+        )
     latest = db.scalar(
         select(func.max(ReceiptConfirmation.confirmed_at)).where(
             ReceiptConfirmation.order_id == order.id
@@ -290,7 +320,7 @@ def confirm(db, buyer_id, order_id, command, *, now=None):
     }
     for line in command.items:
         item = items.get(line.item_id)
-        if not item or str(item.id) not in proof.data["item_ids"]:
+        if not item or str(item.id) not in proof.data.get("item_ids", []):
             reject("Receipt item unavailable", 404)
         selection = item.terms["selection"]
         # Product quantity kind is immutable through catalog APIs. Conversion uses
@@ -348,10 +378,10 @@ def review_deadline(db, event, *, now=None):
     )
     if not order:
         return
-    proof = handover(db, order.id)
+    proof = receipt_evidence(db, order.id)
     if not proof or proof.id != proof_id:
         return
-    if uses_provider_release_request(db, order.id):
+    if proof.kind == "carrier_delivered" or uses_provider_release_request(db, order.id):
         # Previously persisted deadline events may still arrive after upgrade.
         return
     if now < proof.occurred_at + timedelta(days=3):

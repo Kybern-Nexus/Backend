@@ -2,8 +2,11 @@
 
 from uuid import UUID, uuid5
 
+from sqlalchemy import select
+
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import OutboxEvent
+from api.modules.commerce.ledger_models import LedgerItem
 from api.modules.commerce.order_models import CheckoutOrder
 from api.modules.commerce.receipt_models import ReceiptConfirmation
 from api.modules.commerce.shipment_models import (
@@ -31,6 +34,11 @@ EVENTS = {
         LifecycleEvent,
         "lifecycle_event_id",
         "handover_verified",
+    ),
+    "notifications.order_carrier_delivered": (
+        LifecycleEvent,
+        "lifecycle_event_id",
+        "carrier_delivered",
     ),
     "notifications.order_receipt_confirmed": (ReceiptConfirmation, "receipt_id", None),
 }
@@ -81,7 +89,7 @@ def context(db, event, now):
     if tracked["payment_blocked"] or tracked["cancellation_requested"]:
         return None
     buyer, merchant = order.buyer_id, store.owner_id
-    proof = receipts.handover(db, order.id)
+    proof = receipts.receipt_evidence(db, order.id)
     if event.event_type == "notifications.order_paid":
         if fulfilment.state != "preparing" or proof or not tracked["eligible_items"]:
             return None
@@ -119,6 +127,28 @@ def context(db, event, now):
         title, body = (
             "Order ready for pickup",
             "The merchant marked an order ready for pickup. Open the order to review the current collection details and acknowledge the notice. This notification does not acknowledge it for you.",
+        )
+    elif event.event_type == "notifications.order_carrier_delivered":
+        if (
+            not proof
+            or proof.id != record.id
+            or not any(
+                receipts.remaining(db, item) > 0
+                for item in db.scalars(
+                    select(LedgerItem).where(LedgerItem.order_id == order.id)
+                )
+            )
+        ):
+            return None
+        recipients = [buyer]
+        title, body = (
+            "Courier marked your order delivered",
+            (
+                "Please confirm the items you received or report a problem from your order. "
+                "If you do not respond, the seller may request payment release. Payluk will notify you "
+                "and allow 24 hours to confirm receipt or raise a dispute before releasing payment. "
+                "Courier delivery alone does not start this period or release payment."
+            ),
         )
     elif event.event_type == "notifications.order_handover_verified":
         if not proof or proof.id != record.id:
