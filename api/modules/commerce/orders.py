@@ -60,6 +60,9 @@ def _buyer_shipping_tracking(db, row):
                     "courier_status": info.get("courier_status"),
                     "shipment_status": info.get("shipment_status"),
                     "tracking_reference": info.get("tracking_reference"),
+                    "tracking_url": info.get("tracking_url"),
+                    "courier_phone": info.get("courier_phone"),
+                    "courier_email": info.get("courier_email"),
                     "checked_at": info.get("checked_at"),
                 }
             )

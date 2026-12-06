@@ -82,6 +82,28 @@ def view(row, config):
     )
     from .documents import waybill
 
+    source = data.get("source") if isinstance(data.get("source"), dict) else {}
+    courier_info = source.get("courier") if isinstance(source.get("courier"), dict) else {}
+    rider_info = source.get("rider_info") if isinstance(source.get("rider_info"), dict) else {}
+    raw_phone = rider_info.get("phone") or courier_info.get("phone")
+    courier_phone = (
+        raw_phone.strip()
+        if isinstance(raw_phone, str) and raw_phone.strip() and len(raw_phone.strip()) <= 40
+        else None
+    )
+    raw_email = courier_info.get("email")
+    courier_email = (
+        raw_email.strip()
+        if isinstance(raw_email, str) and "@" in raw_email and len(raw_email.strip()) <= 120
+        else None
+    )
+    raw_url = source.get("tracking_url")
+    tracking_url = (
+        raw_url.strip()
+        if isinstance(raw_url, str) and raw_url.strip().startswith("https://") and len(raw_url.strip()) <= 500
+        else None
+    )
+
     document = waybill(row, config)
     return {
         "waybill_path": f"/api/v1/commerce/shipping/bookings/{row.id}/waybill" if document else None,
@@ -92,6 +114,9 @@ def view(row, config):
         "option_id": str(row.option_id),
         "order_id": str(row.order_id) if row.order_id else None,
         "tracking_reference": tracking or None,
+        "tracking_url": tracking_url,
+        "courier_phone": courier_phone,
+        "courier_email": courier_email,
         "state": row.state,
         "environment": row.environment,
         "created_at": row.created_at,
