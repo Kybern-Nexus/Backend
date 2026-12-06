@@ -8,6 +8,8 @@ _URL_RE = re.compile(r"(https?://[^\s<>\"']+)")
 
 def _default_cta_label(subject: str, url: str) -> str:
     low = f"{subject} {url}".lower()
+    if "verify_receipt=" in low:
+        return "Verify receipt"
     if "/orders/" in low or "/seller/orders/" in low or "order" in low:
         return "View order on MartsPlaza"
     if "/messages" in low or "offer" in low or "conversation" in low:
