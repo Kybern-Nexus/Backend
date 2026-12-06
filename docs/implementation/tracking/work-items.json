@@ -1896,7 +1896,8 @@
         "E-T02-015",
         "E-T02-016",
         "E-T02-017",
-        "E-T02-018"
+        "E-T02-018",
+        "E-T02-019"
       ],
       "implementation_refs": [
         "api/modules/commerce/shipment_models.py",
@@ -1983,10 +1984,14 @@
         "docs/implementation/evidence/carrier-delivery-receipt-2026-12-06.md",
         "docs/commerce/carrier-delivery-receipt-policy.md",
         "verification/test_carrier_delivery_receipt.py",
-        "api/v1/database/migrations/versions/t02g20261206_carrier_delivery_review.py"
+        "api/v1/database/migrations/versions/t02g20261206_carrier_delivery_review.py",
+        "docs/implementation/evidence/shipping-tracking-merge-2026-12-06.md",
+        "api/modules/shipping/contacts.py",
+        "verification/test_shipping_contacts.py",
+        "frontend:e2e/review-fixes.spec.ts"
       ],
       "blocker": "Courier-delivered buyer notification, explicit receipt/dispute and no-local-release-clock policy are implemented and locally verified (E-T02-018); deployed acceptance remains pending. Rider OTP/POD is deferred pending Shipbubble confirmation and is not a prerequisite for the interim buyer receipt flow. Other remaining gates: signed provider callbacks/current portal setup, physical/live courier and waybill acceptance, shipping charge refunds/fees, and processed/partial/collected stop/return contracts. Payluk notification-first seller request contract remains with T-03.",
-      "next_action": "6 December courier delivery review policy implemented; 87 backend, 10 desktop/mobile browser, 41 frontend unit, TypeScript/lint and isolated migration checks passed. Courier delivered is separate from verified handover and enables buyer receipt/dispute with no local release clock. Apply t02g20261206 before API/workers/frontend and confirm deployed notification/receipt flow. Payluk notification-first seller-request API and Shipbubble signed callback/OTP/POD/physical acceptance remain outstanding.",
+      "next_action": "Latest incoming parcel milestone/contact work merged and corrected with 48 backend and 10 desktop/mobile checks plus types/lint (E-T02-019). Carrier-delivered buyer receipt/dispute remains locally verified (E-T02-018). Deploy t02g20261206 before API/workers/frontend and confirm deployed notifications/receipt. Payluk notification-first release API, signed Shipbubble callbacks and physical/live acceptance remain outstanding; rider OTP/POD deferred pending provider confirmation. Earlier packing-default review findings remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7352,6 +7357,22 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/carrier-delivery-receipt-2026-12-06.md"
+      ]
+    },
+    {
+      "id": "E-T02-019",
+      "task_id": "T-02",
+      "recorded_at": "2026-12-06T08:23:01.081472+00:00",
+      "revision": "Merged incoming Backend 39dfa91 / Frontend 7ec6d9c with carrier-delivery receipt amendment; validated contact navigation and accessible milestones",
+      "environment": "Isolated backend_verify PostgreSQL/Redis and locked frontend checkout; Chromium desktop/mobile with synthetic HTTP; no live provider I/O",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_shipping_contacts.py verification/test_shipping_booking.py verification/test_carrier_delivery_receipt.py --tb=short",
+        "node_modules/.bin/tsc --noEmit --incremental false",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node_modules/.bin/playwright test --config playwright.review.config.ts"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/shipping-tracking-merge-2026-12-06.md"
       ]
     }
   ],

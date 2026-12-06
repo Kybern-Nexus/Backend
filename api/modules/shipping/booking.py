@@ -80,33 +80,14 @@ def view(row, config):
         and 0 < len(tracking) <= 100
         else None
     )
+    from .contacts import details
     from .documents import waybill
-
-    source = data.get("source") if isinstance(data.get("source"), dict) else {}
-    courier_info = source.get("courier") if isinstance(source.get("courier"), dict) else {}
-    rider_info = source.get("rider_info") if isinstance(source.get("rider_info"), dict) else {}
-    raw_phone = rider_info.get("phone") or courier_info.get("phone")
-    courier_phone = (
-        raw_phone.strip()
-        if isinstance(raw_phone, str) and raw_phone.strip() and len(raw_phone.strip()) <= 40
-        else None
-    )
-    raw_email = courier_info.get("email")
-    courier_email = (
-        raw_email.strip()
-        if isinstance(raw_email, str) and "@" in raw_email and len(raw_email.strip()) <= 120
-        else None
-    )
-    raw_url = source.get("tracking_url")
-    tracking_url = (
-        raw_url.strip()
-        if isinstance(raw_url, str) and raw_url.strip().startswith("https://") and len(raw_url.strip()) <= 500
-        else None
-    )
 
     document = waybill(row, config)
     return {
-        "waybill_path": f"/api/v1/commerce/shipping/bookings/{row.id}/waybill" if document else None,
+        "waybill_path": f"/api/v1/commerce/shipping/bookings/{row.id}/waybill"
+        if document
+        else None,
         "courier_status": labels.get(status, "Status unavailable"),
         "shipment_status": status if status in labels else None,
         "id": str(row.id),
@@ -114,9 +95,7 @@ def view(row, config):
         "option_id": str(row.option_id),
         "order_id": str(row.order_id) if row.order_id else None,
         "tracking_reference": tracking or None,
-        "tracking_url": tracking_url,
-        "courier_phone": courier_phone,
-        "courier_email": courier_email,
+        **details(data.get("source")),
         "state": row.state,
         "environment": row.environment,
         "created_at": row.created_at,
@@ -254,9 +233,23 @@ async def book(factory, actor, quote_id, command, config, *, adapter=None):
         if command.order_id is not None:
             from api.modules.commerce.order_models import CheckoutOrder
 
-            order = db.get(CheckoutOrder, command.order_id, with_for_update=True, populate_existing=True)
-            if not order or not saved.get("paid_root") or saved["paid_root"] != ((order.snapshot.get("fulfilment") or {}).get("terms") or {}).get("shipping_quote_id"):
-                service.reject("Book this paid order using its saved MartsPlaza delivery plan")
+            order = db.get(
+                CheckoutOrder,
+                command.order_id,
+                with_for_update=True,
+                populate_existing=True,
+            )
+            if (
+                not order
+                or not saved.get("paid_root")
+                or saved["paid_root"]
+                != ((order.snapshot.get("fulfilment") or {}).get("terms") or {}).get(
+                    "shipping_quote_id"
+                )
+            ):
+                service.reject(
+                    "Book this paid order using its saved MartsPlaza delivery plan"
+                )
             if (
                 not order
                 or order.store_id != quote.store_id
@@ -265,15 +258,27 @@ async def book(factory, actor, quote_id, command, config, *, adapter=None):
             ):
                 service.reject("Order is unavailable for courier booking", 409)
             from .paid_parcels import preflight
+
             current = preflight(db, order)
-            from .paid_scope import validate_binding, delivery_budget
+            from .paid_scope import delivery_budget, validate_binding
+
             validate_binding(saved, current)
-            existing_bookings = list(db.scalars(select(Booking).where(Booking.order_id == order.id)))
+            existing_bookings = list(
+                db.scalars(select(Booking).where(Booking.order_id == order.id))
+            )
             if any(b.state not in {"submitted", "verified"} for b in existing_bookings):
-                service.reject("An existing parcel booking needs confirmation before another label")
-            spent = sum(payload(b, config)["wallet_debit_minor"] for b in existing_bookings)
-            if spent + option["wallet_debit_minor"] > delivery_budget(db, order, current):
-                service.reject("The remaining paid delivery budget changed. MartsPlaza must review this booking")
+                service.reject(
+                    "An existing parcel booking needs confirmation before another label"
+                )
+            spent = sum(
+                payload(b, config)["wallet_debit_minor"] for b in existing_bookings
+            )
+            if spent + option["wallet_debit_minor"] > delivery_budget(
+                db, order, current
+            ):
+                service.reject(
+                    "The remaining paid delivery budget changed. MartsPlaza must review this booking"
+                )
         lease = service.reserve(db, config)
         row = Booking(
             id=uuid4(),
@@ -429,4 +434,5 @@ async def refresh_system(factory, ident, config, *, adapter=None):
 @observed_async("shipping.order_booking")
 async def auto_ship_order(factory, actor, order_id, config, *, adapter=None):
     from .paid_parcels import ship
+
     return await ship(factory, actor, order_id, config, adapter=adapter)
