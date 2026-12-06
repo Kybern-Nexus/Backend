@@ -59,9 +59,12 @@ def full_release_scope(request, *, quantity, seller_net_minor):
         raise ValueError("Standard escrow requires full original release scope")
 
 
-def release_evidence(expected, escrow, credit, *, amount_minor, now):
+def release_evidence(
+    expected, escrow, credit, *, amount_minor, now, commission_minor=0
+):
     validate_escrow_snapshot(expected, escrow, now=now)
     details = credit.get("escrowDetails")
+    expected_provider_credit = expected.merchandise_minor - expected.seller_fee_minor
     if (
         escrow.get("status") != "COMPLETED"
         or escrow.get("state") != "CLOSED"
@@ -89,9 +92,10 @@ def release_evidence(expected, escrow, credit, *, amount_minor, now):
             "fee" in details
             and minor_units(details["fee"]) != expected.seller_fee_minor
         )
-        or minor_units(credit.get("amount")) != amount_minor
-        or minor_units(credit.get("fee")) != 0
-        or amount_minor + expected.seller_fee_minor != expected.merchandise_minor
+        or minor_units(credit.get("amount")) not in {amount_minor, expected_provider_credit}
+        or minor_units(credit.get("fee")) not in {0, expected.seller_fee_minor}
+        or amount_minor + commission_minor + expected.seller_fee_minor
+        != expected.merchandise_minor
     ):
         raise ValueError("Seller cash does not match release")
     observed_at = transaction_time(credit, earliest=expected.created_at, now=now)

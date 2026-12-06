@@ -47,6 +47,7 @@ class ReleaseContext:
     buyer_confirmed_quantity: Decimal = Decimal(0)
     milestone_id: str | None = None
     item_balanced: bool = True
+    commission_minor: int = 0
 
 
 class PaylukReleaseAdapter:
@@ -131,6 +132,7 @@ class PaylukReleaseAdapter:
                 receipts.confirmed(db, item.id),
                 milestone_id=milestone_id,
                 item_balanced=item_balanced,
+                commission_minor=getattr(item, "commission_minor", 0),
             )
 
     @staticmethod
@@ -165,6 +167,7 @@ class PaylukReleaseAdapter:
             credit.data,
             amount_minor=request.amount_minor,
             now=observed_at,
+            commission_minor=context.commission_minor,
         )
         event = f"payluk:release:{operation}"
         approval = TrustedRelease(
@@ -199,7 +202,9 @@ class PaylukReleaseAdapter:
             )
             if context.milestone_id is None:
                 if (
-                    context.seller_net_minor + context.expected.seller_fee_minor
+                    context.seller_net_minor
+                    + context.commission_minor
+                    + context.expected.seller_fee_minor
                     != context.expected.merchandise_minor
                 ):
                     raise ValueError(
