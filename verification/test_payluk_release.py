@@ -66,7 +66,7 @@ def test_exact_completed_escrow_and_seller_credit_approve(release_case, action):
     "change",
     [
         {"amount": 10000},
-        {"fee": 200},
+        {"fee": 999},
         {"customerId": "b" * 24},
         {"currency": "USD"},
         {"environment": "live"},
