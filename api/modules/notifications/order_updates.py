@@ -185,8 +185,13 @@ def context(db, event, now):
             ident for ident in recipients if ident == buyer or merchant_access
         )
     )
+    buyer_href = (
+        f"/orders/{order.id}?verify_receipt=1"
+        if event.event_type == "notifications.order_carrier_delivered"
+        else f"/orders/{order.id}"
+    )
     hrefs = {
-        ident: f"/orders/{order.id}" if ident == buyer else f"/seller/orders/{order.id}"
+        ident: buyer_href if ident == buyer else f"/seller/orders/{order.id}"
         for ident in recipients
     }
     return recipients, title, body, hrefs

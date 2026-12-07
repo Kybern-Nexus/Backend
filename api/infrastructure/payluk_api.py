@@ -137,10 +137,22 @@ class StagingAPI:
     async def escrow_credit(self, token, *, customer_id, created_at):
         """Bounded customer-scoped history read; credit references differ from funding."""
         token = payment_token(token)
-        data = await self._request(
-            "GET", "/v1/payment/history", customer_id=identifier(customer_id),
-            params={"fromDate": created_at.date().isoformat(), "type": "escrow"},
-        )
+        cid = identifier(customer_id)
+        paginated_fallback = False
+        try:
+            data = await self._request(
+                "GET", "/v1/payment/history", customer_id=cid,
+                params={"fromDate": created_at.date().isoformat(), "type": "escrow"},
+            )
+        except PaylukAPIUnavailable:
+            # Payluk staging currently rejects fromDate with 400 and returns paginated data without it.
+            paginated_fallback = True
+            data = await self._request(
+                "GET", "/v1/payment/history", customer_id=cid,
+                params={"type": "escrow"},
+            )
+        if paginated_fallback and isinstance(data, dict) and isinstance(data.get("data"), list):
+            data = data["data"]
         if not isinstance(data, list) or len(data) > 10000:
             raise PaylukAPIUnavailable()
         matches = [row for row in data if isinstance(row, dict)
