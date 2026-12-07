@@ -1,5 +1,10 @@
 # Launch commercial and refund policy — amended 26 November 2026
 
+7 December waitlist amendment: all trusted early waitlist entries, including original
+buyers who later become merchants, can qualify after verifying the same email.
+The one-time original activation clock and separate provider/delivery charges remain.
+See [private import and rebate status](../commerce/waitlist-import-and-waiver.md).
+
 6 December delivery amendment: [courier-delivered buyer review](../commerce/carrier-delivery-receipt-policy.md) enables explicit receipt/dispute without claiming rider-code verification. Delivery alone never starts Payluk’s 24-hour notification period or releases payment.
 
 ## Latest owner amendment — 26 November

@@ -116,6 +116,8 @@ def scope(seller_order, commission_mode):
         yield ctx[0], cfg, ref, item_id, aid, now, data
     finally:
         with ctx[0].begin() as db:
+            from api.modules.commerce.rebate_models import CommissionRebate
+            db.execute(delete(CommissionRebate).where(CommissionRebate.attempt_id == aid))
             db.execute(delete(Observation).where(Observation.attempt_id == aid))
             db.execute(
                 delete(CommissionCollection).where(
@@ -498,3 +500,32 @@ def test_provider_unavailability_cannot_create_commission(scope):
         assert not db.scalar(
             select(Observation.id).where(Observation.attempt_id == scope[4])
         )
+
+
+@pytest.mark.parametrize("commission_mode", ["waived"], indirect=True)
+def test_actual_waived_commission_creates_one_due_rebate_without_cash(scope):
+    from api.modules.commerce.allocation import item_commission
+    from api.modules.commerce.rebate_models import CommissionRebate
+    from api.modules.commerce.rebates import summary
+    from api.v1.app.store.models.store_model import Store
+    data=deepcopy(scope[-1])
+    with scope[0]() as db:
+        attempt,item,expected=commissions.load(db,scope[2],scope[1])
+        total=item_commission(expected.merchandise_minor,waiver_eligible=False)
+        order=db.get(CheckoutOrder,attempt.order_id)
+        owner=db.get(Store,order.store_id).owner_id
+    data["amount"]=major_units(total)
+    assert apply(scope,data)["state"]=="waiver_due"
+    assert apply(scope,data)["state"]=="waiver_due"
+    with scope[0]() as db:
+        rows=list(db.scalars(select(CommissionRebate).where(CommissionRebate.attempt_id==scope[4])))
+        assert len(rows)==1 and rows[0].amount_minor==total
+        assert rows[0].state=="pending"
+        assert summary(db,owner,merchant_id=scope[1].PAYLUK_MERCHANT_ID,environment="test")["pending_minor"]==str(total)
+        assert summary(db,owner,merchant_id=scope[1].PAYLUK_MERCHANT_ID,environment="test")["automatic_payment_enabled"] is False
+        assert not db.scalar(select(CommissionCollection.id).where(CommissionCollection.item_id==scope[3]))
+    data["status"]="reversed"
+    assert apply(scope,data)["state"]=="review"
+    with scope[0]() as db:
+        row=db.scalar(select(CommissionRebate).where(CommissionRebate.attempt_id==scope[4]))
+        assert row.state=="review" and summary(db,owner,merchant_id=scope[1].PAYLUK_MERCHANT_ID,environment="test")["review_minor"]==str(total)

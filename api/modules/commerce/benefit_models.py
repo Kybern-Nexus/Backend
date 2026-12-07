@@ -1,7 +1,8 @@
 """Private launch-benefit provenance; no merchant-controlled eligibility flag."""
 
-from sqlalchemy import Column, String, DateTime, Boolean, ForeignKey, CheckConstraint
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
+
 from api.v1.database.db import Base
 
 
@@ -34,3 +35,16 @@ class MerchantActivation(Base):
             name="ck_merchant_activation_known",
         ),
     )
+
+
+class BenefitLink(Base):
+    """Operator reconciliation provenance; the eligibility clock is never reset."""
+
+    __tablename__ = "commerce_benefit_links"
+    merchant_id = Column(UUID(as_uuid=True), primary_key=True)
+    email_digest = Column(
+        String(64), ForeignKey("commerce_waitlist_entries.email_digest"), nullable=False
+    )
+    activated_at = Column(DateTime(timezone=True), nullable=False)
+    source_ref = Column(String(250), nullable=False)
+    linked_at = Column(DateTime(timezone=True), nullable=False)

@@ -51,7 +51,8 @@ from api.modules.commerce.models import Cart as MarketplaceCart
 
 from api.modules.discovery.models import DiscoveryPreferences, DiscoverySignal
 
-from api.modules.commerce.benefit_models import WaitlistEntry, MerchantActivation
+from api.modules.commerce.benefit_models import WaitlistEntry, MerchantActivation, BenefitLink
+from api.modules.commerce.rebate_models import CommissionRebate  # noqa: F401
 
 from api.modules.commerce.financial_models import CheckoutFinancialTerms  # noqa: F401 - register metadata
 

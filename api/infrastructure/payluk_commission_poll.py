@@ -71,7 +71,7 @@ def sweep(db, config, *, limit=25, now=None):
         .where(
             Observation.merchant_id == config.PAYLUK_MERCHANT_ID,
             Observation.credential_scope == scope,
-            Observation.state == "recorded",
+            Observation.state.in_(["recorded", "waiver_due"]),
             ~exists(
                 select(Poll.id).where(
                     Poll.merchant_id == Observation.merchant_id,
@@ -170,7 +170,7 @@ def context(db, ident, config):
     source = db.get(Observation, row.source_id)
     if (
         not source
-        or source.state != "recorded"
+        or source.state not in {"recorded", "waiver_due"}
         or source.attempt_id != row.attempt_id
         or source.provider_id != row.provider_id
         or source.credential_scope != row.credential_scope
@@ -292,7 +292,7 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
                 result = commissions.apply_record(
                     db, order_ref, reference, record, config, finished
                 )
-                if result["state"] != "recorded":
+                if result["state"] not in {"recorded", "waiver_due"}:
                     raise ValueError("Commission needs review")
             except (ValueError, TypeError, KeyError, HTTPException):
                 from api.infrastructure.payluk_commission_updates import retain_review

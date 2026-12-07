@@ -34,7 +34,7 @@ from api.infrastructure.payluk_order_bindings import (
 from api.infrastructure.payluk_order_models import PaylukOrderBinding
 from api.infrastructure.payluk_persistence import staging_config
 from api.infrastructure.telemetry import observed_async
-from api.modules.commerce import benefits, finance_cases, refund_fees
+from api.modules.commerce import finance_cases, refund_fees
 from api.modules.commerce.allocation import item_commission
 from api.modules.commerce.ledger_models import LedgerItem
 from api.modules.commerce.order_models import CheckoutOrder
@@ -76,7 +76,11 @@ def load(db, order_reference, config):
             .with_for_update()
         )
     )
-    if not items or sum(item.paid_merchandise_minor for item in items) != expected.merchandise_minor:
+    if (
+        not items
+        or sum(item.paid_merchandise_minor for item in items)
+        != expected.merchandise_minor
+    ):
         raise CaptureNeedsReview()
     return attempts[0], items[0], expected
 
@@ -109,7 +113,8 @@ def apply_record(db, reference, requested_reference, record, config, now):
         or data.get("reference") != requested_reference
         or data.get("transactionType") != "commission"
         or data.get("creditType") != "credit"
-        or data.get("environment", provider_environment(config)) != provider_environment(config)
+        or data.get("environment", provider_environment(config))
+        != provider_environment(config)
         or (
             "merchantId" in data
             and (
@@ -163,6 +168,14 @@ def apply_record(db, reference, requested_reference, record, config, now):
         ):
             raise CaptureNeedsReview()
         if history_review:
+            from api.modules.commerce import rebates
+
+            rebates.flag(
+                db,
+                provider_id,
+                credential_scope(config),
+                "commission_provider_history_requires_review",
+            )
             finance_cases.open_case(
                 db,
                 "settlement",
@@ -176,17 +189,24 @@ def apply_record(db, reference, requested_reference, record, config, now):
             "amount_minor": amount,
             "provider_write": False,
         }
-    waiver_rebate = False
-    if item.commission_minor == 0 and amount > 0:
-        order = db.get(CheckoutOrder, attempt.order_id)
-        store = db.get(Store, order.store_id) if order else None
-        if store:
-            benefit = benefits.merchant_status(db, store.owner_id, at=paid_at)
-            standard_amount = item_commission(
-                expected.merchandise_minor, waiver_eligible=False
-            )
-            if benefit.get("waiver_active") and amount == standard_amount:
-                waiver_rebate = True
+    # Eligibility is locked on the paid sale, not reevaluated from mutable account state.
+    frozen = attempt.settled_terms if isinstance(attempt.settled_terms, dict) else {}
+    paid_lines = frozen.get("items", [])
+    waiver_rebate = bool(
+        item.commission_minor == 0
+        and amount > 0
+        and isinstance(paid_lines, list)
+        and paid_lines
+        and all(
+            isinstance(line, dict)
+            and type(line.get("commission_basis_points")) is int
+            and line.get("commission_basis_points") == 0
+            and type(line.get("commission_minor")) is int
+            and line.get("commission_minor") == 0
+            for line in paid_lines
+        )
+        and amount == item_commission(expected.merchandise_minor, waiver_eligible=False)
+    )
 
     reason = None
     if data.get("currency") != "NGN" or fee or data.get("status") != "success":
@@ -247,13 +267,45 @@ def apply_record(db, reference, requested_reference, record, config, now):
         provider_id=provider_id,
         credential_scope=credential_scope(config),
         canonical_digest=digest,
-        state="review" if reason else "recorded",
+        state="review" if reason else "waiver_due" if waiver_rebate else "recorded",
         reason=reason,
         observed_at=now,
     )
     observation.encrypted_record = seal(raw, aad(observation), config)
     db.add(observation)
     db.flush()
+    from api.modules.commerce import rebates
+
+    if reason:
+        rebates.flag(db, provider_id, credential_scope(config), reason)
+    elif waiver_rebate:
+        from api.modules.commerce.rebate_models import CommissionRebate
+
+        order = db.get(CheckoutOrder, attempt.order_id)
+        store = db.get(Store, order.store_id)
+        existing = db.scalar(
+            select(CommissionRebate).where(
+                CommissionRebate.credential_scope == credential_scope(config),
+                CommissionRebate.merchant_id == config.PAYLUK_MERCHANT_ID,
+                CommissionRebate.provider_id == provider_id,
+            )
+        )
+        if existing is None:
+            db.add(
+                CommissionRebate(
+                    observation_id=observation.id,
+                    attempt_id=attempt.id,
+                    merchant_user_id=store.owner_id,
+                    store_id=store.id,
+                    merchant_id=config.PAYLUK_MERCHANT_ID,
+                    provider_id=provider_id,
+                    credential_scope=credential_scope(config),
+                    amount_minor=amount,
+                    state="pending",
+                    created_at=now,
+                )
+            )
+            db.flush()
     return {
         "state": observation.state,
         "amount_minor": amount,

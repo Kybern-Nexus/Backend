@@ -106,6 +106,8 @@ def retain_review(db, attempt_id, provider_id, digest, proof, config, now):
     if old:
         return
     reason = "commission_update_requires_review"
+    from api.modules.commerce import rebates
+    rebates.flag(db, provider_id, credential_scope(config), reason)
     finance_cases.open_case(
         db, "settlement", attempt_id, reason, financial_hold=True, now=now
     )

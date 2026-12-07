@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-12-06",
+  "last_updated": "2026-12-07",
   "current_focus": "R-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
@@ -2067,7 +2067,8 @@
         "E-T03-008",
         "E-T03-009",
         "E-T03-010",
-        "E-T03-011"
+        "E-T03-011",
+        "E-T03-012"
       ],
       "implementation_refs": [
         "api/modules/commerce/receipt_models.py",
@@ -2144,10 +2145,18 @@
         "docs/commerce/carrier-delivery-receipt-policy.md",
         "verification/test_carrier_delivery_receipt.py",
         "api/v1/database/migrations/versions/t02g20261206_carrier_delivery_review.py",
-        "docs/commerce/payluk-release-contract-follow-up-2026-12-06.md"
+        "docs/commerce/payluk-release-contract-follow-up-2026-12-06.md",
+        "docs/implementation/evidence/waitlist-waiver-foundation-2026-12-07.md",
+        "docs/commerce/waitlist-import-and-waiver.md",
+        "api/modules/commerce/waitlist_import.py",
+        "api/modules/commerce/rebate_models.py",
+        "api/modules/commerce/rebates.py",
+        "verification/test_waitlist_reconciliation.py",
+        "api/v1/database/migrations/versions/c01w20261207_waitlist_rebates.py",
+        "frontend:components/seller/MerchantBenefits.tsx"
       ],
-      "blocker": "Revised release/waiver paths need application implementation/alignment and executed acceptance; failed/reversed withdrawal gross restoration has scoped local evidence in C-02, with provider exercise still pending. Item-dispute and payout/refund capabilities are owner-confirmed; do not retain them as unanswered provider questions. Physical delivery/partial handover and operational dependencies remain with T-02/DEC-03/DEC-06.",
-      "next_action": "Current Payluk index/claim documentation rechecked 6 December (E-T03-011): claim-funds still closes escrow after a paid delivery-window interval; notification-first seller request/timestamp contract remains undocumented. Obtain that exact contract and test it; never use claim GET as a discovery read or invent a local timer. Explicit buyer receipt flow remains locally verified. Continue provider acceptance and revised waiver/refund work separately.",
+      "blocker": "Actual waitlist snapshot has not been imported; code path is locally verified. Automatic company-funded rebate cannot use the documented customer-only transfer route without a supported company sender/funding contract. Pending liabilities are recorded, not paid. Unknown activation history, historical charged-sale exceptions, actual rebate/cash acceptance, seller-requested notification-first release and other provider-backed financial acceptance remain outstanding.",
+      "next_action": "Waitlist snapshot adapter, dry-run/apply, original activation reconciliation and pending rebate liabilities implemented and locally verified (E-T03-012); both 29-entry roles are owner-approved eligible candidates. Deploy c01w20261207 and three repo updates, preview/import the private EC2 snapshot, and review unknown historical activation separately. Automatic cash rebate requires Payluk company-wallet-to-customer funding contract plus verified debit/credit and composite release reconciliation. Do not mark pending rebates paid or add them to available proceeds. Payluk notification-first seller-request contract and live bank/financial acceptance remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3143,7 +3152,7 @@
         "frontend:e2e/review-fixes.spec.ts"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "Packing defaults and physical mass/category checks now fixed with 67 backend / 6 browser checks (E-T02-020). Actual provider-origin signed Shipbubble sandbox intake accepted (E-T02-021); no missing-signature bypass or remaining blocker for that tested boundary. Deploy packing changes and confirm full deployed known-order delivery lifecycle. Payluk notification-first release contract, physical/live provider acceptance and other existing launch gates remain open. Git history is unchanged.",
+      "next_action": "Waitlist import/reconciliation, safe source storage/auth and truthful pending-rebate UI locally verified (E-T03-012). Deploy c01w20261207 and updated waitlist/backend/frontend, then validate/import the private EC2 snapshot per runbook. Live rebate transfers remain blocked on company-wallet funding contract; provider release-notification and physical delivery acceptance remain separate. Earlier packing and signed sandbox intake evidence is retained. Git history remains unchanged.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7428,6 +7437,24 @@
       "result": "passed",
       "report_paths": [
         "docs/commerce/payluk-release-contract-follow-up-2026-12-06.md"
+      ]
+    },
+    {
+      "id": "E-T03-012",
+      "task_id": "T-03",
+      "recorded_at": "2026-12-07T08:55:14.218736+00:00",
+      "revision": "Working tree after Backend d514580 / Frontend 3155b66 and current martsplaza-waitlist main; no live data import",
+      "environment": "Isolated backend_verify PostgreSQL/Redis, synthetic waitlist filesystem, standalone production HTTP tests, Chromium desktop/mobile and migration round trip; no provider financial writes",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_waitlist_reconciliation.py verification/test_merchant_benefits.py verification/test_payluk_commissions.py verification/test_payluk_commission_waiver.py verification/test_payluk_commission_poll.py verification/test_payluk_commission_updates.py --tb=short",
+        "npm test",
+        "npm run build",
+        "npm run test:http",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node_modules/.bin/playwright test --config playwright.review.config.ts -g 'waiver expiry|unavailable eligibility'"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/waitlist-waiver-foundation-2026-12-07.md"
       ]
     }
   ],
