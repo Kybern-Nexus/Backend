@@ -23,7 +23,8 @@ from api.modules.commerce.orchestration_models import (
     ReleaseIntent,
 )
 from api.modules.commerce.order_models import CheckoutOrder
-from api.modules.commerce.payout_models import PayoutDispatch, PayoutRequest
+from api.modules.commerce.execution_models import PayoutDispatch
+from api.modules.commerce.payout_models import PayoutRequest
 from api.modules.commerce.promotion_models import PromotionSettings
 from api.modules.dialogue.models import Invocation, Turn
 from api.modules.engagement.review_models import Review
