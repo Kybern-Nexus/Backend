@@ -82,11 +82,10 @@ def test_guard_finance_case_blocks_direct_unhold_and_allows_audited_resolve(iden
         db.flush()
         case_id = case.id
 
-        with pytest.raises(DBAPIError, match="Invalid case mutation"):
-            with db.begin_nested():
-                case.financial_hold = False
-                case.revision += 1
-                db.flush()
+        with pytest.raises(DBAPIError, match="Invalid case mutation"), db.begin_nested():
+            case.financial_hold = False
+            case.revision += 1
+            db.flush()
 
         row = db.get(FinanceCase, case_id)
         db.add(
