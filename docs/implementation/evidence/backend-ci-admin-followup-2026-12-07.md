@@ -24,5 +24,43 @@ Redis database 15, the isolated RabbitMQ test vhost and actual worker processes.
 No application database reset or financial/provider request is authorized by this
 verification. External provider traffic remains blocked by test fixtures.
 
-Full clean-run result and replacement hosted workflow acceptance are recorded
-below when observed; the original failed hosted run is not retroactively passed.
+## Replacement hosted verification
+
+Repair commit: a70421b. Replacement workflow:
+https://github.com/Kybern-Nexus/Backend/actions/runs/47840386458
+
+All four isolated verification shards and the required aggregate gate passed:
+
+| Shard | Result | Test time |
+| --- | --- | --- |
+| 0 | 806 passed | 216.08 s |
+| 1 | 694 passed | 415.44 s |
+| 2 | 709 passed | 335.92 s |
+| 3 | 574 passed, 4 existing skips | 177.19 s |
+
+Total: 2,783 passed, four skipped; no failed tests. Each shard also passed its
+actual database-restore rehearsal (`snapshot_matches: true`). Dependency audit,
+full-history secret scan, static security, fresh migrations, non-root runtime
+inspection and candidate container scan passed. Image publication and EC2 deployment/health checks also completed successfully.
+The replacement workflow concluded success. No gate or test was
+removed to obtain this result.
+
+The original failed run remains historical failure evidence. These hosted results
+cover the database restore and Elasticsearch tests as well as the repaired staff,
+Marts, notification worker and memory-envelope checks; a private-schema local run
+is not substituted for those fresh isolated-service acceptance results.
+
+
+## Local broad-run limitations
+
+The redundant shared-workspace broad run was interrupted after complete hosted
+acceptance: 2,679 passed, three skipped and four failures had been reported. It is
+not recorded as a full local pass. Two failures were in the restore fingerprint
+helper, whose public-schema contract is incompatible with the private search_path
+used for this workspace run (`public.public...` relation lookup). The other two
+were Elasticsearch index-creation `SearchUnavailable` results against the shared
+local service. Those same tests passed in fresh isolated hosted services, as did
+all four restore rehearsals. Do not weaken assertions or extend those production
+helpers merely to accommodate this ad hoc private-schema setup. Use an isolated
+whole verification database and healthy dedicated search service for a full local
+reproduction. No application data or test assertion was deleted to claim success.

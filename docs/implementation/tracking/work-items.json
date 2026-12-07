@@ -3493,7 +3493,7 @@
         "docs/implementation/evidence/backend-ci-admin-followup-2026-12-07.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work. December frontend credential file is removed from tracking and ignored; owner must rotate any real demo-account passwords. Old-history cleanup requires coordinated branch/tag rewriting and clone cleanup; current-file removal does not revoke exposure. Admin review 7 December: startup import and conflicting migration heads repaired under E-R03-022; remaining admin findings are tracked in the subsequent E-R03-023 repair evidence. Do not treat the admin application as accepted. Dedicated admin follow-up to 9f5cf08/755842f has local acceptance under E-R03-023: 89 distinct backend cases, populated staff migration, 12 admin and 16 Frontend browser cases, permission/build/audit checks. Separate staff sessions/CSRF now cover the assigned support workspace. Deploy Backend migrations through a01r20261207, admin and Frontend together, then verify hosted staff onboarding. Financial holds remain held; no manual provider-finality override. Independent assessment, branch protection, operational and provider/live acceptance remain separate. Follow-up CI repair E-R03-024 addresses older staff-session fixtures, optional legacy purchase history and the expanded Compose memory envelope. Targeted 58-case acceptance passed; retain the deployment gate until replacement hosted verification passes.",
+      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work. December frontend credential file is removed from tracking and ignored; owner must rotate any real demo-account passwords. Old-history cleanup requires coordinated branch/tag rewriting and clone cleanup; current-file removal does not revoke exposure. Admin review 7 December: startup import and conflicting migration heads repaired under E-R03-022; remaining admin findings are tracked in the subsequent E-R03-023 repair evidence. Do not treat the admin application as accepted. Dedicated admin follow-up to 9f5cf08/755842f has local acceptance under E-R03-023: 89 distinct backend cases, populated staff migration, 12 admin and 16 Frontend browser cases, permission/build/audit checks. Separate staff sessions/CSRF now cover the assigned support workspace. Deploy Backend migrations through a01r20261207, admin and Frontend together, then verify hosted staff onboarding. Financial holds remain held; no manual provider-finality override. Independent assessment, branch protection, operational and provider/live acceptance remain separate. Follow-up CI repair E-R03-024 passed replacement hosted run 47840386458 verification: 2783 passed, four existing skips, all four database-restore rehearsals and candidate image security checks. Scanned image publication and EC2 deployment/health checks also passed in that run. Independent launch/security/provider gates remain unchanged; local private-schema restore/search limitations are explicitly documented.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7525,11 +7525,14 @@
       "task_id": "R-03",
       "result": "passed",
       "recorded_at": "2026-12-07",
-      "revision": "Backend working tree after 86e95fb; replacement hosted acceptance pending",
-      "environment": "Isolated backend_verify PostgreSQL and synthetic provider adapters; clean full worker run in progress",
+      "revision": "Backend a70421b; hosted run 47840386458",
+      "environment": "Fresh isolated GitHub Actions PostgreSQL/Redis/RabbitMQ/Elasticsearch/Mailpit services, plus targeted local synthetic checks",
       "commands": [
         "pytest financial_security, payluk_settlement_cases, marts_expression, local_purchase_history, compose, store_availability: 58 passed",
-        "ruff check --config ruff-security.toml api main.py; tracker and whitespace checks"
+        "ruff check --config ruff-security.toml api main.py; tracker and whitespace checks",
+        "GitHub Actions run 47840386458: all four verification shards, 2783 passed / 4 existing skips; aggregate verify gate passed",
+        "All four actual database-restore rehearsals passed; fresh migrations, audit/history scan and candidate image/runtime security checks passed",
+        "GitHub Actions run 47840386458 concluded success: scanned image published and EC2 deploy/health checks passed"
       ],
       "report_paths": [
         "docs/implementation/evidence/backend-ci-admin-followup-2026-12-07.md"
@@ -7540,7 +7543,9 @@
         "Fresh schemas without the optional retired orders table support modern Marts history; existing legacy records still invalidate history",
         "Unknown/inactive native admin identity fails the conflict helper closed",
         "Development caps total 6144 MiB with ports retained; no pipeline gate removed",
-        "Targeted acceptance is local only; full clean and replacement hosted acceptance remain pending"
+        "Replacement hosted full verification passed, including restore and Elasticsearch checks; original failed run retained as history",
+        "Replacement workflow completed successfully, including actual EC2 deployment/health checks; launch acceptance remains separately scoped",
+        "Shared-workspace broad run interrupted after hosted acceptance: 2679 passed, 3 skipped, 4 restore/search environment failures; not represented as a full local pass"
       ]
     }
   ],
