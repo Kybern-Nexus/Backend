@@ -247,7 +247,7 @@ services:
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
       SEARCH_URL: ${MP_SEARCH_URL:-http://elasticsearch:9200}
       TASK_QUEUE: ${MP_TASK_QUEUE:-martsplaza.tasks.v1}
-      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
+      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000","http://localhost:3050","http://127.0.0.1:3050"]}
       FRONTEND_URL: ${MP_FRONTEND_URL:-http://localhost:3000}
       GUEST_CONVERSATION_WRITE_PER_MINUTE: ${MP_GUEST_CONVERSATION_WRITE_PER_MINUTE:-60}
       GUEST_CONVERSATION_IP_PER_MINUTE: ${MP_GUEST_CONVERSATION_IP_PER_MINUTE:-180}
@@ -333,7 +333,7 @@ services:
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
       SEARCH_URL: ${MP_SEARCH_URL:-http://elasticsearch:9200}
       TASK_QUEUE: ${MP_TASK_QUEUE:-martsplaza.tasks.v1}
-      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
+      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000","http://localhost:3050","http://127.0.0.1:3050"]}
       FRONTEND_URL: ${MP_FRONTEND_URL:-http://localhost:3000}
       GUEST_CONVERSATION_WRITE_PER_MINUTE: ${MP_GUEST_CONVERSATION_WRITE_PER_MINUTE:-60}
       GUEST_CONVERSATION_IP_PER_MINUTE: ${MP_GUEST_CONVERSATION_IP_PER_MINUTE:-180}
@@ -458,7 +458,7 @@ services:
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
       SEARCH_URL: ${MP_SEARCH_URL:-http://elasticsearch:9200}
       TASK_QUEUE: ${MP_TASK_QUEUE:-martsplaza.tasks.v1}
-      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
+      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000","http://localhost:3050","http://127.0.0.1:3050"]}
       FRONTEND_URL: ${MP_FRONTEND_URL:-http://localhost:3000}
       GUEST_CONVERSATION_WRITE_PER_MINUTE: ${MP_GUEST_CONVERSATION_WRITE_PER_MINUTE:-60}
       GUEST_CONVERSATION_IP_PER_MINUTE: ${MP_GUEST_CONVERSATION_IP_PER_MINUTE:-180}
@@ -636,6 +636,37 @@ services:
       timeout: 5s
       retries: 18
       start_period: 20s
+    profiles:
+    - app
+  admin:
+    logging: *id001
+    image: martsplaza-admin:dev
+    mem_limit: 128m
+    restart: unless-stopped
+    build:
+      context: ../martsplaza-admin
+      args:
+        VITE_API_BASE_URL: ${MP_ADMIN_API_BASE_URL:-}
+    environment:
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,admin,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+      no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,admin,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
+    ports:
+    - ${MP_BIND_HOST:-127.0.0.1}:${MP_ADMIN_PORT:-3050}:80
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - -q
+      - -O
+      - /dev/null
+      - http://127.0.0.1/
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
     profiles:
     - app
   collector:
@@ -825,7 +856,7 @@ services:
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
       SEARCH_URL: ${MP_SEARCH_URL:-http://elasticsearch:9200}
       TASK_QUEUE: ${MP_TASK_QUEUE:-martsplaza.tasks.v1}
-      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
+      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000","http://localhost:3050","http://127.0.0.1:3050"]}
       FRONTEND_URL: ${MP_FRONTEND_URL:-http://localhost:3000}
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
       no_proxy: ${NO_PROXY:-localhost,127.0.0.1},localhost,127.0.0.1,postgres,redis,rabbitmq,elasticsearch,migrate,api,worker,frontend,collector,prometheus,loki,tempo,alertmanager,grafana,observability-health
@@ -923,7 +954,7 @@ services:
       BROKER_URL: ${MP_BROKER_URL:-amqp://martsplaza:${MP_BROKER_PASSWORD}@rabbitmq:5672//}
       SEARCH_URL: ${MP_SEARCH_URL:-http://elasticsearch:9200}
       TASK_QUEUE: ${MP_TASK_QUEUE:-martsplaza.tasks.v1}
-      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
+      CORS_ORIGINS: ${MP_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000","http://localhost:3050","http://127.0.0.1:3050"]}
       FRONTEND_URL: ${MP_FRONTEND_URL:-http://localhost:3000}
       GUEST_CONVERSATION_WRITE_PER_MINUTE: ${MP_GUEST_CONVERSATION_WRITE_PER_MINUTE:-60}
       GUEST_CONVERSATION_IP_PER_MINUTE: ${MP_GUEST_CONVERSATION_IP_PER_MINUTE:-180}
