@@ -2767,7 +2767,7 @@
         "../Frontend/components/support/WorkPanel.tsx"
       ],
       "blocker": "Provider-independent E-04 is complete (E-E04-003). Production verified status remains gated by DEC-07 actual operational owners/SLOs/recovery/training/independent assessment and existing live provider/carrier/notification acceptance. No local support implementation is left pending; staff actions never move money or replace authenticated provider finality.",
-      "next_action": "Retain implemented invited-staff/MFA/assignment/permission controls and audited support workspace. Obtain DEC-07 named operators, training/runbook/SLO/recovery/independent-security signoff and actual provider/notification acceptance. Staff decisions never themselves move money.",
+      "next_action": "Retain implemented invited-staff/MFA/assignment/permission controls and audited support workspace. Obtain DEC-07 named operators, training/runbook/SLO/recovery/independent-security signoff and actual provider/notification acceptance. Staff decisions never themselves move money. New standalone admin review findings 3\u201310 remain planned; see docs/implementation/evidence/admin-startup-migration-2026-12-07.md. Startup/migration repair does not establish admin workflow acceptance.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3381,7 +3381,8 @@
         "E-R03-018",
         "E-R03-019",
         "E-R03-020",
-        "E-R03-021"
+        "E-R03-021",
+        "E-R03-022"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3476,10 +3477,13 @@
         "api/v1/database/migrations/versions/r03b20261125c_stable_store_logos.py",
         "docs/implementation/upstream-review-status.md",
         "docs/implementation/evidence/documentation-tracker-review-2026-11-25.md",
-        "verification/test_ci_shards.py"
+        "verification/test_ci_shards.py",
+        "api/v1/database/migrations/versions/a01m20261207_merge_admin_waitlist.py",
+        "verification/test_migration_head.py",
+        "docs/implementation/evidence/admin-startup-migration-2026-12-07.md"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work. December frontend credential file is removed from tracking and ignored; owner must rotate any real demo-account passwords. Old-history cleanup requires coordinated branch/tag rewriting and clone cleanup; current-file removal does not revoke exposure.",
+      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work. December frontend credential file is removed from tracking and ignored; owner must rotate any real demo-account passwords. Old-history cleanup requires coordinated branch/tag rewriting and clone cleanup; current-file removal does not revoke exposure. Admin review 7 December: startup import and conflicting migration heads repaired under E-R03-022; remaining privileged admin authentication, financial safeguards, query, scope, logout, restore and recovery-audit findings remain planned in the linked review. Do not treat the admin application as accepted.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7455,6 +7459,27 @@
       "result": "passed",
       "report_paths": [
         "docs/implementation/evidence/waitlist-waiver-foundation-2026-12-07.md"
+      ]
+    },
+    {
+      "id": "E-R03-022",
+      "task_id": "R-03",
+      "result": "passed",
+      "recorded_at": "2026-12-07",
+      "revision": "Working tree after Backend e03b9b2; standalone admin a2cd46d unchanged",
+      "environment": "Isolated backend_verify PostgreSQL; synthetic identities and no provider writes",
+      "commands": [
+        "alembic upgrade head (isolated verification settings)",
+        "pytest verification/test_admin_finance.py verification/test_migration_head.py verification/test_browser_sessions.py verification/test_waitlist_reconciliation.py verification/test_support_access.py verification/test_support_work.py",
+        "ruff check --config ruff-security.toml api main.py"
+      ],
+      "report_paths": [
+        "docs/implementation/evidence/admin-startup-migration-2026-12-07.md"
+      ],
+      "observations": [
+        "API import and admin OpenAPI registration restored",
+        "One migration head preserves both admin and waitlist histories",
+        "Remaining admin review findings are explicitly pending; no live deployment acceptance"
       ]
     }
   ],

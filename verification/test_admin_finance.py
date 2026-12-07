@@ -10,9 +10,8 @@ from pydantic import SecretStr
 from sqlalchemy.exc import DBAPIError
 
 from api.infrastructure.jobs.models import utcnow
-from api.modules.commerce.finance_cases import open_case
 from api.modules.commerce.ledger import digest
-from api.modules.commerce.orchestration_models import FinanceCaseEvent
+from api.modules.commerce.orchestration_models import FinanceCase, FinanceCaseEvent
 from api.modules.support import access
 from api.v1.app.enums.enums import StoreStatus
 from api.v1.app.store.models.store_model import Store
@@ -52,7 +51,9 @@ def test_guard_finance_case_blocks_direct_unhold_and_allows_audited_resolve(iden
     factory, uid = identity
     now = utcnow()
     store_id = uuid4()
-    with factory.begin() as db:
+    # Exercise the database guard inside one rolled-back transaction; the
+    # polymorphic target is irrelevant to this trigger, so no release is sent.
+    with factory() as db:
         owner = db.get(User, uid)
         db.add(
             Store(
@@ -61,27 +62,32 @@ def test_guard_finance_case_blocks_direct_unhold_and_allows_audited_resolve(iden
                 store_name="Synthetic Store",
                 store_status=StoreStatus.ACTIVE,
                 location="Lagos",
+                address="Synthetic test address",
             )
         )
         db.flush()
-        case = open_case(
-            db,
-            "release",
-            uuid4(),
-            "lookup_budget_exhausted",
+        case = FinanceCase(
+            id=uuid4(),
+            target_kind="release",
+            target_id=uuid4(),
+            store_id=store_id,
+            provider="synthetic",
+            reason="lookup_budget_exhausted",
+            state="open",
             financial_hold=True,
-            now=now,
+            revision=0,
+            created_at=now,
         )
+        db.add(case)
+        db.flush()
         case_id = case.id
 
-    with pytest.raises(DBAPIError, match="Invalid case mutation"):
-        with factory.begin() as db:
-            row = db.get(type(case), case_id)
-            row.financial_hold = False
-            row.revision += 1
+        with pytest.raises(DBAPIError, match="Invalid case mutation"), db.begin_nested():
+            case.financial_hold = False
+            case.revision += 1
+            db.flush()
 
-    with factory.begin() as db:
-        row = db.get(type(case), case_id)
+        row = db.get(FinanceCase, case_id)
         db.add(
             FinanceCaseEvent(
                 case_id=row.id,
@@ -97,8 +103,8 @@ def test_guard_finance_case_blocks_direct_unhold_and_allows_audited_resolve(iden
         row.state = "resolved"
         row.financial_hold = False
         row.revision += 1
-
-    with factory() as db:
-        refreshed = db.get(type(case), case_id)
+        db.flush()
+        db.expire(row)
+        refreshed = db.get(FinanceCase, case_id)
         assert refreshed.state == "resolved"
         assert refreshed.financial_hold is False
