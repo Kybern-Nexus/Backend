@@ -104,6 +104,7 @@ from api.modules.engagement.review_models import Review, ReviewComment, ReviewRe
 from api.modules.engagement.review_models import ReviewModeration  # noqa: F401
 from api.modules.engagement.review_models import ReviewPhoto  # noqa: F401
 
+from api.modules.admin.models import AdminUser, AdminSession  # noqa: F401
 from api.modules.support.models import StaffGrant, StaffElevation, StaffAssignment, StaffAudit  # noqa: F401
 from api.modules.support.models import StaffWork  # noqa: F401
 from api.modules.support.models import StaffCommand  # noqa: F401

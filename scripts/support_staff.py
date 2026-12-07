@@ -1,6 +1,7 @@
 """Trusted operator-only provisioning. No public API or self-service staff grants."""
 
 import argparse
+import getpass
 import sys
 from pathlib import Path
 
@@ -9,6 +10,9 @@ from sqlalchemy import select
 from api.v1.database import registry  # noqa: F401,E402
 from api.v1.database.db import SessionLocal
 from api.v1.app.user.models.user_model import User
+from api.v1.utils.passwords import pwd_context
+from api.infrastructure.jobs.models import utcnow
+from api.modules.admin.models import AdminUser
 from api.modules.commerce.dispute_models import DisputeCase
 from api.modules.support import access, work
 from api.modules.support.models import StaffWork, StaffAudit
@@ -36,6 +40,10 @@ def main():
         ],
     )
     parser.add_argument("--email")
+    parser.add_argument("--first-name", default="Platform")
+    parser.add_argument("--last-name", default="Admin")
+    parser.add_argument("--role", default="Super Admin")
+    parser.add_argument("--password")
     parser.add_argument("--work-reference")
     parser.add_argument("--query", default="")
     parser.add_argument(
@@ -119,9 +127,27 @@ def main():
             return
         if not args.email:
             parser.error("--email is required for staff changes")
-        user = db.scalar(select(User).where(User.email == args.email.strip().lower()))
+        email = args.email.strip().lower()
+        user = db.scalar(select(AdminUser).where(AdminUser.email == email))
+        if not user and args.action == "invite":
+            password = args.password or getpass.getpass(f"Password for {email}: ")
+            if len(password) < 10:
+                parser.error("Admin password must be at least 10 characters")
+            now = utcnow()
+            user = AdminUser(
+                email=email,
+                first_name=args.first_name,
+                last_name=args.last_name,
+                role=args.role,
+                password_hash=pwd_context.hash(password),
+                is_active=True,
+                created_at=now,
+                updated_at=now,
+            )
+            db.add(user)
+            db.flush()
         if not user:
-            parser.error("Verified account unavailable")
+            parser.error("Admin account unavailable")
         if args.action == "invite":
             access.invite(db, user.id, args.permission, args.operator_ref)
         elif args.action == "revoke":

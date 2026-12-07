@@ -5,13 +5,18 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import BigInteger, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from api.infrastructure.identity.http import PRIVATE, check_csrf, current_user
 from api.infrastructure.identity.models import BrowserSession
 from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import utcnow
+from api.modules.admin.auth import (
+    PRIVATE,
+    check_admin_csrf as check_csrf,
+    current_admin as current_user,
+)
+from api.modules.admin.models import AdminSession, AdminUser
 from api.modules.catalog.models import CatalogProduct
 from api.modules.commerce.benefit_models import MerchantActivation, WaitlistEntry
 from api.modules.commerce.dispute_models import DisputeCase
@@ -42,6 +47,7 @@ from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
 from api.v1.database.db import SessionLocal, get_db
 from api.v1.utils.config import settings
+from api.v1.utils.passwords import pwd_context
 
 router = APIRouter(prefix="/api/v1/admin", tags=["Admin"])
 
@@ -111,7 +117,7 @@ def ledger_summary(
     rows = db.execute(
         select(
             LedgerEntry.account,
-            func.coalesce(func.sum(LedgerEntry.credit_minor - LedgerEntry.debit_minor), 0),
+            func.coalesce(func.sum(LedgerEntry.amount_minor), 0),
         ).group_by(LedgerEntry.account)
     ).all()
     balances = {account: str(net) for account, net in rows}
@@ -416,7 +422,10 @@ def analytics_overview(
     paid_orders, gmv_minor = db.execute(
         select(
             func.count(CheckoutOrder.id),
-            func.coalesce(func.sum(CheckoutOrder.known_total_minor), 0),
+            func.coalesce(
+                func.sum(CheckoutOrder.snapshot["known_total_minor"].astext.cast(BigInteger)),
+                0,
+            ),
         ).where(CheckoutOrder.status == "paid")
     ).one()
     active_stores = db.scalar(
@@ -735,7 +744,7 @@ def list_orders(
                 "reference": o.reference,
                 "status": o.status,
                 "store_name": store_name,
-                "known_total_minor": str(o.known_total_minor),
+                "known_total_minor": str((o.snapshot or {}).get("known_total_minor") or 0),
                 "method": (o.snapshot.get("fulfilment") or {}).get("method"),
                 "created_at": o.created_at,
             }
@@ -747,6 +756,10 @@ def list_orders(
 class InviteStaffBody(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     email: str = Field(min_length=5, max_length=255)
+    first_name: str = Field(default="Admin", min_length=1, max_length=100)
+    last_name: str = Field(default="Staff", min_length=1, max_length=100)
+    role: str = Field(default="Support Agent", min_length=2, max_length=64)
+    password: str | None = Field(default=None, min_length=10, max_length=256)
     permissions: list[str] = Field(min_length=1, max_length=25)
     acknowledged: bool
 
@@ -760,8 +773,8 @@ def list_staff(
 ):
     _require_admin(db, request, user, "staff.read", "staff.manage")
     rows = db.execute(
-        select(StaffGrant, User)
-        .join(User, User.id == StaffGrant.user_id)
+        select(StaffGrant, AdminUser)
+        .join(AdminUser, AdminUser.id == StaffGrant.user_id)
         .order_by(StaffGrant.created_at.desc())
     ).all()
     response.headers.update(PRIVATE)
@@ -771,6 +784,7 @@ def list_staff(
                 "user_id": str(grant.user_id),
                 "name": f"{u.first_name or ''} {u.last_name or ''}".strip() or "Staff",
                 "email_masked": _mask_email(u.email),
+                "role": u.role,
                 "state": grant.state,
                 "permissions": grant.permissions,
                 "version": grant.version,
@@ -793,16 +807,32 @@ def invite_staff(
     _require_admin(db, request, user, "staff.manage", fresh_mfa=True)
     if not body.acknowledged:
         raise HTTPException(422, "Explicit operator confirmation is required")
-    target = db.scalar(
-        select(User).where(func.lower(User.email) == body.email.lower())
-    )
+    email = body.email.strip().lower()
+    target = db.scalar(select(AdminUser).where(AdminUser.email == email))
     if not target:
-        raise HTTPException(404, "No registered account matches that email")
+        if not body.password:
+            raise HTTPException(
+                422, "Password is required when creating a new admin account"
+            )
+        now = utcnow()
+        target = AdminUser(
+            email=email,
+            first_name=body.first_name,
+            last_name=body.last_name,
+            role=body.role,
+            password_hash=pwd_context.hash(body.password),
+            is_active=True,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(target)
+        db.flush()
     grant = access.invite(db, target.id, body.permissions, f"staff:{user.id}")
     db.commit()
     response.headers.update(PRIVATE)
     return {
         "user_id": str(grant.user_id),
+        "role": target.role,
         "state": grant.state,
         "permissions": grant.permissions,
         "version": grant.version,
@@ -831,8 +861,8 @@ def revoke_staff(
     grant.state = "revoked"
     grant.version += 1
     db.execute(
-        update(BrowserSession)
-        .where(BrowserSession.user_id == user_id, BrowserSession.revoked_at.is_(None))
+        update(AdminSession)
+        .where(AdminSession.admin_user_id == user_id, AdminSession.revoked_at.is_(None))
         .values(revoked_at=now)
     )
     access.audit(

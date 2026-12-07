@@ -77,7 +77,9 @@ api_router.include_router(merchant_workspace_router)
 from api.modules.support.http import router as support_router
 api_router.include_router(support_router)
 
+from api.modules.admin.auth import router as admin_auth_router
 from api.modules.admin.http import router as admin_router
+api_router.include_router(admin_auth_router)
 api_router.include_router(admin_router)
 
 from api.infrastructure.payluk_http import router as payluk_staging_router

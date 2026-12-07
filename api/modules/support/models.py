@@ -9,7 +9,7 @@ from api.v1.database.db import Base
 class StaffGrant(Base):
     __tablename__ = "support_staff_grants"
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+        UUID(as_uuid=True), ForeignKey("admin_users.id", ondelete="CASCADE"), primary_key=True
     )
     state = Column(String(16), nullable=False)
     permissions = Column(JSONB, nullable=False)
@@ -27,7 +27,7 @@ class StaffElevation(Base):
     __tablename__ = "support_staff_elevations"
     session_id = Column(
         UUID(as_uuid=True),
-        ForeignKey("browser_sessions.id", ondelete="CASCADE"),
+        ForeignKey("admin_sessions.id", ondelete="CASCADE"),
         primary_key=True,
     )
     user_id = Column(
@@ -103,7 +103,7 @@ class StaffCommand(Base):
         nullable=False,
         index=True,
     )
-    actor_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    actor_id = Column(UUID(as_uuid=True), ForeignKey("admin_users.id"), nullable=False)
     kind = Column(String(16), nullable=False)
     fingerprint = Column(String(64), nullable=False)
     core_version = Column(UUID(as_uuid=True), nullable=False)

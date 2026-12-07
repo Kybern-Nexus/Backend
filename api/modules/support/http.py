@@ -4,7 +4,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request, Response, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
-from api.infrastructure.identity.http import current_user, PRIVATE
+from api.modules.admin.auth import PRIVATE, current_admin as current_user
 from api.v1.database.db import get_db
 from . import access
 

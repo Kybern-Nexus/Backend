@@ -30,7 +30,16 @@ class BrowserBoundary:
 
             def verify():
                 with database.SessionLocal() as db:
-                    csrf.validate(db, request.cookies, request.headers, settings)
+                    from api.modules.admin.auth import admin_cookie_name, validate_admin_csrf
+
+                    if request.cookies.get(
+                        admin_cookie_name()
+                    ) and request.url.path.startswith(
+                        ("/api/v1/admin", "/api/v1/support")
+                    ):
+                        validate_admin_csrf(db, request.cookies, request.headers)
+                    else:
+                        csrf.validate(db, request.cookies, request.headers, settings)
 
             try:
                 await run_in_threadpool(verify)

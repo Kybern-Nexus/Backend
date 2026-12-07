@@ -12,8 +12,7 @@ from fastapi import HTTPException
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from api.infrastructure.jobs.models import utcnow
 from api.infrastructure.identity.sessions import active
-from api.infrastructure.identity.models import BrowserSession
-from api.v1.app.user.models.user_model import User
+from api.modules.admin.models import AdminSession, AdminUser
 from api.v1.utils.config import settings
 from .models import StaffGrant, StaffElevation, StaffAssignment, StaffAudit
 
@@ -68,9 +67,9 @@ def invite(db, user_id, permissions, operator, *, now=None):
     chosen = sorted(set(permissions))
     if not chosen or not set(chosen) <= PERMISSIONS:
         raise HTTPException(422, "Explicit support permissions are required")
-    user = db.scalar(select(User).where(User.id == user_id).with_for_update())
-    if not user or not user.is_active or not user.email_verified or user.deleted_at:
-        raise HTTPException(409, "An active verified staff account is required")
+    user = db.scalar(select(AdminUser).where(AdminUser.id == user_id).with_for_update())
+    if not user or not user.is_active:
+        raise HTTPException(409, "An active admin account is required")
     now = now or utcnow()
     grant = db.get(StaffGrant, user_id)
     if grant:
@@ -96,8 +95,8 @@ def member(db, user, session, *, now=None):
     now = now or utcnow()
     session = (
         db.scalar(
-            select(BrowserSession)
-            .where(BrowserSession.id == session.id)
+            select(AdminSession)
+            .where(AdminSession.id == session.id)
             .with_for_update(read=True)
             .execution_options(populate_existing=True)
         )
@@ -107,10 +106,8 @@ def member(db, user, session, *, now=None):
     if (
         not user
         or not user.is_active
-        or not user.email_verified
-        or user.deleted_at
         or not session
-        or session.user_id != user.id
+        or session.admin_user_id != user.id
         or not active(session, now)
     ):
         reject()

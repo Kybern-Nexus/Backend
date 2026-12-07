@@ -38,6 +38,7 @@ COPY --from=builder /app/venv /app/venv
 COPY --chown=appuser:appuser api/ ./api/
 COPY --chown=appuser:appuser main.py .
 COPY --chown=appuser:appuser scripts/import_merchant_waitlist.py ./scripts/import_merchant_waitlist.py
+COPY --chown=appuser:appuser scripts/support_staff.py ./scripts/support_staff.py
 COPY --chown=appuser:appuser alembic.ini .
 
 USER appuser
