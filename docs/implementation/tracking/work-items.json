@@ -778,7 +778,8 @@
         "Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results."
       ],
       "evidence_refs": [
-        "E-D-02-001"
+        "E-D-02-001",
+        "E-D-02-002"
       ],
       "implementation_refs": [
         "api/modules/catalog/",
@@ -787,27 +788,30 @@
         "Frontend: components/inventory/workspace.tsx, app/(seller)/inventory/page.tsx"
       ],
       "blocker": "",
-      "next_action": "Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.",
+      "next_action": "Seller listing usability update verified locally: server-generated optional product codes, progressively disclosed variations, saved attributes/price/minimum preservation, and reservation-safe audited available-quantity corrections. Evidence: docs/implementation/evidence/seller-listing-usability-2026-12-07.md. Final first-time-seller physical-device walkthrough remains a product validation follow-up; live-provider/release acceptance stays under R-01.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "passed",
           "evidence_refs": [
-            "E-D-02-001"
+            "E-D-02-001",
+            "E-D-02-002"
           ]
         },
         {
           "criterion": 2,
           "status": "passed",
           "evidence_refs": [
-            "E-D-02-001"
+            "E-D-02-001",
+            "E-D-02-002"
           ]
         },
         {
           "criterion": 3,
           "status": "passed",
           "evidence_refs": [
-            "E-D-02-001"
+            "E-D-02-001",
+            "E-D-02-002"
           ]
         }
       ],
@@ -7546,6 +7550,29 @@
         "Replacement hosted full verification passed, including restore and Elasticsearch checks; original failed run retained as history",
         "Replacement workflow completed successfully, including actual EC2 deployment/health checks; launch acceptance remains separately scoped",
         "Shared-workspace broad run interrupted after hosted acceptance: 2679 passed, 3 skipped, 4 restore/search environment failures; not represented as a full local pass"
+      ]
+    },
+    {
+      "id": "E-D-02-002",
+      "task_id": "D-02",
+      "recorded_at": "2026-12-07T22:44:28.162715+00:00",
+      "revision": "Working-tree source SHA-256 manifest: docs/implementation/evidence/seller-listing-source-2026-12-07.json",
+      "environment": "Managed cloud; fresh migrated private schema in backend_verify PostgreSQL; loopback Redis/Elasticsearch; Node 24, Python 3.14 and system Chromium. Synthetic accounts only.",
+      "commands": [
+        "PGOPTIONS=\"-c search_path=<fresh verification schema>,public\" MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_listing_usability.py verification/test_catalog.py verification/test_pricepal_service.py verification/test_offers.py verification/test_stock_reservations.py verification/test_commerce_ledger.py verification/test_checkout_orders.py verification/test_public_catalog_security.py --tb=short",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npx playwright test --config playwright.listing.config.ts (Frontend)",
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:controls (Frontend)",
+        "PGOPTIONS=\"-c search_path=<verification schema>,public\" MARTSPLAZA_BROWSER_INTEGRATION=1 MARTSPLAZA_BROWSER_EDITOR_REVIEW=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npx playwright test (Frontend)",
+        "XDG_CONFIG_HOME=/tmp/martsplaza-listing-xdg npm test (Frontend; writable temporary Cloudflare runtime registry)",
+        "npm run build; npm run build:vinext (Frontend)",
+        "npx next typegen; npx tsc --noEmit; focused ESLint on modified source, fixtures and browser tests (Frontend)",
+        ".venv/bin/ruff check --config ruff-security.toml api main.py; .venv/bin/ruff check --select F821 api/modules/catalog verification/test_listing_usability.py",
+        "python3 scripts/update_implementation_tracker.py --check; git diff --check (both repos)"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/seller-listing-usability-2026-12-07.md",
+        "docs/implementation/evidence/seller-listing-source-2026-12-07.json"
       ]
     }
   ],

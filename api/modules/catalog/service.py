@@ -8,6 +8,7 @@ import hashlib
 import json
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from .models import (
     CatalogProduct as Product,
     CatalogVariant as Variant,
@@ -187,23 +188,57 @@ def update_product(db, user, ident, body):
 
 def add_variant(db, user, product_id, body):
     product = owned_product(db, user, product_id)
-    if db.execute(
-        select(Variant.id).where(
-            Variant.product_id == product.id, Variant.sku == body.sku
-        )
-    ).first():
-        reject("SKU already exists on this product", 409)
-    variant = Variant(
-        id=uuid4(), product_id=product.id, **body.model_dump(exclude={"units"})
-    )
-    db.add(variant)
-    db.flush()
+    require_version(product, body.expected_product_version)
+    values = body.model_dump(exclude={"units", "sku", "expected_product_version"})
+    custom = body.sku.strip() if body.sku else None
+    for _ in range(3):
+        sku = custom or generated_sku()
+        if code_in_use(db, product.id, sku):
+            if custom:
+                reject(CODE_IN_USE, 409)
+            continue
+        try:
+            with db.begin_nested():
+                variant = Variant(id=uuid4(), product_id=product.id, sku=sku, **values)
+                db.add(variant)
+                db.flush()
+            break
+        except IntegrityError as exc:
+            if (
+                getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+                != "uq_catalog_variant_sku"
+            ):
+                raise
+            if custom:
+                reject(CODE_IN_USE, 409)
+    else:
+        reject("We couldn't create a product code. Please try again.", 503)
     for unit in body.units:
         add_unit_to_variant(db, product, variant, unit)
     if product.state == "published":
         validate_publication(db, product)
     product.version += 1
     return variant
+
+
+CODE_IN_USE = "This product code is already in use. Please enter a different one."
+
+
+def generated_sku():
+    return "MP-" + uuid4().hex.upper()
+
+
+def code_in_use(db, product_id, sku, excluding=None):
+    return (
+        db.scalar(
+            select(Variant.id).where(
+                Variant.product_id == product_id,
+                Variant.sku == sku,
+                True if excluding is None else Variant.id != excluding,
+            )
+        )
+        is not None
+    )
 
 
 def add_unit_to_variant(db, product, variant, body):
@@ -230,14 +265,34 @@ def add_unit(db, user, ident, body):
 
 def update_variant(db, user, ident, body):
     product, variant = owned_variant(db, user, ident)
+    require_version(product, body.expected_product_version)
     require_version(variant, body.expected_version)
-    for key, value in body.model_dump(
-        exclude_unset=True, exclude={"expected_version"}
-    ).items():
-        if value is None and key not in {"asking_price_minor", "private_minimum_minor"}:
-            reject("Required variant fields cannot be cleared")
-        setattr(variant, key, value)
-    db.flush()
+    values = body.model_dump(
+        exclude_unset=True, exclude={"expected_version", "expected_product_version"}
+    )
+    if not values.get("sku"):
+        values.pop(
+            "sku", None
+        )  # Blank/omitted customization never regenerates an existing code.
+    if "sku" in values and code_in_use(db, product.id, values["sku"], variant.id):
+        reject(CODE_IN_USE, 409)
+    try:
+        with db.begin_nested():
+            for key, value in values.items():
+                if value is None and key not in {
+                    "asking_price_minor",
+                    "private_minimum_minor",
+                }:
+                    reject("Please keep a name and settings for this product option.")
+                setattr(variant, key, value)
+            db.flush()
+    except IntegrityError as exc:
+        if (
+            getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+            == "uq_catalog_variant_sku"
+        ):
+            reject(CODE_IN_USE, 409)
+        raise
     if product.state == "published":
         validate_publication(db, product)
     variant.version += 1
@@ -475,6 +530,10 @@ def movement_dict(row):
 def move_stock(db, user, ident, body):
     product, variant = owned_variant(db, user, ident)
     payload = body.model_dump(mode="json")
+    if body.expected_product_version is None:
+        payload.pop(
+            "expected_product_version", None
+        )  # Retain legacy command fingerprints.
     payload["quantity"] = text(body.quantity)
     fingerprint = hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
@@ -489,7 +548,13 @@ def move_stock(db, user, ident, body):
         if existing.fingerprint != fingerprint:
             reject("This command ID was already used with different details", 409)
         return existing
+    require_version(product, body.expected_product_version)
     require_version(variant, body.expected_version)
+    return _record_stock(db, user, product, variant, body, fingerprint)
+
+
+def _record_stock(db, user, product, variant, body, fingerprint):
+    ident = variant.id
     unit = db.get(Unit, body.unit_id)
     if not unit or unit.variant_id != variant.id or not unit.active:
         reject("Selling unit not found", 404)
@@ -545,3 +610,65 @@ def update_unit(db, user, ident, body):
     variant.version += 1
     product.version += 1
     return unit
+
+
+def set_availability(db, user, ident, body):
+    """Absolute available stock, audited in the same ledger as other corrections."""
+    from .schemas import MovementCreate
+
+    product, variant = owned_variant(db, user, ident)
+    payload = body.model_dump(mode="json")
+    payload["available_quantity"] = text(body.available_quantity)
+    fingerprint = hashlib.sha256(
+        (
+            "listing-availability-v1:"
+            + json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        ).encode()
+    ).hexdigest()
+    existing = db.scalar(
+        select(StockMovement).where(
+            StockMovement.variant_id == ident,
+            StockMovement.command_id == body.command_id,
+        )
+    )
+    if existing:
+        if existing.fingerprint != fingerprint:
+            reject(
+                "This stock update was already used for different details. Reload the product before trying again.",
+                409,
+            )
+        return variant, False
+    require_version(product, body.expected_product_version)
+    require_version(variant, body.expected_version)
+    if product.quantity_kind == "count" and not aligned(
+        body.available_quantity, Decimal(1)
+    ):
+        reject("Please enter a whole number of items, using zero or more.")
+    delta = body.available_quantity - (variant.on_hand_base - variant.reserved_base)
+    if delta == 0:
+        return variant, False
+    candidates = db.scalars(
+        select(Unit)
+        .where(
+            Unit.variant_id == ident,
+            Unit.active.is_(True),
+        )
+        .order_by((Unit.base_units_per_unit == 1).desc(), Unit.id)
+    ).all()
+    for unit in candidates:
+        scaled = Fraction(delta) / Fraction(unit.base_units_per_unit) * 1_000_000
+        if scaled.denominator != 1 or abs(scaled.numerator) > MAX_QUANTITY * 1_000_000:
+            continue
+        quantity = Decimal(scaled.numerator) / Decimal(1_000_000)
+        command = MovementCreate(
+            command_id=body.command_id,
+            unit_id=unit.id,
+            kind="correction",
+            quantity=quantity,
+            reason="Available quantity updated from product listing",
+        )
+        _record_stock(db, user, product, variant, command, fingerprint)
+        return variant, True
+    reject(
+        "That quantity doesn't match this product's selling units. Enter an amount supported by its selling units."
+    )

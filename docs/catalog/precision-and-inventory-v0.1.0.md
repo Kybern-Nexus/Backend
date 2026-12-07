@@ -104,3 +104,52 @@ an unimplemented consumer. D-03 adds projection outbox/handlers and full reindex
 from these tables. Bounded catalog.write/catalog.stock/catalog.quote traces and
 metrics complement generic HTTP signals; no names, minima, quantities, reasons
 or SKU values are telemetry dimensions. Stock history is authoritative audit.
+
+## Seller listing usability update — 2026-12-07
+
+`POST /api/v1/catalog/merchant/products/{id}/variants` accepts an omitted,
+null or blank `sku`. The server generates `MP-` followed by a random UUID's 32
+uppercase hexadecimal characters. Custom codes remain optional, up to 80
+characters, case-sensitive and unique within a product, including inactive
+variants. The existing database unique constraint remains authoritative; generated
+collisions retry up to three times under the parent-product lock. No migration is
+required. An omitted/blank code in a variant PATCH preserves its existing code.
+A duplicate custom code returns 409 with an actionable product-code message.
+Variant create/update responses additionally include `product_version`.
+
+Variant create/update and legacy stock movement requests accept optional
+`expected_product_version`; existing clients remain compatible. New listing saves
+send it alongside variant version checks to detect concurrent edits/reservations.
+
+`POST /api/v1/catalog/merchant/variants/{id}/availability` accepts:
+
+```json
+{
+  "command_id": "47d589df-30d3-4c08-8b15-c7f102950dba",
+  "expected_version": 3,
+  "expected_product_version": 8,
+  "available_quantity": "12"
+}
+```
+
+This merchant-only, CSRF-protected endpoint sets the **unreserved** quantity.
+The server locks parent then variant, checks versions, and records the difference
+as a correction in the existing stock movement ledger, with the authenticated
+actor and a server-controlled reason. Reserved stock is preserved: physical stock
+becomes target available plus existing reserved stock. Zero is valid and never
+implies availability. Counted stock must be whole; measured stock keeps exact
+six-decimal arithmetic and existing bounds. A correction must be exactly
+representable through an existing active selling unit; otherwise it is rejected
+without guessing a conversion. The response is the merchant variant DTO plus
+`product_version` and `stock_adjusted`.
+
+Successful corrections replay safely by command ID and request fingerprint;
+reusing a command with different details returns 409. Replay returns the current
+variant without another movement. A no-op writes no zero-quantity ledger row;
+it remains subject to version checks. Stale writes return 409. Legacy movement
+fingerprints are unchanged when the new optional field is absent.
+
+The browser now creates a Default option for simple products, discloses variation
+configuration only when selected, preserves saved attributes and inherited/own
+price and minimum settings, and hides rather than deletes saved options. Photos
+remain product-level; variant photos are not supported by this schema.

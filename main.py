@@ -101,6 +101,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 @app.exception_handler(RequestValidationError)
 async def safe_validation_error(request, exc):
+    if request.url.path.startswith("/api/v1/catalog/merchant/"):
+        from api.modules.catalog.schemas import friendly_validation
+        return JSONResponse(status_code=422, content={"detail": friendly_validation(exc.errors())}, headers={"Cache-Control": "no-store, private"})
     return JSONResponse(status_code=422, content={"detail": [
         {"loc": list(error["loc"]), "type": error["type"], "msg": error["msg"]}
         for error in exc.errors()]}, headers={"Cache-Control": "no-store, private"})

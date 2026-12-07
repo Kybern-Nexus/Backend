@@ -316,7 +316,7 @@ Repositories: backend, frontend. Requirements: CAT-*, NEG-03, ORD-06.
 
 Scenarios: PP-01, MP-04, MP-05.
 
-Next action: Local prerequisite verification restored after R01-F01 guest negotiation/claim repair and relevant backend/browser regressions. Retain existing module acceptance evidence. Track live providers, actual-model quality, manual accessibility/device and production operational acceptance separately under R-01.
+Next action: Seller listing usability update verified locally: server-generated optional product codes, progressively disclosed variations, saved attributes/price/minimum preservation, and reservation-safe audited available-quantity corrections. Evidence: docs/implementation/evidence/seller-listing-usability-2026-12-07.md. Final first-time-seller physical-device walkthrough remains a product validation follow-up; live-provider/release acceptance stays under R-01.
 
 Acceptance:
 
@@ -329,7 +329,7 @@ Verification plan:
 - Run the relevant isolated integration and negative-path checks; attach exact commands, revision and results.
 
 Implementation references: api/modules/catalog/, docs/catalog/precision-and-inventory-v0.1.0.md, verification/test_catalog.py, Frontend: components/inventory/workspace.tsx, app/(seller)/inventory/page.tsx
-Evidence: E-D-02-001
+Evidence: E-D-02-001, E-D-02-002
 
 ### D-03
 

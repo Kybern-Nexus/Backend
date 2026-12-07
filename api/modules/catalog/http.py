@@ -17,6 +17,7 @@ from .schemas import (
     UnitCreate,
     MovementCreate,
     UnitUpdate,
+    AvailabilityUpdate,
     Positive,
 )
 
@@ -190,6 +191,7 @@ def add_variant(
     variant = service.add_variant(db, user, ident, body)
     product = db.get(CatalogProduct, ident)
     result = service.variant_dict(db, product, variant, private=True)
+    result["product_version"] = product.version
     db.commit()
     return result
 
@@ -205,6 +207,7 @@ def update_variant(
     variant = service.update_variant(db, user, ident, body)
     product = db.get(CatalogProduct, variant.product_id)
     result = service.variant_dict(db, product, variant, private=True)
+    result["product_version"] = product.version
     db.commit()
     return result
 
@@ -303,5 +306,21 @@ def update_unit(
     db: Session = Depends(get_db),
 ):
     result = service.unit_dict(service.update_unit(db, user, ident, body))
+    db.commit()
+    return result
+
+
+@router.post("/merchant/variants/{ident}/availability")
+@observed("catalog.stock")
+def set_availability(
+    ident: UUID,
+    body: AvailabilityUpdate,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    variant, changed = service.set_availability(db, user, ident, body)
+    product = db.get(CatalogProduct, variant.product_id)
+    result = service.variant_dict(db, product, variant, private=True)
+    result.update(product_version=product.version, stock_adjusted=changed)
     db.commit()
     return result

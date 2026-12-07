@@ -1,0 +1,37 @@
+{
+  "recorded_at": "2026-12-07T22:43:41.597610+00:00",
+  "scope": "Seller listing changed/new source and tests only; excludes credentials, generated files, documents and screenshots.",
+  "repositories": {
+    "backend": {
+      "base_commit": "3a38bd9cc69a65ac767509fcaeca9876d9e9ca35",
+      "changed_source_sha256": {
+        "api/modules/catalog/http.py": "e5386c1fb0164a25c594d46c1f68d462d802482bb3c6404ced6b1fe614d787e0",
+        "api/modules/catalog/schemas.py": "47dd37115408dcc515249c8e011f12cd7d4f4e1581d58f6a8b10ddba6c017b91",
+        "api/modules/catalog/service.py": "f3620c05647a0810f1aba1d8a3dcfd9cfbc4e02050c5c437d081522f6e634e72",
+        "main.py": "97d9784fd2a3b2d52fd80d25e18a761eb276e8e25161aeb6ae754d22f8a54f72",
+        "verification/test_listing_usability.py": "b94a569fdf58155cca9bf57ad2bbf137a361c4af1660866678bfecbcc961a787"
+      }
+    },
+    "frontend": {
+      "base_commit": "fea1d63ba4229a2181a35e3402346185e1c48e7a",
+      "changed_source_sha256": {
+        "app/(seller)/add-product/page.tsx": "77fc65311e5c2a36d3455572605a0546998943dff75d2186376d734fac574349",
+        "components/inventory/InventoryManagement.tsx": "f5122088a7c0f5bb568b4ef0733dae8793b1740703113c96e5caee24bc9a9be4",
+        "components/products/ListingVariations.tsx": "624bb802f439fa6d68b51b7cd8cddbddc670ec5271e68362e758d9129196e0d6",
+        "components/products/ProductControls.tsx": "981ccb403a3674759fcebb710b1dfed3c2a61950364832866281b36c377cca9b",
+        "components/products/ProductEditor.module.css": "52870536c648de2bebd9a83210021f80db419a54aecb1c5e4d16f198c12c784a",
+        "components/products/ProductEditor.tsx": "8f96e1e7f64850398b997b678c942c3ac8b6b2476378cbabce9dc9d1e7c4b4c4",
+        "components/seller/MerchantDashboard.tsx": "eb9154753088ea8caa361a1f2c63b1cc196a9296ffbd2dd94e1fc60390074a10",
+        "components/ui/customSelect.tsx": "a3e21ccf80ecaa5056d51511e8e4c9feec838b7f78b7fe970e9432ab4c6bdcc6",
+        "e2e/fixtures/listing/image.tsx": "abdb9f055d4feeacc506f7a4184ea681a6bc690064ea451f2bfb6045a79b77fe",
+        "e2e/fixtures/listing/main.tsx": "e415ab134a3ce04c12e95618b88150bb72864a279c9b95459b593914f520ba5f",
+        "e2e/identity.spec.ts": "db9aca967e03d354eb5d1d5fd1ec817d00b0d188eef79450693ba0a4f4d60194",
+        "e2e/listing.spec.ts": "bf7cbe23ebcc7d4775c7b5ced0f46fae22f5982a83840afb5b11da7e386a5ceb",
+        "e2e/upstream-review.spec.ts": "d6da17804439bc21e2d823a03835519812c929c48f4a462b9794b872e29b81f8",
+        "lib/listing.ts": "d3aa673aafeea506960d9f6e425dc700a5c4cc113a2790e88276e03b6661d7d0",
+        "playwright.listing.config.ts": "5457d7a30e8d5eafa470506ecba20658d59a5e859c89a6e685581af96b24bf41",
+        "vite.listing.config.ts": "f9daa2e9812df4957c95468a0babc3a1195bb57ca053ee126a2c75045355bec4"
+      }
+    }
+  }
+}

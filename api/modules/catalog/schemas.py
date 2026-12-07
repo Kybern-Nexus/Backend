@@ -31,6 +31,8 @@ class Input(BaseModel):
     @field_validator("attributes", check_fields=False)
     @classmethod
     def bounded_attributes(cls, value):
+        if value is None:
+            return value
         if len(value) > 32 or any(
             not k.strip() or len(k) > 60 or len(v) > 200 for k, v in value.items()
         ):
@@ -75,7 +77,8 @@ class UnitCreate(Input):
 
 
 class VariantCreate(Input):
-    sku: str = Field(min_length=1, max_length=80)
+    sku: str | None = Field(default=None, max_length=80)
+    expected_product_version: int | None = Field(default=None, ge=1)
     attributes: dict[str, str] = Field(default_factory=dict)
     asking_price_minor: Money | None = None
     private_minimum_minor: Money | None = None
@@ -84,6 +87,8 @@ class VariantCreate(Input):
 
 class VariantUpdate(Input):
     expected_version: int = Field(ge=1)
+    expected_product_version: int | None = Field(default=None, ge=1)
+    sku: str | None = Field(default=None, max_length=80)
     attributes: dict[str, str] | None = None
     asking_price_minor: Money | None = None
     private_minimum_minor: Money | None = None
@@ -97,6 +102,7 @@ class MovementCreate(Input):
     quantity: Quantity
     reason: str = Field(min_length=1, max_length=500)
     expected_version: int | None = Field(default=None, ge=1)
+    expected_product_version: int | None = Field(default=None, ge=1)
     external_total_minor: (
         Annotated[int, Field(strict=True, ge=0, le=MAX_MONEY)] | None
     ) = None
@@ -105,3 +111,34 @@ class MovementCreate(Input):
 class UnitUpdate(Input):
     expected_variant_version: int = Field(ge=1)
     active: bool
+
+
+class AvailabilityUpdate(Input):
+    command_id: UUID
+    expected_version: int = Field(ge=1)
+    expected_product_version: int | None = Field(default=None, ge=1)
+    available_quantity: Annotated[Quantity, Field(ge=0)]
+
+
+def friendly_validation(errors):
+    """Keep safe field locations/types; don't expose rejected inputs or SQL details."""
+    messages = {
+        "sku": "Please use a product code with no more than 80 characters.",
+        "available_quantity": "Please enter how many items you have available, using zero or more.",
+        "quantity": "Please enter a valid quantity for this stock update.",
+        "asking_price_minor": "Please enter a selling price greater than zero.",
+        "private_minimum_minor": "Please enter a minimum price greater than zero.",
+        "name": "Please enter a name for this product option.",
+        "category": "Please choose a category for your product.",
+        "attributes": "Please enter short names and choices for your product options.",
+    }
+    return [
+        {
+            "loc": list(e["loc"]),
+            "type": e["type"],
+            "msg": messages.get(
+                str(e["loc"][-1]), "Please check this field and try again."
+            ),
+        }
+        for e in errors
+    ]
