@@ -1,37 +1,41 @@
 """Real store-scoped context and authority fencing; no AI/provider calls."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from types import SimpleNamespace
 from uuid import uuid4
-from concurrent.futures import ThreadPoolExecutor
+
 import pytest
-from sqlalchemy import select, delete
 from fastapi import HTTPException
 from pydantic import ValidationError
-from verification.test_broker_delivery import broker  # noqa: F401
-from verification.test_durable_jobs import work  # noqa: F401
-from verification.test_browser_sessions import identity  # noqa: F401
-from verification.test_catalog import catalog, seeded  # noqa: F401
-from api.modules.conversations import service as s, schemas as schema
-from api.modules.conversations.models import (
-    Conversation,
-    PolicyVersion,
-    NegotiationSession as Negotiation,
-    ConversationMessage,
-    ContextFact,
-    SellerReview,
-)
-from api.modules.conversations.crypto import seal, open_text, binding
+from sqlalchemy import delete, select
+
 from api.infrastructure.jobs.models import (
-    PersistedDeadline,
-    OutboxEvent,
     InboxReceipt,
+    OutboxEvent,
+    PersistedDeadline,
     WorkReplayAudit,
     utcnow,
 )
-from api.v1.app.user.models.user_model import User
+from api.modules.conversations import schemas as schema
+from api.modules.conversations import service as s
+from api.modules.conversations.crypto import binding, open_text, seal
+from api.modules.conversations.models import (
+    Conversation,
+    ConversationMessage,
+    PolicyVersion,
+    SellerReview,
+)
+from api.modules.conversations.models import (
+    NegotiationSession as Negotiation,
+)
 from api.v1.app.enums.enums import RoleType
+from api.v1.app.user.models.user_model import User
 from api.v1.utils.config import settings
+from verification.test_broker_delivery import broker  # noqa: F401
+from verification.test_browser_sessions import identity  # noqa: F401
+from verification.test_catalog import catalog, seeded  # noqa: F401
+from verification.test_durable_jobs import work  # noqa: F401
 
 pytestmark = pytest.mark.integration
 
@@ -69,13 +73,23 @@ def chat(catalog):
         with factory.begin() as db:
             nids = select(Negotiation.id).where(Negotiation.conversation_id == cid)
             own = list(db.scalars(nids))
-            from verification.notification_cleanup import cleanup as cleanup_notifications
+            from verification.notification_cleanup import (
+                cleanup as cleanup_notifications,
+            )
+
             cleanup_notifications(db, own)
             refs = [str(x) for x in own]
             from api.modules.commerce.reservation_models import StockReservation
             from api.modules.commerce.reservations import release
             from api.modules.offers.models import Agreement
-            holds = list(db.scalars(select(StockReservation).join(Agreement).where(Agreement.negotiation_id.in_(own))))
+
+            holds = list(
+                db.scalars(
+                    select(StockReservation)
+                    .join(Agreement)
+                    .where(Agreement.negotiation_id.in_(own))
+                )
+            )
             for hold in holds:
                 release(db, hold.id)
                 db.delete(hold)
@@ -97,6 +111,9 @@ def chat(catalog):
             )
             db.execute(delete(Conversation).where(Conversation.id == cid))
             db.execute(delete(PolicyVersion).where(PolicyVersion.store_id == store))
+            from api.modules.admin.models import AdminUser
+
+            db.execute(delete(AdminUser).where(AdminUser.marketplace_user_id == buyer))
             db.execute(delete(User).where(User.id == buyer))
 
 
@@ -344,7 +361,8 @@ def test_concurrent_relationship_creation_uses_one_thread(chat):
 
 
 def test_encryption_rotation_and_missing_key_fail_closed(monkeypatch):
-    import json, base64
+    import base64
+    import json
 
     text = "private chat canary"
     aad = "test:store:buyer:message"
@@ -457,8 +475,8 @@ def test_concurrent_message_retry_is_one_encrypted_message(chat):
 
 
 def test_suspended_store_blocks_control_but_keeps_participant_history(chat):
-    from api.v1.app.store.models.store_model import Store
     from api.v1.app.enums.enums import StoreStatus
+    from api.v1.app.store.models.store_model import Store
 
     factory, seller, buyer, store, cid, nid = chat
     with factory.begin() as db:
@@ -525,8 +543,9 @@ def test_consent_is_boolean_and_untrusted_pricing_fields_are_rejected():
 def test_private_policy_route_and_conversation_http_scope(chat):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-    from api.modules.conversations.http import router
+
     from api.infrastructure.identity.http import current_user
+    from api.modules.conversations.http import router
     from api.v1.database.db import get_db
 
     factory, seller, buyer, store, cid, nid = chat
@@ -540,6 +559,7 @@ def test_private_policy_route_and_conversation_http_scope(chat):
 
     app.dependency_overrides[get_db] = session
     from api.modules.conversations.guest_http import conversation_user
+
     app.dependency_overrides[current_user] = lambda: principal
     app.dependency_overrides[conversation_user] = app.dependency_overrides[current_user]
     with TestClient(app) as client:
@@ -565,8 +585,8 @@ def test_private_policy_route_and_conversation_http_scope(chat):
 
 @pytest.mark.broker
 def test_real_worker_reclaims_due_seller_control(chat, broker):
-    from verification.test_broker_delivery import until
     from api.infrastructure.jobs.service import promote_deadlines, publish_due
+    from verification.test_broker_delivery import until
 
     factory, seller, buyer, store, cid, nid = chat
     _, publisher, start, _, _, _, _ = broker

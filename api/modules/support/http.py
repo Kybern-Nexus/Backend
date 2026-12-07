@@ -1,11 +1,15 @@
 """Private cookie/CSRF boundary for explicitly invited staff MFA."""
 
 from urllib.parse import quote
-from fastapi import APIRouter, Depends, Request, Response, HTTPException
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
-from api.modules.admin.auth import PRIVATE, current_admin as current_user
+
+from api.modules.admin.auth import PRIVATE
+from api.modules.admin.auth import current_admin as current_user
 from api.v1.database.db import get_db
+
 from . import access
 
 router = APIRouter(prefix="/api/v1/support", tags=["Human support"])
@@ -33,7 +37,10 @@ def status(
             raise
         verified = False
     response.headers.update(PRIVATE)
+    elevation = db.get(access.StaffElevation, session.id)
     return {
+        "user_id": str(user.id),
+        "mfa_expires_at": elevation.expires_at if verified and elevation else None,
         "staff_name": f"{user.first_name} {user.last_name}".strip(),
         "state": grant.state,
         "permissions": grant.permissions,
@@ -79,8 +86,11 @@ def verify(
 
 
 from uuid import UUID
+
 from fastapi import Query
+
 from api.modules.commerce import human_decisions
+
 from . import cases
 
 
@@ -176,8 +186,10 @@ def case_photo(
 
 
 from typing import Literal
-from . import work
+
 from api.modules.commerce import finance_cases
+
+from . import work
 
 
 class ModerationCommand(BaseModel):

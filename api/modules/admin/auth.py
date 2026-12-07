@@ -1,14 +1,15 @@
 """Dedicated authentication, session, CSRF, and MFA endpoints for AdminUser."""
 
-from datetime import timedelta
 import hashlib
 import hmac
 import secrets
+from datetime import timedelta
 from urllib.parse import quote
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from pwdlib.exceptions import UnknownHashError
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -16,13 +17,17 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from api.infrastructure.identity import csrf as identity_csrf
+from api.infrastructure.identity.limiting import BrowserRateLimit
 from api.infrastructure.jobs.models import utcnow
 from api.modules.support import access
+from api.v1.app.user.models.user_model import User
 from api.v1.database.db import get_db
 from api.v1.utils.config import settings
 from api.v1.utils.passwords import pwd_context
 
 from .models import AdminSession, AdminUser
+
+login_limiter = BrowserRateLimit(times=5)
 
 router = APIRouter(prefix="/api/v1/admin/auth", tags=["Admin Auth"])
 PRIVATE = {"Cache-Control": "no-store, private", "Vary": "Cookie, Origin"}
@@ -50,12 +55,16 @@ def _session_csrf(session: AdminSession) -> str:
     ).hexdigest()
 
 
-def _authenticate(db: Session, raw_cookie: str | None) -> tuple[AdminUser, AdminSession]:
+def _authenticate(
+    db: Session, raw_cookie: str | None
+) -> tuple[AdminUser, AdminSession]:
     if not raw_cookie:
         raise HTTPException(401, "Admin authentication required", headers=PRIVATE)
     now = utcnow()
     session = db.scalar(
-        select(AdminSession).where(AdminSession.token_digest == _token_digest(raw_cookie))
+        select(AdminSession).where(
+            AdminSession.token_digest == _token_digest(raw_cookie)
+        )
     )
     if (
         not session
@@ -65,10 +74,16 @@ def _authenticate(db: Session, raw_cookie: str | None) -> tuple[AdminUser, Admin
     ):
         raise HTTPException(401, "Admin authentication required", headers=PRIVATE)
     admin = db.get(AdminUser, session.admin_user_id)
-    if not admin or not admin.is_active:
+    if not admin or not admin.is_active or admin.deleted_at:
         raise HTTPException(401, "Admin authentication required", headers=PRIVATE)
+    if admin.marketplace_user_id is None:
+        # Marketplace registration may happen after staff provisioning. This
+        # association only restricts personal-case access; it grants no authority.
+        admin.marketplace_user_id = db.scalar(
+            select(User.id).where(User.email == admin.email)
+        )
     session.idle_expires_at = now + timedelta(hours=8)
-    db.commit()
+    db.flush()
     return admin, session
 
 
@@ -77,16 +92,25 @@ def check_admin_csrf(request: Request, db: Session | None = None) -> None:
         raise HTTPException(403, "Invalid request origin", headers=PRIVATE)
     session = getattr(request.state, "browser_session", None)
     token = request.headers.get("x-csrf-token")
-    if session is None or not token or not hmac.compare_digest(token, _session_csrf(session)):
+    if (
+        session is None
+        or not token
+        or not hmac.compare_digest(token, _session_csrf(session))
+    ):
         raise HTTPException(403, "Invalid request verification", headers=PRIVATE)
 
 
-def validate_admin_csrf(db: Session, cookies, headers) -> None:
+def validate_admin_csrf(
+    db: Session, cookies, headers, *, allow_anonymous=False
+) -> None:
     if not identity_csrf.origin_allowed(headers, settings):
         raise identity_csrf.InvalidCSRF()
     try:
         _, session = _authenticate(db, cookies.get(admin_cookie_name()))
     except HTTPException:
+        if allow_anonymous:
+            identity_csrf.validate(db, cookies, headers, settings)
+            return
         raise identity_csrf.InvalidCSRF() from None
     token = headers.get("x-csrf-token")
     if not token or not hmac.compare_digest(token, _session_csrf(session)):
@@ -114,7 +138,7 @@ async def current_admin(request: Request, db: Session = Depends(get_db)) -> Admi
 
 
 class AdminLoginBody(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid")
     email: EmailStr
     password: str = Field(min_length=1, max_length=256)
 
@@ -139,7 +163,7 @@ def admin_csrf(request: Request, response: Response, db: Session = Depends(get_d
     return {"csrf_token": token}
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(login_limiter)])
 def admin_login(
     body: AdminLoginBody,
     request: Request,
@@ -161,11 +185,17 @@ def admin_login(
         select(AdminUser).where(AdminUser.email == body.email.strip().lower())
     )
     hashed = admin.password_hash if admin else _DUMMY_HASH
-    valid = pwd_context.verify(body.password, hashed)
-    if not admin or not admin.is_active or not valid:
+    try:
+        valid = pwd_context.verify(body.password, hashed)
+    except (UnknownHashError, ValueError, TypeError):
+        pwd_context.verify(body.password, _DUMMY_HASH)
+        valid = False
+    if not admin or not admin.is_active or admin.deleted_at or not valid:
         raise HTTPException(401, "Invalid admin credentials", headers=PRIVATE)
 
     now = utcnow()
+    if existing_session is not None:
+        existing_session.revoked_at = now
     raw_token = secrets.token_urlsafe(48)
     session = AdminSession(
         id=uuid4(),
@@ -215,7 +245,13 @@ def admin_logout(
     session: AdminSession = request.state.browser_session
     session.revoked_at = utcnow()
     db.commit()
-    response.delete_cookie(admin_cookie_name(), path="/")
+    response.delete_cookie(
+        admin_cookie_name(),
+        path="/",
+        secure=settings.ENVIRONMENT == "production",
+        httponly=True,
+        samesite="lax",
+    )
     response.headers.update(PRIVATE)
     return {"logged_out": True}
 
@@ -236,8 +272,12 @@ def admin_session_status(
         if exc.status_code != 403:
             raise
         verified = False
+    elevation = db.get(access.StaffElevation, session.id)
+    db.commit()
     response.headers.update(PRIVATE)
     return {
+        "user_id": str(admin.id),
+        "mfa_expires_at": elevation.expires_at if verified and elevation else None,
         "user": {
             "id": str(admin.id),
             "email": admin.email,

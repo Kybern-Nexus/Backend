@@ -1,21 +1,23 @@
 """Frozen release requests, provider evidence and non-financial review audit."""
 
 from uuid import uuid4
+
 from sqlalchemy import (
-    Column,
-    String,
-    ForeignKey,
-    DateTime,
-    Integer,
     BigInteger,
-    Numeric,
-    UniqueConstraint,
-    CheckConstraint,
     Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
     Index,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
 from api.v1.database.db import Base
 
 
@@ -135,6 +137,7 @@ class FinanceCaseEvent(Base):
         nullable=False,
     )
     client_id = Column(UUID(as_uuid=True), nullable=False)
+    staff_actor_id = Column(UUID(as_uuid=True), ForeignKey("admin_users.id"))
     actor_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     action = Column(String(32), nullable=False)
     reason_code = Column(String(60))

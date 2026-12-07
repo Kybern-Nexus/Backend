@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, text
 
 from api.infrastructure.jobs.models import utcnow
+from api.modules.admin.models import AdminUser
 from api.modules.catalog.observability import observed
 
 from .ledger import digest
@@ -32,7 +33,11 @@ class Decision(BaseModel):
     action: Literal["acknowledge", "request_evidence", "record_evidence", "keep_held"]
     evidence_id: UUID | None = None
     evidence_kind: Literal[
-        "provider_response", "provider_conflict", "statement_audit", "payluk_verification", "payluk_poll"
+        "provider_response",
+        "provider_conflict",
+        "statement_audit",
+        "payluk_verification",
+        "payluk_poll",
     ] = "provider_response"
 
 
@@ -68,7 +73,15 @@ def open_case(db, kind, target_id, reason, *, financial_hold=False, now=None):
             db.flush()
         return old
     from .payment_models import PaymentAttempt
-    target = db.get(PaymentAttempt if kind == "settlement" else ReleaseIntent if kind == "release" else PayoutRequest, target_id)
+
+    target = db.get(
+        PaymentAttempt
+        if kind == "settlement"
+        else ReleaseIntent
+        if kind == "release"
+        else PayoutRequest,
+        target_id,
+    )
     if not target:
         reject("Financial work unavailable", 404)
     if kind in {"release", "settlement"}:
@@ -133,7 +146,10 @@ def decide(
         )
     )
     if old:
-        if old.fingerprint != fingerprint or old.actor_id != actor.id:
+        if (
+            old.fingerprint != fingerprint
+            or (old.staff_actor_id or old.actor_id) != actor.id
+        ):
             reject("This review command changed")
         return row
     if row.revision != command.expected_revision:
@@ -146,15 +162,26 @@ def decide(
     )
     if now < row.created_at or (latest and now < latest):
         reject("Review cannot precede its history")
-    if command.evidence_kind in {"payluk_verification", "payluk_poll"} and row.target_kind != "settlement":
+    if (
+        command.evidence_kind in {"payluk_verification", "payluk_poll"}
+        and row.target_kind != "settlement"
+    ):
         reject("Evidence does not belong to this case", 404)
     if command.action == "record_evidence":
         if row.target_kind == "settlement":
-            valid = command.evidence_kind in {"payluk_verification", "payluk_poll"} and bool(db.scalar(
-                select(FinanceCaseEvent.id).where(FinanceCaseEvent.case_id == row.id,
-                    FinanceCaseEvent.action == "provider_observed",
-                    FinanceCaseEvent.evidence_kind == command.evidence_kind,
-                    FinanceCaseEvent.evidence_id == command.evidence_id)))
+            valid = command.evidence_kind in {
+                "payluk_verification",
+                "payluk_poll",
+            } and bool(
+                db.scalar(
+                    select(FinanceCaseEvent.id).where(
+                        FinanceCaseEvent.case_id == row.id,
+                        FinanceCaseEvent.action == "provider_observed",
+                        FinanceCaseEvent.evidence_kind == command.evidence_kind,
+                        FinanceCaseEvent.evidence_id == command.evidence_id,
+                    )
+                )
+            )
         elif command.evidence_kind == "statement_audit":
             evidence = (
                 db.get(PayoutStatementAudit, command.evidence_id)
@@ -218,7 +245,8 @@ def decide(
         FinanceCaseEvent(
             case_id=row.id,
             client_id=command.client_id,
-            actor_id=actor.id,
+            actor_id=actor.id if not isinstance(actor, AdminUser) else None,
+            staff_actor_id=actor.id if isinstance(actor, AdminUser) else None,
             action=command.action,
             fingerprint=fingerprint,
             evidence_id=command.evidence_id,

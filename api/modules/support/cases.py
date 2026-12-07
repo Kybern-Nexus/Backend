@@ -1,11 +1,13 @@
 """Case-scoped staff authority; every decision rechecks MFA and assignment."""
 
-from sqlalchemy import select, func, text
-from api.infrastructure.identity.models import BrowserSession
+from sqlalchemy import func, select, text
+
+from api.modules.admin.models import AdminSession as BrowserSession
 from api.modules.commerce import disputes, human_decisions
 from api.modules.commerce.dispute_models import DisputeCase
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
+
 from . import access
 from .models import StaffAssignment
 
@@ -40,8 +42,8 @@ def listing(db, user, session, *, page=1, query=""):
     scope = (
         StaffAssignment.user_id == user.id,
         StaffAssignment.revoked_at.is_(None),
-        DisputeCase.buyer_id != user.id,
-        Store.owner_id != user.id,
+        DisputeCase.buyer_id != access.marketplace_actor_id(user),
+        Store.owner_id != access.marketplace_actor_id(user),
     )
     base = (
         select(DisputeCase, Store.store_name, User.first_name, User.last_name)
@@ -112,8 +114,9 @@ def read(db, user, session, case_id, *, page=1):
 
 def context_version(db, case):
     from uuid import uuid5
-    from api.modules.commerce.return_models import ReturnEvent
+
     from api.modules.commerce.ledger import digest
+    from api.modules.commerce.return_models import ReturnEvent
 
     returns = [
         str(x)
@@ -130,8 +133,10 @@ def context_version(db, case):
 
 def execute(db, user, session, case_id, body, *, review_id=None):
     from fastapi import HTTPException
-    from api.modules.commerce.ledger import digest
+
     from api.infrastructure.jobs.models import utcnow
+    from api.modules.commerce.ledger import digest
+
     from .models import StaffCommand
 
     kind = "review" if review_id else "decision"

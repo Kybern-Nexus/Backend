@@ -1,8 +1,10 @@
 """Dedicated admin/staff identity & session models, isolated from platform users."""
 
 from uuid import uuid4
+
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
+
 from api.v1.database.db import Base
 
 
@@ -10,6 +12,8 @@ class AdminUser(Base):
     __tablename__ = "admin_users"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    marketplace_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"))
+    deleted_at = Column(DateTime(timezone=True))
     email = Column(String(255), nullable=False, unique=True, index=True)
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=False)

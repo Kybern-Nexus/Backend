@@ -1,19 +1,22 @@
 """Durable post-consumer payout execution with bounded watchdog/lookup recovery."""
 
-from datetime import timedelta
 import asyncio
+from datetime import timedelta
 from time import perf_counter
-from api.infrastructure.telemetry import span, observe
 from uuid import UUID, uuid4
+
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from api.infrastructure.jobs.models import OutboxEvent, PersistedDeadline, utcnow
+
 from api.infrastructure.jobs import service as jobs
+from api.infrastructure.jobs.models import OutboxEvent, PersistedDeadline, utcnow
+from api.infrastructure.telemetry import observe, span
 from api.v1.utils.config import settings
-from .execution_models import PayoutDispatch
-from .payout_models import PayoutRequest
+
 from . import payout_adapters, payouts
+from .execution_models import PayoutDispatch
 from .finance_cases import open_case
+from .payout_models import PayoutRequest
 
 EVENTS = {"commerce.payout.execute", "commerce.payout.recover"}
 # Accepted adapters must be registered by trusted startup wiring, never browser
@@ -113,7 +116,7 @@ async def _process_event(factory, event_id, *, adapters=None, now=None):
             row.updated_at = now
             open_case(db, "payout", row.payout_id, "dispatch_review_required", now=now)
             return row.phase
-        if row.attempts >= settings.PAYOUT_LOOKUP_MAX_ATTEMPTS:
+        if row.attempts >= _lookup_limit(db, row.payout_id):
             stop_watchdog(db, row)
             row.phase = "needs_review"
             row.updated_at = now
@@ -174,7 +177,7 @@ async def _process_event(factory, event_id, *, adapters=None, now=None):
             payout.state == "failed" and payout.restored_at
         ):
             row.phase = "completed"
-        elif row.attempts >= settings.PAYOUT_LOOKUP_MAX_ATTEMPTS:
+        elif row.attempts >= _lookup_limit(db, row.payout_id):
             row.phase = "needs_review"
             open_case(
                 db, "payout", row.payout_id, "lookup_budget_exhausted", now=completed_at
@@ -223,3 +226,11 @@ async def process_event(factory, event_id, *, adapters=None, now=None):
         return result
     finally:
         observe("payout.dispatch", outcome, perf_counter() - started)
+
+
+def _lookup_limit(db, payout_id):
+    # Each distinct audited operator command allows one additional canonical read.
+    # Total attempts remain monotonic; client retries grant no extra budget.
+    from api.modules.admin.commands import payout_lookup_limit
+
+    return payout_lookup_limit(db, payout_id, settings.PAYOUT_LOOKUP_MAX_ATTEMPTS)

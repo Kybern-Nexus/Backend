@@ -3,29 +3,31 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from uuid import uuid4
+
 import pytest
-from sqlalchemy import select, delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import sessionmaker
-from main import app  # noqa: F401 - register existing domain model relationships
-from api.v1.database.db import engine
-from api.v1.app.user.models.user_model import User
-from api.v1.app.enums.enums import RoleType
+
 from api.infrastructure.jobs.models import (
-    OutboxEvent,
     InboxReceipt,
-    WorkReplayAudit,
+    OutboxEvent,
     PersistedDeadline,
+    WorkReplayAudit,
 )
 from api.infrastructure.jobs.service import (
-    enqueue,
-    consume,
-    publish_due,
-    promote_deadlines,
-    schedule,
-    cancel_deadline,
-    replay,
     ExecutionPolicy,
+    cancel_deadline,
+    consume,
+    enqueue,
+    promote_deadlines,
+    publish_due,
+    replay,
+    schedule,
 )
+from api.v1.app.enums.enums import RoleType
+from api.v1.app.user.models.user_model import User
+from api.v1.database.db import engine
+from main import app  # noqa: F401 - register existing domain model relationships
 
 pytestmark = pytest.mark.integration
 
@@ -84,6 +86,9 @@ def work():
                 delete(PersistedDeadline).where(PersistedDeadline.id.in_(deadlines))
             )
             db.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(ids)))
+            from api.modules.admin.models import AdminUser
+
+            db.execute(delete(AdminUser).where(AdminUser.marketplace_user_id == actor))
             db.execute(delete(User).where(User.id == actor))
 
 
@@ -384,12 +389,13 @@ def test_successful_redispatch_without_receipt_is_bounded(work, controlled_clock
 
 
 def test_trace_context_is_durable_and_private_baggage_is_excluded(work, monkeypatch):
-    from api.infrastructure import telemetry
+    from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
+    from opentelemetry.sdk.metrics.export import InMemoryMetricReader
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
         InMemorySpanExporter,
     )
-    from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
-    from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+
+    from api.infrastructure import telemetry
     from verification.test_telemetry import config
 
     spans = InMemorySpanExporter()
@@ -423,10 +429,11 @@ def test_trace_context_is_durable_and_private_baggage_is_excluded(work, monkeypa
 
 
 def test_failed_export_preserves_committed_work_and_replay_audit(work, monkeypatch):
-    from api.infrastructure import telemetry
-    from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
     from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
     from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+    from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
+
+    from api.infrastructure import telemetry
     from verification.test_telemetry import config
 
     class Offline(SpanExporter):

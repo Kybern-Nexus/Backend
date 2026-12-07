@@ -4,29 +4,32 @@
 from datetime import timedelta
 from types import SimpleNamespace
 from uuid import UUID, uuid4
+
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import select, delete, update, func
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import DBAPIError
-from api.modules.commerce import disputes, human_decisions as human, resolutions
-from api.modules.commerce.human_models import DisputeHumanEvent as Event
+
+from api.modules.commerce import disputes, resolutions
+from api.modules.commerce import human_decisions as human
 from api.modules.commerce.dispute_models import DisputeCase
+from api.modules.commerce.human_models import DisputeHumanEvent as Event
 from api.modules.commerce.order_models import CheckoutOrder
 from api.v1.app.user.models.user_model import User
 from verification.receipt_cleanup import clear_receipt_work
 from verification.test_item_disputes import (
-    funded_fixture,
-    paid_dispute_scope,
+    balances,
     buyer_cart,
     catalog,
     chat,
+    funded_fixture,
     identity,
+    open_dispute,
+    opening,
+    paid_dispute_scope,
     prepared,
     scenario,
     work,
-    opening,
-    open_dispute,
-    balances,
 )
 
 pytestmark = pytest.mark.integration
@@ -66,6 +69,9 @@ def human_scope(funded):
         db.execute(
             delete(CheckoutOrder).where(CheckoutOrder.id == UUID(funded[1]["id"]))
         )
+        from api.modules.admin.models import AdminUser
+
+        db.execute(delete(AdminUser).where(AdminUser.marketplace_user_id == staff))
         db.execute(delete(User).where(User.id == staff))
 
 

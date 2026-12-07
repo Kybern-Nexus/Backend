@@ -1,18 +1,23 @@
 """Human-only decisions, original 48-hour reviews and fail-closed staff authority."""
 
 from datetime import timedelta
-from typing import Protocol, Literal
+from typing import Literal, Protocol
 from uuid import UUID, uuid4, uuid5
+
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select, func
-from api.infrastructure.jobs.models import utcnow
+from sqlalchemy import func, select
+
 from api.infrastructure.jobs import service as jobs
+from api.infrastructure.jobs.models import utcnow
+from api.modules.admin.models import AdminUser
 from api.modules.catalog.observability import observed
-from api.modules.conversations.crypto import seal, open_text
+from api.modules.conversations.crypto import open_text, seal
+from api.modules.support.access import marketplace_actor_id
 from api.v1.app.store.models.store_model import Store
+
 from . import disputes, ledger
+from .dispute_models import DisputeCase, DisputeEntry, DisputeItem
 from .human_models import DisputeHumanEvent as Event
-from .dispute_models import DisputeCase, DisputeItem, DisputeEntry
 from .order_models import CheckoutOrder
 from .service import reject
 
@@ -117,7 +122,7 @@ def return_revision_available(db, case, *, now=None):
 
 
 def binding(case, event):
-    return f"v1:human-case:{case.store_id}:{case.buyer_id}:{case.order_id}:{case.id}:{event.id}:{event.kind}:{event.actor_id}"
+    return f"v1:human-case:{case.store_id}:{case.buyer_id}:{case.order_id}:{case.id}:{event.id}:{event.kind}:{event.staff_actor_id or event.actor_id}"
 
 
 def summary(db, case, *, now=None):
@@ -192,7 +197,7 @@ def require(db, actor, case, action, authority=None):
         or not actor
         or getattr(actor, "is_active", False) is not True
         or not store
-        or actor.id in (case.buyer_id, store.owner_id)
+        or marketplace_actor_id(actor) in (case.buyer_id, store.owner_id)
         or authority is None
         or authority.authorize(db, actor, case, action) is not True
     ):
@@ -226,7 +231,9 @@ def replay(db, case, actor, command, kind, target=None):
             Event.case_id == case.id, Event.client_id == command.client_id
         )
     )
-    if old and (old.fingerprint != hashed or old.actor_id != actor.id):
+    if old and (
+        old.fingerprint != hashed or (old.staff_actor_id or old.actor_id) != actor.id
+    ):
         reject("This human-review command changed")
     return old, hashed
 
@@ -261,7 +268,8 @@ def append(
     row = Event(
         id=uuid4(),
         case_id=case.id,
-        actor_id=actor.id if actor else None,
+        actor_id=actor.id if actor and not isinstance(actor, AdminUser) else None,
+        staff_actor_id=actor.id if isinstance(actor, AdminUser) else None,
         client_id=command.client_id,
         fingerprint=hashed,
         sequence=len(rows) + 1,

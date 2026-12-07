@@ -23,6 +23,7 @@ from api.infrastructure.payluk_capture_workflow import step_capture
 from api.infrastructure.payluk_customers import CustomerProfile
 from api.infrastructure.payluk_persistence import onboard_customer
 from api.modules.commerce import orders
+from api.modules.commerce.order_models import CheckoutOrder
 from api.modules.commerce.payment_models import PaymentAttempt
 from api.v1.database.db import SessionLocal, get_db
 from api.v1.utils.config import settings

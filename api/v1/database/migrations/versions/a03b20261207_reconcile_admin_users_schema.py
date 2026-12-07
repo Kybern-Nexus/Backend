@@ -13,21 +13,21 @@ def upgrade():
         """DO $$ BEGIN
         IF NOT EXISTS (
             SELECT 1 FROM information_schema.columns
-            WHERE table_name = 'admin_users' AND column_name = 'password_hash'
+            WHERE table_schema = current_schema() AND table_name = 'admin_users' AND column_name = 'password_hash'
         ) THEN
             ALTER TABLE admin_users ADD COLUMN password_hash VARCHAR(255) NOT NULL DEFAULT '';
         END IF;
 
         IF EXISTS (
             SELECT 1 FROM information_schema.columns
-            WHERE table_name = 'admin_users' AND column_name = 'password'
+            WHERE table_schema = current_schema() AND table_name = 'admin_users' AND column_name = 'password'
         ) THEN
             ALTER TABLE admin_users ALTER COLUMN password DROP NOT NULL;
         END IF;
 
         IF EXISTS (
             SELECT 1 FROM information_schema.columns
-            WHERE table_name = 'admin_users' AND column_name = 'location'
+            WHERE table_schema = current_schema() AND table_name = 'admin_users' AND column_name = 'location'
         ) THEN
             ALTER TABLE admin_users ALTER COLUMN location DROP NOT NULL;
         END IF;

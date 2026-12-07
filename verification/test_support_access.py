@@ -3,21 +3,27 @@
 # ruff: noqa: F401,F811
 import base64
 import json
-from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+
 import pytest
+from fastapi import HTTPException
 from pydantic import SecretStr
 from sqlalchemy import select, update
 from sqlalchemy.exc import DBAPIError
-from fastapi import HTTPException
-from verification.test_browser_sessions import identity, work
+
 from api.infrastructure.identity import sessions
 from api.infrastructure.identity.models import BrowserSession
 from api.infrastructure.jobs.models import utcnow
+from api.modules.admin.auth import admin_cookie_name
+from api.modules.admin.auth import router as native_router
+from api.modules.admin.models import AdminSession, AdminUser
 from api.modules.support import access
-from api.modules.support.models import StaffGrant, StaffAudit
+from api.modules.support.models import StaffAudit, StaffGrant
 from api.v1.app.user.models.user_model import User
 from api.v1.utils.config import settings
+from verification.admin_factory import mirror_admin, native_session
+from verification.test_browser_sessions import identity, work
 
 pytestmark = pytest.mark.integration
 
@@ -31,7 +37,8 @@ def staff(identity, monkeypatch):
     )
     factory, uid = identity
     with factory.begin() as db:
-        pair = sessions.create(db, db.get(User, uid), settings)
+        pair = native_session(db, db.get(User, uid), settings)
+        mirror_admin(db, db.get(User, uid))
         access.invite(db, uid, ["cases.read"], "synthetic-operator")
     return factory, uid, pair.session_id
 
@@ -40,13 +47,13 @@ def enroll(staff, now):
     factory, uid, sid = staff
     with factory.begin() as db:
         secret = access.begin_enrollment(
-            db, db.get(User, uid), db.get(BrowserSession, sid), now=now
+            db, db.get(AdminUser, uid), db.get(AdminSession, sid), now=now
         )
     with factory.begin() as db:
         assert access.verify(
             db,
             db.get(User, uid),
-            db.get(BrowserSession, sid),
+            db.get(AdminSession, sid),
             access.totp(secret, int(now.timestamp()) // 30),
             now=now,
         )
@@ -65,12 +72,12 @@ def test_invitation_alone_is_not_privileged_and_secrets_are_encrypted(staff):
     now = utcnow()
     with factory.begin() as db, pytest.raises(HTTPException):
         access.require(
-            db, db.get(User, uid), db.get(BrowserSession, sid), "cases.read", now=now
+            db, db.get(AdminUser, uid), db.get(AdminSession, sid), "cases.read", now=now
         )
     secret = enroll(staff, now)
     with factory.begin() as db:
-        user = db.get(User, uid)
-        session = db.get(BrowserSession, sid)
+        user = db.get(AdminUser, uid)
+        session = db.get(AdminSession, sid)
         assert (
             access.require(db, user, session, "cases.read", now=now).state == "active"
         )
@@ -88,13 +95,13 @@ def test_elevation_does_not_cross_sessions_or_survive_expiry_or_revocation(staff
     now = utcnow()
     enroll(staff, now)
     with factory.begin() as db:
-        user = db.get(User, uid)
-        other = sessions.create(db, user, settings)
+        user = db.get(AdminUser, uid)
+        other = native_session(db, user, settings)
         with pytest.raises(HTTPException):
             access.require(
                 db,
                 user,
-                db.get(BrowserSession, other.session_id),
+                db.get(AdminSession, other.session_id),
                 "cases.read",
                 now=now,
             )
@@ -102,14 +109,14 @@ def test_elevation_does_not_cross_sessions_or_survive_expiry_or_revocation(staff
             access.require(
                 db,
                 user,
-                db.get(BrowserSession, sid),
+                db.get(AdminSession, sid),
                 "cases.read",
                 now=now + timedelta(seconds=settings.SUPPORT_MFA_TTL_SECONDS),
             )
         access.revoke(db, uid, "synthetic-operator")
     with factory() as db, pytest.raises(HTTPException):
         access.require(
-            db, db.get(User, uid), db.get(BrowserSession, sid), "cases.read", now=now
+            db, db.get(AdminUser, uid), db.get(AdminSession, sid), "cases.read", now=now
         )
 
 
@@ -118,8 +125,8 @@ def test_replayed_code_fails_and_bad_attempt_lock_is_persisted(staff):
     now = utcnow()
     secret = enroll(staff, now)
     with factory.begin() as db:
-        user = db.get(User, uid)
-        session = db.get(BrowserSession, sid)
+        user = db.get(AdminUser, uid)
+        session = db.get(AdminSession, sid)
         assert not access.verify(
             db, user, session, access.totp(secret, int(now.timestamp()) // 30), now=now
         )
@@ -127,7 +134,7 @@ def test_replayed_code_fails_and_bad_attempt_lock_is_persisted(staff):
             assert not access.verify(db, user, session, "not-a-code", now=now)
     with factory.begin() as db, pytest.raises(HTTPException) as exc:
         access.verify(
-            db, db.get(User, uid), db.get(BrowserSession, sid), "not-a-code", now=now
+            db, db.get(AdminUser, uid), db.get(AdminSession, sid), "not-a-code", now=now
         )
     assert exc.value.status_code == 429
 
@@ -137,7 +144,7 @@ def test_one_time_code_cannot_elevate_two_sessions_concurrently(staff):
     now = utcnow()
     secret = enroll(staff, now)
     with factory.begin() as db:
-        other = sessions.create(db, db.get(User, uid), settings)
+        other = native_session(db, db.get(User, uid), settings)
     later = now + timedelta(seconds=30)
     code = access.totp(secret, int(later.timestamp()) // 30)
 
@@ -146,7 +153,7 @@ def test_one_time_code_cannot_elevate_two_sessions_concurrently(staff):
             return access.verify(
                 db,
                 db.get(User, uid),
-                db.get(BrowserSession, session_id),
+                db.get(AdminSession, session_id),
                 code,
                 now=later,
             )
@@ -166,6 +173,7 @@ def test_staff_audit_cannot_be_rewritten(staff):
 def test_actual_http_enrollment_requires_cookie_and_csrf_and_persists_lockout(staff):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
+
     from api.infrastructure.identity.http import router as identity_router
     from api.modules.support.http import router
     from api.v1.database.db import get_db
@@ -173,6 +181,7 @@ def test_actual_http_enrollment_requires_cookie_and_csrf_and_persists_lockout(st
     factory, uid, _ = staff
     app = FastAPI()
     app.include_router(identity_router)
+    app.include_router(native_router)
     app.include_router(router)
 
     def database():
@@ -181,13 +190,13 @@ def test_actual_http_enrollment_requires_cookie_and_csrf_and_persists_lockout(st
 
     app.dependency_overrides[get_db] = database
     with factory.begin() as db:
-        pair = sessions.create(db, db.get(User, uid), settings)
+        pair = native_session(db, db.get(User, uid), settings)
     with TestClient(app) as client:
         assert client.get("/api/v1/support/access").status_code == 401
-        client.cookies.set(sessions.cookie_names(settings)["access"], pair.access)
+        client.cookies.set(admin_cookie_name(), pair.access)
         assert client.get("/api/v1/support/access").json()["mfa_verified"] is False
         assert client.post("/api/v1/support/mfa/enroll").status_code == 403
-        csrf = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+        csrf = client.get("/api/v1/admin/auth/csrf").json()["csrf_token"]
         headers = {"Origin": settings.CORS_ORIGINS[0], "X-CSRF-Token": csrf}
         response = client.post("/api/v1/support/mfa/enroll", headers=headers)
         assert (
@@ -235,27 +244,28 @@ def test_logout_immediately_invalidates_existing_staff_elevation(staff):
     now = utcnow()
     enroll(staff, now)
     with factory.begin() as db:
-        db.get(BrowserSession, sid).revoked_at = now
+        db.get(AdminSession, sid).revoked_at = now
     with factory() as db, pytest.raises(HTTPException):
         access.require(
-            db, db.get(User, uid), db.get(BrowserSession, sid), "cases.read", now=now
+            db, db.get(AdminUser, uid), db.get(AdminSession, sid), "cases.read", now=now
         )
 
 
 from uuid import UUID, uuid4
+
+from api.modules.commerce import human_decisions
+from api.modules.commerce.dispute_models import DisputeCase
+from api.modules.support import cases
 from verification.test_human_dispute_reviews import human_scope
 from verification.test_item_disputes import (
-    funded_fixture,
-    paid_dispute_scope,
     buyer_cart,
     catalog,
     chat,
+    funded_fixture,
+    paid_dispute_scope,
     prepared,
     scenario,
 )
-from api.modules.support import cases
-from api.modules.commerce import human_decisions
-from api.modules.commerce.dispute_models import DisputeCase
 
 
 def test_assigned_mfa_staff_can_decide_but_revoked_assignment_cannot_read(
@@ -269,22 +279,24 @@ def test_assigned_mfa_staff_can_decide_but_revoked_assignment_cannot_read(
     funded, case, staff_id, _ = human_scope
     factory = funded[0][0]
     case_id = UUID(case["id"])
-    from api.infrastructure.identity.models import RefreshCredential
     from sqlalchemy import delete
 
+    from api.infrastructure.identity.models import RefreshCredential
+
     with factory.begin() as db:
+        mirror_admin(db, db.get(User, staff_id))
         access.invite(
             db,
             staff_id,
             ["cases.read", "cases.decide", "cases.review"],
             "synthetic-operator",
         )
-        pair = sessions.create(db, db.get(User, staff_id), settings)
+        pair = native_session(db, db.get(User, staff_id), settings)
     try:
         enroll((factory, staff_id, pair.session_id), utcnow())
         with factory.begin() as db:
             user = db.get(User, staff_id)
-            session = db.get(BrowserSession, pair.session_id)
+            session = db.get(AdminSession, pair.session_id)
             with pytest.raises(HTTPException):
                 cases.read(db, user, session, case_id)
             assert cases.listing(db, user, session)["total"] == 0
@@ -316,6 +328,7 @@ def test_assigned_mfa_staff_can_decide_but_revoked_assignment_cannot_read(
             )
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
+
         from api.modules.support.http import router
         from api.v1.database.db import get_db
 
@@ -328,7 +341,7 @@ def test_assigned_mfa_staff_can_decide_but_revoked_assignment_cannot_read(
 
         app.dependency_overrides[get_db] = database
         with TestClient(app) as client:
-            client.cookies.set(sessions.cookie_names(settings)["access"], pair.access)
+            client.cookies.set(admin_cookie_name(), pair.access)
             response = client.get(f"/api/v1/support/cases/{case_id}")
             assert (
                 response.status_code == 200
@@ -348,10 +361,11 @@ def test_assigned_mfa_staff_can_decide_but_revoked_assignment_cannot_read(
             assert client.get("/api/v1/support/cases").json()["total"] == 0
         owner_id = funded[0][1]
         with factory.begin() as db:
+            mirror_admin(db, db.get(User, owner_id))
             access.invite(
                 db, owner_id, ["cases.read", "cases.decide"], "synthetic-operator"
             )
-            owner_pair = sessions.create(db, db.get(User, owner_id), settings)
+            owner_pair = native_session(db, db.get(User, owner_id), settings)
         enroll((factory, owner_id, owner_pair.session_id), utcnow())
         with factory.begin() as db:
             with pytest.raises(HTTPException):
@@ -367,9 +381,7 @@ def test_assigned_mfa_staff_can_decide_but_revoked_assignment_cannot_read(
                     RefreshCredential.session_id == pair.session_id
                 )
             )
-            db.execute(
-                delete(BrowserSession).where(BrowserSession.id == pair.session_id)
-            )
+            db.execute(delete(AdminSession).where(AdminSession.id == pair.session_id))
 
 
 def test_mfa_reset_requires_fresh_enrollment_and_invalidates_elevation(staff):
@@ -382,7 +394,7 @@ def test_mfa_reset_requires_fresh_enrollment_and_invalidates_elevation(staff):
             access.require(
                 db,
                 db.get(User, uid),
-                db.get(BrowserSession, sid),
+                db.get(AdminSession, sid),
                 "cases.read",
                 now=now,
             )
@@ -394,12 +406,13 @@ def test_staff_http_decision_stale_retry_and_permission_fences(
 ):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
+    from sqlalchemy import delete
+
     from api.infrastructure.identity.http import router as identity_router
     from api.infrastructure.identity.models import RefreshCredential
-    from api.modules.support.http import router
     from api.modules.commerce.ledger import item_balances
+    from api.modules.support.http import router
     from api.v1.database.db import get_db
-    from sqlalchemy import delete
 
     monkeypatch.setattr(
         settings,
@@ -412,6 +425,7 @@ def test_staff_http_decision_stale_retry_and_permission_fences(
     decision_now = case["opened_at"] + timedelta(seconds=3)
     monkeypatch.setattr(human_decisions, "utcnow", lambda: decision_now)
     with factory.begin() as db:
+        mirror_admin(db, db.get(User, uid))
         access.invite(
             db,
             uid,
@@ -419,12 +433,13 @@ def test_staff_http_decision_stale_retry_and_permission_fences(
             "synthetic-operator",
         )
         access.assign(db, uid, cid, "synthetic-operator")
-        pair = sessions.create(db, db.get(User, uid), settings)
+        pair = native_session(db, db.get(User, uid), settings)
         before = item_balances(db, funded[4])
     try:
         enroll((factory, uid, pair.session_id), utcnow())
         app = FastAPI()
         app.include_router(identity_router)
+        app.include_router(native_router)
         app.include_router(router)
 
         def database():
@@ -433,7 +448,7 @@ def test_staff_http_decision_stale_retry_and_permission_fences(
 
         app.dependency_overrides[get_db] = database
         with TestClient(app) as client:
-            client.cookies.set(sessions.cookie_names(settings)["access"], pair.access)
+            client.cookies.set(admin_cookie_name(), pair.access)
             snapshot = client.get(f"/api/v1/support/cases/{cid}").json()
             body = {
                 "client_id": str(uuid4()),
@@ -443,7 +458,7 @@ def test_staff_http_decision_stale_retry_and_permission_fences(
             }
             url = f"/api/v1/support/cases/{cid}/decisions"
             assert client.post(url, json=body).status_code == 403
-            csrf = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+            csrf = client.get("/api/v1/admin/auth/csrf").json()["csrf_token"]
             headers = {"Origin": settings.CORS_ORIGINS[0], "X-CSRF-Token": csrf}
             assert (
                 client.post(
@@ -492,17 +507,18 @@ def test_staff_http_decision_stale_retry_and_permission_fences(
                     RefreshCredential.session_id == pair.session_id
                 )
             )
-            db.execute(
-                delete(BrowserSession).where(BrowserSession.id == pair.session_id)
-            )
+            db.execute(delete(AdminSession).where(AdminSession.id == pair.session_id))
 
 
 def test_operator_runbook_cli_assignment_recovery_and_revocation(
     human_scope, monkeypatch
 ):
-    import subprocess, sys
-    from api.infrastructure.identity.models import RefreshCredential
+    import subprocess
+    import sys
+
     from sqlalchemy import delete
+
+    from api.infrastructure.identity.models import RefreshCredential
 
     monkeypatch.setattr(
         settings,
@@ -511,7 +527,8 @@ def test_operator_runbook_cli_assignment_recovery_and_revocation(
     )
     funded, case, uid, _ = human_scope
     factory = funded[0][0]
-    with factory() as db:
+    with factory.begin() as db:
+        mirror_admin(db, db.get(User, uid))
         email = db.get(User, uid).email
 
     def command(action, *extra):
@@ -533,13 +550,13 @@ def test_operator_runbook_cli_assignment_recovery_and_revocation(
     command("invite", "--permission", "cases.read")
     command("assign", "--case-reference", case["reference"])
     with factory.begin() as db:
-        pair = sessions.create(db, db.get(User, uid), settings)
+        pair = native_session(db, db.get(User, uid), settings)
     try:
         enroll((factory, uid, pair.session_id), utcnow())
         with factory.begin() as db:
             assert (
                 cases.listing(
-                    db, db.get(User, uid), db.get(BrowserSession, pair.session_id)
+                    db, db.get(AdminUser, uid), db.get(AdminSession, pair.session_id)
                 )["total"]
                 == 1
             )
@@ -551,7 +568,7 @@ def test_operator_runbook_cli_assignment_recovery_and_revocation(
             access.require(
                 db,
                 db.get(User, uid),
-                db.get(BrowserSession, pair.session_id),
+                db.get(AdminSession, pair.session_id),
                 "cases.read",
             )
         command("reset-mfa")
@@ -581,6 +598,4 @@ def test_operator_runbook_cli_assignment_recovery_and_revocation(
                     RefreshCredential.session_id == pair.session_id
                 )
             )
-            db.execute(
-                delete(BrowserSession).where(BrowserSession.id == pair.session_id)
-            )
+            db.execute(delete(AdminSession).where(AdminSession.id == pair.session_id))

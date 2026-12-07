@@ -1,17 +1,19 @@
 """Immutable human decisions and review audit; never provider settlement facts."""
 
 from uuid import uuid4
+
 from sqlalchemy import (
+    CheckConstraint,
     Column,
+    DateTime,
     ForeignKey,
+    Integer,
     String,
     Text,
-    Integer,
-    DateTime,
     UniqueConstraint,
-    CheckConstraint,
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
 from api.v1.database.db import Base
 
 
@@ -24,6 +26,7 @@ class DisputeHumanEvent(Base):
         nullable=False,
         index=True,
     )
+    staff_actor_id = Column(UUID(as_uuid=True), ForeignKey("admin_users.id"))
     actor_id = Column(UUID(as_uuid=True), ForeignKey("users.id"))
     client_id = Column(UUID(as_uuid=True), nullable=False)
     fingerprint = Column(String(64), nullable=False)

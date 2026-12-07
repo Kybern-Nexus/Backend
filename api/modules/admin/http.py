@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import BigInteger, func, or_, select, update
+from sqlalchemy import BigInteger, cast, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from api.infrastructure.identity.models import BrowserSession
@@ -13,41 +13,56 @@ from api.infrastructure.jobs import service as jobs
 from api.infrastructure.jobs.models import utcnow
 from api.modules.admin.auth import (
     PRIVATE,
+)
+from api.modules.admin.auth import (
     check_admin_csrf as check_csrf,
+)
+from api.modules.admin.auth import (
     current_admin as current_user,
 )
 from api.modules.admin.models import AdminSession, AdminUser
 from api.modules.catalog.models import CatalogProduct
 from api.modules.commerce.benefit_models import MerchantActivation, WaitlistEntry
 from api.modules.commerce.dispute_models import DisputeCase
-from api.modules.commerce.ledger import digest
-from api.modules.commerce.ledger_models import LedgerEntry
+from api.modules.commerce.execution_models import PayoutDispatch
+from api.modules.commerce.ledger_models import LedgerEntry, LedgerItem
 from api.modules.commerce.orchestration_models import (
     FinanceCase,
     FinanceCaseEvent,
     ReleaseIntent,
 )
 from api.modules.commerce.order_models import CheckoutOrder
-from api.modules.commerce.execution_models import PayoutDispatch
-from api.modules.commerce.payout_models import PayoutRequest
+from api.modules.commerce.payout_models import PayoutAllocation, PayoutRequest
 from api.modules.commerce.promotion_models import PromotionSettings
 from api.modules.dialogue.models import Invocation, Turn
 from api.modules.engagement.review_models import Review
 from api.modules.pricepal.comparison_models import CatalogEquivalenceReview
 from api.modules.shipping import (
     booking as shipping_booking,
+)
+from api.modules.shipping import (
     cancellation as shipping_cancellation,
+)
+from api.modules.shipping import (
     service as shipping_service,
 )
 from api.modules.shipping.models import ShippingBooking
 from api.modules.support import access
-from api.modules.support.models import StaffAssignment, StaffAudit, StaffElevation, StaffGrant
+from api.modules.support.models import (
+    StaffAssignment,
+    StaffAudit,
+    StaffElevation,
+    StaffGrant,
+    StaffWork,
+)
 from api.v1.app.enums.enums import RoleType, StoreStatus
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
 from api.v1.database.db import SessionLocal, get_db
 from api.v1.utils.config import settings
 from api.v1.utils.passwords import pwd_context
+
+from . import commands
 
 router = APIRouter(prefix="/api/v1/admin", tags=["Admin"])
 
@@ -63,6 +78,7 @@ class ResolveCaseBody(BaseModel):
 class ResumeLookupBody(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     client_id: UUID
+    expected_revision: int | None = Field(default=None, ge=0)
     reason: str = Field(min_length=5, max_length=300)
     acknowledged: bool
 
@@ -98,11 +114,11 @@ def _require_admin(
 def _no_conflict(db: Session, user, *, store_id=None, order_id=None):
     if store_id is not None:
         store = db.get(Store, store_id)
-        if not store or store.owner_id == user.id:
+        if not store or store.owner_id == access.marketplace_actor_id(user):
             access.reject()
     if order_id is not None:
         order = db.get(CheckoutOrder, order_id)
-        if not order or order.buyer_id == user.id:
+        if not order or order.buyer_id == access.marketplace_actor_id(user):
             access.reject()
 
 
@@ -136,7 +152,9 @@ def list_finance_cases(
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    _require_admin(db, request, user, "finance.read", "finance.reconcile", "finance.operate")
+    grant = _require_admin(
+        db, request, user, "finance.read", "finance.reconcile", "finance.operate"
+    )
     stmt = (
         select(FinanceCase, Store.store_name)
         .join(Store, Store.id == FinanceCase.store_id)
@@ -149,7 +167,25 @@ def list_finance_cases(
         stmt = stmt.where(FinanceCase.target_kind == target_kind)
     if hold_only:
         stmt = stmt.where(FinanceCase.financial_hold.is_(True))
-    rows = db.execute(stmt).all()
+    if not {"finance.read", "finance.operate"}.intersection(grant.permissions):
+        stmt = stmt.join(StaffWork, StaffWork.finance_id == FinanceCase.id).where(
+            StaffWork.assigned_id == user.id
+        )
+    from types import SimpleNamespace
+
+    from api.modules.support.work import conflict
+
+    rows = [
+        (case, name)
+        for case, name in db.execute(stmt).all()
+        if not conflict(
+            db, SimpleNamespace(review_id=None, finance_id=case.id), user.id
+        )
+    ]
+    access.audit(
+        db, grant, "admin_finance_queue_read", f"staff:{user.id}", {"count": len(rows)}
+    )
+    db.commit()
     response.headers.update(PRIVATE)
     return {
         "items": [
@@ -181,9 +217,13 @@ def resolve_finance_case(
     db: Session = Depends(get_db),
 ):
     check_csrf(request, db)
-    _require_admin(db, request, user, "finance.operate", fresh_mfa=True)
+    grant = _require_admin(db, request, user, "finance.operate", fresh_mfa=True)
     if not body.acknowledged:
         raise HTTPException(422, "Explicit operator confirmation is required")
+    old, fp = commands.previous(db, user, body, "finance_case_resolved", case_id)
+    if old:
+        response.headers.update(PRIVATE)
+        return old.result
     case = db.scalar(
         select(FinanceCase)
         .where(FinanceCase.id == case_id)
@@ -192,47 +232,43 @@ def resolve_finance_case(
     )
     if not case:
         access.reject()
-    _no_conflict(db, user, store_id=case.store_id)
-    if case.state == "resolved" and not case.financial_hold:
-        response.headers.update(PRIVATE)
-        return {"id": str(case.id), "state": case.state, "financial_hold": case.financial_hold, "revision": case.revision}
-    if case.revision != body.expected_revision:
-        raise HTTPException(409, "Finance case changed; refresh before resolving")
-    now = utcnow()
-    fp = digest({"case_id": str(case.id), "action": "resolve", "reason": body.reason})
-    existing = db.scalar(
-        select(FinanceCaseEvent).where(
-            FinanceCaseEvent.case_id == case.id,
-            FinanceCaseEvent.client_id == body.client_id,
+    from types import SimpleNamespace
+
+    from api.modules.support.work import conflict
+
+    if conflict(db, SimpleNamespace(review_id=None, finance_id=case.id), user.id):
+        access.reject()
+    if case.financial_hold:
+        raise HTTPException(
+            409,
+            "Provider-evidence holds cannot be cleared by staff. Reconcile the conflicting provider evidence first.",
         )
-    )
-    if existing:
-        if existing.fingerprint != fp:
-            raise HTTPException(409, "Conflicting idempotency key")
-    else:
+    commands.expected_revision(body, case.revision)
+    if case.state != "resolved":
         db.add(
             FinanceCaseEvent(
                 case_id=case.id,
                 client_id=body.client_id,
-                actor_id=user.id,
+                staff_actor_id=user.id,
                 action="resolve",
                 reason_code="admin_resolved",
                 fingerprint=fp,
-                occurred_at=now,
+                occurred_at=utcnow(),
             )
         )
         db.flush()
-    case.state = "resolved"
-    case.financial_hold = False
-    case.revision += 1
-    db.commit()
-    response.headers.update(PRIVATE)
-    return {
+        case.state = "resolved"
+        case.revision += 1
+    result = {
         "id": str(case.id),
         "state": case.state,
         "financial_hold": case.financial_hold,
         "revision": case.revision,
     }
+    commands.record(db, user, grant, body, "finance_case_resolved", case_id, fp, result)
+    db.commit()
+    response.headers.update(PRIVATE)
+    return result
 
 
 @router.get("/finance/releases")
@@ -268,6 +304,7 @@ def list_release_intents(
                 "reason": intent.reason,
                 "amount_minor": str(intent.amount_minor),
                 "attempts": intent.attempts,
+                "revision": commands.revision(db, intent.id),
                 "created_at": intent.created_at,
             }
             for intent, order_ref, store_name in rows
@@ -285,9 +322,13 @@ def resume_release_lookup(
     db: Session = Depends(get_db),
 ):
     check_csrf(request, db)
-    _require_admin(db, request, user, "finance.operate", fresh_mfa=True)
+    grant = _require_admin(db, request, user, "finance.operate", fresh_mfa=True)
     if not body.acknowledged:
         raise HTTPException(422, "Explicit operator confirmation is required")
+    old, fp = commands.previous(db, user, body, "release_lookup_resumed", intent_id)
+    if old:
+        response.headers.update(PRIVATE)
+        return old.result
     intent = db.scalar(
         select(ReleaseIntent)
         .where(ReleaseIntent.id == intent_id)
@@ -297,22 +338,51 @@ def resume_release_lookup(
     if not intent:
         access.reject()
     order = db.get(CheckoutOrder, intent.order_id)
-    _no_conflict(db, user, store_id=order.store_id if order else None, order_id=intent.order_id)
+    _no_conflict(
+        db, user, store_id=order.store_id if order else None, order_id=intent.order_id
+    )
+    commands.expected_revision(body, commands.revision(db, intent_id))
     if intent.state not in {"needs_review", "pending"}:
-        raise HTTPException(409, f"Release intent in state {intent.state} cannot resume lookup")
+        raise HTTPException(
+            409, f"Release intent in state {intent.state} cannot resume lookup"
+        )
+    if intent.lease_id and intent.lease_until and intent.lease_until > utcnow():
+        raise HTTPException(409, "Release lookup is already running")
+    if not intent.submitted_at:
+        raise HTTPException(
+            409,
+            "There is no submitted release to verify; this action cannot submit a payment",
+        )
+    if db.scalar(
+        select(FinanceCase.id)
+        .where(
+            FinanceCase.store_id == order.store_id, FinanceCase.financial_hold.is_(True)
+        )
+        .limit(1)
+    ):
+        raise HTTPException(
+            409, "Resolve conflicting provider evidence before resuming this release"
+        )
+    result = {
+        "id": str(intent.id),
+        "reference": intent.reference,
+        "state": "pending",
+        "previous_state": intent.state,
+        "previous_attempts": intent.attempts,
+    }
+    commands.record(
+        db, user, grant, body, "release_lookup_resumed", intent_id, fp, result
+    )
     now = utcnow()
     intent.reason = None
-    intent.attempts = 0
+    if intent.recovery_id:
+        jobs.cancel_deadline(db, intent.recovery_id)
     intent.recovery_id = None
-    if intent.submitted_at is None:
-        intent.state = "prepared"
-        jobs.enqueue(db, "commerce.release.execute", {"intent_id": intent.id}, now=now)
-    else:
-        intent.state = "pending"
-        jobs.enqueue(db, "commerce.release.recover", {"intent_id": intent.id}, now=now)
+    intent.state = "pending"
+    jobs.enqueue(db, "commerce.release.recover", {"intent_id": intent.id}, now=now)
     db.commit()
     response.headers.update(PRIVATE)
-    return {"id": str(intent.id), "reference": intent.reference, "state": intent.state}
+    return result
 
 
 @router.get("/finance/payouts")
@@ -347,6 +417,7 @@ def list_payouts(
                 "amount_minor": str(payout.amount_minor),
                 "fee_minor": str(payout.fee_minor),
                 "bank_net_minor": str(payout.bank_net_minor),
+                "revision": commands.revision(db, payout.id),
                 "created_at": payout.created_at,
             }
             for payout, store_name in rows
@@ -364,9 +435,13 @@ def resume_payout_lookup(
     db: Session = Depends(get_db),
 ):
     check_csrf(request, db)
-    _require_admin(db, request, user, "finance.operate", fresh_mfa=True)
+    grant = _require_admin(db, request, user, "finance.operate", fresh_mfa=True)
     if not body.acknowledged:
         raise HTTPException(422, "Explicit operator confirmation is required")
+    old, fp = commands.previous(db, user, body, "payout_lookup_resumed", payout_id)
+    if old:
+        response.headers.update(PRIVATE)
+        return old.result
     payout = db.scalar(
         select(PayoutRequest)
         .where(PayoutRequest.id == payout_id)
@@ -376,16 +451,47 @@ def resume_payout_lookup(
     if not payout:
         access.reject()
     _no_conflict(db, user, store_id=payout.store_id)
+    if db.scalar(
+        select(PayoutAllocation.item_id)
+        .join(LedgerItem, LedgerItem.id == PayoutAllocation.item_id)
+        .join(CheckoutOrder, CheckoutOrder.id == LedgerItem.order_id)
+        .where(
+            PayoutAllocation.payout_id == payout.id,
+            CheckoutOrder.buyer_id == access.marketplace_actor_id(user),
+        )
+        .limit(1)
+    ):
+        access.reject()
+    if not payout.submitted_at:
+        raise HTTPException(409, "There is no submitted payout to verify")
+    commands.expected_revision(body, commands.revision(db, payout_id))
     if payout.state not in {"unknown", "needs_review", "pending"}:
         raise HTTPException(409, f"Payout in state {payout.state} cannot resume lookup")
     dispatch = db.get(PayoutDispatch, payout.id)
+    if (
+        dispatch
+        and dispatch.lease_id
+        and dispatch.lease_until
+        and dispatch.lease_until > utcnow()
+    ):
+        raise HTTPException(409, "Payout lookup is already running")
     if dispatch:
-        dispatch.attempts = 0
+        if dispatch.recovery_id:
+            jobs.cancel_deadline(db, dispatch.recovery_id)
+        dispatch.phase = "lookup_required"
         dispatch.recovery_id = None
     jobs.enqueue(db, "commerce.payout.recover", {"payout_id": payout.id}, now=utcnow())
+    result = {
+        "id": str(payout.id),
+        "reference": payout.reference,
+        "state": payout.state,
+    }
+    commands.record(
+        db, user, grant, body, "payout_lookup_resumed", payout_id, fp, result
+    )
     db.commit()
     response.headers.update(PRIVATE)
-    return {"id": str(payout.id), "reference": payout.reference, "state": payout.state}
+    return result
 
 
 class ReasonBody(BaseModel):
@@ -423,7 +529,9 @@ def analytics_overview(
         select(
             func.count(CheckoutOrder.id),
             func.coalesce(
-                func.sum(CheckoutOrder.snapshot["known_total_minor"].astext.cast(BigInteger)),
+                func.sum(
+                    cast(CheckoutOrder.snapshot["known_total_minor"].astext, BigInteger)
+                ),
                 0,
             ),
         ).where(CheckoutOrder.status == "paid")
@@ -442,7 +550,9 @@ def analytics_overview(
         select(func.count(FinanceCase.id)).where(FinanceCase.financial_hold.is_(True))
     )
     stuck_releases = db.scalar(
-        select(func.count(ReleaseIntent.id)).where(ReleaseIntent.state == "needs_review")
+        select(func.count(ReleaseIntent.id)).where(
+            ReleaseIntent.state == "needs_review"
+        )
     )
     stuck_payouts = db.scalar(
         select(func.count(PayoutRequest.id)).where(
@@ -520,7 +630,7 @@ def suspend_user(
 ):
     check_csrf(request, db)
     grant = _require_admin(db, request, user, "users.manage", fresh_mfa=True)
-    if not body.acknowledged or user_id == user.id:
+    if not body.acknowledged or user_id == access.marketplace_actor_id(user):
         access.reject()
     target = db.scalar(select(User).where(User.id == user_id).with_for_update())
     if not target:
@@ -744,7 +854,11 @@ def list_orders(
                 "reference": o.reference,
                 "status": o.status,
                 "store_name": store_name,
-                "known_total_minor": str((o.snapshot or {}).get("known_total_minor") or 0),
+                "known_total_minor": (
+                    str(o.snapshot["known_total_minor"])
+                    if o.snapshot.get("known_total_minor") is not None
+                    else None
+                ),
                 "method": (o.snapshot.get("fulfilment") or {}).get("method"),
                 "created_at": o.created_at,
             }
@@ -758,7 +872,6 @@ class InviteStaffBody(BaseModel):
     email: str = Field(min_length=5, max_length=255)
     first_name: str = Field(default="Admin", min_length=1, max_length=100)
     last_name: str = Field(default="Staff", min_length=1, max_length=100)
-    role: str = Field(default="Support Agent", min_length=2, max_length=64)
     password: str | None = Field(default=None, min_length=10, max_length=256)
     permissions: list[str] = Field(min_length=1, max_length=25)
     acknowledged: bool
@@ -784,7 +897,6 @@ def list_staff(
                 "user_id": str(grant.user_id),
                 "name": f"{u.first_name or ''} {u.last_name or ''}".strip() or "Staff",
                 "email_masked": _mask_email(u.email),
-                "role": u.role,
                 "state": grant.state,
                 "permissions": grant.permissions,
                 "version": grant.version,
@@ -804,35 +916,40 @@ def invite_staff(
     db: Session = Depends(get_db),
 ):
     check_csrf(request, db)
-    _require_admin(db, request, user, "staff.manage", fresh_mfa=True)
+    operator = _require_admin(db, request, user, "staff.manage", fresh_mfa=True)
     if not body.acknowledged:
         raise HTTPException(422, "Explicit operator confirmation is required")
-    email = body.email.strip().lower()
-    target = db.scalar(select(AdminUser).where(AdminUser.email == email))
+    target = db.scalar(
+        select(AdminUser).where(func.lower(AdminUser.email) == body.email.lower())
+    )
     if not target:
         if not body.password:
             raise HTTPException(
-                422, "Password is required when creating a new admin account"
+                422, "Set an initial password for the new admin account"
             )
-        now = utcnow()
+        platform = db.scalar(
+            select(User.id).where(func.lower(User.email) == body.email.lower())
+        )
         target = AdminUser(
-            email=email,
+            email=body.email.lower(),
             first_name=body.first_name,
             last_name=body.last_name,
-            role=body.role,
             password_hash=pwd_context.hash(body.password),
+            role="Staff",
             is_active=True,
-            created_at=now,
-            updated_at=now,
+            created_at=utcnow(),
+            updated_at=utcnow(),
+            marketplace_user_id=platform,
         )
         db.add(target)
         db.flush()
+    if target.id == user.id or not set(body.permissions) <= set(operator.permissions):
+        access.reject()
     grant = access.invite(db, target.id, body.permissions, f"staff:{user.id}")
     db.commit()
     response.headers.update(PRIVATE)
     return {
         "user_id": str(grant.user_id),
-        "role": target.role,
         "state": grant.state,
         "permissions": grant.permissions,
         "version": grant.version,
@@ -875,7 +992,11 @@ def revoke_staff(
     )
     db.commit()
     response.headers.update(PRIVATE)
-    return {"user_id": str(grant.user_id), "state": grant.state, "version": grant.version}
+    return {
+        "user_id": str(grant.user_id),
+        "state": grant.state,
+        "version": grant.version,
+    }
 
 
 @router.get("/audit")
@@ -886,7 +1007,7 @@ def list_audit(
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    _require_admin(db, request, user, "audit.read", "staff.read")
+    _require_admin(db, request, user, "audit.read")
     rows = list(
         db.scalars(
             select(StaffAudit)
@@ -894,6 +1015,25 @@ def list_audit(
             .limit(limit)
         )
     )
+    actor_ids = set()
+    for event in rows:
+        try:
+            actor_ids.add(UUID(event.operator_ref.removeprefix("staff:")))
+        except ValueError:
+            pass
+    names = {
+        u.id: f"{u.first_name} {u.last_name}".strip()
+        for u in db.scalars(select(AdminUser).where(AdminUser.id.in_(actor_ids)))
+    }
+
+    def actor_name(event):
+        try:
+            return names.get(
+                UUID(event.operator_ref.removeprefix("staff:")), "Staff operator"
+            )
+        except ValueError:
+            return "System operator"
+
     response.headers.update(PRIVATE)
     return {
         "items": [
@@ -902,6 +1042,7 @@ def list_audit(
                 "user_id": str(a.user_id),
                 "event": a.event,
                 "operator_ref": a.operator_ref,
+                "actor_name": actor_name(a),
                 "facts": a.facts,
                 "occurred_at": a.occurred_at,
             }
@@ -924,14 +1065,29 @@ def list_disputes(
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    _require_admin(db, request, user, "cases.triage", "cases.read")
-    rows = db.execute(
+    grant = _require_admin(db, request, user, "cases.triage", "cases.read")
+    stmt = (
         select(DisputeCase, CheckoutOrder.reference, Store.store_name)
         .join(CheckoutOrder, CheckoutOrder.id == DisputeCase.order_id)
         .join(Store, Store.id == DisputeCase.store_id)
         .order_by(DisputeCase.opened_at.desc(), DisputeCase.id.desc())
         .limit(limit)
-    ).all()
+    )
+    stmt = stmt.where(
+        DisputeCase.buyer_id != access.marketplace_actor_id(user),
+        Store.owner_id != access.marketplace_actor_id(user),
+    )
+    if "cases.triage" not in grant.permissions:
+        stmt = stmt.join(
+            StaffAssignment, StaffAssignment.case_id == DisputeCase.id
+        ).where(
+            StaffAssignment.user_id == user.id, StaffAssignment.revoked_at.is_(None)
+        )
+    rows = db.execute(stmt).all()
+    access.audit(
+        db, grant, "admin_dispute_queue_read", f"staff:{user.id}", {"count": len(rows)}
+    )
+    db.commit()
     response.headers.update(PRIVATE)
     return {
         "items": [
@@ -972,7 +1128,8 @@ def assign_dispute(
         not staff_grant
         or staff_grant.state != "active"
         or not store
-        or body.staff_user_id in (case.buyer_id, store.owner_id)
+        or access.marketplace_actor_id(db.get(AdminUser, body.staff_user_id))
+        in (case.buyer_id, store.owner_id)
     ):
         access.reject()
     now = utcnow()
@@ -1084,13 +1241,26 @@ def list_reviews(
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    _require_admin(db, request, user, "reviews.triage", "reviews.moderate")
-    rows = db.execute(
+    grant = _require_admin(db, request, user, "reviews.triage", "reviews.moderate")
+    stmt = (
         select(Review, Store.store_name)
         .join(Store, Store.id == Review.store_id)
         .order_by(Review.created_at.desc(), Review.id.desc())
         .limit(limit)
-    ).all()
+    )
+    stmt = stmt.where(
+        Review.buyer_id != access.marketplace_actor_id(user),
+        Store.owner_id != access.marketplace_actor_id(user),
+    )
+    if "reviews.triage" not in grant.permissions:
+        stmt = stmt.join(StaffWork, StaffWork.review_id == Review.id).where(
+            StaffWork.assigned_id == user.id
+        )
+    rows = db.execute(stmt).all()
+    access.audit(
+        db, grant, "admin_review_queue_read", f"staff:{user.id}", {"count": len(rows)}
+    )
+    db.commit()
     response.headers.update(PRIVATE)
     return {
         "items": [
@@ -1190,6 +1360,9 @@ def restore_catalog_product(
     if not product:
         access.reject()
     _no_conflict(db, user, store_id=product.store_id)
+    from api.modules.catalog.service import validate_publication
+
+    validate_publication(db, product)
     product.state = "published"
     product.version += 1
     access.audit(
@@ -1224,7 +1397,9 @@ async def refresh_shipping_booking(
     try:
         shipping_service.configure(settings)
     except ValueError:
-        raise HTTPException(404, "Shipping booking is disabled", headers=PRIVATE) from None
+        raise HTTPException(
+            404, "Shipping booking is disabled", headers=PRIVATE
+        ) from None
     access.audit(
         db,
         grant,
@@ -1233,7 +1408,9 @@ async def refresh_shipping_booking(
         {"booking_id": str(row.id), "reason": body.reason},
     )
     db.commit()
-    result = await shipping_booking.refresh(SessionLocal, row.actor_id, row.id, settings)
+    result = await shipping_booking.refresh(
+        SessionLocal, row.actor_id, row.id, settings
+    )
     response.headers.update(PRIVATE)
     return {"id": str(row.id), "result": result}
 
@@ -1258,7 +1435,9 @@ async def cancel_shipping_booking(
     try:
         shipping_service.configure(settings)
     except ValueError:
-        raise HTTPException(404, "Shipping booking is disabled", headers=PRIVATE) from None
+        raise HTTPException(
+            404, "Shipping booking is disabled", headers=PRIVATE
+        ) from None
     access.audit(
         db,
         grant,
@@ -1305,9 +1484,7 @@ def ai_overview(
         or 0
     )
     queued_turns = int(
-        db.scalar(
-            select(func.count(Turn.message_id)).where(Turn.state == "queued")
-        )
+        db.scalar(select(func.count(Turn.message_id)).where(Turn.state == "queued"))
         or 0
     )
     rules = list(
@@ -1397,9 +1574,7 @@ def benefits_summary(
     )
     entries = list(
         db.scalars(
-            select(WaitlistEntry)
-            .order_by(WaitlistEntry.joined_at.desc())
-            .limit(limit)
+            select(WaitlistEntry).order_by(WaitlistEntry.joined_at.desc()).limit(limit)
         )
     )
     response.headers.update(PRIVATE)

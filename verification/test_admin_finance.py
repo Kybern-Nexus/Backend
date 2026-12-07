@@ -17,6 +17,7 @@ from api.v1.app.enums.enums import StoreStatus
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
 from api.v1.utils.config import settings
+from verification.admin_factory import mirror_admin
 from verification.test_browser_sessions import identity, work
 
 pytestmark = pytest.mark.integration
@@ -43,11 +44,12 @@ def test_expanded_admin_permissions_allowed_in_staff_grant(identity, monkeypatch
         "audit.read",
     ]
     with factory.begin() as db:
+        mirror_admin(db, db.get(User, uid))
         grant = access.invite(db, uid, perms, "synthetic-operator")
         assert set(grant.permissions) == set(perms)
 
 
-def test_guard_finance_case_blocks_direct_unhold_and_allows_audited_resolve(identity):
+def test_guard_finance_case_rejects_unhold_even_with_operator_annotation(identity):
     factory, uid = identity
     now = utcnow()
     store_id = uuid4()
@@ -82,7 +84,10 @@ def test_guard_finance_case_blocks_direct_unhold_and_allows_audited_resolve(iden
         db.flush()
         case_id = case.id
 
-        with pytest.raises(DBAPIError, match="Invalid case mutation"), db.begin_nested():
+        with (
+            pytest.raises(DBAPIError, match="Invalid case mutation"),
+            db.begin_nested(),
+        ):
             case.financial_hold = False
             case.revision += 1
             db.flush()
@@ -100,11 +105,15 @@ def test_guard_finance_case_blocks_direct_unhold_and_allows_audited_resolve(iden
             )
         )
         db.flush()
-        row.state = "resolved"
-        row.financial_hold = False
-        row.revision += 1
-        db.flush()
+        with (
+            pytest.raises(DBAPIError, match="Invalid case mutation"),
+            db.begin_nested(),
+        ):
+            row.state = "resolved"
+            row.financial_hold = False
+            row.revision += 1
+            db.flush()
         db.expire(row)
         refreshed = db.get(FinanceCase, case_id)
-        assert refreshed.state == "resolved"
-        assert refreshed.financial_hold is False
+        assert refreshed.financial_hold is True
+        assert refreshed.state == "open"

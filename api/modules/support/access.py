@@ -7,14 +7,17 @@ import json
 import secrets
 import struct
 from datetime import timedelta
-from sqlalchemy import select
-from fastapi import HTTPException
+
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from api.infrastructure.jobs.models import utcnow
+from fastapi import HTTPException
+from sqlalchemy import select
+
 from api.infrastructure.identity.sessions import active
+from api.infrastructure.jobs.models import utcnow
 from api.modules.admin.models import AdminSession, AdminUser
 from api.v1.utils.config import settings
-from .models import StaffGrant, StaffElevation, StaffAssignment, StaffAudit
+
+from .models import StaffAssignment, StaffAudit, StaffElevation, StaffGrant
 
 PERMISSIONS = frozenset(
     {
@@ -68,7 +71,7 @@ def invite(db, user_id, permissions, operator, *, now=None):
     if not chosen or not set(chosen) <= PERMISSIONS:
         raise HTTPException(422, "Explicit support permissions are required")
     user = db.scalar(select(AdminUser).where(AdminUser.id == user_id).with_for_update())
-    if not user or not user.is_active:
+    if not user or not user.is_active or user.deleted_at:
         raise HTTPException(409, "An active admin account is required")
     now = now or utcnow()
     grant = db.get(StaffGrant, user_id)
@@ -103,9 +106,11 @@ def member(db, user, session, *, now=None):
         if session
         else None
     )
+    user = db.get(AdminUser, user.id, populate_existing=True) if user else None
     if (
         not user
         or not user.is_active
+        or user.deleted_at
         or not session
         or session.admin_user_id != user.id
         or not active(session, now)
@@ -269,7 +274,7 @@ def require(db, user, session, permission, *, case=None, now=None):
         assignment = db.get(StaffAssignment, (user.id, case.id))
         if (
             not store
-            or user.id in (case.buyer_id, store.owner_id)
+            or marketplace_actor_id(user) in (case.buyer_id, store.owner_id)
             or not assignment
             or assignment.revoked_at is not None
         ):
@@ -307,7 +312,8 @@ def assign(db, user_id, case_id, operator, *, now=None):
         or "cases.read" not in grant.permissions
         or not case
         or not store
-        or user_id in (case.buyer_id, store.owner_id)
+        or marketplace_actor_id(db.get(AdminUser, user_id))
+        in (case.buyer_id, store.owner_id)
     ):
         reject()
     now = now or utcnow()
@@ -358,12 +364,11 @@ def permissions(db, user_id, chosen, operator, *, restore=False):
     grant = db.scalar(
         select(StaffGrant).where(StaffGrant.user_id == user_id).with_for_update()
     )
-    user = db.get(User, user_id)
+    user = db.get(AdminUser, user_id)
     if (
         not grant
         or not user
         or not user.is_active
-        or not user.email_verified
         or user.deleted_at
         or (grant.state == "revoked" and not restore)
     ):
@@ -383,4 +388,12 @@ def permissions(db, user_id, chosen, operator, *, restore=False):
         "reinvited" if restore else "permissions_changed",
         operator,
         {"permissions": chosen},
+    )
+
+
+def marketplace_actor_id(actor):
+    return (
+        getattr(actor, "marketplace_user_id", None)
+        if isinstance(actor, AdminUser)
+        else getattr(actor, "id", None)
     )

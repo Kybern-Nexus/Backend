@@ -6,17 +6,19 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import json
+
 from sqlalchemy import select
-from api.v1.database import registry  # noqa: F401,E402
-from api.v1.database.db import SessionLocal
-from api.v1.app.user.models.user_model import User
-from api.v1.utils.passwords import pwd_context
+
 from api.infrastructure.jobs.models import utcnow
 from api.modules.admin.models import AdminUser
 from api.modules.commerce.dispute_models import DisputeCase
 from api.modules.support import access, work
-from api.modules.support.models import StaffWork, StaffAudit
-import json
+from api.modules.support.models import StaffAudit, StaffWork
+from api.v1.app.user.models.user_model import User
+from api.v1.database import registry  # noqa: F401,E402
+from api.v1.database.db import SessionLocal
+from api.v1.utils.passwords import pwd_context
 
 
 def main():
@@ -63,8 +65,9 @@ def main():
             if args.action == "sync":
                 work.sync(db)
             if args.action == "cases":
-                from api.v1.app.store.models.store_model import Store
                 from sqlalchemy import or_
+
+                from api.v1.app.store.models.store_model import Store
 
                 query = (
                     select(
@@ -94,8 +97,8 @@ def main():
                 ]
             else:
                 rows = []
-                from api.modules.engagement.review_models import Review
                 from api.modules.commerce.orchestration_models import FinanceCase
+                from api.modules.engagement.review_models import Review
                 from api.v1.app.store.models.store_model import Store
 
                 query = select(StaffWork).order_by(StaffWork.created_at)
@@ -135,6 +138,9 @@ def main():
                 parser.error("Admin password must be at least 10 characters")
             now = utcnow()
             user = AdminUser(
+                marketplace_user_id=db.scalar(
+                    select(User.id).where(User.email == email)
+                ),
                 email=email,
                 first_name=args.first_name,
                 last_name=args.last_name,

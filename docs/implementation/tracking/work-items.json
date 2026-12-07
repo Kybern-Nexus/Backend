@@ -2767,7 +2767,7 @@
         "../Frontend/components/support/WorkPanel.tsx"
       ],
       "blocker": "Provider-independent E-04 is complete (E-E04-003). Production verified status remains gated by DEC-07 actual operational owners/SLOs/recovery/training/independent assessment and existing live provider/carrier/notification acceptance. No local support implementation is left pending; staff actions never move money or replace authenticated provider finality.",
-      "next_action": "Retain implemented invited-staff/MFA/assignment/permission controls and audited support workspace. Obtain DEC-07 named operators, training/runbook/SLO/recovery/independent-security signoff and actual provider/notification acceptance. Staff decisions never themselves move money. New standalone admin review findings 3\u201310 remain planned; see docs/implementation/evidence/admin-startup-migration-2026-12-07.md. Startup/migration repair does not establish admin workflow acceptance.",
+      "next_action": "Dedicated AdminUser/AdminSession authentication, preserved staff audit actors, MFA/permissions/assignment boundaries and coordinated admin + Frontend staff sign-in are locally repaired and verified under E-R03-023 (89 distinct backend checks; 12 admin and 16 Frontend browser checks). Deploy Backend migrations through a01r20261207 plus both interfaces together and verify hosted staff onboarding/assigned case work. DEC-07 named operators, training/runbook/SLO/recovery and independent-security signoff, plus actual provider/notification acceptance remain open; staff decisions never themselves move money. Prototype-only functions remain planned with no fake operating controls.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3382,7 +3382,8 @@
         "E-R03-019",
         "E-R03-020",
         "E-R03-021",
-        "E-R03-022"
+        "E-R03-022",
+        "E-R03-023"
       ],
       "implementation_refs": [
         "docs/security/r-03-engineering-baseline-2026-11-12.md",
@@ -3480,10 +3481,17 @@
         "verification/test_ci_shards.py",
         "api/v1/database/migrations/versions/a01m20261207_merge_admin_waitlist.py",
         "verification/test_migration_head.py",
-        "docs/implementation/evidence/admin-startup-migration-2026-12-07.md"
+        "docs/implementation/evidence/admin-startup-migration-2026-12-07.md",
+        "api/modules/admin/commands.py",
+        "api/v1/database/migrations/versions/a01s20261207_admin_safeguards.py",
+        "api/v1/database/migrations/versions/a01r20261207_audited_release_retry.py",
+        "verification/test_admin_boundaries.py",
+        "verification/test_admin_recovery.py",
+        "docs/implementation/evidence/admin-review-repairs-2026-12-07.md",
+        "verification/test_admin_payout_recovery.py"
       ],
       "blocker": "Full completion requires unfinished tasks R-01. Unresolved decisions: DEC-07. Independent portions and explicit deferrals are described in docs/implementation/sequence-and-blockers.md.",
-      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work. December frontend credential file is removed from tracking and ignored; owner must rotate any real demo-account passwords. Old-history cleanup requires coordinated branch/tag rewriting and clone cleanup; current-file removal does not revoke exposure. Admin review 7 December: startup import and conflicting migration heads repaired under E-R03-022; remaining privileged admin authentication, financial safeguards, query, scope, logout, restore and recovery-audit findings remain planned in the linked review. Do not treat the admin application as accepted.",
+      "next_action": "Issue 7/8 scoped engineering acceptance and deployed session/logo fixes are retained. Payluk capability/policy answers are recorded in E-C02-038 with active integration under C-02; do not keep answered questions as generic security blockers. Continue independent assessment, administrator branch protection, actual Google consent/legacy-link review and R-01/DEC-07 operations evidence. Shipbubble signed callback acceptance remains separate. CI repair E-R03-021: hosted four-shard verification passed 2,644 tests (four original skips), slowest shard 5m27s. Stage-only cache refresh still reused old runtime packages; per-run/per-attempt base cache keys now invalidate descendants. Follow-up 41bbdc2 passed image scanning and development deployment in run 47107037990; total elapsed about 11m40s. Continue the remaining independent security/release acceptance work. December frontend credential file is removed from tracking and ignored; owner must rotate any real demo-account passwords. Old-history cleanup requires coordinated branch/tag rewriting and clone cleanup; current-file removal does not revoke exposure. Admin review 7 December: startup import and conflicting migration heads repaired under E-R03-022; remaining admin findings are tracked in the subsequent E-R03-023 repair evidence. Do not treat the admin application as accepted. Dedicated admin follow-up to 9f5cf08/755842f has local acceptance under E-R03-023: 89 distinct backend cases, populated staff migration, 12 admin and 16 Frontend browser cases, permission/build/audit checks. Separate staff sessions/CSRF now cover the assigned support workspace. Deploy Backend migrations through a01r20261207, admin and Frontend together, then verify hosted staff onboarding. Financial holds remain held; no manual provider-finality override. Independent assessment, branch protection, operational and provider/live acceptance remain separate.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7480,6 +7488,34 @@
         "API import and admin OpenAPI registration restored",
         "One migration head preserves both admin and waitlist histories",
         "Remaining admin review findings are explicitly pending; no live deployment acceptance"
+      ]
+    },
+    {
+      "id": "E-R03-023",
+      "task_id": "R-03",
+      "result": "passed",
+      "recorded_at": "2026-12-07",
+      "revision": "Working tree after Backend 9f5cf08 and admin 755842f, with coordinated Frontend staff-session compatibility; no deployment or provider writes",
+      "environment": "Isolated backend_verify PostgreSQL and actual cookie/MFA HTTP handlers; Chromium desktop/mobile with synthetic provider responses",
+      "commands": [
+        "pytest: 64 admin/session/recovery/release/payout/startup checks; 16 support/finance checks; populated migration regression; 15 final boundary/checkout checks (eight repeated; 89 distinct backend cases passed)",
+        "pytest verification --collect-only (2786 collected; not full-suite execution)",
+        "admin: npm test (3); npm run build; npm audit (0 vulnerabilities); Chromium desktop/mobile (12 passed)",
+        "Frontend: TypeScript, focused ESLint, Next production build; Chromium review tests desktop/mobile (16 passed)",
+        "ruff check --config ruff-security.toml api main.py; tracker validation; git diff --check"
+      ],
+      "report_paths": [
+        "docs/implementation/evidence/admin-review-repairs-2026-12-07.md"
+      ],
+      "observations": [
+        "All eight remaining review findings have implementation/local acceptance",
+        "Actual server identity, MFA, permissions and logout replace prototype authority; operating data never falls back to samples",
+        "Held provider evidence cannot be overridden by an operator annotation",
+        "Recovery reason/revision/idempotency are durable; one audited payout command permits one extra lookup and never a resubmission",
+        "Deployment, operational signoff and unsupported prototype features remain explicitly separate",
+        "Dedicated admin identities retained; populated staff/audit migration repaired, legacy browser elevations retired",
+        "Expired-cookie login, exact passwords, throttling and native assigned support/finance paths tested",
+        "Frontend support workspace migrated to dedicated admin login/CSRF; no marketplace refresh of staff credentials"
       ]
     }
   ],
