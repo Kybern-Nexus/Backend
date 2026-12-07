@@ -9,6 +9,7 @@ from sqlalchemy import delete
 
 from api.infrastructure.identity import sessions
 from api.infrastructure.identity.models import BrowserSession, RefreshCredential
+from api.modules.admin.auth import admin_cookie_name
 from api.modules.commerce import refund_bank
 from api.modules.support import access
 from api.modules.support.models import StaffElevation
@@ -169,7 +170,8 @@ def test_account_role_does_not_grant_support_case_access(financial, principal):
     missing = client.get(
         f"/api/v1/support/cases/{uuid4()}", headers=cookie(tokens[principal])
     )
-    assert known.status_code == missing.status_code == 403
+    # Marketplace credentials do not authenticate the separate staff boundary.
+    assert known.status_code == missing.status_code == 401
     assert known.json() == missing.json()
     private(known)
     no_secrets(known)
@@ -181,7 +183,7 @@ def test_staff_needs_assignment_and_fresh_mfa_and_never_receives_bank_secret(
 ):
     factory, client, _, case, _, _ = financial
     with agent(factory, monkeypatch) as (uid, pair):
-        h = cookie(pair.access)
+        h = {"Cookie": admin_cookie_name() + "=" + pair.access}
         denied = client.get(f"/api/v1/support/cases/{case}", headers=h)
         missing = client.get(f"/api/v1/support/cases/{uuid4()}", headers=h)
         assert denied.status_code == missing.status_code == 403

@@ -18,7 +18,8 @@ from api.modules.commerce.orchestration_models import FinanceCase, FinanceCaseEv
 from api.modules.commerce.finance_cases import Decision
 from api.modules.support import work as support
 from api.modules.support.models import StaffWork
-from api.infrastructure.identity.models import BrowserSession
+from api.modules.admin.models import AdminUser, AdminSession
+from verification.admin_factory import mirror_admin
 from api.v1.app.user.models.user_model import User
 from verification.test_support_work import agent
 from verification.test_payluk_application import verified
@@ -76,12 +77,15 @@ def test_assigned_mfa_staff_review_and_self_dealing(capture, monkeypatch):
             support.sync(db)
             case = db.scalar(select(FinanceCase).where(FinanceCase.target_id == capture[1]))
             row = db.scalar(select(StaffWork).where(StaffWork.finance_id == case.id))
-            user, session = db.get(User, uid), db.get(BrowserSession, pair.session_id)
+            user, session = db.get(AdminUser, uid), db.get(AdminSession, pair.session_id)
             with pytest.raises(HTTPException) as denied:
                 support.read(db, user, session, row.id)
             assert denied.value.status_code == 403
-            assert support.conflict(db, row, capture[0][1])
-            assert support.conflict(db, row, capture[0][2])
+            # Explicit native staff identities retain their marketplace link.
+            for participant in (capture[0][1], capture[0][2]):
+                admin = mirror_admin(db, db.get(User, participant))
+                assert support.conflict(db, row, admin.id)
+            assert support.conflict(db, row, uuid4())
             support.assign(db, row.reference, uid, 'synthetic-operator')
             view = support.read(db, user, session, row.id)
             attempt = db.get(PaymentAttempt, capture[1])

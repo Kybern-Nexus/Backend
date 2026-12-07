@@ -190,7 +190,7 @@ services:
   elasticsearch:
     logging: *id001
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.5
-    mem_limit: 1408m
+    mem_limit: 1280m
     restart: unless-stopped
     environment:
       discovery.type: single-node

@@ -4,7 +4,7 @@ Payment alone never proves completion. Missing, legacy or unsettled evidence
 keeps the entire lifetime aggregate unknown rather than reporting a partial zero.
 """
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 
 from api.modules.commerce.ledger_models import LedgerJournal
 from api.modules.commerce.order_models import CheckoutOrder
@@ -75,7 +75,7 @@ class LedgerPurchaseHistorySource:
             return unknown
         # Legacy JSON order items are not verified modern fulfilment evidence.
         # Unscoped legacy orders cannot establish a complete store-local history.
-        if db.scalar(
+        if inspect(db.connection()).has_table(LegacyOrder.__tablename__) and db.scalar(
             select(LegacyOrder.order_id)
             .where(
                 LegacyOrder.user_id == scope.buyer_id,

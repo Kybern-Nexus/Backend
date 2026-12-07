@@ -96,6 +96,27 @@ def test_verified_empty_modern_store_history_is_first_time_not_other_store_histo
         assert result.complete and result.completed_count == 0
 
 
+def test_fresh_database_without_retired_orders_still_has_modern_history(chat):
+    from sqlalchemy import inspect, text
+
+    factory, _, buyer, store, *_ = chat
+    with factory() as db:
+        assert db.get_bind().url.database == "backend_verify"
+        # Transactional DDL exercises a genuinely absent table even when another
+        # fixture has created the retired schema; rollback restores it afterwards.
+        if inspect(db.connection()).has_table("orders"):
+            hidden = "verification_hidden_orders_" + uuid4().hex
+            db.execute(text('ALTER TABLE orders RENAME TO "' + hidden + '"'))
+        try:
+            assert not inspect(db.connection()).has_table("orders")
+            result = LedgerPurchaseHistorySource().read(
+                db, PurchaseScope(store, buyer), as_of=utcnow()
+            )
+            assert result.complete and result.completed_count == 0
+        finally:
+            db.rollback()
+
+
 @pytest.mark.parametrize("unscoped", [False, True])
 def test_legacy_order_cannot_manufacture_complete_history(chat, unscoped):
     from api.v1.app.cart.models.order_model import Order

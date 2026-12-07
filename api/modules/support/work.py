@@ -44,7 +44,10 @@ def permission(row):
 
 
 def conflict(db, row, user_id):
-    user_id = access.marketplace_actor_id(db.get(AdminUser, user_id))
+    admin = db.get(AdminUser, user_id)
+    if not admin or not admin.is_active or admin.deleted_at:
+        return True
+    user_id = access.marketplace_actor_id(admin)
     target = (
         db.get(Review, row.review_id)
         if row.review_id

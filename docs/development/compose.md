@@ -40,27 +40,34 @@ servers. Do not start a host API/frontend on ports already used by containers.
 
 | Service | Selected image/runtime | Cap MiB |
 | --- | --- | ---: |
-| PostgreSQL | Existing postgres:16 digest, binary 16.15 | 512 |
-| Redis | Existing redis:7-alpine digest, binary 7.4.11 | 192 |
-| RabbitMQ | 4.1.6-management-alpine | 384 |
-| Mailpit | 1.27.10, pinned digest; local captured email | 128 |
-| Elasticsearch | 8.19.5, JVM heap 512 MiB | 1536 |
+| PostgreSQL | Existing postgres:16 image | 512 |
+| Redis | Existing redis:7 image | 128 |
+| RabbitMQ | 4.1.6-management-alpine | 256 |
+| Mailpit | 1.27.10, local captured email | 64 |
+| Elasticsearch | 8.19.5, JVM heap 512 MiB | 1280 |
 | API | Python 3.14.8, hashed dependency lock | 512 |
-| Migration job | Same API image | 256 |
-| Dispatcher (F-04) | Same API image, persisted deadline/outbox poller | 128 |
-| Worker | Same API image, Celery 5.6.3, solo/concurrency 1 | 384 |
+| Migration job | Same API image, exits after upgrade | 256 |
+| Dispatcher | Same API image, persisted deadline/outbox poller | 128 |
+| Critical worker | Same API image, Celery solo/concurrency 1 | 384 |
+| Dialogue / notification / search workers | Independent execution lanes | 256 each |
 | Search indexer | Same API image, leased projection poller | 192 |
-| Frontend | Node 24.22.0, Next 16.4.2, npm lock | 256 |
-| Collector | contrib 0.137.0 | 256 |
-| Prometheus | 3.7.1 | 256 |
-| Loki | 3.5.7 | 256 |
-| Tempo | 2.9.0 | 512 |
+| Frontend | Node 24.22.0, npm lock | 256 |
+| Admin | Separate staff interface and same-origin API proxy | 128 |
+| Collector | contrib 0.137.0 | 192 |
+| Prometheus | 3.7.1 | 128 |
+| Loki | 3.5.7 | 192 |
+| Tempo | 2.9.0 | 384 |
 | Grafana | 12.2.0 | 256 |
 | Alertmanager | 0.28.1 | 64 |
-| Aggregate observability readiness probe | Python 3.14.8-alpine | 32 |
+| Aggregate observability readiness probe | Python 3.14.8-alpine | 64 |
 
-Current configured ceiling: 6112 MiB including the exited migration job and local
-Mailpit inbox (128 MiB). These are
+Current configured ceiling: 6144 MiB across all services and optional profiles,
+including the exited migration job, admin and local Mailpit inbox. The remaining
+2 GiB in an 8 GiB environment is reserved for the host and development tools.
+The Elasticsearch container cap is 1280 MiB with its existing 512 MiB JVM heap;
+this brings the expanded stack back within that budget without changing ports.
+Container limits are ceilings, not measured consumption or production sizing.
+These are
 compatibility pins, not production image/security approval. Enforced image scans
 and release security work remain open. F-04 now supplies the outbox/DLQ/deadline skeleton; domain handlers still arrive
 in their owning slices. See [durable execution](../implementation/durable-execution.md). Application instrumentation belongs to
