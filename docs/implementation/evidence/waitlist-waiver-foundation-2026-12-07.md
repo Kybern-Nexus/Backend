@@ -51,3 +51,15 @@ activation history and any historical charged sales without rewriting paid terms
 confirm Payluk's company-wallet funding route, implement actual rebate execution
 and composite release evidence, then perform provider-backed cash acceptance.
 The financial waiver is NOT recorded as complete. See the operator runbook.
+
+Publication validation on 7 December: merged Backend origin/development 1ee1d41
+and Frontend origin/development 6810fc5 without discarding the owner's changes.
+Preserved the updated payouts layout and added the benefit card within it.
+The combined waitlist, commission, release, financial-read, seller-settlement and
+order-notification regression passed 119 cases after the merge. Frontend TypeScript,
+focused lint and all four desktop/mobile waiver browser checks passed again;
+all five waitlist storage/auth unit checks passed again. The first sandboxed
+database/browser attempts lacked network access; the permitted reruns passed.
+EC2 access is through the existing gated deployment workflow, not a local SSH key.
+The private snapshot import still requires the operator runbook after deployment;
+these publication checks do not establish a live import or a paid rebate.
