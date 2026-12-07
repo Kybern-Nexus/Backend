@@ -120,7 +120,7 @@ class FinanceCase(Base):
     __table_args__ = (
         UniqueConstraint("target_kind", "target_id", name="uq_finance_case_target"),
         CheckConstraint(
-            "target_kind IN ('release','payout','settlement') AND state IN ('open','under_review','awaiting_provider','held') AND revision>=0",
+            "target_kind IN ('release','payout','settlement') AND state IN ('open','under_review','awaiting_provider','held','resolved') AND revision>=0",
             name="ck_finance_case_state",
         ),
     )
