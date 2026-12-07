@@ -148,3 +148,6 @@ from api.modules.shipping.models import ShippingStoreSettings
 from api.modules.buyer_wallet.funding_models import RefundFunding, FundingObservation  # noqa: F401
 
 from api.modules.shipping.models import ShippingCancellation  # noqa: F401
+
+from api.modules.commerce.benefit_models import BenefitLink  # noqa: F401
+from api.modules.commerce.rebate_models import CommissionRebate  # noqa: F401

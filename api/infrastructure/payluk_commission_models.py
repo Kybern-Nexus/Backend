@@ -46,7 +46,7 @@ class PaylukCommissionObservation(Base):
             name="uq_payluk_commission_observation",
         ),
         CheckConstraint(
-            "merchant_id>0 AND ((state='recorded' AND collection_id IS NOT NULL AND reason IS NULL) OR (state='review' AND collection_id IS NULL AND reason IS NOT NULL))",
+            "merchant_id>0 AND ((state='recorded' AND collection_id IS NOT NULL AND reason IS NULL) OR (state='waiver_due' AND collection_id IS NULL AND reason IS NULL) OR (state='review' AND collection_id IS NULL AND reason IS NOT NULL))",
             name="ck_payluk_commission_observation",
         ),
         Index("ix_payluk_commission_attempt", "attempt_id", "observed_at"),

@@ -50,7 +50,7 @@ def test_waitlist_waiver_records_without_financial_hold():
     order_id = uuid4()
     store_id = uuid4()
     owner_id = uuid4()
-    attempt = MagicMock(id=uuid4(), order_id=order_id)
+    attempt = MagicMock(id=uuid4(), order_id=order_id, settled_terms={"items":[{"commission_basis_points":0,"commission_minor":0}]})
     item = MagicMock(
         id=uuid4(),
         commission_minor=0,
@@ -82,12 +82,11 @@ def test_waitlist_waiver_records_without_financial_hold():
         patch("api.infrastructure.payluk_commissions.keyring"),
         patch("api.infrastructure.payluk_commissions.seal", return_value=b"sealed"),
         patch("api.infrastructure.payluk_commission_updates.history_requires_review", return_value=False),
-        patch("api.infrastructure.payluk_commissions.benefits.merchant_status", return_value={"waiver_active": True}),
         patch("api.infrastructure.payluk_commissions.finance_cases.open_case") as open_case_mock,
     ):
         res = apply_record(mock_db, "MP-TEST-1", "COM-123", record, config, now)
 
-    assert res["state"] == "recorded"
+    assert res["state"] == "waiver_due"
     assert res["amount_minor"] == 50000
     assert res["waived_commission_minor"] == 50000
     open_case_mock.assert_not_called()
@@ -108,7 +107,7 @@ def test_non_waitlist_mismatch_opens_financial_hold():
     order_id = uuid4()
     store_id = uuid4()
     owner_id = uuid4()
-    attempt = MagicMock(id=uuid4(), order_id=order_id)
+    attempt = MagicMock(id=uuid4(), order_id=order_id, settled_terms={"items":[{"commission_basis_points":500,"commission_minor":50000}]})
     item = MagicMock(
         id=uuid4(),
         commission_minor=0,
@@ -140,7 +139,6 @@ def test_non_waitlist_mismatch_opens_financial_hold():
         patch("api.infrastructure.payluk_commissions.keyring"),
         patch("api.infrastructure.payluk_commissions.seal", return_value=b"sealed"),
         patch("api.infrastructure.payluk_commission_updates.history_requires_review", return_value=False),
-        patch("api.infrastructure.payluk_commissions.benefits.merchant_status", return_value={"waiver_active": False}),
         patch("api.infrastructure.payluk_commissions.finance_cases.open_case") as open_case_mock,
     ):
         res = apply_record(mock_db, "MP-TEST-1", "COM-123", record, config, now)
