@@ -1,0 +1,11 @@
+{
+  "recorded_at": "2026-12-08T11:05:53.779727+00:00",
+  "base_commit": "d4f20c000a19a58a3abd2e26b612c6323eb76ce6",
+  "changed_source_sha256": {
+    "api/modules/commerce/release_reconciliation.py": "048144833c87285024dd33b8d110db0ae9b42b09802612fce706f96f3cc28c29",
+    "api/v1/database/migrations/versions/a01v20261208_legacy_release_binding.py": "7f27880a06731deabab4fec0259679c4f851b4d23d60d233ecba1fd798c867f4",
+    "verification/test_admin_finance.py": "b142c330cc7dac0583447fb7479bd543e1232893f8a8b6c49589ac478a360047",
+    "verification/test_payluk_seller_preflight.py": "589663b5590e4c8756d2c0b4d59421ddf61f4c0f61e0b6adf5d242b431ad8906",
+    "verification/test_release_orchestration.py": "481fcf3393d8d0d86ab00325119962f7f1deb81623f57f324e867edb373c9cff"
+  }
+}

@@ -47,3 +47,35 @@ regressions after integration. Admin production build, unit and 14 browser tests
 passed again. Fixed the deployment condition so actual `main` pushes deploy the
 admin-dev Worker as declared by the trigger, with one serialized deployment group.
 No deployed merchant records were modified during this review.
+
+## Owner-reported deployment outcomes (2026-12-08)
+
+The owner ran the deployed lookup-only recovery on EC2:
+
+- Shea & Bloom Skincare & Beauty: `resolved`, `changed=true`, `outcome=booked`.
+  This confirms that its missing native release was booked and the corresponding
+  release hold resolved. A subsequent merchant payout request has not been verified.
+- Kainos Gadgets: two attempts returned `review_required`, `changed=false`,
+  `local_release_checks_failed`. The hold and balances were preserved. This passes
+  the provider approval validation but fails a subsequent local consistency check.
+
+The pre-2026-11-24 adapter used `payluk:release:<release reference>` operation
+keys; the later cash-backed adapter uses `payluk:credit:<provider cash ID>`. That
+is a plausible compatibility cause for this older account, not yet established
+from the owner's records. A redacted read-only comparison was requested before
+any alias handling or hold-clear change. Matching amounts alone is insufficient.
+
+A local additive `check` field now maps known local rejection messages to bounded
+operator codes without returning provider IDs, bank details or arbitrary exception
+text. Seven reconciliation checks and configured Ruff security passed. This
+small diagnostic change remains uncommitted pending the record comparison and
+any resulting compatibility correction; no additional EC2 writes were performed.
+
+### Legacy format confirmed and correction verified
+
+The owner's follow-up comparison confirmed the old operation equals its frozen
+release reference and its event equals the original bound escrow; the fresh
+approval uses a cash-credit ID. The diagnostic change above is now included with
+the tightly bound legacy-format recovery, tested in 42 integration and 63
+additional provider/recovery checks. See [the superseding legacy recovery record](payluk-legacy-release-2026-12-08.md). Backend deployment through a01v20261208
+and the actual Kainos recheck remain pending; no additional verification is needed.

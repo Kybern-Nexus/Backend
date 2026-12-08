@@ -1,6 +1,7 @@
 """Lookup-only release recovery. Neither a staff annotation nor a bank check clears cash holds."""
 
 import asyncio
+import re
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -33,6 +34,33 @@ def target(db, case_id):
     if intent.provider != case.provider or case.store_id != order.store_id:
         reject("Release review does not match this store", 409)
     return case, order, item, intent
+
+
+def legacy_booking(db, item, intent, approval):
+    """Recognize only the exact historical Payluk adapter's immutable binding."""
+    from api.infrastructure.payluk_order_models import PaylukOrderBinding
+
+    legacy_operation = "payluk:release:" + intent.reference
+    if (
+        intent.provider != "payluk"
+        or intent.operation_id != legacy_operation
+        or not re.fullmatch(r"payluk:credit:[0-9a-f]{24}", approval.operation_id)
+    ):
+        return None
+    binding = db.get(PaylukOrderBinding, item.attempt_id)
+    if not binding:
+        return None
+    return db.scalar(
+        select(ItemRelease).where(
+            ItemRelease.provider == "payluk",
+            ItemRelease.item_id == item.id,
+            ItemRelease.operation_id == legacy_operation,
+            ItemRelease.event_id == "payluk:release:" + binding.escrow_id,
+            ItemRelease.coverage_version == intent.coverage_version,
+            ItemRelease.cumulative_quantity == intent.cumulative_quantity,
+            ItemRelease.amount_minor == intent.amount_minor,
+        )
+    )
 
 
 def finish(db, case_id, result, *, expected_revision, source=None, now=None):
@@ -95,6 +123,10 @@ def finish(db, case_id, result, *, expected_revision, source=None, now=None):
                     ItemRelease.operation_id == approval.operation_id,
                 )
             )
+            legacy = False
+            if booked is None:
+                booked = legacy_booking(db, item, intent, approval)
+                legacy = booked is not None
             already = booked is not None
             if booked:
                 if (
@@ -131,7 +163,11 @@ def finish(db, case_id, result, *, expected_revision, source=None, now=None):
             )
             db.add(proof)
             db.flush()
-            if intent.operation_id and intent.operation_id != approval.operation_id:
+            if (
+                intent.operation_id
+                and intent.operation_id != approval.operation_id
+                and not legacy
+            ):
                 reject("Recorded release operation differs", 409)
             if intent.state not in {"approved", "needs_review", "pending", "unknown"}:
                 reject("Release state requires further review", 409)
@@ -140,7 +176,9 @@ def finish(db, case_id, result, *, expected_revision, source=None, now=None):
                 if not already:
                     intent.operation_id = approval.operation_id
             intent.reason = (
-                "reconciled_existing_credit"
+                "reconciled_legacy_credit"
+                if legacy
+                else "reconciled_existing_credit"
                 if already
                 else "reconciled_provider_credit"
             )
@@ -163,17 +201,32 @@ def finish(db, case_id, result, *, expected_revision, source=None, now=None):
             case.state = "resolved"
             case.revision += 1
             db.flush()
-    except HTTPException:
+    except HTTPException as exc:
+        # Bounded operator diagnostics; never return provider IDs, bank data or
+        # arbitrary exception/SQL text in the recovery response.
+        check = {
+            "Recorded release differs from provider approval": "recorded_release_mismatch",
+            "Recorded release operation differs": "intent_operation_mismatch",
+            "Release state requires further review": "release_state_requires_review",
+            "Current authoritative dispute coverage is required": "current_coverage_blocked",
+            "Release quantity exceeds current eligibility": "no_additional_eligible_release",
+            "Conflicting release event": "release_event_conflict",
+            "Conflicting release operation": "release_operation_conflict",
+        }.get(str(exc.detail), "other_local_check")
         return {
             "status": "review_required",
             "changed": False,
             "reason": "local_release_checks_failed",
+            "check": check,
         }
-    return {
+    result = {
         "status": "resolved",
         "changed": True,
         "outcome": "already_booked" if already else "booked",
     }
+    if legacy:
+        result["legacy_operation_linked"] = True
+    return result
 
 
 async def reconcile(

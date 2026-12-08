@@ -212,3 +212,184 @@ def test_canonical_settlement_review_blocks_local_release_preflight(seller_order
                     PaylukSettlementPoll.attempt_id == attempt
                 )
             )
+
+
+@pytest.mark.parametrize(
+    "record_style",
+    ["legacy", "wrong_reference", "wrong_escrow", "different_cash_credit"],
+)
+def test_legacy_release_reconciliation_links_exact_old_binding_without_new_credit(
+    seller_order, record_style
+):
+    from api.infrastructure.payluk_order_models import PaylukOrderBinding
+    from api.modules.commerce import item_release, ledger, release_reconciliation
+    from api.modules.commerce.execution_models import ItemRelease
+    from api.modules.commerce.orchestration_models import (
+        FinanceCase,
+        ReleaseReconciliation,
+        ReleaseResponse,
+    )
+
+    ctx, cfg, order_id, _, item_id, at = seller_order
+    funded = (ctx, {"id": str(order_id)}, None, None, item_id)
+    act(funded, packing(), now=at + timedelta(seconds=1))
+    perform(funded, "ready", merchant=True, now=at + timedelta(seconds=2))
+    perform(funded, "notice", now=at + timedelta(seconds=3))
+    issued = perform(funded, "code", now=at + timedelta(seconds=4))
+    perform(
+        funded,
+        "handover",
+        merchant=True,
+        code=issued["code"],
+        now=at + timedelta(seconds=5),
+    )
+    with ctx[0].begin() as db:
+        item = db.get(LedgerItem, item_id)
+        receipts.confirm(
+            db,
+            ctx[2],
+            order_id,
+            receipts.Confirm(
+                client_id=uuid4(),
+                items=[
+                    receipts.Selection(item_id=item_id, quantity=str(item.quantity))
+                ],
+            ),
+            now=at + timedelta(seconds=6),
+        )
+        intent = release_orchestration.prepare(
+            db, item_id, LocalCoverage(), now=at + timedelta(seconds=7)
+        )
+        binding = db.get(PaylukOrderBinding, item.attempt_id)
+        intent.submitted_at = at + timedelta(seconds=8)
+        legacy_operation = "payluk:release:" + intent.reference
+        event = "payluk:release:" + binding.escrow_id
+        if record_style == "wrong_reference":
+            legacy_operation += "-unrelated"
+        if record_style == "wrong_escrow":
+            event = "payluk:release:" + "9" * 24
+        if record_style == "different_cash_credit":
+            legacy_operation = "payluk:credit:" + "8" * 24
+            event = "payluk:release:" + "8" * 24
+        approval = item_release.TrustedRelease(
+            provider="payluk",
+            event_id=event,
+            operation_id=legacy_operation,
+            item_id=item.id,
+            coverage_version=intent.coverage_version,
+            cumulative_quantity=str(intent.cumulative_quantity),
+            amount_minor=intent.amount_minor,
+            observed_at=at + timedelta(seconds=9),
+        )
+        result = release_orchestration.Result(
+            provider="payluk",
+            reference=intent.reference,
+            event_id=event,
+            outcome="approved",
+            observed_at=approval.observed_at,
+            approval=approval,
+        )
+        booked = release_orchestration.observe(
+            db, intent.id, result, LocalCoverage(), now=at + timedelta(seconds=9)
+        )
+        assert booked.state == "approved"
+        intent.state = "needs_review"
+        intent.reason = "release_booking_blocked"
+        case = release_orchestration.open_case(
+            db,
+            "release",
+            intent.id,
+            "provider_event_conflict",
+            financial_hold=True,
+            now=at + timedelta(seconds=10),
+        )
+        case.state = "resolved"  # Reproduce the reported historical state.
+        case_id, intent_id, revision = case.id, intent.id, case.revision
+        before = ledger.item_balances(db, item.id)
+        native = db.scalar(select(ItemRelease).where(ItemRelease.item_id == item.id))
+        native_id = native.id
+        cash_operation = "payluk:credit:" + "7" * 24
+        fresh_approval = approval.model_copy(
+            update={
+                "event_id": "payluk:release:" + "7" * 24,
+                "operation_id": cash_operation,
+                "observed_at": at + timedelta(seconds=11),
+            }
+        )
+        fresh = result.model_copy(
+            update={
+                "event_id": fresh_approval.event_id,
+                "observed_at": fresh_approval.observed_at,
+                "approval": fresh_approval,
+            }
+        )
+    with ctx[0].begin() as db:
+        outcome = release_reconciliation.finish(
+            db,
+            case_id,
+            fresh,
+            expected_revision=revision,
+            source=LocalCoverage(),
+            now=at + timedelta(seconds=12),
+        )
+        assert ledger.item_balances(db, item_id) == before
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(ItemRelease)
+                .where(ItemRelease.item_id == item_id)
+            )
+            == 1
+        )
+        assert db.get(ItemRelease, native_id).operation_id == legacy_operation
+        assert db.get(ReleaseIntent, intent_id).operation_id == legacy_operation
+        if record_style == "legacy":
+            assert outcome == {
+                "status": "resolved",
+                "changed": True,
+                "outcome": "already_booked",
+                "legacy_operation_linked": True,
+            }
+            assert not db.get(FinanceCase, case_id).financial_hold
+            assert db.get(ReleaseIntent, intent_id).state == "cancelled"
+            proof = db.scalar(
+                select(ReleaseReconciliation).where(
+                    ReleaseReconciliation.case_id == case_id
+                )
+            )
+            assert proof.release_id == native_id
+            assert (
+                db.get(ReleaseResponse, proof.response_id).facts["approval"][
+                    "operation_id"
+                ]
+                == cash_operation
+            )
+        else:
+            assert outcome["status"] == "review_required" and not outcome["changed"]
+            assert db.get(FinanceCase, case_id).financial_hold
+            assert db.get(ReleaseIntent, intent_id).state == "needs_review"
+            from sqlalchemy.exc import DBAPIError
+
+            response = db.scalar(
+                select(ReleaseResponse).where(
+                    ReleaseResponse.intent_id == intent_id,
+                    ReleaseResponse.facts["approval"]["operation_id"].astext
+                    == cash_operation,
+                )
+            )
+            with (
+                pytest.raises(DBAPIError, match="matching booked provider evidence"),
+                db.begin_nested(),
+            ):
+                db.add(
+                    ReleaseReconciliation(
+                        id=uuid4(),
+                        case_id=case_id,
+                        case_revision=revision,
+                        response_id=response.id,
+                        release_id=native_id,
+                        outcome="already_booked",
+                        recorded_at=at + timedelta(seconds=12),
+                    )
+                )
+                db.flush()

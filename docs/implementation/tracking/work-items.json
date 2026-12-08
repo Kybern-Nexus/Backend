@@ -2073,7 +2073,8 @@
         "E-T03-010",
         "E-T03-011",
         "E-T03-012",
-        "E-T03-013"
+        "E-T03-013",
+        "E-T03-014"
       ],
       "implementation_refs": [
         "api/modules/commerce/receipt_models.py",
@@ -2161,7 +2162,7 @@
         "frontend:components/seller/MerchantBenefits.tsx"
       ],
       "blocker": "Actual waitlist snapshot has not been imported; code path is locally verified. Automatic company-funded rebate cannot use the documented customer-only transfer route without a supported company sender/funding contract. Pending liabilities are recorded, not paid. Unknown activation history, historical charged-sale exceptions, actual rebate/cash acceptance, seller-requested notification-first release and other provider-backed financial acceptance remain outstanding.",
-      "next_action": "Release-review recovery locally verified (E-T03-013). Deploy merge head a01u20261208 and updated backend/frontend/admin, then run fresh provider-backed rechecks for the two owner-reported EC2 holds; actual account unblocking remains pending. Waitlist snapshot adapter, dry-run/apply, original activation reconciliation and pending rebate liabilities implemented and locally verified (E-T03-012); both 29-entry roles are owner-approved eligible candidates. Deploy c01w20261207 and three repo updates, preview/import the private EC2 snapshot, and review unknown historical activation separately. Automatic cash rebate requires Payluk company-wallet-to-customer funding contract plus verified debit/credit and composite release reconciliation. Do not mark pending rebates paid or add them to available proceeds. Payluk notification-first seller-request contract and live bank/financial acceptance remain open.",
+      "next_action": "Owner reports Shea & Bloom release recovery resolved/booked. Kainos legacy binding is confirmed and its exact compatibility recovery locally verified (E-T03-014); deploy a01v20261208, rerun the Kainos lookup-only --apply command and verify payout eligibility. No additional bank/KYC step is required. Release-review recovery locally verified (E-T03-013). Deploy current head a01v20261208; the actual Kainos recheck and merchant payout after recovery remain pending. Waitlist snapshot adapter, dry-run/apply, original activation reconciliation and pending rebate liabilities implemented and locally verified (E-T03-012); both 29-entry roles are owner-approved eligible candidates. Deploy c01w20261207 and three repo updates, preview/import the private EC2 snapshot, and review unknown historical activation separately. Automatic cash rebate requires Payluk company-wallet-to-customer funding contract plus verified debit/credit and composite release reconciliation. Do not mark pending rebates paid or add them to available proceeds. Payluk notification-first seller-request contract and live bank/financial acceptance remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3158,7 +3159,7 @@
         "frontend:e2e/review-fixes.spec.ts"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "CI migration-isolation regression fixed and locally verified (E-R01-CI-20261208): 14 checks pass; await the next full CI broker-shard run. Release-review recovery locally verified (E-T03-013). Deploy merge head a01u20261208 and updated backend/frontend/admin, then run fresh provider-backed rechecks for the two owner-reported EC2 holds; actual account unblocking remains pending. Waitlist import/reconciliation, safe source storage/auth and truthful pending-rebate UI locally verified (E-T03-012). Deploy c01w20261207 and updated waitlist/backend/frontend, then validate/import the private EC2 snapshot per runbook. Live rebate transfers remain blocked on company-wallet funding contract; provider release-notification and physical delivery acceptance remain separate. Earlier packing and signed sandbox intake evidence is retained. Git history remains unchanged.",
+      "next_action": "Owner reports Shea & Bloom release recovery resolved/booked. Kainos legacy binding is confirmed and its exact compatibility recovery locally verified (E-T03-014); deploy a01v20261208, rerun the Kainos lookup-only --apply command and verify payout eligibility. No additional bank/KYC step is required. CI migration-isolation regression fixed and locally verified (E-R01-CI-20261208): 14 checks pass; await the next full CI broker-shard run. Release-review recovery locally verified (E-T03-013). Deploy current head a01v20261208; the actual Kainos recheck and merchant payout after recovery remain pending. Waitlist import/reconciliation, safe source storage/auth and truthful pending-rebate UI locally verified (E-T03-012). Deploy c01w20261207 and updated waitlist/backend/frontend, then validate/import the private EC2 snapshot per runbook. Live rebate transfers remain blocked on company-wallet funding contract; provider release-notification and physical delivery acceptance remain separate. Earlier packing and signed sandbox intake evidence is retained. Git history remains unchanged.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7621,6 +7622,25 @@
       "report_paths": [
         "docs/implementation/evidence/ci-migration-isolation-2026-12-08.md",
         "docs/implementation/evidence/ci-migration-isolation-source-2026-12-08.json"
+      ]
+    },
+    {
+      "id": "E-T03-014",
+      "task_id": "T-03",
+      "recorded_at": "2026-12-08T11:05:53.779727+00:00",
+      "revision": "Working-tree SHA-256 manifest: docs/implementation/evidence/payluk-legacy-release-source-2026-12-08.json",
+      "environment": "Private migrated backend_verify schema; real funded/received/ledger fixtures and synthetic provider observations. Owner supplied redacted EC2 booleans confirming historical format. No actual EC2 write performed.",
+      "commands": [
+        "Isolated alembic upgrade head -> a01v20261208",
+        "Isolated pytest verification/test_payluk_seller_preflight.py verification/test_release_orchestration.py verification/test_admin_finance.py (42 passed)",
+        "Isolated pytest verification/test_payluk_release.py verification/test_admin_recovery.py verification/test_guarded_item_release.py (63 passed)",
+        ".venv/bin/ruff check --config ruff-security.toml api main.py; modified-source F821 checks",
+        "python3 scripts/update_implementation_tracker.py --check; git diff --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-legacy-release-2026-12-08.md",
+        "docs/implementation/evidence/payluk-legacy-release-source-2026-12-08.json"
       ]
     }
   ],

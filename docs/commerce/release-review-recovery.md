@@ -23,7 +23,7 @@ A case's original reason is not necessarily its latest escalation reason.
 ## Supported recovery
 
 Deploy the updated Backend, Frontend and Admin builds. Run the normal migration
-job (`venv/bin/alembic upgrade head`), through merge head `a01u20261208` (including `a01t20261208`), before using the
+job (`venv/bin/alembic upgrade head`), through `a01v20261208` (including merge head `a01u20261208` and `a01t20261208`), before using the
 new recovery endpoint. API and workers must run the same updated image.
 
 In Admin → Finance & Payouts → Finance cases choose **Recheck release evidence**
@@ -94,3 +94,15 @@ joins it to the evidence-backed recovery chain and explicitly installs the final
 guard, independent of parent migration ordering. Normal manual case resolution
 continues to reject held cases; the new release recheck is the recovery action.
 A dedicated test upgrades from exactly `a04b20261208` to `head`.
+
+## Confirmed historical operation format
+
+The owner's Kainos checks confirmed the exact old release-reference operation
+and original-escrow event format. Migration `a01v20261208` permits this narrowly
+bound historical booking to be linked to a fresh current cash-credit approval.
+It preserves the old operation and ledger entry; no second credit is booked.
+After deploying that backend revision, rerun only Kainos with `--apply`. A match
+returns `resolved`, `outcome=already_booked`, `legacy_operation_linked=true`.
+Different references, escrows and modern cash-credit operations remain held.
+[Detailed evidence](../implementation/evidence/payluk-legacy-release-2026-12-08.md)
+records validation and the pending actual EC2 recheck.

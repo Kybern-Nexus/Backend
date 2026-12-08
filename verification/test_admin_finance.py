@@ -126,7 +126,11 @@ def test_deployed_staff_clear_branch_upgrades_to_one_evidence_gated_head():
     from sqlalchemy import text
     from api.v1.database.db import engine
     from verification.migration_isolation import migration_database, parent_relations
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
 
+    expected_heads = ScriptDirectory.from_config(Config("alembic.ini")).get_heads()
+    assert len(expected_heads) == 1
     with engine.connect() as db:
         original_relations = parent_relations(db)
     with migration_database(engine) as (destination, env):
@@ -140,9 +144,12 @@ def test_deployed_staff_clear_branch_upgrades_to_one_evidence_gated_head():
             )
             assert result.returncode == 0, result.stderr[-2000:]
         with destination.connect() as db:
-            assert db.execute(
-                text("SELECT version_num FROM alembic_version")
-            ).scalars().all() == ["a01u20261208"]
+            assert (
+                db.execute(text("SELECT version_num FROM alembic_version"))
+                .scalars()
+                .all()
+                == expected_heads
+            )
             definition = db.scalar(
                 text(
                     "SELECT pg_get_functiondef(p.oid) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='guard_finance_case'"

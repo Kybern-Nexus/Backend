@@ -804,6 +804,8 @@ def test_reconciliation_never_clears_unresolved_or_mismatched_evidence(
             now=context.at + timedelta(seconds=2),
         )
         assert outcome["status"] == "review_required" and not outcome["changed"]
+        if obstacle in {"coverage", "other_hold"}:
+            assert outcome["check"] == "current_coverage_blocked"
         assert db.get(FinanceCase, case_id).financial_hold
         assert db.get(ReleaseIntent, context.ident).state == "needs_review"
     assert balances(context.scope) == before
