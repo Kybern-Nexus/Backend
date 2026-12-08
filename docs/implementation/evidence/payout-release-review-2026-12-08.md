@@ -79,3 +79,11 @@ approval uses a cash-credit ID. The diagnostic change above is now included with
 the tightly bound legacy-format recovery, tested in 42 integration and 63
 additional provider/recovery checks. See [the superseding legacy recovery record](payluk-legacy-release-2026-12-08.md). Backend deployment through a01v20261208
 and the actual Kainos recheck remain pending; no additional verification is needed.
+
+### Both deployed release holds resolved
+
+The owner subsequently reported Kainos `resolved`, `changed=true`,
+`outcome=already_booked`, `legacy_operation_linked=true`. Shea & Bloom was
+previously confirmed `resolved/booked`. Both original release-review blockers
+are now resolved on the owner's deployed accounts. Post-recovery payout
+eligibility/request and bank receipt remain the next acceptance checks.

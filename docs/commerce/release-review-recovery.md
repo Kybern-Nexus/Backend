@@ -106,3 +106,11 @@ returns `resolved`, `outcome=already_booked`, `legacy_operation_linked=true`.
 Different references, escrows and modern cash-credit operations remain held.
 [Detailed evidence](../implementation/evidence/payluk-legacy-release-2026-12-08.md)
 records validation and the pending actual EC2 recheck.
+
+### Owner-confirmed result
+
+The owner has completed the deployed recheck for both named stores: Shea & Bloom
+returned `resolved/booked`; Kainos returned `resolved/already_booked` with
+`legacy_operation_linked=true`. No repeated recovery command is needed for those
+resolved cases. Refresh the merchant payout page, check eligibility and then
+review a payout quote. Any later payout or bank-receipt test is separate evidence.

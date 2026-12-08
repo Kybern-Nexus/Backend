@@ -58,3 +58,18 @@ Deploy Backend with migration a01v20261208, then rerun the documented Kainos
 lookup-only operator command. Expected success is `resolved`, `outcome=already_booked`
 and `legacy_operation_linked=true`. That EC2 recheck is still pending: automated
 fixtures do not establish that the actual account has been unblocked or paid out.
+
+## Deployed account recovery confirmed by owner
+
+On 2026-12-08 the owner ran the deployed Kainos command and reported:
+
+```json
+{"store":"Kainos Gadgets","status":"resolved","changed":true,"outcome":"already_booked","legacy_operation_linked":true}
+```
+
+This confirms the actual account's release hold was reconciled using the existing
+legacy booking; it did not create a second ledger credit. Together with the
+earlier Shea & Bloom `resolved/booked` result, both reported release holds are
+resolved. This supersedes the pending EC2 recheck above. Merchant-page eligibility,
+a subsequent payout request and bank receipt after these recoveries remain
+unverified and must not be inferred from the reconciliation result alone.

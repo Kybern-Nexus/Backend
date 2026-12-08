@@ -54,13 +54,20 @@ def main():
         publisher,
         batch_size=settings.OUTBOX_LANE_BATCH_SIZE,
         poll_seconds=settings.OUTBOX_POLL_SECONDS,
+        idle_poll_seconds=settings.OUTBOX_IDLE_POLL_SECONDS,
+        idle_poll_by_lane={
+            lane: settings.OUTBOX_INTERACTIVE_IDLE_POLL_SECONDS
+            for lane in ("critical", "dialogue")
+        },
         policy=policy,
         progress=lambda lane: HEARTBEAT.with_name(HEARTBEAT.name + "-" + lane).touch(),
     ).start()
+    delay = settings.OUTBOX_POLL_SECONDS
     try:
         while not stopped.is_set():
+            promoted = 0
             try:
-                promote_deadlines(
+                promoted = promote_deadlines(
                     SessionLocal, limit=settings.OUTBOX_BATCH_SIZE, policy=policy
                 )
                 if time.monotonic() >= next_metrics:
@@ -102,10 +109,13 @@ def main():
                             telemetry._runtime,
                             timeout_ms=settings.FINANCE_METRICS_QUERY_TIMEOUT_MS,
                         )
-                        from api.infrastructure.payluk_monitoring import refresh as refresh_payluk
+                        from api.infrastructure.payluk_monitoring import (
+                            refresh as refresh_payluk,
+                        )
+
                         refresh_payluk(SessionLocal, telemetry._runtime, settings)
                     next_metrics = (
-                        time.monotonic() + settings.OTEL_METRIC_INTERVAL_SECONDS
+                        time.monotonic() + settings.BACKGROUND_METRICS_INTERVAL_SECONDS
                     )
                 if (
                     settings.COMMERCE_RETENTION_ENABLED
@@ -129,9 +139,13 @@ def main():
                         time.monotonic() + settings.COMMERCE_RETENTION_INTERVAL_SECONDS
                     )
                 if time.monotonic() >= next_reservation_sweep:
-                    from api.infrastructure.payluk_reconciliation import sweep as sweep_payluk
+                    from api.infrastructure.payluk_reconciliation import (
+                        sweep as sweep_payluk,
+                    )
+
                     sweep_payluk(SessionLocal, settings)
                     from api.modules.shipping.tracking import sweep as sweep_shipping
+
                     sweep_shipping(SessionLocal, settings)
                     from api.modules.commerce.reservations import expire_due
 
@@ -150,7 +164,17 @@ def main():
                 logging.getLogger(__name__).error(
                     "Dispatcher iteration failed: %s", type(exc).__name__
                 )
-            stopped.wait(settings.OUTBOX_POLL_SECONDS)
+            delay = (
+                settings.OUTBOX_POLL_SECONDS
+                if promoted
+                else min(
+                    max(
+                        settings.OUTBOX_POLL_SECONDS, settings.OUTBOX_IDLE_POLL_SECONDS
+                    ),
+                    delay * 2,
+                )
+            )
+            stopped.wait(delay)
     finally:
         if not lanes.close():
             logging.getLogger(__name__).error(

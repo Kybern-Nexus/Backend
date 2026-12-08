@@ -17,6 +17,8 @@ class LanePublishers:
         *,
         batch_size=25,
         poll_seconds=1,
+        idle_poll_seconds=None,
+        idle_poll_by_lane=None,
         policy=None,
         progress=None,
     ):
@@ -27,6 +29,19 @@ class LanePublishers:
             or not 0 < poll_seconds <= 60
         ):
             raise ValueError("Invalid lane publication limits")
+        if idle_poll_seconds is not None and (
+            not math.isfinite(idle_poll_seconds) or not 0 < idle_poll_seconds <= 60
+        ):
+            raise ValueError("Invalid idle publication interval")
+        self.idle_poll_seconds = max(poll_seconds, idle_poll_seconds or poll_seconds)
+        if not math.isfinite(self.idle_poll_seconds) or self.idle_poll_seconds > 60:
+            raise ValueError("Invalid idle publication interval")
+        self.idle_poll_by_lane = idle_poll_by_lane or {}
+        if any(
+            lane not in LANES or not math.isfinite(delay) or not 0 < delay <= 60
+            for lane, delay in self.idle_poll_by_lane.items()
+        ):
+            raise ValueError("Invalid per-lane idle interval")
         self.factory, self.publisher = factory, publisher
         self.batch_size, self.poll_seconds, self.policy = (
             batch_size,
@@ -49,9 +64,14 @@ class LanePublishers:
         return self
 
     def run(self, lane):
+        ceiling = max(
+            self.poll_seconds, self.idle_poll_by_lane.get(lane, self.idle_poll_seconds)
+        )
+        delay = self.poll_seconds
         while not self.stopped.is_set():
+            count = 0
             try:
-                publish_due(
+                count = publish_due(
                     self.factory,
                     self.publisher,
                     limit=self.batch_size,
@@ -65,7 +85,8 @@ class LanePublishers:
                 logging.getLogger(__name__).error(
                     "Outbox lane %s failed: %s", lane, type(error).__name__
                 )
-            self.stopped.wait(self.poll_seconds)
+            delay = self.poll_seconds if count else min(ceiling, delay * 2)
+            self.stopped.wait(delay)
 
     def close(self, timeout=20):
         self.stopped.set()

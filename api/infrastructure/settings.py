@@ -87,10 +87,13 @@ class Settings(BaseSettings):
     TASK_QUEUE_TYPE: Literal["classic", "quorum"] = "classic"
     TASK_EXCHANGE: str = Field(default="martsplaza.tasks", min_length=1)
     DEAD_LETTER_EXCHANGE: str = Field(default="martsplaza.dead", min_length=1)
+    BACKGROUND_METRICS_INTERVAL_SECONDS: int = Field(default=60, ge=5, le=300)
     OUTBOX_METRICS_QUERY_TIMEOUT_MS: int = Field(default=1000, ge=10, le=10000)
     OUTBOX_LANE_BATCH_SIZE: int = Field(default=25, ge=1, le=250)
     OUTBOX_BATCH_SIZE: int = Field(default=100, ge=1, le=1000)
     OUTBOX_POLL_SECONDS: float = Field(default=1, ge=0.1, le=60)
+    OUTBOX_INTERACTIVE_IDLE_POLL_SECONDS: float = Field(default=2, ge=0.1, le=10)
+    OUTBOX_IDLE_POLL_SECONDS: float = Field(default=10, ge=0.1, le=10)
     OUTBOX_REDELIVERY_SECONDS: float = Field(default=60, ge=5, le=86400)
     OUTBOX_MAX_PUBLISH_ATTEMPTS: int = Field(default=8, ge=1, le=100)
     WORK_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=100)
@@ -108,6 +111,7 @@ class Settings(BaseSettings):
     )
     SEARCH_BATCH_SIZE: int = Field(default=25, ge=1, le=200)
     SEARCH_POLL_SECONDS: float = Field(default=2, gt=0, le=60)
+    SEARCH_IDLE_POLL_SECONDS: float = Field(default=10, gt=0, le=10)
     SEARCH_LEASE_SECONDS: int = Field(default=60, ge=10, le=600)
     NOTIFICATION_EMAIL_MAX_ATTEMPTS: int = Field(default=4, ge=1, le=10)
     NOTIFICATION_EMAIL_LEASE_SECONDS: int = Field(default=300, ge=60, le=3600)
@@ -131,19 +135,26 @@ class Settings(BaseSettings):
     ]
     CONVERSATION_ENCRYPTION_KEYS: SecretStr = SecretStr("")
     SHIPPING_PROVIDER: Literal["disabled", "shipbubble"] = "disabled"
-    SHIPPING_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("SHIPPING_ENABLED", "SHIPPING_SANDBOX_ENABLED"))
+    SHIPPING_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("SHIPPING_ENABLED", "SHIPPING_SANDBOX_ENABLED"),
+    )
     SHIPPING_BOOKING_ENABLED: bool = True
     SHIPPING_TRACKING_ENABLED: bool = True
     SHIPPING_WEBHOOK_ENABLED: bool = True
     SHIPPING_TRACKING_INTERVAL_SECONDS: int = Field(default=900, ge=60, le=86400)
-    SHIPPING_TRACKING_WINDOW_SECONDS: int = Field(default=7776000, ge=86400, le=31536000)
+    SHIPPING_TRACKING_WINDOW_SECONDS: int = Field(
+        default=7776000, ge=86400, le=31536000
+    )
     SHIPBUBBLE_API_KEY: SecretStr = SecretStr("")
     SHIPBUBBLE_API_BASE_URL: str = "https://api.shipbubble.com/v1"
     SHIPPING_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
     SHIPPING_ACTIVE_KEY_ID: str = "v1"
     SHIPPING_ALLOWED_CITIES: list[str] = Field(default_factory=list)
     SHIPPING_ALLOWED_STATES: list[str] = Field(default_factory=list)
-    SHIPPING_DOCUMENT_ALLOWED_HOSTS: list[str] = Field(default_factory=lambda: ["storage.googleapis.com"])
+    SHIPPING_DOCUMENT_ALLOWED_HOSTS: list[str] = Field(
+        default_factory=lambda: ["storage.googleapis.com"]
+    )
     SHIPPING_TIMEZONE: str = "Africa/Lagos"
     SHIPPING_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
     SHIPPING_API_MIN_INTERVAL_SECONDS: float = Field(default=2, ge=1, le=60)
@@ -156,29 +167,102 @@ class Settings(BaseSettings):
     PAYLUK_SECRET_KEY: SecretStr = SecretStr("")
     PAYLUK_PUBLIC_KEY: SecretStr = SecretStr("")
     PAYLUK_MERCHANT_ID: int = Field(default=0, ge=0, le=9223372036854775807)
-    PAYLUK_SANDBOX_CHECKOUT_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_CHECKOUT_ENABLED", "PAYLUK_SANDBOX_CHECKOUT_ENABLED"))
+    PAYLUK_SANDBOX_CHECKOUT_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_CHECKOUT_ENABLED", "PAYLUK_SANDBOX_CHECKOUT_ENABLED"
+        ),
+    )
     PAYLUK_FINANCIAL_TERMS_ACCEPTED: bool = False
-    PAYLUK_CHECKOUT_WIDGET_URL: str = "https://checkout.payluk.ng/escrow-checkout.min.js"
-    PAYLUK_STAGING_ONBOARDING_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_ONBOARDING_ENABLED", "PAYLUK_STAGING_ONBOARDING_ENABLED"))
-    PAYLUK_STAGING_WEBHOOK_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_WEBHOOK_ENABLED", "PAYLUK_STAGING_WEBHOOK_ENABLED"))
-    PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_WEBHOOK_DISCOVERY_ENABLED", "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED"))
-    PAYLUK_STAGING_RECONCILIATION_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_RECONCILIATION_ENABLED", "PAYLUK_STAGING_RECONCILIATION_ENABLED"))
-    PAYLUK_STAGING_REVIEW_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_REVIEW_ENABLED", "PAYLUK_STAGING_REVIEW_ENABLED"))
+    PAYLUK_CHECKOUT_WIDGET_URL: str = (
+        "https://checkout.payluk.ng/escrow-checkout.min.js"
+    )
+    PAYLUK_STAGING_ONBOARDING_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_ONBOARDING_ENABLED", "PAYLUK_STAGING_ONBOARDING_ENABLED"
+        ),
+    )
+    PAYLUK_STAGING_WEBHOOK_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_WEBHOOK_ENABLED", "PAYLUK_STAGING_WEBHOOK_ENABLED"
+        ),
+    )
+    PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_WEBHOOK_DISCOVERY_ENABLED",
+            "PAYLUK_STAGING_WEBHOOK_DISCOVERY_ENABLED",
+        ),
+    )
+    PAYLUK_STAGING_RECONCILIATION_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_RECONCILIATION_ENABLED", "PAYLUK_STAGING_RECONCILIATION_ENABLED"
+        ),
+    )
+    PAYLUK_STAGING_REVIEW_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_REVIEW_ENABLED", "PAYLUK_STAGING_REVIEW_ENABLED"
+        ),
+    )
     PAYLUK_REVIEW_MAX_REVERIFICATIONS: int = Field(default=3, ge=1, le=10)
-    PAYLUK_STAGING_APPLY_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_APPLY_ENABLED", "PAYLUK_STAGING_APPLY_ENABLED"))
-    PAYLUK_STAGING_CAPTURE_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_CAPTURE_ENABLED", "PAYLUK_STAGING_CAPTURE_ENABLED"))
-    PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_SETTLEMENT_POLL_ENABLED", "PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED"))
-    PAYLUK_STAGING_COMMISSION_POLL_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_COMMISSION_POLL_ENABLED", "PAYLUK_STAGING_COMMISSION_POLL_ENABLED"))
+    PAYLUK_STAGING_APPLY_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_APPLY_ENABLED", "PAYLUK_STAGING_APPLY_ENABLED"
+        ),
+    )
+    PAYLUK_STAGING_CAPTURE_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_CAPTURE_ENABLED", "PAYLUK_STAGING_CAPTURE_ENABLED"
+        ),
+    )
+    PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_SETTLEMENT_POLL_ENABLED", "PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED"
+        ),
+    )
+    PAYLUK_STAGING_COMMISSION_POLL_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_COMMISSION_POLL_ENABLED", "PAYLUK_STAGING_COMMISSION_POLL_ENABLED"
+        ),
+    )
     PAYLUK_COMMISSION_POLL_INTERVAL_SECONDS: int = Field(default=900, ge=60, le=86400)
-    PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS: int = Field(default=3600, ge=120, le=172800)
-    PAYLUK_COMMISSION_POLL_WINDOW_SECONDS: int = Field(default=2592000, ge=86400, le=7776000)
-    PAYLUK_STAGING_BUYER_WALLET_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_BUYER_WALLET_ENABLED", "PAYLUK_STAGING_BUYER_WALLET_ENABLED"))
-    PAYLUK_STANDARD_MINIMUM_MINOR: int = Field(default=100000, ge=1, le=9007199254740991)
-    PAYLUK_TRANSFER_MINIMUM_MINOR: int = Field(default=100000, ge=1, le=9007199254740991)
-    PAYLUK_STAGING_SELLER_BANK_ENABLED: bool = Field(default=False, validation_alias=AliasChoices("PAYLUK_SELLER_BANK_ENABLED", "PAYLUK_STAGING_SELLER_BANK_ENABLED"))
+    PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS: int = Field(
+        default=3600, ge=120, le=172800
+    )
+    PAYLUK_COMMISSION_POLL_WINDOW_SECONDS: int = Field(
+        default=2592000, ge=86400, le=7776000
+    )
+    PAYLUK_STAGING_BUYER_WALLET_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_BUYER_WALLET_ENABLED", "PAYLUK_STAGING_BUYER_WALLET_ENABLED"
+        ),
+    )
+    PAYLUK_STANDARD_MINIMUM_MINOR: int = Field(
+        default=100000, ge=1, le=9007199254740991
+    )
+    PAYLUK_TRANSFER_MINIMUM_MINOR: int = Field(
+        default=100000, ge=1, le=9007199254740991
+    )
+    PAYLUK_STAGING_SELLER_BANK_ENABLED: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "PAYLUK_SELLER_BANK_ENABLED", "PAYLUK_STAGING_SELLER_BANK_ENABLED"
+        ),
+    )
     PAYLUK_SELLER_BANK_TTL_SECONDS: int = Field(default=31536000, ge=300, le=315360000)
     PAYLUK_SETTLEMENT_POLL_INTERVAL_SECONDS: int = Field(default=900, ge=60, le=86400)
-    PAYLUK_SETTLEMENT_POLL_WINDOW_SECONDS: int = Field(default=2592000, ge=86400, le=7776000)
+    PAYLUK_SETTLEMENT_POLL_WINDOW_SECONDS: int = Field(
+        default=2592000, ge=86400, le=7776000
+    )
     PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS: int = Field(default=120, ge=30, le=600)
     PAYLUK_VERIFICATION_MAX_ATTEMPTS: int = Field(default=6, ge=1, le=20)
     PAYLUK_VERIFICATION_TIMEOUT_SECONDS: float = Field(default=20, ge=1, le=30)
@@ -305,13 +389,21 @@ class Settings(BaseSettings):
             from api.infrastructure.shipbubble import ShipbubbleConfig
             from api.modules.shipping.crypto import keys
             from zoneinfo import ZoneInfo
-            if self.SHIPPING_PROVIDER != 'shipbubble':
-                raise ValueError('Select an available shipping provider')
-            ShipbubbleConfig(self.SHIPBUBBLE_API_KEY.get_secret_value(),self.SHIPBUBBLE_API_BASE_URL)
+
+            if self.SHIPPING_PROVIDER != "shipbubble":
+                raise ValueError("Select an available shipping provider")
+            ShipbubbleConfig(
+                self.SHIPBUBBLE_API_KEY.get_secret_value(), self.SHIPBUBBLE_API_BASE_URL
+            )
             keys(self)
             ZoneInfo(self.SHIPPING_TIMEZONE)
-            if any(not value.strip() for value in self.SHIPPING_ALLOWED_CITIES + self.SHIPPING_ALLOWED_STATES):
-                raise ValueError('Shipping coverage restrictions cannot contain blank names')
+            if any(
+                not value.strip()
+                for value in self.SHIPPING_ALLOWED_CITIES + self.SHIPPING_ALLOWED_STATES
+            ):
+                raise ValueError(
+                    "Shipping coverage restrictions cannot contain blank names"
+                )
         return self
 
     @model_validator(mode="after")
@@ -323,26 +415,52 @@ class Settings(BaseSettings):
             and self.PAYLUK_STAGING_APPLY_ENABLED
             and self.PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED
         ):
-            raise ValueError("Sandbox checkout requires onboarding, webhook, capture, application and settlement monitoring")
-        if self.PAYLUK_CHECKOUT_WIDGET_URL != "https://checkout.payluk.ng/escrow-checkout.min.js":
+            raise ValueError(
+                "Sandbox checkout requires onboarding, webhook, capture, application and settlement monitoring"
+            )
+        if (
+            self.PAYLUK_CHECKOUT_WIDGET_URL
+            != "https://checkout.payluk.ng/escrow-checkout.min.js"
+        ):
             raise ValueError("Use the official Payluk checkout widget URL")
-        if self.PAYLUK_STAGING_SELLER_BANK_ENABLED and not self.PAYLUK_STAGING_RECONCILIATION_ENABLED:
-            raise ValueError('Seller bank setup requires staging reconciliation')
-        if self.PAYLUK_STAGING_BUYER_WALLET_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
-            raise ValueError('Buyer wallet requires staging capture verification')
-        if self.PAYLUK_STAGING_REVIEW_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
+        if (
+            self.PAYLUK_STAGING_SELLER_BANK_ENABLED
+            and not self.PAYLUK_STAGING_RECONCILIATION_ENABLED
+        ):
+            raise ValueError("Seller bank setup requires staging reconciliation")
+        if (
+            self.PAYLUK_STAGING_BUYER_WALLET_ENABLED
+            and not self.PAYLUK_STAGING_CAPTURE_ENABLED
+        ):
+            raise ValueError("Buyer wallet requires staging capture verification")
+        if (
+            self.PAYLUK_STAGING_REVIEW_ENABLED
+            and not self.PAYLUK_STAGING_CAPTURE_ENABLED
+        ):
             raise ValueError("Payluk staging review requires capture verification")
         if (
             self.PAYLUK_STAGING_APPLY_ENABLED
             and not self.PAYLUK_STAGING_CAPTURE_ENABLED
         ):
             raise ValueError("Payluk staging application requires capture verification")
-        if self.PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED and not self.PAYLUK_STAGING_CAPTURE_ENABLED:
+        if (
+            self.PAYLUK_STAGING_SETTLEMENT_POLL_ENABLED
+            and not self.PAYLUK_STAGING_CAPTURE_ENABLED
+        ):
             raise ValueError("Settlement polling requires staging capture verification")
-        if self.PAYLUK_STAGING_COMMISSION_POLL_ENABLED and not self.PAYLUK_STAGING_APPLY_ENABLED:
+        if (
+            self.PAYLUK_STAGING_COMMISSION_POLL_ENABLED
+            and not self.PAYLUK_STAGING_APPLY_ENABLED
+        ):
             raise ValueError("Commission polling requires staging application")
-        if self.PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS < self.PAYLUK_COMMISSION_POLL_INTERVAL_SECONDS + self.PAYLUK_VERIFICATION_TIMEOUT_SECONDS:
-            raise ValueError("Commission freshness must cover the poll interval and read timeout")
+        if (
+            self.PAYLUK_COMMISSION_POLL_MAX_STALENESS_SECONDS
+            < self.PAYLUK_COMMISSION_POLL_INTERVAL_SECONDS
+            + self.PAYLUK_VERIFICATION_TIMEOUT_SECONDS
+        ):
+            raise ValueError(
+                "Commission freshness must cover the poll interval and read timeout"
+            )
         operational = (
             self.PAYLUK_STAGING_ONBOARDING_ENABLED
             or self.PAYLUK_STAGING_WEBHOOK_ENABLED
@@ -352,7 +470,8 @@ class Settings(BaseSettings):
         if self.PAYLUK_STAGING_CAPTURE_ENABLED and (
             not self.PAYLUK_STAGING_RECONCILIATION_ENABLED
             or self.PAYLUK_VERIFICATION_MAX_ATTEMPTS < 2
-            or self.PAYLUK_CAPTURE_PENDING_WINDOW_SECONDS < self.PAYLUK_CAPTURE_PENDING_INTERVAL_SECONDS
+            or self.PAYLUK_CAPTURE_PENDING_WINDOW_SECONDS
+            < self.PAYLUK_CAPTURE_PENDING_INTERVAL_SECONDS
             or self.PAYLUK_CAPTURE_SNAPSHOT_MAX_AGE_SECONDS
             < self.PAYLUK_API_MIN_INTERVAL_SECONDS
             + 2 * self.PAYLUK_VERIFICATION_TIMEOUT_SECONDS
@@ -369,9 +488,7 @@ class Settings(BaseSettings):
             from api.infrastructure.payluk import PaylukConfig, StagingConfig
 
             if operational and self.PAYLUK_MERCHANT_ID <= 0:
-                raise ValueError(
-                    "Payluk requires a configured merchant scope"
-                )
+                raise ValueError("Payluk requires a configured merchant scope")
             (StagingConfig if discovery else PaylukConfig)(
                 self.PAYLUK_SECRET_KEY.get_secret_value(),
                 self.PAYLUK_PUBLIC_KEY.get_secret_value(),

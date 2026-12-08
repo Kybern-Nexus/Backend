@@ -12,7 +12,12 @@ from api.infrastructure.jobs.models import OutboxEvent
 from api.infrastructure.jobs.publication import LanePublishers
 from api.infrastructure.jobs.routing import LANES, event_lane
 from api.infrastructure.jobs.service import publish_due
-from verification.test_durable_jobs import Publisher, emit, work  # noqa: F401
+from verification.test_durable_jobs import (  # noqa: F401
+    Publisher,
+    emit,
+    work,
+    isolate_retained_work,
+)
 
 pytestmark = pytest.mark.integration
 
