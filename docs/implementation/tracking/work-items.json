@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-12-07",
+  "last_updated": "2026-12-08",
   "current_focus": "R-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
@@ -2072,7 +2072,8 @@
         "E-T03-009",
         "E-T03-010",
         "E-T03-011",
-        "E-T03-012"
+        "E-T03-012",
+        "E-T03-013"
       ],
       "implementation_refs": [
         "api/modules/commerce/receipt_models.py",
@@ -2160,7 +2161,7 @@
         "frontend:components/seller/MerchantBenefits.tsx"
       ],
       "blocker": "Actual waitlist snapshot has not been imported; code path is locally verified. Automatic company-funded rebate cannot use the documented customer-only transfer route without a supported company sender/funding contract. Pending liabilities are recorded, not paid. Unknown activation history, historical charged-sale exceptions, actual rebate/cash acceptance, seller-requested notification-first release and other provider-backed financial acceptance remain outstanding.",
-      "next_action": "Waitlist snapshot adapter, dry-run/apply, original activation reconciliation and pending rebate liabilities implemented and locally verified (E-T03-012); both 29-entry roles are owner-approved eligible candidates. Deploy c01w20261207 and three repo updates, preview/import the private EC2 snapshot, and review unknown historical activation separately. Automatic cash rebate requires Payluk company-wallet-to-customer funding contract plus verified debit/credit and composite release reconciliation. Do not mark pending rebates paid or add them to available proceeds. Payluk notification-first seller-request contract and live bank/financial acceptance remain open.",
+      "next_action": "Release-review recovery locally verified (E-T03-013). Deploy merge head a01u20261208 and updated backend/frontend/admin, then run fresh provider-backed rechecks for the two owner-reported EC2 holds; actual account unblocking remains pending. Waitlist snapshot adapter, dry-run/apply, original activation reconciliation and pending rebate liabilities implemented and locally verified (E-T03-012); both 29-entry roles are owner-approved eligible candidates. Deploy c01w20261207 and three repo updates, preview/import the private EC2 snapshot, and review unknown historical activation separately. Automatic cash rebate requires Payluk company-wallet-to-customer funding contract plus verified debit/credit and composite release reconciliation. Do not mark pending rebates paid or add them to available proceeds. Payluk notification-first seller-request contract and live bank/financial acceptance remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -3156,7 +3157,7 @@
         "frontend:e2e/review-fixes.spec.ts"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "Waitlist import/reconciliation, safe source storage/auth and truthful pending-rebate UI locally verified (E-T03-012). Deploy c01w20261207 and updated waitlist/backend/frontend, then validate/import the private EC2 snapshot per runbook. Live rebate transfers remain blocked on company-wallet funding contract; provider release-notification and physical delivery acceptance remain separate. Earlier packing and signed sandbox intake evidence is retained. Git history remains unchanged.",
+      "next_action": "Release-review recovery locally verified (E-T03-013). Deploy merge head a01u20261208 and updated backend/frontend/admin, then run fresh provider-backed rechecks for the two owner-reported EC2 holds; actual account unblocking remains pending. Waitlist import/reconciliation, safe source storage/auth and truthful pending-rebate UI locally verified (E-T03-012). Deploy c01w20261207 and updated waitlist/backend/frontend, then validate/import the private EC2 snapshot per runbook. Live rebate transfers remain blocked on company-wallet funding contract; provider release-notification and physical delivery acceptance remain separate. Earlier packing and signed sandbox intake evidence is retained. Git history remains unchanged.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7573,6 +7574,34 @@
       "report_paths": [
         "docs/implementation/evidence/seller-listing-usability-2026-12-07.md",
         "docs/implementation/evidence/seller-listing-source-2026-12-07.json"
+      ]
+    },
+    {
+      "id": "E-T03-013",
+      "task_id": "T-03",
+      "recorded_at": "2026-12-08T09:32:22.825596+00:00",
+      "revision": "Working-tree source SHA-256 manifest: docs/implementation/evidence/payout-release-review-source-2026-12-08.json",
+      "environment": "Managed cloud; freshly migrated private schema in backend_verify PostgreSQL; local synthetic fixtures and Chromium desktop/mobile. Owner supplied redacted EC2 diagnostics; no EC2 write performed.",
+      "commands": [
+        "PYTHONPATH=. .venv/bin/python /tmp/bootstrap_payout_review.py (fresh private schema + alembic upgrade head)",
+        "PGOPTIONS=\"-c search_path=<private schema>,public\" MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_release_orchestration.py verification/test_admin_finance.py verification/test_payluk_seller_bank.py --tb=short (45 passed)",
+        "Same isolated settings: verification/test_admin_recovery.py verification/test_admin_boundaries.py verification/test_guarded_item_release.py verification/test_payouts.py (67 passed)",
+        "Same isolated settings: verification/test_payluk_seller_bank.py verification/test_payluk_release.py verification/test_payluk_payout.py (171 passed)",
+        "Final expanded isolated verification/test_release_orchestration.py verification/test_admin_finance.py verification/test_admin_recovery.py (34 passed)",
+        ".venv/bin/ruff check --config ruff-security.toml api main.py; modified-source F821 checks",
+        "Frontend: npx next typegen; npx tsc --noEmit; focused ESLint; npm run build:vinext",
+        "Frontend: PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npx playwright test --config playwright.review.config.ts (18 passed)",
+        "Admin: npm ci; npm run build; npm test (3 passed); PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npx playwright test (14 passed)",
+        "python3 scripts/update_implementation_tracker.py --check; git diff --check in all three repositories",
+        "Post-pull merged schema: release_orchestration, admin_finance, admin_recovery, admin_boundaries and payluk_seller_bank tests (58 passed)",
+        "Explicit a04b20261208 -> head isolated upgrade test (1 passed); single head a01u20261208",
+        "Post-pull Admin build, unit (3 passed), browser (14 passed), workflow syntax/pinned-action/deployment-gate checks"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payout-release-review-2026-12-08.md",
+        "docs/implementation/evidence/payout-release-review-source-2026-12-08.json",
+        "docs/commerce/release-review-recovery.md"
       ]
     }
   ],

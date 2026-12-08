@@ -239,23 +239,22 @@ def resolve_finance_case(
     if conflict(db, SimpleNamespace(review_id=None, finance_id=case.id), user.id):
         access.reject()
     if case.financial_hold:
-        grant = _require_admin(db, request, user, "finance.reconcile", fresh_mfa=True)
+        raise HTTPException(409, "Provider-evidence holds cannot be cleared by staff. Recheck and reconcile the matching provider and ledger evidence first.")
     commands.expected_revision(body, case.revision)
-    if case.state != "resolved" or case.financial_hold:
+    if case.state != "resolved":
         db.add(
             FinanceCaseEvent(
                 case_id=case.id,
                 client_id=body.client_id,
                 staff_actor_id=user.id,
                 action="resolve",
-                reason_code="admin_reconciled" if case.financial_hold else "admin_resolved",
+                reason_code="admin_resolved",
                 fingerprint=fp,
                 occurred_at=utcnow(),
             )
         )
         db.flush()
         case.state = "resolved"
-        case.financial_hold = False
         case.revision += 1
     result = {
         "id": str(case.id),
@@ -1619,3 +1618,45 @@ def list_promotions(
             for p, store_name in rows
         ]
     }
+
+
+@router.post("/finance/cases/{case_id}/reconcile-release")
+async def reconcile_release_case(
+    case_id: UUID,
+    body: ResolveCaseBody,
+    request: Request,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """Operator can request a read; only matched provider/ledger evidence clears a hold."""
+    from sqlalchemy.orm import sessionmaker
+    from api.modules.commerce import release_reconciliation
+
+    check_csrf(request, db)
+    grant = _require_admin(db, request, user, "finance.operate", fresh_mfa=True)
+    if not body.acknowledged:
+        raise HTTPException(422, "Explicit operator confirmation is required")
+    old, fp = commands.previous(db, user, body, "release_case_reconciled", case_id)
+    if old:
+        response.headers.update(PRIVATE)
+        return old.result
+    case = db.get(FinanceCase, case_id)
+    if not case or case.target_kind != "release":
+        raise HTTPException(404, "Release review unavailable")
+    from types import SimpleNamespace
+    from api.modules.support.work import conflict
+    if conflict(db, SimpleNamespace(review_id=None, finance_id=case.id), user.id):
+        access.reject()
+    commands.expected_revision(body, case.revision)
+    factory = sessionmaker(bind=db.get_bind(), expire_on_commit=False)
+    db.commit()  # Do not retain request locks across provider I/O.
+    result = await release_reconciliation.reconcile(factory, case_id, expected_revision=body.expected_revision)
+    old, fp = commands.previous(db, user, body, "release_case_reconciled", case_id)
+    if old:
+        response.headers.update(PRIVATE)
+        return old.result
+    commands.record(db, user, grant, body, "release_case_reconciled", case_id, fp, result)
+    db.commit()
+    response.headers.update(PRIVATE)
+    return result

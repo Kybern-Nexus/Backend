@@ -524,3 +524,43 @@ def test_actual_routes_enable_bank_policy_but_still_require_a_fee_quote(
         ).status_code
         == 422
     )
+
+
+def test_confirmed_bank_reports_financial_review_without_another_verification_requirement(
+    bank_scope,
+):
+    from api.modules.commerce.orchestration_models import FinanceCase
+
+    ctx, cfg, factory = bank_scope
+    api = API(bank_scope)
+    directory(bank_scope, api)
+    value = resolve(bank_scope, api)
+    with factory.begin() as db:
+        service.confirm(db, ctx[1], UUID(value["id"]), True, cfg)
+        user = db.get(User, ctx[1])
+        store = service.merchant_store(db, user)
+        db.add(
+            FinanceCase(
+                id=uuid4(),
+                target_kind="release",
+                target_id=uuid4(),
+                store_id=store.id,
+                provider="payluk",
+                reason="release_booking_blocked",
+                state="open",
+                financial_hold=True,
+                revision=0,
+                created_at=utcnow(),
+            )
+        )
+        db.flush()
+        status = service.status(db, user, cfg)
+        assert status["status"] == "review_required"
+        assert status["review_kind"] == "financial_reconciliation"
+        assert status["bank_configured"] and status["bank"]["bank_verified"]
+        assert not status["withdrawals_enabled"]
+        assert (
+            not status["identity_verification_required"]
+            and not status["business_verification_required"]
+        )
+        assert "support" in status["message"]

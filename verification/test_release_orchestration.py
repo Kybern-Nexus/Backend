@@ -656,3 +656,238 @@ def test_retained_provider_observations_cannot_be_changed_or_deleted(release_wor
 @pytest.fixture(autouse=True)
 def isolated_coverage_for_synthetic_source_tests(monkeypatch):
     monkeypatch.setattr(orch, "COVERAGE_SOURCE", None)
+
+
+def reviewed(context, *, booked=False):
+    adapter = FakeAdapter(context)
+    consume(context.scope, context.event)
+    if booked:
+        assert process(context, adapter) == "approved"
+    with context.scope.ctx[0].begin() as db:
+        row = db.get(ReleaseIntent, context.ident)
+        row.state = "needs_review"
+        row.submitted_at = row.submitted_at or context.at
+        row.reason = "release_booking_blocked"
+        case = orch.open_case(
+            db,
+            "release",
+            row.id,
+            "lookup_budget_exhausted",
+            financial_hold=True,
+            now=context.at,
+        )
+        ident, revision = case.id, case.revision
+    return adapter, ident, revision
+
+
+def test_fresh_reconciliation_recognizes_booked_cash_without_crediting_twice(
+    release_work,
+):
+    from api.modules.commerce.release_reconciliation import finish
+    from api.modules.commerce.orchestration_models import ReleaseReconciliation
+
+    context = release_work
+    adapter, case_id, revision = reviewed(context, booked=True)
+    before = balances(context.scope)
+    context.source.version = (
+        uuid4()
+    )  # A later coverage snapshot must not duplicate the booked cash.
+    with context.scope.ctx[0].begin() as db:
+        result = finish(
+            db,
+            case_id,
+            adapter.result(),
+            expected_revision=revision,
+            source=context.source,
+            now=context.at + timedelta(seconds=2),
+        )
+        assert result == {
+            "status": "resolved",
+            "changed": True,
+            "outcome": "already_booked",
+        }
+        assert not db.get(FinanceCase, case_id).financial_hold
+        assert db.get(ReleaseIntent, context.ident).state == "cancelled"
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(ReleaseReconciliation)
+                .where(ReleaseReconciliation.case_id == case_id)
+            )
+            == 1
+        )
+    assert balances(context.scope) == before
+    with context.scope.ctx[0].begin() as db:
+        assert finish(
+            db,
+            case_id,
+            adapter.result(),
+            expected_revision=revision + 1,
+            source=context.source,
+            now=context.at + timedelta(seconds=3),
+        ) == {"status": "resolved", "changed": False}
+    assert balances(context.scope) == before
+
+
+def test_reconciliation_books_missing_release_past_its_own_hold_only(release_work):
+    from api.modules.commerce.release_reconciliation import finish
+
+    context = release_work
+    adapter, case_id, revision = reviewed(context)
+    with context.scope.ctx[0].begin() as db:
+        assert orch.item_release.assess(
+            db,
+            db.get(orch.CheckoutOrder, context.scope.ident),
+            db.get(orch.LedgerItem, context.scope.item_id),
+            context.source,
+            now=context.at,
+        )["blockers"] == ["financial_reconciliation_required"]
+        result = finish(
+            db,
+            case_id,
+            adapter.result(),
+            expected_revision=revision,
+            source=context.source,
+            now=context.at + timedelta(seconds=2),
+        )
+        assert result["status"] == "resolved" and result["outcome"] == "booked"
+        assert not db.get(FinanceCase, case_id).financial_hold
+        assert db.get(ReleaseIntent, context.ident).state == "approved"
+    assert balances(context.scope)["seller_available"] == context.frozen.amount_minor
+
+
+@pytest.mark.parametrize("obstacle", ["coverage", "other_hold", "amount", "pending"])
+def test_reconciliation_never_clears_unresolved_or_mismatched_evidence(
+    release_work, obstacle
+):
+    from api.modules.commerce.release_reconciliation import finish
+
+    context = release_work
+    adapter, case_id, revision = reviewed(context)
+    result = adapter.result()
+    before = balances(context.scope)
+    if obstacle == "coverage":
+        context.source.version = uuid4()
+    if obstacle == "amount":
+        result = result.model_copy(
+            update={
+                "approval": result.approval.model_copy(
+                    update={"amount_minor": result.approval.amount_minor + 1}
+                )
+            }
+        )
+    if obstacle == "pending":
+        result = result.model_copy(update={"outcome": "pending", "approval": None})
+    with context.scope.ctx[0].begin() as db:
+        if obstacle == "other_hold":
+            db.add(
+                FinanceCase(
+                    id=uuid4(),
+                    target_kind="release",
+                    target_id=uuid4(),
+                    store_id=db.get(FinanceCase, case_id).store_id,
+                    provider=context.frozen.provider,
+                    reason="provider_event_conflict",
+                    state="open",
+                    financial_hold=True,
+                    revision=0,
+                    created_at=context.at,
+                )
+            )
+            db.flush()
+        outcome = finish(
+            db,
+            case_id,
+            result,
+            expected_revision=revision,
+            source=context.source,
+            now=context.at + timedelta(seconds=2),
+        )
+        assert outcome["status"] == "review_required" and not outcome["changed"]
+        assert db.get(FinanceCase, case_id).financial_hold
+        assert db.get(ReleaseIntent, context.ident).state == "needs_review"
+    assert balances(context.scope) == before
+
+
+def test_repeated_financial_hold_reopens_a_previously_resolved_case(release_work):
+    context = release_work
+    _, case_id, _ = reviewed(context)
+    with context.scope.ctx[0].begin() as db:
+        row = db.get(FinanceCase, case_id)
+        row.state = "resolved"  # Reproduce the historical resolved+held inconsistency.
+        db.flush()
+        revision = row.revision
+        reopened = orch.open_case(
+            db,
+            "release",
+            context.ident,
+            "release_booking_blocked",
+            financial_hold=True,
+            now=context.at + timedelta(seconds=1),
+        )
+        assert (
+            reopened.financial_hold
+            and reopened.state == "open"
+            and reopened.revision == revision + 1
+        )
+        orch.open_case(
+            db,
+            "release",
+            context.ident,
+            "release_booking_blocked",
+            financial_hold=True,
+            now=context.at + timedelta(seconds=2),
+        )
+        assert reopened.revision == revision + 1
+
+
+def test_reconciliation_proof_is_immutable_and_cannot_use_a_wrong_case_revision(
+    release_work,
+):
+    from api.modules.commerce.release_reconciliation import finish
+    from api.modules.commerce.orchestration_models import ReleaseReconciliation
+
+    context = release_work
+    adapter, case_id, revision = reviewed(context, booked=True)
+    with context.scope.ctx[0].begin() as db:
+        assert (
+            finish(
+                db,
+                case_id,
+                adapter.result(),
+                expected_revision=revision,
+                source=context.source,
+                now=context.at + timedelta(seconds=2),
+            )["status"]
+            == "resolved"
+        )
+        proof = db.scalar(
+            select(ReleaseReconciliation).where(
+                ReleaseReconciliation.case_id == case_id
+            )
+        )
+        proof_id = proof.id
+    with pytest.raises(DBAPIError), context.scope.ctx[0].begin() as db:
+        db.execute(
+            update(ReleaseReconciliation)
+            .where(ReleaseReconciliation.id == proof_id)
+            .values(outcome="booked")
+        )
+    with pytest.raises(DBAPIError), context.scope.ctx[0].begin() as db:
+        db.execute(
+            delete(ReleaseReconciliation).where(ReleaseReconciliation.id == proof_id)
+        )
+    with pytest.raises(DBAPIError), context.scope.ctx[0].begin() as db:
+        old = db.get(ReleaseReconciliation, proof_id)
+        db.add(
+            ReleaseReconciliation(
+                id=uuid4(),
+                case_id=case_id,
+                case_revision=revision + 1,
+                response_id=old.response_id,
+                release_id=old.release_id,
+                outcome="already_booked",
+                recorded_at=context.at + timedelta(seconds=3),
+            )
+        )
+        db.flush()

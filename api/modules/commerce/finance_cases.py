@@ -56,15 +56,18 @@ def open_case(db, kind, target_id, reason, *, financial_hold=False, now=None):
         )
     )
     if old:
-        if financial_hold and not old.financial_hold:
+        if financial_hold and (not old.financial_hold or old.state == "resolved"):
+            reopened = old.state == "resolved"
             old.financial_hold = True
+            if reopened:
+                old.state = "open"
             old.revision += 1
             db.add(
                 FinanceCaseEvent(
                     case_id=old.id,
-                    client_id=uuid5(old.id, "hold_escalated"),
+                    client_id=uuid5(old.id, f"hold:{old.revision}:{reason}"),
                     actor_id=None,
-                    action="hold_escalated",
+                    action="hold_reopened" if reopened else "hold_escalated",
                     reason_code=reason,
                     fingerprint=digest({"reason": reason, "financial_hold": True}),
                     occurred_at=now,

@@ -1,0 +1,46 @@
+{
+  "recorded_at": "2026-12-08T09:39:53.419502+00:00",
+  "scope": "Release review recovery changed/new source and tests; excludes credentials, generated files and documentation.",
+  "repositories": {
+    "backend": {
+      "base_commit": "ee81573c388e186004c362978894886771ad87b4",
+      "changed_source_sha256": {
+        "Dockerfile": "55b727d8e257cb23495fd3670996d88ba3288bbe06cb2213f4320ec8a0e16772",
+        "api/infrastructure/payluk_seller_bank.py": "ae0d17c94555355b67e2f853e98f657070686bad0889ce12be68520749549c71",
+        "api/modules/admin/http.py": "784eb32334454d4a745368e589c53191a885455e04f06c3dc14add7b4b601e8e",
+        "api/modules/commerce/finance_cases.py": "c8fbc2c652cd3a448e5df67f182632310af08c7ee1ab84fd0492d97968278f9e",
+        "api/modules/commerce/item_release.py": "15527ae67da64eeee2322d550c890a6e28306c6ecf29fa947ec67588bdc75884",
+        "api/modules/commerce/orchestration_models.py": "6eba8701d7b4a9a958cecdd06e6aec5232e7625f0e56f343b1d5fd4d5af4caf1",
+        "api/modules/commerce/payouts.py": "9f7965ec9eabb92640fdf7c082ab7d07970675a467afc5f0c5c84fb3add777fa",
+        "api/modules/commerce/release_reconciliation.py": "371f034835c5bbd51d66fa06671ebdc2e8a20b3873c7d147a9435632ac835def",
+        "api/v1/database/migrations/versions/a01t20261208_release_reconciliation.py": "22222717a8410868a687c5ae91a0b0471ba755a0788aee4fe8b7a4aee9b3d41f",
+        "api/v1/database/migrations/versions/a01u20261208_merge_release_recovery.py": "886cf777e7837fb0ea1e5a73274331d27ff988c3cc163c83bf221f873699c46b",
+        "scripts/reconcile_release_reviews.py": "8ff4282b9cb361754945ee286caf6710ec878ebe4449bf657757c8d9f0689e49",
+        "verification/test_admin_finance.py": "909b5264798a895b270ae75f18154f44812a4cd45fac24729777d4397c67ba2d",
+        "verification/test_admin_recovery.py": "75029fbf021707a305b20328122d35cf9b430af0cd893e9d8600145f01d1c515",
+        "verification/test_payluk_seller_bank.py": "5a2586216cabf591fffa8d02d5b3c44a53e6f82fdac88cc897f1914e9a040858",
+        "verification/test_release_orchestration.py": "3a15400b619aa30ade04920f213d630d10df35660912c09d739a85fd5260ce08"
+      }
+    },
+    "frontend": {
+      "base_commit": "f7c72867911984c9a52cc8d8fa8476bd8c984f50",
+      "changed_source_sha256": {
+        "components/commerce/merchant-proceeds.tsx": "54b2b0ff6aa8d168fe0189baa22099d54cdcef411415fcbbcf4def51ca1e0231",
+        "components/seller/MerchantDashboard.tsx": "35c1c70aa7a70c10cc6507db10c25aeec5560f93d565435172d87df001296054",
+        "components/seller/MerchantVerification.tsx": "75702789d4dcb70025734498e454a806eb9ff1089b3a923aa9acd4e5fd2ebac2",
+        "components/seller/PayoutReviewNotice.tsx": "a313866978085d15f9e25bb0f305ae8ffded51073e821803e81fdd7da48919c4",
+        "e2e/fixtures/review-fixes/main.tsx": "319123e297c9fed60f0f4b873345c9a130c7cbeacf729dc663d699f8da907dce",
+        "e2e/review-fixes.spec.ts": "a23096b438c055f92457b8286431087a3af2c9eaf7489cdd4d70be3fd7ea7d42"
+      }
+    },
+    "admin": {
+      "base_commit": "fd14808f929991eac76b8fe9441aa800cba8ab96",
+      "changed_source_sha256": {
+        ".github/workflows/deploy-worker.yaml": "883f0a7aacc48c72f2fd8bbc982212afb36ca341ae63d997d3918d250f430dcc",
+        "e2e/admin.spec.ts": "21a6caa6eba345f84aa192efc5d9e5f924807507bdf5f636ae75930b9e093c63",
+        "src/api/client.ts": "59057140451e15c3f0b009513db01559998e56108f54762cd26929e5854022ae",
+        "src/views/FinanceView.tsx": "03e23bda7e71bd58d24c88be07cf181b29667e97cc26599776f9deff07a8e9ca"
+      }
+    }
+  }
+}

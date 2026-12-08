@@ -169,14 +169,40 @@ def eligible_money(db, item, quantity):
 
 
 @observed("release.assess")
-def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
+def assess(
+    db,
+    order,
+    item,
+    source: CoverageSource | None = None,
+    *,
+    now=None,
+    review_case_id=None,
+):
     now = now or utcnow()
     tracking = shipments.view(db, order, now=now)
     proof = receipts.receipt_evidence(db, order.id)
     blockers = []
     from .payouts import unresolved_store
 
-    if unresolved_store(db, order.store_id):
+    if review_case_id is not None:
+        from .orchestration_models import FinanceCase, ReleaseIntent
+
+        review = db.get(FinanceCase, review_case_id)
+        intent = (
+            db.get(ReleaseIntent, review.target_id)
+            if review and review.target_kind == "release"
+            else None
+        )
+        if (
+            not review
+            or not review.financial_hold
+            or review.store_id != order.store_id
+            or not intent
+            or intent.item_id != item.id
+        ):
+            reject("A matching active release review is required", 409)
+
+    if unresolved_store(db, order.store_id, excluding_finance_case=review_case_id):
         blockers.append("financial_reconciliation_required")
     if not tracking or not proof or str(item.id) not in proof.data.get("item_ids", []):
         blockers.append("handover_unverified")
@@ -286,7 +312,14 @@ def assess(db, order, item, source: CoverageSource | None = None, *, now=None):
 
 
 @observed("release.book")
-def apply(db, fact: TrustedRelease, source: CoverageSource | None = None, *, now=None):
+def apply(
+    db,
+    fact: TrustedRelease,
+    source: CoverageSource | None = None,
+    *,
+    now=None,
+    review_case_id=None,
+):
     now = now or utcnow()
     stub = db.get(LedgerItem, fact.item_id)
     if not stub:
@@ -349,7 +382,7 @@ def apply(db, fact: TrustedRelease, source: CoverageSource | None = None, *, now
         or not proof.occurred_at <= fact.observed_at <= now
     ):
         reject("Current paid scope, provider and verified handover are required")
-    plan = assess(db, order, item, source, now=now)
+    plan = assess(db, order, item, source, now=now, review_case_id=review_case_id)
     if plan["blockers"] or plan["coverage_version"] != str(fact.coverage_version):
         reject("Current authoritative dispute coverage is required")
     if fact.observed_at < plan["coverage_observed_at"]:

@@ -171,6 +171,8 @@ def status(db, user, config):
         "business_verification_required": False,
         "payout_eligibility_policy": "payluk_bank_resolution_v1",
         "bank_setup_available": False,
+        "bank_configured": False,
+        "review_kind": None,
         "profile_ready": False,
         "profile_phone_required": not bool(user.phone),
         "profile_enrollment_available": False,
@@ -212,6 +214,7 @@ def status(db, user, config):
             and row.expires_at > utcnow()
             and binding.state == "verified"
         ):
+            result["bank_configured"] = True
             from api.modules.commerce import payouts
             from api.modules.commerce.payout_models import EligibilityAttestation
             from api.modules.commerce.payouts import TrustedEligibility
@@ -237,7 +240,10 @@ def status(db, user, config):
             ):
                 result.update(
                     status="review_required",
-                    message="Payouts are paused for account or financial review. Bank confirmation does not clear that review.",
+                    review_kind="account_review"
+                    if latest_fact and latest_fact.facts.get("revoked") is True
+                    else "financial_reconciliation",
+                    message="Your bank account is confirmed. MartsPlaza needs to review a payment or account record before payouts can continue. No additional identity or business verification is required here. Contact MartsPlaza support for help with this review.",
                 )
                 return result
             active_attestation = payouts.eligibility(

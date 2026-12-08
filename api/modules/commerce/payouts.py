@@ -456,7 +456,7 @@ def submission_context(db, payout_id):
     }
 
 
-def unresolved_store(db, store_id):
+def unresolved_store(db, store_id, *, excluding_finance_case=None):
     from .commission_safety import pending as commission_pending
 
     if commission_pending(db, store_id=store_id):
@@ -510,7 +510,11 @@ def unresolved_store(db, store_id):
         db.scalar(
             select(FinanceCase.id)
             .where(
-                FinanceCase.store_id == store_id, FinanceCase.financial_hold.is_(True)
+                FinanceCase.store_id == store_id,
+                FinanceCase.financial_hold.is_(True),
+                True
+                if excluding_finance_case is None
+                else FinanceCase.id != excluding_finance_case,
             )
             .limit(1)
         )

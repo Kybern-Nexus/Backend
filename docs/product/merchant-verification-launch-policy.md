@@ -56,3 +56,12 @@ not reused as identity approval or as authority for a new Payluk payout. A fresh
 bank-policy assessment may supersede them. A revoked eligibility fact is never
 cleared by another status read or bank confirmation. Unknown financial outcomes,
 refund obligations and account/financial holds remain independently effective.
+
+## Financial review recovery (2026-12-08)
+
+A financial hold must be presented as review, with a support contact and refresh
+path, rather than an unfinished identity/bank-verification task. Confirmed banks
+remain shown as confirmed. [Release review recovery](../commerce/release-review-recovery.md)
+provides a fresh provider-read and ledger-backed reconciliation mechanism; staff
+annotations alone still cannot waive a hold. It can recognize already-booked
+cash or atomically book a missing supported release, retaining immutable proof.

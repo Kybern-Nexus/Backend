@@ -163,3 +163,37 @@ class PayoutStatementAudit(Base):
     __table_args__ = (
         UniqueConstraint("provider", "statement_id", name="uq_payout_statement_id"),
     )
+
+
+class ReleaseReconciliation(Base):
+    """Immutable link from a fresh provider read to the actual booked cash release."""
+
+    __tablename__ = "commerce_release_reconciliations"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    case_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("commerce_finance_cases.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    case_revision = Column(Integer, nullable=False)
+    response_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("commerce_release_responses.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    release_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("commerce_item_releases.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    outcome = Column(String(24), nullable=False)
+    recorded_at = Column(DateTime(timezone=True), nullable=False)
+    __table_args__ = (
+        UniqueConstraint(
+            "case_id", "case_revision", name="uq_release_reconciliation_revision"
+        ),
+        CheckConstraint(
+            "case_revision>=0 AND outcome IN ('booked','already_booked')",
+            name="ck_release_reconciliation",
+        ),
+    )
