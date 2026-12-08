@@ -11,3 +11,9 @@ Implemented locally on 8 December 2026; not deployed or measured on EC2/Neon.
 - Existing payout recovery evidence/tracker edits were retained.
 
 See [the audit and deployment checks](../../operations/database-activity.md). Automated tests do not establish deployed browser timings, provider financial lifecycle or lower Neon charges. No database credentials, provider secrets or history rewrites are part of this change.
+
+## CI secret-scan follow-up
+
+Gitleaks v8.30.1 reported one `generic-api-key` finding in commit a535496, at source-manifest line 32. The value is a SHA-256 digest for `Frontend/context/authContext.tsx`; recomputing that file's digest confirmed an exact match. Added only the finding's exact commit/file/rule/line fingerprint to `.gitleaksignore`, consistent with the repository's existing reviewed-digest policy. No credential was committed or rotated for this finding; no path/rule exclusion or Git history rewrite was introduced.
+
+The same pinned full-history CI wrapper now reports zero findings. The real scanner canary still detects an issued-format synthetic token both before and after its removal from the branch tip.

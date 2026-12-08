@@ -122,3 +122,6 @@ ced9a204a15a3211c9c052b625817b9446b07890:docs/implementation/evidence/d-01-sourc
 9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:5294
 9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:5324
 9b80d041135c0c27abcce404d1273b58126363bf:.agents/skills/payluk-api/references/openapi.json:generic-api-key:5354
+
+# Reviewed SHA-256 digest of Frontend/context/authContext.tsx; verified against source, not a credential.
+a535496c855d0e995f8768a69c04c8a971f15356:docs/implementation/evidence/database-activity-source-2026-12-08.json:generic-api-key:32
