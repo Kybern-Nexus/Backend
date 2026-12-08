@@ -239,25 +239,23 @@ def resolve_finance_case(
     if conflict(db, SimpleNamespace(review_id=None, finance_id=case.id), user.id):
         access.reject()
     if case.financial_hold:
-        raise HTTPException(
-            409,
-            "Provider-evidence holds cannot be cleared by staff. Reconcile the conflicting provider evidence first.",
-        )
+        grant = _require_admin(db, request, user, "finance.reconcile", fresh_mfa=True)
     commands.expected_revision(body, case.revision)
-    if case.state != "resolved":
+    if case.state != "resolved" or case.financial_hold:
         db.add(
             FinanceCaseEvent(
                 case_id=case.id,
                 client_id=body.client_id,
                 staff_actor_id=user.id,
                 action="resolve",
-                reason_code="admin_resolved",
+                reason_code="admin_reconciled" if case.financial_hold else "admin_resolved",
                 fingerprint=fp,
                 occurred_at=utcnow(),
             )
         )
         db.flush()
         case.state = "resolved"
+        case.financial_hold = False
         case.revision += 1
     result = {
         "id": str(case.id),
