@@ -1,0 +1,9 @@
+{
+  "recorded_at": "2026-12-08T10:08:28.935735+00:00",
+  "base_commit": "0e675ff9d57ec0eea3ea4a70121592269f4cd6ff",
+  "changed_source_sha256": {
+    "verification/migration_isolation.py": "4e42530099c2e4ab4bb74d07ada50ff757f2474188aa5c4cab8e47f39c6bbbf2",
+    "verification/test_admin_finance.py": "45afa28a1127040fbb1f8552d6ec00635239ef8492d268e9ee8c5fcaac025611",
+    "verification/test_admin_identity_migration.py": "86e929059889abbf5396d17f2210e44c5e6ae95a9fe154e6f32de2428ca593dc"
+  }
+}

@@ -120,26 +120,16 @@ def test_guard_finance_case_rejects_unhold_even_with_operator_annotation(identit
 
 
 def test_deployed_staff_clear_branch_upgrades_to_one_evidence_gated_head():
-    """Exercise the owner's exact new branch, not just an empty-schema upgrade."""
-    import os
+    """Exercise the owner's exact new branch without mutating shared test tables."""
     import subprocess
     import sys
     from sqlalchemy import text
     from api.v1.database.db import engine
+    from verification.migration_isolation import migration_database, parent_relations
 
-    assert engine.url.database == "backend_verify"
-    schema = "verify_release_upgrade_" + uuid4().hex
-    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as db:
-        db.execute(text("CREATE SCHEMA " + schema))
-        db.execute(
-            text(
-                "CREATE TABLE "
-                + schema
-                + ".alembic_version(version_num varchar(32) PRIMARY KEY)"
-            )
-        )
-    try:
-        env = dict(os.environ, PGOPTIONS="-c search_path=" + schema + ",public")
+    with engine.connect() as db:
+        original_relations = parent_relations(db)
+    with migration_database(engine) as (destination, env):
         for target in ["a04b20261208", "head"]:
             result = subprocess.run(
                 [sys.executable, "-m", "alembic", "upgrade", target],
@@ -149,18 +139,16 @@ def test_deployed_staff_clear_branch_upgrades_to_one_evidence_gated_head():
                 timeout=120,
             )
             assert result.returncode == 0, result.stderr[-2000:]
-        with engine.connect() as db:
+        with destination.connect() as db:
             assert db.execute(
-                text("SELECT version_num FROM " + schema + ".alembic_version")
+                text("SELECT version_num FROM alembic_version")
             ).scalars().all() == ["a01u20261208"]
             definition = db.scalar(
                 text(
-                    "SELECT pg_get_functiondef(p.oid) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname=:schema AND p.proname='guard_finance_case'"
-                ),
-                {"schema": schema},
+                    "SELECT pg_get_functiondef(p.oid) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='guard_finance_case'"
+                )
             )
             assert "commerce_release_reconciliations" in definition
             assert "staff_actor_id" not in definition
-    finally:
-        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as db:
-            db.execute(text("DROP SCHEMA " + schema + " CASCADE"))
+    with engine.connect() as db:
+        assert parent_relations(db) == original_relations

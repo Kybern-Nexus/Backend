@@ -1,25 +1,23 @@
 """A populated legacy staff grant/elevation survives the admin identity split."""
 
-import os
 import subprocess
 import sys
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.schema import CreateSchema, DropSchema
 
 from api.v1.database import registry  # noqa: F401 - register legacy relationships
 from api.v1.database.db import engine
+
+from verification.migration_isolation import migration_database, parent_relations
 
 pytestmark = pytest.mark.integration
 
 
 def test_legacy_staff_upgrade_preserves_audit_and_retires_browser_authority():
     assert engine.url.database == "backend_verify"
-    schema = "admin_upgrade_" + uuid4().hex
     uid, sid = uuid4(), uuid4()
-    env = dict(os.environ, PGOPTIONS=f"-c search_path={schema},public")
 
     def upgrade(revision):
         result = subprocess.run(
@@ -31,18 +29,11 @@ def test_legacy_staff_upgrade_preserves_audit_and_retires_browser_authority():
         )
         assert result.returncode == 0, result.stderr[-5000:]
 
-    with engine.begin() as db:
-        db.execute(CreateSchema(schema))
-        # Shadow the main verification schema's version table before Alembic.
-        db.execute(
-            text(
-                f'CREATE TABLE "{schema}".alembic_version (version_num varchar(32) PRIMARY KEY)'
-            )
-        )
-    try:
+    with engine.connect() as db:
+        original_relations = parent_relations(db)
+    with migration_database(engine) as (destination, env):
         upgrade("a01m20261207")
-        with engine.begin() as db:
-            db.execute(text(f'SET LOCAL search_path TO "{schema}",public'))
+        with destination.begin() as db:
             db.execute(
                 text(
                     "INSERT INTO users(id,first_name,last_name,email,role,is_active,email_verified) VALUES (:id,'Synthetic','Staff',:email,'BUYER',true,true)"
@@ -69,8 +60,7 @@ def test_legacy_staff_upgrade_preserves_audit_and_retires_browser_authority():
             )
         upgrade("head")
         upgrade("head")
-        with engine.begin() as db:
-            db.execute(text(f'SET LOCAL search_path TO "{schema}",public'))
+        with destination.begin() as db:
             assert (
                 db.scalar(
                     text("SELECT marketplace_user_id FROM admin_users WHERE id=:id"),
@@ -92,6 +82,5 @@ def test_legacy_staff_upgrade_preserves_audit_and_retires_browser_authority():
                 == uid
             )
             assert db.scalar(text("SELECT count(*) FROM admin_users")) == 1
-    finally:
-        with engine.begin() as db:
-            db.execute(DropSchema(schema, cascade=True))
+    with engine.connect() as db:
+        assert parent_relations(db) == original_relations

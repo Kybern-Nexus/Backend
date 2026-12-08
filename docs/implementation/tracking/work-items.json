@@ -3112,7 +3112,8 @@
         "E-R01-005",
         "E-R01-006",
         "E-R01-007",
-        "E-R01-008"
+        "E-R01-008",
+        "E-R01-CI-20261208"
       ],
       "implementation_refs": [
         "docs/readiness/r01-coverage.json",
@@ -3157,7 +3158,7 @@
         "frontend:e2e/review-fixes.spec.ts"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "Release-review recovery locally verified (E-T03-013). Deploy merge head a01u20261208 and updated backend/frontend/admin, then run fresh provider-backed rechecks for the two owner-reported EC2 holds; actual account unblocking remains pending. Waitlist import/reconciliation, safe source storage/auth and truthful pending-rebate UI locally verified (E-T03-012). Deploy c01w20261207 and updated waitlist/backend/frontend, then validate/import the private EC2 snapshot per runbook. Live rebate transfers remain blocked on company-wallet funding contract; provider release-notification and physical delivery acceptance remain separate. Earlier packing and signed sandbox intake evidence is retained. Git history remains unchanged.",
+      "next_action": "CI migration-isolation regression fixed and locally verified (E-R01-CI-20261208): 14 checks pass; await the next full CI broker-shard run. Release-review recovery locally verified (E-T03-013). Deploy merge head a01u20261208 and updated backend/frontend/admin, then run fresh provider-backed rechecks for the two owner-reported EC2 holds; actual account unblocking remains pending. Waitlist import/reconciliation, safe source storage/auth and truthful pending-rebate UI locally verified (E-T03-012). Deploy c01w20261207 and updated waitlist/backend/frontend, then validate/import the private EC2 snapshot per runbook. Live rebate transfers remain blocked on company-wallet funding contract; provider release-notification and physical delivery acceptance remain separate. Earlier packing and signed sandbox intake evidence is retained. Git history remains unchanged.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7602,6 +7603,24 @@
         "docs/implementation/evidence/payout-release-review-2026-12-08.md",
         "docs/implementation/evidence/payout-release-review-source-2026-12-08.json",
         "docs/commerce/release-review-recovery.md"
+      ]
+    },
+    {
+      "id": "E-R01-CI-20261208",
+      "task_id": "R-01",
+      "recorded_at": "2026-12-08T10:08:28.935735+00:00",
+      "revision": "Working-tree SHA-256 manifest: docs/implementation/evidence/ci-migration-isolation-source-2026-12-08.json",
+      "environment": "Loopback backend_verify PostgreSQL; migrated private parent schema; separate disposable database per historical migration rehearsal. No production or provider writes.",
+      "commands": [
+        "MARTSPLAZA_INTEGRATION_TESTS=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider verification/test_admin_finance.py verification/test_admin_identity_migration.py verification/test_local_purchase_history.py --tb=short (14 passed)",
+        ".venv/bin/ruff check --config ruff-security.toml api main.py",
+        ".venv/bin/ruff check --select F821 verification/migration_isolation.py verification/test_admin_finance.py verification/test_admin_identity_migration.py",
+        "python3 scripts/update_implementation_tracker.py --check; git diff --check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/ci-migration-isolation-2026-12-08.md",
+        "docs/implementation/evidence/ci-migration-isolation-source-2026-12-08.json"
       ]
     }
   ],
