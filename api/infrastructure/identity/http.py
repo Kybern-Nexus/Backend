@@ -67,9 +67,17 @@ async def current_user(request: Request, db: Session = Depends(get_db)):
 
 def _current_user(request, db):
     try:
-        user, session = sessions.authenticate(
-            db, request.cookies.get(sessions.cookie_names(settings)["access"]), settings
-        )
+        access_cookie = request.cookies.get(sessions.cookie_names(settings)["access"])
+        auth_header = request.headers.get("authorization") or ""
+        if not access_cookie and auth_header.lower().startswith("bearer "):
+            from api.modules.mobile_auth.http import authenticate_mobile_bearer
+
+            token = auth_header.split(" ", 1)[1].strip()
+            user, session = authenticate_mobile_bearer(db, token, settings)
+            request.state.browser_session = session
+            request.state.user = user
+            return user
+        user, session = sessions.authenticate(db, access_cookie, settings)
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             check_csrf(request, db)
         request.state.browser_session = session

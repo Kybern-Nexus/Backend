@@ -79,8 +79,10 @@ api_router.include_router(support_router)
 
 from api.modules.admin.auth import router as admin_auth_router
 from api.modules.admin.http import router as admin_router
+from api.modules.mobile_auth.http import router as mobile_auth_router
 api_router.include_router(admin_auth_router)
 api_router.include_router(admin_router)
+api_router.include_router(mobile_auth_router)
 
 from api.infrastructure.payluk_http import router as payluk_staging_router
 api_router.include_router(payluk_staging_router, prefix="/api/v1/integrations/payluk")

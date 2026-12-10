@@ -21,12 +21,20 @@ class BrowserBoundary:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         request = Request(scope)
+        auth_header = request.headers.get("authorization") or ""
+        is_mobile_bearer = bool(
+            not request.headers.get("cookie")
+            and (
+                auth_header.lower().startswith("bearer ")
+                or request.url.path.startswith("/api/v1/mobile/auth/")
+            )
+        )
         private = bool(
             request.headers.get("cookie")
             or request.headers.get("authorization")
             or request.url.path.startswith("/api/v1/auth/")
         )
-        if request.method not in {"GET", "HEAD", "OPTIONS"} and private:
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and private and not is_mobile_bearer:
 
             def verify():
                 with database.SessionLocal() as db:
