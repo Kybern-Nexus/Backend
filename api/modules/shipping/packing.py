@@ -189,6 +189,17 @@ def _default_profile_dict(quantity_kind: str = "count", base_unit: str = "item")
     }
 
 
+def default_shipping_config(db, store) -> dict:
+    """Default shipping origin and standard parcel profile for new stores."""
+    default_profile = _default_profile_dict("count", "item")
+    return {
+        "origin": _default_origin(db, store),
+        "profiles": [default_profile],
+        "assignments": [],
+        "default_profile_ids": [default_profile["id"]],
+    }
+
+
 def read(db, store_id, *, lock=False):
     query = select(ShippingStoreSettings).where(
         ShippingStoreSettings.store_id == store_id
@@ -198,22 +209,12 @@ def read(db, store_id, *, lock=False):
             populate_existing=True
         )
     row = db.scalar(query)
-    if row:
-        return {
-            "revision": row.revision,
-            **row.config,
-            "default_profile_ids": (row.config or {}).get("default_profile_ids", []),
-        }
-    from api.v1.app.store.models.store_model import Store
-
-    store = db.get(Store, store_id)
-    default_profile = _default_profile_dict("count", "item")
     return {
-        "revision": 0,
-        "origin": _default_origin(db, store),
-        "profiles": [default_profile],
-        "assignments": [],
-        "default_profile_ids": [default_profile["id"]],
+        "revision": row.revision if row else 0,
+        **(row.config if row else Settings().model_dump(mode="json")),
+        "default_profile_ids": (row.config or {}).get("default_profile_ids", [])
+        if row
+        else [],
     }
 
 
@@ -381,10 +382,6 @@ def plan(db, buyer_id, store_id, *, selection=None):
                     == (product.quantity_kind, product.base_unit)
                 ),
                 None,
-            )
-        if profile is None and config["revision"] == 0:
-            profile = Profile.model_validate(
-                _default_profile_dict(product.quantity_kind, product.base_unit)
             )
         if profile is None:
             reject(

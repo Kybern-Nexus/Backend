@@ -56,7 +56,7 @@ def view(db, store, *, lock=False):
         "business_hours": store.business_hours,
         "hours_timezone": "Africa/Lagos",
         "revision": row.revision if row else 0,
-        "terms": row.config if row else store_defaults(store),
+        "terms": row.config if row else defaults(),
         "states": list(get_args(schema.State)),
     }
 

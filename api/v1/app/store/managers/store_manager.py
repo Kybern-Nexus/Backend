@@ -89,6 +89,8 @@ class StoreManager:
         store = Store(owner_id=owner.id, **values)
         db.add(store)
         try:
+            db.flush()
+            self._seed_default_fulfilment(db, store)
             db.commit()
         except IntegrityError:
             db.rollback()
@@ -98,6 +100,33 @@ class StoreManager:
             "message": "Store created successfully",
             "data": public_store(store, db),
         }
+
+    @staticmethod
+    def _seed_default_fulfilment(db, store) -> None:
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+        from api.modules.commerce import fulfilment
+        from api.modules.commerce.models import FulfilmentSettings
+        from api.modules.shipping import packing
+        from api.modules.shipping.models import ShippingStoreSettings
+
+        db.execute(
+            pg_insert(FulfilmentSettings)
+            .values(
+                store_id=store.id,
+                revision=0,
+                config=fulfilment.store_defaults(store),
+            )
+            .on_conflict_do_nothing()
+        )
+        db.execute(
+            pg_insert(ShippingStoreSettings)
+            .values(
+                store_id=store.id,
+                revision=0,
+                config=packing.default_shipping_config(db, store),
+            )
+            .on_conflict_do_nothing()
+        )
 
     def update_store(self, store_id, data, db):
         store = self.owned(db, store_id)
