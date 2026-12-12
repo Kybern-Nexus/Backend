@@ -250,3 +250,84 @@ def mobile_logout(
         db.commit()
     response.headers.update(PRIVATE)
     return {"logged_out": True}
+
+
+@router.post("/register", status_code=201)
+async def mobile_register(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    from api.v1.app.user.managers.auth_manager import AuthManager
+    from api.v1.app.user.schemas.auth_schema import UserRegister
+
+    payload = UserRegister(**(await request.json()))
+    try:
+        result = await AuthManager.register(payload.model_dump(), db)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc), headers=PRIVATE) from None
+    response.headers.update(PRIVATE)
+    return result
+
+
+@router.post("/resend-verification")
+async def mobile_resend_verification(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    from api.v1.app.user.managers.auth_manager import AuthManager
+    from api.v1.app.user.schemas.auth_schema import EmailInput
+
+    payload = EmailInput(**(await request.json()))
+    try:
+        result = await AuthManager.resend_verification_email(payload.model_dump(), db)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc), headers=PRIVATE) from None
+    response.headers.update(PRIVATE)
+    return result
+
+
+@router.post("/verify-email")
+async def mobile_verify_email(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    from api.v1.app.user.managers.auth_manager import AuthManager
+    from api.v1.app.user.schemas.auth_schema import VerifyEmail
+
+    payload = VerifyEmail(**(await request.json()))
+    result = await AuthManager.verify_email(payload.token, db)
+    response.headers.update(PRIVATE)
+    return result
+
+
+@router.post("/forgot-password")
+async def mobile_forgot_password(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    from api.v1.app.user.managers.auth_manager import AuthManager
+    from api.v1.app.user.schemas.auth_schema import PasswordResetEmail
+
+    payload = PasswordResetEmail(**(await request.json()))
+    result = await AuthManager.forgot_password(payload.model_dump(), db)
+    response.headers.update(PRIVATE)
+    return result
+
+
+@router.post("/reset-password")
+async def mobile_reset_password(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    from api.v1.app.user.managers.auth_manager import AuthManager
+    from api.v1.app.user.schemas.auth_schema import PasswordUpdate
+
+    payload = PasswordUpdate(**(await request.json()))
+    result = await AuthManager.reset_password(payload.token, payload.hashed_password, db)
+    response.headers.update(PRIVATE)
+    return result

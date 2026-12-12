@@ -17,6 +17,33 @@ def defaults():
     return schema.Terms().model_dump(mode="json")
 
 
+def store_defaults(store=None):
+    """Default fulfilment terms for stores that haven't saved custom settings yet."""
+    data = defaults()
+    data["delivery"] = {
+        **data["delivery"],
+        "enabled": True,
+        "coverage": "nationwide",
+        "dispatch_within_days": 2,
+        "estimated_min_days": 2,
+        "estimated_max_days": 5,
+    }
+    if store is not None:
+        from .pickup_hours import configured
+
+        location = (getattr(store, "location", None) or "").strip()
+        if configured(getattr(store, "business_hours", None)) and len(location) >= 8:
+            data["pickup"] = {
+                **data["pickup"],
+                "enabled": True,
+                "physical_location_confirmed": True,
+                "address": location[:500],
+                "fee_minor": 0,
+                "ready_within_days": 1,
+            }
+    return data
+
+
 def view(db, store, *, lock=False):
     query = select(FulfilmentSettings).where(FulfilmentSettings.store_id == store.id)
     if lock:
@@ -29,7 +56,7 @@ def view(db, store, *, lock=False):
         "business_hours": store.business_hours,
         "hours_timezone": "Africa/Lagos",
         "revision": row.revision if row else 0,
-        "terms": row.config if row else defaults(),
+        "terms": row.config if row else store_defaults(store),
         "states": list(get_args(schema.State)),
     }
 
