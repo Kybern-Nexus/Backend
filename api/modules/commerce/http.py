@@ -1,4 +1,4 @@
-"""Cookie-only user/guest cart ownership; no caller-supplied owner/store/prices."""
+"""Authenticated account/guest cart ownership; no caller-supplied owner/store/prices."""
 
 from uuid import UUID
 from fastapi import APIRouter, Depends, Request, Response, HTTPException, Query
@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from api.v1.database.db import get_db
 from api.infrastructure.identity.http import current_user, check_csrf, PRIVATE
-from api.infrastructure.identity.sessions import cookie_names, digest
+from api.infrastructure.identity.sessions import digest
 from api.infrastructure.jobs.models import utcnow
 from api.v1.utils.config import settings
 from api.v1.app.user.models.anonymous_user import AnonymousSession, GUEST_COOKIE
@@ -60,8 +60,9 @@ async def owner(request: Request, db: Session = Depends(get_db)):
     # Ownership locks can wait behind another request. Keep that wait off the
     # event loop so its response/session cleanup can release the earlier lock.
     # Each request uses its SQLAlchemy session sequentially, never concurrently.
-    names = cookie_names(settings)
-    if request.cookies.get(names["access"]) or request.cookies.get(names["refresh"]):
+    from api.infrastructure.identity.transport import account_credentials
+
+    if account_credentials(request, settings):
         user = await current_user(request, db)
         return await run_in_threadpool(authenticated_owner, db, user.id)
     return await run_in_threadpool(guest_owner, request, db)

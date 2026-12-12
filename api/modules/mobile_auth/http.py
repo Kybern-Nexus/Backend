@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -25,7 +25,16 @@ from api.v1.database.db import get_db
 from api.v1.utils.config import settings
 from api.v1.utils.passwords import pwd_context
 
+from api.infrastructure.identity.limiting import BrowserRateLimit
+from api.v1.app.user.schemas.requests.user import (
+    UserRegister,
+    PasswordResetEmail,
+    VerifyEmail,
+    validate_password,
+)
 from .models import MobileRefreshCredential, MobileSession
+
+refresh_limiter = BrowserRateLimit(times=30, identity_field="refresh_token")
 
 router = APIRouter(prefix="/api/v1/mobile/auth", tags=["Mobile Auth"])
 
@@ -82,7 +91,9 @@ def authenticate_mobile_bearer(
             algorithms=["HS256"],
             issuer=app_settings.AUTH_TOKEN_ISSUER,
             audience=app_settings.AUTH_TOKEN_AUDIENCE,
-            options={"require": ["sub", "sid", "ver", "exp", "iat", "iss", "aud", "typ"]},
+            options={
+                "require": ["sub", "sid", "ver", "exp", "iat", "iss", "aud", "typ"]
+            },
         )
         if claims.get("typ") != "mobile_access":
             raise sessions.InvalidSession()
@@ -107,7 +118,7 @@ def authenticate_mobile_bearer(
 
 
 class MobileLoginBody(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid")
     email: EmailStr
     password: str = Field(min_length=1, max_length=256)
     device_id: str = Field(default="unknown", min_length=1, max_length=128)
@@ -150,14 +161,22 @@ def mobile_login(
     if not valid or not sessions.eligible(user):
         raise HTTPException(401, "Invalid email or password", headers=PRIVATE)
 
+    result = create_session(db, user, device_id=body.device_id, platform=body.platform)
+    db.commit()
+    response.headers.update(PRIVATE)
+    return result
+
+
+def create_session(db, user, *, device_id, platform, authenticated_at=None):
+    """Issue native credentials after serializing with account security changes."""
     now = utcnow()
     session = MobileSession(
         id=uuid4(),
         user_id=user.id,
-        device_id=body.device_id,
-        platform=body.platform,
+        device_id=device_id,
+        platform=platform,
         created_at=now,
-        authenticated_at=now,
+        authenticated_at=authenticated_at or now,
         expires_at=now + timedelta(days=settings.SESSION_ABSOLUTE_DAYS),
         idle_expires_at=now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
         version=1,
@@ -166,8 +185,6 @@ def mobile_login(
     db.flush()
     refresh_token = _issue_refresh_token(db, session, now)
     access_token = _issue_access_token(session, now)
-    db.commit()
-    response.headers.update(PRIVATE)
     return {
         "access_token": access_token,
         "refresh_token": refresh_token,
@@ -177,7 +194,7 @@ def mobile_login(
     }
 
 
-@router.post("/refresh", dependencies=[Depends(login_limiter)])
+@router.post("/refresh", dependencies=[Depends(refresh_limiter)])
 def mobile_refresh(
     body: MobileRefreshBody,
     response: Response,
@@ -252,82 +269,83 @@ def mobile_logout(
     return {"logged_out": True}
 
 
-@router.post("/register", status_code=201)
+# Reuse the current one-use SecurityAction recovery flow. Links can be opened
+# in the browser or consumed by the app; legacy signed links are not introduced.
+@router.post("/register", status_code=201, dependencies=[Depends(BrowserRateLimit())])
 async def mobile_register(
-    request: Request,
+    body: UserRegister,
     response: Response,
     db: Session = Depends(get_db),
 ):
-    from api.v1.app.user.managers.auth_manager import AuthManager
-    from api.v1.app.user.schemas.auth_schema import UserRegister
+    from api.infrastructure.identity import recovery
 
-    payload = UserRegister(**(await request.json()))
-    try:
-        result = await AuthManager.register(payload.model_dump(), db)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc), headers=PRIVATE) from None
-    response.headers.update(PRIVATE)
-    return result
+    return await recovery.register(body, response, db)
 
 
-@router.post("/resend-verification")
+@router.post("/resend-verification", dependencies=[Depends(BrowserRateLimit(times=3))])
 async def mobile_resend_verification(
-    request: Request,
+    body: PasswordResetEmail,
     response: Response,
     db: Session = Depends(get_db),
 ):
-    from api.v1.app.user.managers.auth_manager import AuthManager
-    from api.v1.app.user.schemas.auth_schema import EmailInput
+    from api.infrastructure.identity import recovery
 
-    payload = EmailInput(**(await request.json()))
-    try:
-        result = await AuthManager.resend_verification_email(payload.model_dump(), db)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc), headers=PRIVATE) from None
-    response.headers.update(PRIVATE)
-    return result
+    return await recovery.resend(body, response, db)
 
 
 @router.post("/verify-email")
-async def mobile_verify_email(
-    request: Request,
+def mobile_verify_email(
+    body: VerifyEmail,
     response: Response,
     db: Session = Depends(get_db),
 ):
-    from api.v1.app.user.managers.auth_manager import AuthManager
-    from api.v1.app.user.schemas.auth_schema import VerifyEmail
+    from api.infrastructure.identity import recovery
 
-    payload = VerifyEmail(**(await request.json()))
-    result = await AuthManager.verify_email(payload.token, db)
-    response.headers.update(PRIVATE)
-    return result
+    return recovery.verify(body, response, db)
 
 
-@router.post("/forgot-password")
+@router.post("/forgot-password", dependencies=[Depends(BrowserRateLimit(times=3))])
 async def mobile_forgot_password(
-    request: Request,
+    body: PasswordResetEmail,
     response: Response,
     db: Session = Depends(get_db),
 ):
-    from api.v1.app.user.managers.auth_manager import AuthManager
-    from api.v1.app.user.schemas.auth_schema import PasswordResetEmail
+    from api.infrastructure.identity import recovery
 
-    payload = PasswordResetEmail(**(await request.json()))
-    result = await AuthManager.forgot_password(payload.model_dump(), db)
-    response.headers.update(PRIVATE)
-    return result
+    return await recovery.forgot(body, response, db)
+
+
+class MobileResetBody(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
+    hashed_password: str = Field(min_length=8, max_length=128)
+    # Current native client submits one password field; accept confirmation
+    # when supplied, and always enforce the same strength policy as the web.
+    confirm_password: str | None = None
+
+    @model_validator(mode="after")
+    def strong(self):
+        validate_password(self.hashed_password)
+        if (
+            self.confirm_password is not None
+            and self.hashed_password != self.confirm_password
+        ):
+            raise ValueError("Passwords do not match")
+        return self
 
 
 @router.post("/reset-password")
-async def mobile_reset_password(
-    request: Request,
+def mobile_reset_password(
+    body: MobileResetBody,
     response: Response,
     db: Session = Depends(get_db),
 ):
-    from api.v1.app.user.managers.auth_manager import AuthManager
-    from api.v1.app.user.schemas.auth_schema import PasswordUpdate
+    from api.infrastructure.identity import recovery
 
-    payload = PasswordUpdate(**(await request.json()))
-    result = await AuthManager.reset_password(payload.token, payload.hashed_password, db)
+    payload = recovery.PasswordBody(
+        token=body.token,
+        hashed_password=body.hashed_password,
+        confirm_password=body.hashed_password,
+    )
+    result = recovery.reset(payload, Response(), db)
     response.headers.update(PRIVATE)
     return result

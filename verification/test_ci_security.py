@@ -74,7 +74,7 @@ def test_publication_requires_verification_and_secrets_remain_push_only():
                 assert "github.event_name == 'push'" in step["if"]
     image = next(
         s
-        for s in jobs["build"]["steps"]
+        for s in jobs["build-candidate"]["steps"]
         if s.get("uses", "").startswith("docker/build-push-action@")
     )
     assert image["with"]["push"] is False
@@ -115,7 +115,7 @@ def test_full_history_secret_gate_is_required_and_uses_no_provider_secrets():
 
 def test_image_scan_cannot_be_skipped_before_publication_and_deploy_uses_scanned_digest():
     data = workflow()
-    steps = data["jobs"]["build"]["steps"]
+    steps = data["jobs"]["build-candidate"]["steps"]
     build = next(
         i
         for i, s in enumerate(steps)
@@ -124,17 +124,20 @@ def test_image_scan_cannot_be_skipped_before_publication_and_deploy_uses_scanned
     scan = next(
         i for i, s in enumerate(steps) if "security_scan.py image" in s.get("run", "")
     )
-    publish = next(i for i, s in enumerate(steps) if s.get("id") == "publish")
-    assert build < scan < publish
+    export = next(i for i, s in enumerate(steps) if s.get("id") == "export")
+    publisher = data["jobs"]["build"]["steps"]
+    publish = next(i for i, s in enumerate(publisher) if s.get("id") == "publish")
+    assert build < scan < export
+    assert publisher[0]["name"] == "Require every verification and candidate gate"
     assert "if" not in steps[scan] and not steps[scan].get("continue-on-error", False)
     candidate = steps[build]["with"]["tags"]
     assert (
         candidate
         == steps[scan]["env"]["SCAN_IMAGE"]
-        == steps[publish]["env"]["CANDIDATE"]
+        == publisher[publish]["env"]["CANDIDATE"]
     )
     assert "github.sha" in candidate
-    assert "RepoDigests" in steps[publish]["run"]
+    assert "RepoDigests" in publisher[publish]["run"]
     deploy = data["jobs"]["deploy"]
     assert "github.event_name == 'push'" in deploy["if"]
     rollout = next(s for s in deploy["steps"] if "DEPLOY_IMAGE" in s.get("env", {}))
@@ -165,9 +168,17 @@ def test_manual_runs_and_pull_requests_do_not_publish_or_deploy():
 
 
 def test_scan_artifacts_are_only_allowlisted_summaries():
-    for name in ["build", "secret-scan"]:
+    for name in ["build-candidate", "secret-scan"]:
         for step in workflow()["jobs"][name]["steps"]:
             if step.get("uses", "").startswith("actions/upload-artifact@"):
+                if step.get("name") == "Retain the scanned image for this run only":
+                    assert (
+                        step["with"]["path"]
+                        == "${{ runner.temp }}/backend-candidate.tar.gz"
+                    )
+                    assert step["with"]["retention-days"] == 1
+                    assert "github.event_name == 'push'" in step["if"]
+                    continue
                 assert step["with"]["path"] in [
                     "secret-scan-summary.json",
                     "image-scan-summary.json",

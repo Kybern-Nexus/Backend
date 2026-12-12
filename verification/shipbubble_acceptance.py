@@ -174,7 +174,7 @@ async def prepare(factory, cfg, manifest):
             terms["delivery"].update(
                 enabled=True, coverage="nationwide", dispatch_within_days=1
             )
-            db.add(FulfilmentSettings(store_id=store, revision=0, config=terms))
+            db.add(FulfilmentSettings(store_id=store, revision=1, config=terms))
         current = packing.read(db, store)
         if current["revision"] == 0:
             p = packing.Profile(
@@ -246,7 +246,9 @@ async def prepare(factory, cfg, manifest):
                 },
                 fulfilment=Choice(
                     method="delivery",
-                    expected_settings_revision=0,
+                    expected_settings_revision=fulfilment.view(
+                        db, db.get(Store, store)
+                    )["revision"],
                     expected_fee_minor=option["customer_rate_minor"],
                     address=destination,
                     shipping_quote_id=quote["id"],

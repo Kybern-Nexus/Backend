@@ -18,30 +18,12 @@ def defaults():
 
 
 def store_defaults(store=None):
-    """Default fulfilment terms for stores that haven't saved custom settings yet."""
-    data = defaults()
-    data["delivery"] = {
-        **data["delivery"],
-        "enabled": True,
-        "coverage": "nationwide",
-        "dispatch_within_days": 2,
-        "estimated_min_days": 2,
-        "estimated_max_days": 5,
-    }
-    if store is not None:
-        from .pickup_hours import configured
+    """Store creation is not confirmation of delivery or physical pickup.
 
-        location = (getattr(store, "location", None) or "").strip()
-        if configured(getattr(store, "business_hours", None)) and len(location) >= 8:
-            data["pickup"] = {
-                **data["pickup"],
-                "enabled": True,
-                "physical_location_confirmed": True,
-                "address": location[:500],
-                "fee_minor": 0,
-                "ready_within_days": 1,
-            }
-    return data
+    Address text and opening hours cannot establish a collection arrangement,
+    free pickup, promised preparation time or nationwide courier coverage.
+    """
+    return defaults()
 
 
 def view(db, store, *, lock=False):
@@ -56,7 +38,7 @@ def view(db, store, *, lock=False):
         "business_hours": store.business_hours,
         "hours_timezone": "Africa/Lagos",
         "revision": row.revision if row else 0,
-        "terms": row.config if row else defaults(),
+        "terms": row.config if row and row.revision > 0 else defaults(),
         "states": list(get_args(schema.State)),
     }
 
@@ -114,7 +96,7 @@ def update(db, user, body):
 
     if body.pickup.enabled and not configured(opening):
         reject("Set at least one physical opening period before enabling pickup.")
-    if row.config == value and store.business_hours == opening:
+    if row.revision > 0 and row.config == value and store.business_hours == opening:
         return view(db, store)
     if row.revision != body.expected_revision:
         reject("Your fulfilment settings changed. Refresh before saving.")
@@ -170,8 +152,11 @@ def snapshot(db, store, choice, *, buyer_id=None, selection=None):
             or op.scope != ship_service.scope(settings)
             or op.expires_at <= utcnow()
         ):
-            reject("This shipping quote expired or is unavailable. Request fresh rates.")
+            reject(
+                "This shipping quote expired or is unavailable. Request fresh rates."
+            )
         from api.modules.shipping.checkout_quotes import validate_snapshot
+
         validate_snapshot(db, op, choice, settings, selection=selection)
         if not terms["enabled"]:
             reject("Delivery is no longer available for this store")
@@ -182,7 +167,11 @@ def snapshot(db, store, choice, *, buyer_id=None, selection=None):
         )
         options = decrypted.get("public", {}).get("options", [])
         option = next(
-            (o for o in options if o.get("option_id") == str(choice.shipping_option_id)),
+            (
+                o
+                for o in options
+                if o.get("option_id") == str(choice.shipping_option_id)
+            ),
             None,
         )
         if not option:
@@ -208,10 +197,14 @@ def snapshot(db, store, choice, *, buyer_id=None, selection=None):
             "dispatch_within_days": terms.get("dispatch_within_days") or 7,
             "delivery_fee_locked_on_payment": True,
             "terms": terms,
-            "address": choice.address.model_dump(mode="json") if choice.address else None,
+            "address": choice.address.model_dump(mode="json")
+            if choice.address
+            else None,
         }
     if choice.method == "delivery":
-        reject("Calculate a MartsPlaza delivery fee before checkout. Merchant delivery is not available yet.")
+        reject(
+            "Calculate a MartsPlaza delivery fee before checkout. Merchant delivery is not available yet."
+        )
     if not terms["enabled"]:
         reject("This fulfilment option is unavailable.")
     if terms["fee_minor"] != choice.expected_fee_minor:
@@ -261,7 +254,10 @@ def saved_address(db, user):
     ).all()
     for row in rows:
         fulfilment_req = (row.request or {}).get("fulfilment")
-        if not isinstance(fulfilment_req, dict) or fulfilment_req.get("method") != "delivery":
+        if (
+            not isinstance(fulfilment_req, dict)
+            or fulfilment_req.get("method") != "delivery"
+        ):
             continue
         addr = fulfilment_req.get("address")
         if not isinstance(addr, dict):

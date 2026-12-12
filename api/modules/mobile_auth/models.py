@@ -25,6 +25,11 @@ class MobileSession(Base):
     revoked_at = Column(DateTime(timezone=True))
     version = Column(Integer, nullable=False, default=1)
 
+    @property
+    def strength(self):
+        # Native sessions are currently issued only after password verification.
+        return "password"
+
 
 class MobileRefreshCredential(Base):
     __tablename__ = "mobile_refresh_credentials"

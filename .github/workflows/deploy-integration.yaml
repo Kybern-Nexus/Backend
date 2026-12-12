@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     services:
       postgres:
         image: postgres:16
@@ -72,10 +72,14 @@ jobs:
         with:
           python-version: "3.14.8"
           cache: pip
-      - run: python -m pip install --require-hashes -r requirements-dev.txt
+          cache-dependency-path: requirements-dev.txt
+      - run: python -m pip install --no-compile --require-hashes -r requirements-dev.txt
       - name: Static security analysis
+        if: matrix.shard == 0
         run: ruff check --config ruff-security.toml api main.py
-      - run: python scripts/update_implementation_tracker.py --check
+      - name: Validate implementation tracker once
+        if: matrix.shard == 0
+        run: python scripts/update_implementation_tracker.py --check
       - name: Generate ephemeral migration signing material
         run: |
           python - <<'PYKEY'
@@ -85,14 +89,16 @@ jobs:
               target.write('SECRET_KEY=' + secrets.token_urlsafe(48) + '\n')
           PYKEY
       - run: python -m alembic upgrade head
-      - run: python scripts/run_verification.py --broker --shard-index ${{ matrix.shard }} --shard-count 4
+      - run: python scripts/run_verification.py --broker --shard-index ${{ matrix.shard }} --shard-count 8
         env:
           TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
       - name: Rehearse isolated database restore
+        if: matrix.shard == 0
         env:
           TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: python scripts/rehearse_database_restore.py --output recovery-report.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.shard == 0
         with:
           name: database-recovery-rehearsal-${{ matrix.shard }}
           path: recovery-report.json
@@ -123,6 +129,10 @@ jobs:
         with:
           python-version: "3.14.8"
           cache: pip
+          cache-dependency-path: |
+            requirements-ci.txt
+            requirements-security.txt
+            requirements-dev.txt
       - name: Install locked workflow parser
         run: python3 -m pip install --require-hashes -r requirements-ci.txt
       - name: Verify immutable workflow actions
@@ -166,12 +176,13 @@ jobs:
           path: secret-scan-summary.json
           retention-days: 14
 
-  build:
+  build-candidate:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [verify, security, secret-scan]
     outputs:
-      digest: ${{ steps.publish.outputs.digest }}
+      archive_sha: ${{ steps.export.outputs.archive_sha }}
+      image_id: ${{ steps.export.outputs.image_id }}
+      artifact_name: ${{ steps.export.outputs.artifact_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -220,6 +231,72 @@ jobs:
           name: image-scan-summary
           path: image-scan-summary.json
           retention-days: 14
+      - name: Export the exact scanned candidate for gated publication
+        id: export
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+        env:
+          CANDIDATE: ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker save "$CANDIDATE" | gzip -1 > "$RUNNER_TEMP/backend-candidate.tar.gz"
+          image_id=$(docker image inspect --format '{{.Id}}' "$CANDIDATE")
+          [[ "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf 'archive_sha=%s\n' "$(sha256sum "$RUNNER_TEMP/backend-candidate.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          printf 'image_id=%s\n' "$image_id" >> "$GITHUB_OUTPUT"
+          printf 'artifact_name=backend-candidate-%s-%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Retain the scanned image for this run only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.export.outputs.artifact_name }}
+          path: ${{ runner.temp }}/backend-candidate.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  build:
+    # Preserve the existing required gate; publication never runs ahead of checks.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [build-candidate, verify, security, secret-scan]
+    if: always()
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
+    steps:
+      - name: Require every verification and candidate gate
+        env:
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          SECURITY_RESULT: ${{ needs.security.result }}
+          SECRETS_RESULT: ${{ needs.secret-scan.result }}
+          CANDIDATE_RESULT: ${{ needs.build-candidate.result }}
+        run: |
+          set -euo pipefail
+          test "$VERIFY_RESULT" = success
+          test "$SECURITY_RESULT" = success
+          test "$SECRETS_RESULT" = success
+          test "$CANDIDATE_RESULT" = success
+      - name: Restore only the exact candidate from this workflow run
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_ARCHIVE_SHA: ${{ needs.build-candidate.outputs.archive_sha }}
+          EXPECTED_IMAGE_ID: ${{ needs.build-candidate.outputs.image_id }}
+          CANDIDATE_ARTIFACT: ${{ needs.build-candidate.outputs.artifact_name }}
+          CANDIDATE: ifeoluwashola/martsplaza-backend:integration-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_ARCHIVE_SHA" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$EXPECTED_IMAGE_ID" =~ ^sha256:[a-f0-9]{64}$ ]]
+          [[ "$CANDIDATE_ARTIFACT" =~ ^backend-candidate-"$GITHUB_RUN_ID"-[0-9]+$ ]]
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$CANDIDATE_ARTIFACT" --dir "$RUNNER_TEMP/scanned-candidate"
+          archive="$RUNNER_TEMP/scanned-candidate/backend-candidate.tar.gz"
+          printf '%s  %s\n' "$EXPECTED_ARCHIVE_SHA" "$archive" | sha256sum --check --status
+          gzip -dc "$archive" | docker load
+          actual=$(docker image inspect --format '{{.Id}}' "$CANDIDATE")
+          test "$actual" = "$EXPECTED_IMAGE_ID"
       - name: Authenticate to Docker Hub
         if: github.event_name == 'push' && github.ref == 'refs/heads/development'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0

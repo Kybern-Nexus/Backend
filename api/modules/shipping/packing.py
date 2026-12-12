@@ -2,9 +2,8 @@
 
 from decimal import ROUND_CEILING, Decimal
 from fractions import Fraction
-import re
 from typing import Annotated, Literal
-from uuid import NAMESPACE_DNS, UUID, uuid5
+from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -113,91 +112,13 @@ def reject(message):
     raise HTTPException(409, message)
 
 
-_NG_PHONE_RE = re.compile(r"^(?:\+234|0)[789][01][0-9]{8}$")
-_KNOWN_STATES = (
-    "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue",
-    "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu", "FCT",
-    "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi",
-    "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo",
-    "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara",
-)
-
-
-def _default_origin(db, store) -> dict | None:
-    if store is None:
-        return None
-    from api.v1.app.user.models.user_model import User
-
-    addr = store.address if isinstance(store.address, dict) else {}
-    merchant = db.get(User, store.owner_id) if store.owner_id else None
-    raw_phone = (
-        (addr.get("phone") if isinstance(addr.get("phone"), str) else None)
-        or (getattr(merchant, "phone", None) or "")
-    ).strip()
-    if not _NG_PHONE_RE.match(raw_phone):
-        return None
-    line = (
-        (addr.get("line") if isinstance(addr.get("line"), str) else None)
-        or (store.location or "")
-    ).strip()
-    if len(line) < 8:
-        return None
-    state = (addr.get("state") if isinstance(addr.get("state"), str) else None) or ""
-    if not state:
-        lowered = line.casefold()
-        state = next((s for s in _KNOWN_STATES if s.casefold() in lowered), "Lagos")
-    city = (addr.get("city") if isinstance(addr.get("city"), str) else None) or state
-    recipient = (store.store_name or "MartsPlaza Store").strip()[:100]
-    if len(recipient) < 2:
-        recipient = "MartsPlaza Store"
-    return {
-        "recipient": recipient,
-        "phone": raw_phone,
-        "line": line[:300],
-        "city": city[:100],
-        "state": state[:100],
-        "country": "NG",
-    }
-
-
-def _default_profile_dict(quantity_kind: str = "count", base_unit: str = "item") -> dict:
-    mass_kg = {
-        "kg": "1",
-        "g": "0.001",
-        "mg": "0.000001",
-        "tonne": "1000",
-    }
-    weight = (
-        mass_kg[base_unit.casefold()]
-        if quantity_kind == "measure" and base_unit.casefold() in mass_kg
-        else "1"
-    )
-    return {
-        "id": str(uuid5(NAMESPACE_DNS, f"martsplaza.default.{quantity_kind}.{base_unit}")),
-        "name": f"Standard {base_unit}",
-        "category_id": 1,
-        "quantity_kind": quantity_kind,
-        "base_unit": base_unit,
-        "content_weight_kg_per_base": weight,
-        "packs": [
-            {
-                "capacity": "10" if quantity_kind == "count" else "10.0",
-                "tare_weight_kg": "0.200",
-                "dimensions_cm": {"length": "30", "width": "25", "height": "15"},
-            }
-        ],
-    }
-
-
 def default_shipping_config(db, store) -> dict:
-    """Default shipping origin and standard parcel profile for new stores."""
-    default_profile = _default_profile_dict("count", "item")
-    return {
-        "origin": _default_origin(db, store),
-        "profiles": [default_profile],
-        "assignments": [],
-        "default_profile_ids": [default_profile["id"]],
-    }
+    """Unconfirmed starting settings; store metadata is not parcel evidence.
+
+    A seller must save structured origin fields and applicable packing profiles
+    before courier quotes. A category, box or unit weight is never inferred.
+    """
+    return Settings().model_dump(mode="json")
 
 
 def read(db, store_id, *, lock=False):
@@ -211,9 +132,13 @@ def read(db, store_id, *, lock=False):
     row = db.scalar(query)
     return {
         "revision": row.revision if row else 0,
-        **(row.config if row else Settings().model_dump(mode="json")),
+        **(
+            row.config
+            if row and row.revision > 0
+            else Settings().model_dump(mode="json")
+        ),
         "default_profile_ids": (row.config or {}).get("default_profile_ids", [])
-        if row
+        if row and row.revision > 0
         else [],
     }
 
@@ -269,7 +194,7 @@ def update(db, user, body):
                 "The shipping profile must use this product’s quantity kind and base unit"
             )
     value = body.model_dump(mode="json", exclude={"expected_revision"})
-    if row.config != value:
+    if row.config != value or row.revision == 0:
         if row.revision != body.expected_revision:
             reject("Shipping settings changed. Refresh before saving")
         row.config = value

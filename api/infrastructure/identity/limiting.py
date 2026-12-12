@@ -15,10 +15,11 @@ return 0
 
 
 class BrowserRateLimit:
-    def __init__(self, times=5, minutes=1):
+    def __init__(self, times=5, minutes=1, *, identity_field="email"):
         if minutes != 1:
             raise ValueError("Only one-minute windows are supported")
         self.times = times
+        self.identity_field = identity_field
 
     async def __call__(self, request: Request):
         from api.v1.app.cart.managers.cart_manager import response
@@ -28,12 +29,17 @@ class BrowserRateLimit:
         try:
             body = await request.json()
             account = (
-                str(body.get("email", "")).lower()[:254]
+                str(body.get(self.identity_field, ""))[:512]
                 if isinstance(body, dict)
                 else ""
             )
+            if self.identity_field == "email":
+                account = account.lower()
         except Exception:
             account = ""
+
+        # Missing identities must not create a shared account-wide throttle.
+        account = account or "peer:" + peer
 
         def opaque(value):
             return hmac.new(
