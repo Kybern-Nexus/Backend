@@ -1,8 +1,10 @@
 # syntax=docker/dockerfile:1
 # Supported musl wheels are available for all compiled application dependencies.
-FROM python:3.14.8-alpine3.24@sha256:f6a589d43c42b9e7f7dc67a12d37132491f362859a5d750607710cc56da3bc72 AS base
+FROM python:3.14.8-alpine3.24@sha256:f6a589d43c42b9e7f7dc67a12d37132491f362859a5d750607710cc56da3bc72 AS python-base
 
-# Each CI run supplies a public revision to invalidate dependent cache keys too.
+FROM python-base AS base
+
+# Each CI run refreshes runtime OS fixes without invalidating hashed dependencies.
 ARG SECURITY_PATCH_REVISION=local
 
 # Apply supported-distribution security fixes without baking a local proxy CA in.
@@ -11,7 +13,7 @@ RUN --mount=type=secret,id=proxy_ca \
     SSL_CERT_FILE="$(if [ -f /run/secrets/proxy_ca ]; then echo /run/secrets/proxy_ca; else echo /etc/ssl/certs/ca-certificates.crt; fi)" \
     apk upgrade --no-cache
 
-FROM base AS builder
+FROM python-base AS builder
 WORKDIR /app
 COPY requirements.txt .
 

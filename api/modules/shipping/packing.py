@@ -112,6 +112,15 @@ def reject(message):
     raise HTTPException(409, message)
 
 
+def default_shipping_config(db, store) -> dict:
+    """Unconfirmed starting settings; store metadata is not parcel evidence.
+
+    A seller must save structured origin fields and applicable packing profiles
+    before courier quotes. A category, box or unit weight is never inferred.
+    """
+    return Settings().model_dump(mode="json")
+
+
 def read(db, store_id, *, lock=False):
     query = select(ShippingStoreSettings).where(
         ShippingStoreSettings.store_id == store_id
@@ -123,9 +132,13 @@ def read(db, store_id, *, lock=False):
     row = db.scalar(query)
     return {
         "revision": row.revision if row else 0,
-        **(row.config if row else Settings().model_dump(mode="json")),
+        **(
+            row.config
+            if row and row.revision > 0
+            else Settings().model_dump(mode="json")
+        ),
         "default_profile_ids": (row.config or {}).get("default_profile_ids", [])
-        if row
+        if row and row.revision > 0
         else [],
     }
 
@@ -181,7 +194,7 @@ def update(db, user, body):
                 "The shipping profile must use this product’s quantity kind and base unit"
             )
     value = body.model_dump(mode="json", exclude={"expected_revision"})
-    if row.config != value:
+    if row.config != value or row.revision == 0:
         if row.revision != body.expected_revision:
             reject("Shipping settings changed. Refresh before saving")
         row.config = value

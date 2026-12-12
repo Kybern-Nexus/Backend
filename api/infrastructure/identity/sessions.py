@@ -209,10 +209,17 @@ def rotate(db, secret, settings, *, now=None):
 
 
 def revoke_user(db, user_id, *, now=None):
+    from api.modules.mobile_auth.models import MobileSession
+
     db.flush()  # Persist security changes (and their revocation trigger) before new sessions.
     db.execute(
         update(BrowserSession)
         .where(BrowserSession.user_id == user_id, BrowserSession.revoked_at.is_(None))
+        .values(revoked_at=now or utcnow())
+    )
+    db.execute(
+        update(MobileSession)
+        .where(MobileSession.user_id == user_id, MobileSession.revoked_at.is_(None))
         .values(revoked_at=now or utcnow())
     )
 

@@ -14,6 +14,7 @@ from api.v1.app.user.models.user_model import User
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.schemas.requests.user import SignInUser
 from . import sessions, csrf
+from .transport import bearer_token
 from .guests import claim_for_sign_in
 from api.v1.app.user.models.anonymous_user import GUEST_COOKIE
 
@@ -29,7 +30,30 @@ def denied():
     )
 
 
+def authenticate_native(request, db, token):
+    from api.modules.mobile_auth.http import authenticate_mobile_bearer
+
+    if (
+        getattr(request.state, "native_token", None) != token
+        or getattr(request.state, "native_db", None) is not db
+    ):
+        try:
+            user, session = authenticate_mobile_bearer(db, token, settings)
+        except sessions.InvalidSession:
+            raise denied() from None
+        request.state.browser_session = session
+        request.state.user = user
+        request.state.native_token = token
+        request.state.native_db = db
+    return request.state.user
+
+
 def check_csrf(request, db):
+    token = bearer_token(request)
+    if token is not None:
+        # Handler-level checks and middleware share this authenticated exemption.
+        authenticate_native(request, db, token)
+        return
     try:
         csrf.validate(db, request.cookies, request.headers, settings)
     except csrf.InvalidCSRF:
@@ -67,9 +91,11 @@ async def current_user(request: Request, db: Session = Depends(get_db)):
 
 def _current_user(request, db):
     try:
-        user, session = sessions.authenticate(
-            db, request.cookies.get(sessions.cookie_names(settings)["access"]), settings
-        )
+        access_cookie = request.cookies.get(sessions.cookie_names(settings)["access"])
+        token = bearer_token(request)
+        if token is not None:
+            return authenticate_native(request, db, token)
+        user, session = sessions.authenticate(db, access_cookie, settings)
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             check_csrf(request, db)
         request.state.browser_session = session
@@ -191,7 +217,9 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         # An anonymous probe has no account credentials to clear. Its response
         # must not overwrite cookies issued by a concurrent successful sign-in.
         names = sessions.cookie_names(settings)
-        if request.cookies.get(names["refresh"]) or request.cookies.get(names["access"]):
+        if request.cookies.get(names["refresh"]) or request.cookies.get(
+            names["access"]
+        ):
             sessions.clear_cookies(result, settings, preserve_guest=True)
         return result
     except SQLAlchemyError:

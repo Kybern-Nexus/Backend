@@ -53,7 +53,9 @@ async def deliver(email, token, purpose):
             "If you didn't create an account with us, no worries—you can safely ignore this email."
         )
         cta_label = "Verify email address"
-        footer_reason = "You're receiving this email because you created an account on MartsPlaza."
+        footer_reason = (
+            "You're receiving this email because you created an account on MartsPlaza."
+        )
     else:
         subject = "Reset your MartsPlaza password"
         body = (
@@ -250,6 +252,21 @@ def select_role(
 def change_role(db, user, role, response, previous):
     user.role = role
     sessions.revoke_user(db, user.id)
+    from api.modules.mobile_auth.models import MobileSession
+
+    if isinstance(previous, MobileSession):
+        from api.modules.mobile_auth.http import create_session
+
+        result = create_session(
+            db,
+            user,
+            device_id=previous.device_id,
+            platform=previous.platform,
+            authenticated_at=previous.authenticated_at,
+        )
+        db.commit()
+        response.headers.update(PRIVATE)
+        return {"message": "Role updated", **result}
     pair = sessions.create(
         db,
         user,

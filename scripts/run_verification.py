@@ -28,6 +28,33 @@ PAYLUK_LIFECYCLE = [
 ]
 
 
+# Conservative per-file cost floors from hosted run 48945875246 (2026-12-12).
+# Its top-20 phase summaries are incomplete; unprofiled files retain a nonzero
+# estimate. CI emits all phase durations so these hints can be recalibrated.
+SHARD_SECONDS = {
+    "test_shipping_packing.py": 71,
+    "test_courier_pickup.py": 67,
+    "test_courier_cancellation.py": 56,
+    "test_courier_collection.py": 49,
+    "test_durable_payout_dispatch.py": 31,
+    "test_paid_cancellations.py": 20,
+    "test_carrier_delivery_receipt.py": 15,
+    "test_support_access.py": 13,
+    "test_queue_backpressure.py": 12,
+    "test_reliability_mixed.py": 11,
+    "test_admin_identity_migration.py": 10,
+    "test_database_restore.py": 9,
+    "test_order_fulfilment.py": 7,
+    "test_fulfilment.py": 7,
+    "test_order_notifications.py": 5,
+    "test_admin_finance.py": 5,
+}
+
+
+def shard_cost(path):
+    return SHARD_SECONDS.get(Path(path).name, 3)
+
+
 def shard_targets(targets, index, count):
     """Whole files stay together; CI jobs use independent service instances."""
     if not 1 <= count <= 8 or not 0 <= index < count:
@@ -51,7 +78,14 @@ def shard_targets(targets, index, count):
     )
     if count > len(files):
         raise ValueError("More shards than test files")
-    return files[index::count]
+    # Longest-processing-time first keeps known expensive fixtures on different
+    # independent service instances. Filename tie breaks keep assignments stable.
+    groups, loads = [[] for _ in range(count)], [0] * count
+    for file in sorted(files, key=lambda name: (-shard_cost(name), name)):
+        destination = min(range(count), key=lambda n: (loads[n], n))
+        groups[destination].append(file)
+        loads[destination] += shard_cost(file)
+    return sorted(groups[index])
 
 
 def main():
@@ -101,7 +135,7 @@ def main():
             *targets,
             "-q",
             "--tb=short",
-            "--durations=20",
+            "--durations=0",
         ],
         cwd=ROOT,
         env=env,

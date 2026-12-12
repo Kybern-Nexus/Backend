@@ -158,7 +158,7 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(
 
             terms = defaults()
             terms["delivery"].update(enabled=True, coverage="nationwide")
-            db.add(FulfilmentSettings(store_id=store_id, revision=0, config=terms))
+            db.add(FulfilmentSettings(store_id=store_id, revision=1, config=terms))
             packing.update(
                 db,
                 user,
@@ -330,7 +330,7 @@ def paid_delivery(shipping, buyer_cart, monkeypatch):
             terms["delivery"].update(
                 enabled=True, coverage="nationwide", dispatch_within_days=1
             )
-            db.add(FulfilmentSettings(store_id=store_id, revision=0, config=terms))
+            db.add(FulfilmentSettings(store_id=store_id, revision=1, config=terms))
             item = cart_body(ctx)
             packing.update(
                 db,
@@ -372,7 +372,7 @@ def paid_delivery(shipping, buyer_cart, monkeypatch):
                     },
                     fulfilment=Choice(
                         method="delivery",
-                        expected_settings_revision=0,
+                        expected_settings_revision=1,
                         expected_fee_minor=selected["customer_rate_minor"],
                         address=Address(**address),
                         shipping_quote_id=result["id"],

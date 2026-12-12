@@ -11,6 +11,8 @@ from api.v1.database import db as database
 from api.v1.utils.config import settings
 
 from . import csrf
+from .transport import bearer_token
+from fastapi import HTTPException
 
 
 class BrowserBoundary:
@@ -21,12 +23,32 @@ class BrowserBoundary:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         request = Request(scope)
+        mobile_auth = request.url.path.startswith("/api/v1/mobile/auth/")
+        # Only these anonymous, token-in-body native endpoints need no browser
+        # challenge. Other Bearer mutations must authenticate before exemption.
+        anonymous_native_auth = not request.cookies and request.url.path in {
+            "/api/v1/mobile/auth/" + path
+            for path in (
+                "login",
+                "refresh",
+                "register",
+                "resend-verification",
+                "verify-email",
+                "forgot-password",
+                "reset-password",
+            )
+        }
         private = bool(
             request.headers.get("cookie")
             or request.headers.get("authorization")
             or request.url.path.startswith("/api/v1/auth/")
+            or mobile_auth
         )
-        if request.method not in {"GET", "HEAD", "OPTIONS"} and private:
+        if (
+            request.method not in {"GET", "HEAD", "OPTIONS"}
+            and private
+            and not anonymous_native_auth
+        ):
 
             def verify():
                 with database.SessionLocal() as db:
@@ -35,7 +57,11 @@ class BrowserBoundary:
                         validate_admin_csrf,
                     )
 
-                    if request.cookies.get(
+                    if bearer_token(request) is not None:
+                        from .http import check_csrf
+
+                        check_csrf(request, db)
+                    elif request.cookies.get(
                         admin_cookie_name()
                     ) and request.url.path.startswith(
                         ("/api/v1/admin", "/api/v1/support")
@@ -57,6 +83,10 @@ class BrowserBoundary:
                     {"detail": "Invalid request verification"},
                     403,
                     headers={"Cache-Control": "no-store, private"},
+                )(scope, receive, send)
+            except HTTPException as exc:
+                return await JSONResponse(
+                    {"detail": exc.detail}, exc.status_code, headers=exc.headers
                 )(scope, receive, send)
             except SQLAlchemyError:
                 return await JSONResponse(
@@ -123,7 +153,12 @@ class BrowserBoundary:
             if media_upload
             else (65536 if conversation_body else settings.AUTH_MAX_BODY_BYTES)
         )
-        if media_upload or conversation_body:
+        if (
+            mobile_auth
+            or request.url.path.startswith("/api/v1/auth/")
+            or media_upload
+            or conversation_body
+        ):
             try:
                 too_large = int(request.headers.get("content-length", "0")) > limit
             except ValueError:
@@ -139,13 +174,12 @@ class BrowserBoundary:
             message = await receive()
             if (
                 request.url.path.startswith("/api/v1/auth/")
+                or mobile_auth
                 or media_upload
                 or conversation_body
             ) and message["type"] == "http.request":
                 received += len(message.get("body", b""))
                 if received > limit:
-                    from fastapi import HTTPException
-
                     raise HTTPException(413, "Request too large")
             return message
 

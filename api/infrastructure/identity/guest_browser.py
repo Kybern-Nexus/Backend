@@ -28,10 +28,10 @@ return 0
 
 
 def authenticated_cookies(request):
-    names = cookie_names(settings)
-    return bool(
-        request.cookies.get(names["access"]) or request.cookies.get(names["refresh"])
-    )
+    """Account credentials present (historical name retained for guest callers)."""
+    from .transport import account_credentials
+
+    return account_credentials(request, settings)
 
 
 def active_guest(db, token, *, read=False):
