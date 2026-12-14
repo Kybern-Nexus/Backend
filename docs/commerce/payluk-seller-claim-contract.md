@@ -80,3 +80,59 @@ recovery is still owner-deferred post-launch.
 The current receipt/release/fulfilment/refund suite passed **150 checks** on
 2 December, including legacy queued deadlines and the full buyer-confirmation
 submission guard. See [scoped evidence](../implementation/evidence/payluk-receipt-release-safety-2026-12-02.md).
+
+## Empirical follow-up — 10 December 2026
+
+The owner supplied a Payluk support reply recommending `escrow.claimed` as a
+claim-request notification trigger, then authorized an isolated sandbox experiment.
+[The executable experiment](payluk-claim-experiment.md) now supplies actual evidence:
+an early claim returned HTTP 400 (`Escrow cannot be claimed yet`), left the escrow
+OPENED/ONGOING and produced no matching seller credit at the subsequent read.
+A separate buyer dispute returned HTTP 200 and canonical OPENED/DISPUTED.
+The eligible-phase test cannot run before 11 December 2026 at 11:24:42 WAT for
+the retained fixture. Successful-claim timing and deployed callbacks remain pending.
+No local buyer timer, release authority or seller-claim UI was enabled by these
+observations. The support reply is recorded alongside, rather than substituted
+for, measured provider state.
+
+## Eligible follow-up — 11 December 2026
+
+The retained fixture's eligible claim returned HTTP 200 but **OPENED/CLAIMED**,
+not CLOSED. Independent reads about 90 seconds later retained OPENED/CLAIMED,
+completedAt null, seller available ₦0, held ₦980 and no matching seller credit.
+[The actual evidence](../implementation/evidence/payluk-claim-eligible-2026-12-11.md)
+therefore supports a pending activation rather than immediate cash release.
+The successful-claim response is now measured; callback arrival, buyer notification
+and the exact fresh 24-hour/automatic-release behaviour remain pending. Preserve
+the current fixture for a read-only observation after approximately 12 December
+2026 at 13:43 WAT. No claim replay, local buyer consent or cash authority follows
+from the CLAIMED label. These staging observations do not establish live parity.
+
+## Post-window observation, 14 December 2026
+
+The [read-only follow-up](../implementation/evidence/payluk-claim-release-2026-12-14.md)
+verified CLOSED/COMPLETED, zero held balance and exactly one matching ₦980
+seller-wallet credit. Payluk completed the escrow at 14:00 WAT on 12 December,
+about 24 hours and 17 minutes after acknowledging the claim. The experiment
+used the original escrow and required no repeat claim or buyer confirmation.
+Buyer notice timing, deployed callback correlation, and a dispute filed during
+the active claim window remain unverified. The MartsPlaza seller request and
+buyer countdown remain gated.
+
+## MartsPlaza buyer notice
+
+Payluk support advised MartsPlaza to send its buyer notice from
+`escrow.claimed`. The worker uses the existing authenticated intake and a
+canonical Payluk read. It queues one notice per bound payment attempt when
+Payluk reports OPENED/CLAIMED and the exact paid order and amounts match.
+The notice goes to the order buyer through their enabled notification
+channels and opens that order. A later verified dispute or closure suppresses
+queued delivery. The original callback intake retains its arrival time for
+correlation. It does not establish the provider's countdown start time.
+
+The notification uses the existing webhook, reconciliation and notification
+workers. The notice does not initiate claims or book a release. On the deployed
+sandbox, use an actual MartsPlaza order for acceptance. Correlate the provider
+claim callback with one notice to its buyer, then verify completion and a
+separate disputed claim. The earlier isolated provider fixture has no bound
+MartsPlaza order and is expected to produce no buyer notice.

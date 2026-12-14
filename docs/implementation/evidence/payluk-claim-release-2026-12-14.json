@@ -1,0 +1,44 @@
+{
+  "environment": "test",
+  "read_only_followup": true,
+  "claim_accepted_at": "2026-12-11T12:42:31.882422+00:00",
+  "escrow_completed_at": "2026-12-12T13:00:00+00:00",
+  "seller_credit_created_at": "2026-12-12T13:00:00.290000+00:00",
+  "seconds_from_claim_ack_to_completion": 87448.117578,
+  "claim_state_at_ack": "OPENED",
+  "claim_status_at_ack": "CLAIMED",
+  "final_observations": [
+    {
+      "kind": "escrow",
+      "observed_at": "2026-12-14T08:50:40.648782+00:00",
+      "http_status": 200,
+      "state": "CLOSED",
+      "status": "COMPLETED",
+      "paid_at": "2026-12-10T10:23:42+00:00",
+      "completed_at": "1797080400",
+      "documented_eligible_at": "2026-12-11T10:24:42+00:00"
+    },
+    {
+      "kind": "seller_wallet",
+      "observed_at": "2026-12-14T08:50:47.376674+00:00",
+      "http_status": 200,
+      "main_balance_minor": 98000,
+      "escrow_balance_minor": 0
+    },
+    {
+      "kind": "seller_history",
+      "observed_at": "2026-12-14T08:50:53.889686+00:00",
+      "http_status": 200,
+      "matching_seller_credits": [
+        {
+          "amount_minor": 98000,
+          "status": "success"
+        }
+      ]
+    }
+  ],
+  "subsequent_claim_or_buyer_confirmation_submitted": false,
+  "buyer_notice_and_start_time_verified": false,
+  "matching_deployed_webhook_verified": false,
+  "dispute_during_this_claim_window_tested": false
+}

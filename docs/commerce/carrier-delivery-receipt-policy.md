@@ -38,8 +38,8 @@ confirmation pending rider OTP, or treated courier delivery as verified handover
 
 Buyer notice: “Your courier has marked this order as delivered. Please confirm
 receipt or report a problem. If you do not respond, the seller may request payment
-release. Payluk will notify you and allow 24 hours to confirm receipt or raise a
-dispute before releasing payment.” The order also explains that carrier delivery
+release. MartsPlaza will notify you when the seller’s claim is verified. Confirm receipt
+or report a problem as soon as possible.” The order also explains that carrier delivery
 alone does not start that period or release payment. Never display a deadline
 unless it is backed by the provider notification record.
 

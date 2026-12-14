@@ -42,6 +42,8 @@ COPY --chown=appuser:appuser main.py .
 COPY --chown=appuser:appuser scripts/import_merchant_waitlist.py ./scripts/import_merchant_waitlist.py
 COPY --chown=appuser:appuser scripts/support_staff.py ./scripts/support_staff.py
 COPY --chown=appuser:appuser scripts/reconcile_release_reviews.py ./scripts/reconcile_release_reviews.py
+COPY --chown=appuser:appuser scripts/probe_payluk_claim.py ./scripts/probe_payluk_claim.py
+COPY --chown=appuser:appuser scripts/report_payluk_claim_webhooks.py ./scripts/report_payluk_claim_webhooks.py
 COPY --chown=appuser:appuser alembic.ini .
 
 USER appuser

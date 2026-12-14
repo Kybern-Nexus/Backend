@@ -263,14 +263,19 @@ async def process_event(factory, event_id, *, config=None, adapter=None, now=Non
             aad = f"payluk:canonical:v1:{row.id}:{intake.id}:{row.canonical_digest}"
             row.encrypted_canonical = seal(normalized.encode(), aad, config)
             from api.infrastructure.payluk_settlement_guard import project_settlement
-            project_settlement(row, intake.event, json.loads(normalized))
+            canonical_data = json.loads(normalized)
+            project_settlement(row, intake.event, canonical_data)
             row.state, row.reason, intake.state = "verified", None, "verified"
             jobs.cancel_deadline(db, row.recovery_id)
             if config.PAYLUK_STAGING_APPLY_ENABLED and intake.event.startswith("payment.commission."):
                 jobs.enqueue(db, "payluk.commission.update", {"verification_id": row.id})
             if config.PAYLUK_STAGING_CAPTURE_ENABLED and intake.event=="payment.escrow.success":
                 jobs.enqueue(db,"payluk.capture.discover",{"intake_id":intake.id})
-            dispatch_verified_lifecycle(db, intake.event, json.loads(normalized))
+            if intake.event == "escrow.claimed":
+                from api.modules.notifications import payluk_claims
+
+                payluk_claims.publish(db, intake, row, canonical_data, config)
+            dispatch_verified_lifecycle(db, intake.event, canonical_data)
         elif outcome == "review":
             row.state, row.reason, intake.state = "review", "canonical_mismatch", "review"
             jobs.cancel_deadline(db, row.recovery_id)
@@ -307,6 +312,9 @@ def dispatch_verified_lifecycle(db, event_name: str, canonical_data: dict):
         ):
             jobs.enqueue(db, "commerce.payout.recover", {"payout_id": payout.id})
         return
+
+    if event_name == "escrow.claimed" and canonical_data.get("state") != "CLOSED":
+        return  # An active claim is a buyer notice, not a release outcome.
 
     if event_name in {
         "escrow.completed",

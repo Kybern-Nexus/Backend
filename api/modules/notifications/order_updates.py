@@ -145,9 +145,8 @@ def context(db, event, now):
             "Courier marked your order delivered",
             (
                 "Please confirm the items you received or report a problem from your order. "
-                "If you do not respond, the seller may request payment release. Payluk will notify you "
-                "and allow 24 hours to confirm receipt or raise a dispute before releasing payment. "
-                "Courier delivery alone does not start this period or release payment."
+                "If the seller requests payment release, MartsPlaza will notify you. "
+                "Courier delivery alone does not start the response period or release payment."
             ),
         )
     elif event.event_type == "notifications.order_handover_verified":

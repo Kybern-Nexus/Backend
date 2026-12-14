@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plan_version": "0.3.0",
-  "last_updated": "2026-12-12",
+  "last_updated": "2026-12-14",
   "current_focus": "R-01",
   "requirements_document": "docs/product/specification-v0.5.0.md",
   "readiness_document": "docs/readiness/contract-v0.2.0.md",
@@ -2074,7 +2074,10 @@
         "E-T03-011",
         "E-T03-012",
         "E-T03-013",
-        "E-T03-014"
+        "E-T03-014",
+        "E-T03-CLAIM-20261210",
+        "E-T03-CLAIM-20261211",
+        "E-T03-CLAIM-20261214"
       ],
       "implementation_refs": [
         "api/modules/commerce/receipt_models.py",
@@ -2159,15 +2162,24 @@
         "api/modules/commerce/rebates.py",
         "verification/test_waitlist_reconciliation.py",
         "api/v1/database/migrations/versions/c01w20261207_waitlist_rebates.py",
-        "frontend:components/seller/MerchantBenefits.tsx"
+        "frontend:components/seller/MerchantBenefits.tsx",
+        "api/infrastructure/payluk_claim_probe.py",
+        "scripts/probe_payluk_claim.py",
+        "scripts/report_payluk_claim_webhooks.py",
+        "verification/test_payluk_claim_probe.py",
+        "docs/commerce/payluk-claim-experiment.md",
+        "api/modules/notifications/payluk_claims.py",
+        "verification/test_payluk_claim_notification.py"
       ],
       "blocker": "Actual waitlist snapshot has not been imported; code path is locally verified. Automatic company-funded rebate cannot use the documented customer-only transfer route without a supported company sender/funding contract. Pending liabilities are recorded, not paid. Unknown activation history, historical charged-sale exceptions, actual rebate/cash acceptance, seller-requested notification-first release and other provider-backed financial acceptance remain outstanding.",
-      "next_action": "Owner confirms both deployed release recoveries: Shea & Bloom resolved/booked; Kainos resolved/already_booked with legacy_operation_linked=true (E-T03-014). Refresh merchant payout status, then verify a post-recovery payout request and bank receipt; no additional bank/KYC step is indicated. Release-review recovery has local regression and owner-reported deployed-account evidence (E-T03-013/014); post-recovery payout acceptance remains pending. Waitlist snapshot adapter, dry-run/apply, original activation reconciliation and pending rebate liabilities implemented and locally verified (E-T03-012); both 29-entry roles are owner-approved eligible candidates. Deploy c01w20261207 and three repo updates, preview/import the private EC2 snapshot, and review unknown historical activation separately. Automatic cash rebate requires Payluk company-wallet-to-customer funding contract plus verified debit/credit and composite release reconciliation. Do not mark pending rebates paid or add them to available proceeds. Payluk notification-first seller-request contract and live bank/financial acceptance remain open.",
+      "next_action": "Buyer notification for verified OPENED/CLAIMED Payluk callbacks is implemented locally. Verify one notice on a bound order in the deployed sandbox, then exercise a separate claim that is disputed during the response window. Exact deadline and seller-request activation remain gated. 14 December read-only follow-up verified automatic Payluk sandbox closure and exactly one matching \u20a6980 seller-wallet credit. Completion was 12 December at 14:00 WAT, about 24h 17m after claim acceptance (E-T03-CLAIM-20261214). Do not repeat the claim. Correlate authenticated deployed callbacks and buyer notification timing, then verify a dispute during a separate pending claim window. The MartsPlaza seller-request release flow remains gated. Owner confirms both deployed release recoveries: Shea & Bloom resolved/booked; Kainos resolved/already_booked with legacy_operation_linked=true (E-T03-014). Refresh merchant payout status, then verify a post-recovery payout request and bank receipt; no additional bank/KYC step is indicated. Release-review recovery has local regression and owner-reported deployed-account evidence (E-T03-013/014); post-recovery payout acceptance remains pending. Waitlist snapshot adapter, dry-run/apply, original activation reconciliation and pending rebate liabilities implemented and locally verified (E-T03-012); both 29-entry roles are owner-approved eligible candidates. Deploy c01w20261207 and three repo updates, preview/import the private EC2 snapshot, and review unknown historical activation separately. Automatic cash rebate requires Payluk company-wallet-to-customer funding contract plus verified debit/credit and composite release reconciliation. Do not mark pending rebates paid or add them to available proceeds. Payluk notification-first seller-request contract and live bank/financial acceptance remain open.",
       "acceptance_results": [
         {
           "criterion": 1,
           "status": "pending",
-          "evidence_refs": []
+          "evidence_refs": [
+            "E-T03-CLAIM-20261214"
+          ]
         },
         {
           "criterion": 2,
@@ -3160,7 +3172,7 @@
         "frontend:e2e/review-fixes.spec.ts"
       ],
       "blocker": "R01-F01 guest negotiation/claim gap repaired and locally accepted. Live partner custody/refunds/delivery (DEC-01/DEC-03), live OAuth, configured-model quality/cost, real-device push/email and manual/deployed accessibility and operations remain explicit gates.",
-      "next_action": "Database activity optimization implemented locally: bounded per-lane/search/deadline idle backoff, sixty-second database aggregates, single-owner browser badge polling, fresh query defaults and outage backoff, non-overlapping payment sync (E-R01-POLLING-20261208). Deploy and measure query volume/CU-hours; polling still prevents scale-to-zero. Owner confirms both deployed release recoveries: Shea & Bloom resolved/booked; Kainos resolved/already_booked with legacy_operation_linked=true (E-T03-014). Refresh merchant payout status, then verify a post-recovery payout request and bank receipt; no additional bank/KYC step is indicated. CI migration-isolation regression fixed and locally verified (E-R01-CI-20261208): 14 checks pass; await the next full CI broker-shard run. Release-review recovery has local regression and owner-reported deployed-account evidence (E-T03-013/014); post-recovery payout acceptance remains pending. Waitlist import/reconciliation, safe source storage/auth and truthful pending-rebate UI locally verified (E-T03-012). Deploy c01w20261207 and updated waitlist/backend/frontend, then validate/import the private EC2 snapshot per runbook. Live rebate transfers remain blocked on company-wallet funding contract; provider release-notification and physical delivery acceptance remain separate. Earlier packing and signed sandbox intake evidence is retained. Git history remains unchanged.",
+      "next_action": "Eligible seller claim now measured as pending OPENED/CLAIMED with zero available cash, not immediate release (E-T03-CLAIM-20261211). Actual callback, buyer notice and next-day automatic release remain pending; retain the current journal and use read-only observations. Database activity optimization implemented locally: bounded per-lane/search/deadline idle backoff, sixty-second database aggregates, single-owner browser badge polling, fresh query defaults and outage backoff, non-overlapping payment sync (E-R01-POLLING-20261208). Deploy and measure query volume/CU-hours; polling still prevents scale-to-zero. Owner confirms both deployed release recoveries: Shea & Bloom resolved/booked; Kainos resolved/already_booked with legacy_operation_linked=true (E-T03-014). Refresh merchant payout status, then verify a post-recovery payout request and bank receipt; no additional bank/KYC step is indicated. CI migration-isolation regression fixed and locally verified (E-R01-CI-20261208): 14 checks pass; await the next full CI broker-shard run. Release-review recovery has local regression and owner-reported deployed-account evidence (E-T03-013/014); post-recovery payout acceptance remains pending. Waitlist import/reconciliation, safe source storage/auth and truthful pending-rebate UI locally verified (E-T03-012). Deploy c01w20261207 and updated waitlist/backend/frontend, then validate/import the private EC2 snapshot per runbook. Live rebate transfers remain blocked on company-wallet funding contract; provider release-notification and physical delivery acceptance remain separate. Earlier packing and signed sandbox intake evidence is retained. Git history remains unchanged.",
       "acceptance_results": [
         {
           "criterion": 1,
@@ -7664,6 +7676,59 @@
       ],
       "recorded_at": "2026-12-08T14:11:31.568783+00:00",
       "revision": "Working-tree SHA-256 manifest: docs/implementation/evidence/database-activity-source-2026-12-08.json"
+    },
+    {
+      "id": "E-T03-CLAIM-20261210",
+      "task_id": "T-03",
+      "recorded_at": "2026-12-10T10:34:15.625783+00:00",
+      "revision": "Backend base 34b4c83 plus isolated claim diagnostic working tree; exact provider observations in the recorded JSON report",
+      "environment": "Actual Payluk staging, isolated new synthetic accounts and test funds; Python 3.12.14, httpx 0.28.1 synthetic regression transport",
+      "commands": [
+        "probe_payluk_claim.py prepare/early --execute-sandbox-writes (one new fenced claim fixture)",
+        "probe_payluk_claim.py prepare/dispute --scenario dispute --execute-sandbox-writes (separate control)",
+        "pytest verification/test_payluk_claim_probe.py verification/test_payluk_api.py verification/test_payluk_webhooks.py (63 passed)",
+        "Ruff security/F821; Python compile; tracker generation/check"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-claim-experiment-2026-12-10.md",
+        "docs/implementation/evidence/payluk-claim-experiment-2026-12-10.json",
+        "docs/commerce/payluk-claim-experiment.md"
+      ]
+    },
+    {
+      "id": "E-T03-CLAIM-20261211",
+      "task_id": "T-03",
+      "recorded_at": "2026-12-11T12:47:51.085056+00:00",
+      "revision": "Backend base 34b4c83 plus retained diagnostic working tree; sanitized actual response/reads recorded in the adjacent JSON",
+      "environment": "Actual Payluk staging on retained synthetic 10 December escrow; no production key or application ledger action",
+      "commands": [
+        "probe_payluk_claim.py eligible --execute-sandbox-writes (one fenced claim, HTTP 200)",
+        "probe_payluk_claim.py observe (read-only follow-up)",
+        "pytest verification/test_payluk_claim_probe.py verification/test_payluk_api.py verification/test_payluk_webhooks.py (65 passed)",
+        "Ruff security/F821; Python compile; tracker validation"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-claim-eligible-2026-12-11.md",
+        "docs/implementation/evidence/payluk-claim-eligible-2026-12-11.json"
+      ]
+    },
+    {
+      "id": "E-T03-CLAIM-20261214",
+      "task_id": "T-03",
+      "recorded_at": "2026-12-14T08:50:53.889686+00:00",
+      "revision": "Backend 34b4c83 with retained sandbox diagnostics",
+      "environment": "Payluk sandbox on the original synthetic claim fixture, provider reads only",
+      "commands": [
+        "python scripts/probe_payluk_claim.py observe --env-file var/private/payluk/claim-probe.env",
+        "Read-only private journal comparison of exact matching escrow credit timestamp with claim acknowledgement"
+      ],
+      "result": "passed",
+      "report_paths": [
+        "docs/implementation/evidence/payluk-claim-release-2026-12-14.md",
+        "docs/implementation/evidence/payluk-claim-release-2026-12-14.json"
+      ]
     }
   ],
   "release_gates": [

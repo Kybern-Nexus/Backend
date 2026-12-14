@@ -1,0 +1,267 @@
+{
+  "recorded_at": "2026-12-11",
+  "scope": "Actual eligible claim on the retained 10 December synthetic staging escrow; no replacement fixture or app ledger changes",
+  "actual_provider_report": {
+    "environment": "test",
+    "scenario": "claim",
+    "escrow_correlation_digest": "0c2f5b6ef0ca511beb63e227db2b5e097bb69b2004a032a4d785ae46e74c4b3b",
+    "application_financial_authority": false,
+    "actions": [
+      {
+        "action": "seller",
+        "state": "acknowledged",
+        "started_at": "2026-12-10T10:22:03.700939+00:00",
+        "finished_at": "2026-12-10T10:22:05.704751+00:00",
+        "http_status": 201,
+        "reason": null
+      },
+      {
+        "action": "seller_permissions",
+        "state": "acknowledged",
+        "started_at": "2026-12-10T10:22:05.707204+00:00",
+        "finished_at": "2026-12-10T10:22:11.357740+00:00",
+        "http_status": 200,
+        "reason": null
+      },
+      {
+        "action": "buyer",
+        "state": "acknowledged",
+        "started_at": "2026-12-10T10:22:11.359426+00:00",
+        "finished_at": "2026-12-10T10:22:19.379026+00:00",
+        "http_status": 201,
+        "reason": null
+      },
+      {
+        "action": "buyer_permissions",
+        "state": "acknowledged",
+        "started_at": "2026-12-10T10:22:19.380990+00:00",
+        "finished_at": "2026-12-10T10:22:26.348821+00:00",
+        "http_status": 200,
+        "reason": null
+      },
+      {
+        "action": "topup",
+        "state": "acknowledged",
+        "started_at": "2026-12-10T10:22:26.350999+00:00",
+        "finished_at": "2026-12-10T10:22:33.424393+00:00",
+        "http_status": 200,
+        "reason": null
+      },
+      {
+        "action": "escrow",
+        "state": "acknowledged",
+        "started_at": "2026-12-10T10:22:33.426506+00:00",
+        "finished_at": "2026-12-10T10:22:39.519097+00:00",
+        "http_status": 201,
+        "reason": null
+      },
+      {
+        "action": "fund",
+        "state": "acknowledged",
+        "started_at": "2026-12-10T10:23:35.918201+00:00",
+        "finished_at": "2026-12-10T10:23:42.816241+00:00",
+        "http_status": 200,
+        "reason": null
+      },
+      {
+        "action": "claim_early",
+        "state": "review",
+        "started_at": "2026-12-10T10:24:30.268369+00:00",
+        "finished_at": "2026-12-10T10:24:36.582148+00:00",
+        "http_status": 400,
+        "reason": "not_yet_eligible"
+      },
+      {
+        "action": "claim_eligible",
+        "state": "acknowledged",
+        "started_at": "2026-12-11T12:42:25.213643+00:00",
+        "finished_at": "2026-12-11T12:42:31.882422+00:00",
+        "http_status": 200,
+        "reason": null,
+        "response_fields": [
+          "additionalFee",
+          "additionalFeeRefundable",
+          "amount",
+          "approvedClaimBy",
+          "category",
+          "channel",
+          "completedAt",
+          "createdAt",
+          "deliveryTimeline",
+          "description",
+          "dispute",
+          "fee",
+          "id",
+          "imageUrl",
+          "isSeller",
+          "logs",
+          "maxDelivery",
+          "milestones",
+          "paidAt",
+          "participants",
+          "paymentDetails",
+          "paymentToken",
+          "purpose",
+          "refundedBy",
+          "settlementType",
+          "split",
+          "state",
+          "status",
+          "totalQuantity",
+          "updatedAt",
+          "whoPays",
+          "winnerId"
+        ],
+        "response_state": "OPENED",
+        "response_status": "CLAIMED"
+      }
+    ],
+    "observations": [
+      {
+        "kind": "before_funding",
+        "observed_at": "2026-12-10T10:22:46.398500+00:00",
+        "http_status": 200,
+        "state": "AWAITING_PAYMENT",
+        "status": "PENDING",
+        "paid_at": null,
+        "completed_at": null
+      },
+      {
+        "kind": "before_funding",
+        "observed_at": "2026-12-10T10:23:35.915190+00:00",
+        "http_status": 200,
+        "state": "AWAITING_PAYMENT",
+        "status": "PENDING",
+        "paid_at": null,
+        "completed_at": null
+      },
+      {
+        "kind": "escrow",
+        "observed_at": "2026-12-10T10:23:49.688623+00:00",
+        "http_status": 200,
+        "state": "OPENED",
+        "status": "ONGOING",
+        "paid_at": "2026-12-10T10:23:42+00:00",
+        "completed_at": null,
+        "documented_eligible_at": "2026-12-11T10:24:42+00:00"
+      },
+      {
+        "kind": "seller_wallet",
+        "observed_at": "2026-12-10T10:23:56.958607+00:00",
+        "http_status": 200,
+        "main_balance_minor": 0,
+        "escrow_balance_minor": 98000
+      },
+      {
+        "kind": "seller_history",
+        "observed_at": "2026-12-10T10:24:03.519785+00:00",
+        "http_status": 200,
+        "matching_seller_credits": []
+      },
+      {
+        "kind": "before_claim_early",
+        "observed_at": "2026-12-10T10:24:30.265870+00:00",
+        "http_status": 200,
+        "state": "OPENED",
+        "status": "ONGOING",
+        "paid_at": "2026-12-10T10:23:42+00:00",
+        "completed_at": null,
+        "documented_eligible_at": "2026-12-11T10:24:42+00:00"
+      },
+      {
+        "kind": "escrow",
+        "observed_at": "2026-12-10T10:24:44.018047+00:00",
+        "http_status": 200,
+        "state": "OPENED",
+        "status": "ONGOING",
+        "paid_at": "2026-12-10T10:23:42+00:00",
+        "completed_at": null,
+        "documented_eligible_at": "2026-12-11T10:24:42+00:00"
+      },
+      {
+        "kind": "seller_wallet",
+        "observed_at": "2026-12-10T10:24:51.096324+00:00",
+        "http_status": 200,
+        "main_balance_minor": 0,
+        "escrow_balance_minor": 98000
+      },
+      {
+        "kind": "seller_history",
+        "observed_at": "2026-12-10T10:24:57.450830+00:00",
+        "http_status": 200,
+        "matching_seller_credits": []
+      },
+      {
+        "kind": "before_claim_eligible",
+        "observed_at": "2026-12-11T12:42:25.210939+00:00",
+        "http_status": 200,
+        "state": "OPENED",
+        "status": "ONGOING",
+        "paid_at": "2026-12-10T10:23:42+00:00",
+        "completed_at": null,
+        "documented_eligible_at": "2026-12-11T10:24:42+00:00"
+      },
+      {
+        "kind": "escrow",
+        "observed_at": "2026-12-11T12:42:37.942264+00:00",
+        "http_status": 200,
+        "state": "OPENED",
+        "status": "CLAIMED",
+        "paid_at": "2026-12-10T10:23:42+00:00",
+        "completed_at": null,
+        "documented_eligible_at": "2026-12-11T10:24:42+00:00"
+      },
+      {
+        "kind": "seller_wallet",
+        "observed_at": "2026-12-11T12:42:45.150029+00:00",
+        "http_status": 200,
+        "main_balance_minor": 0,
+        "escrow_balance_minor": 98000
+      },
+      {
+        "kind": "seller_history",
+        "observed_at": "2026-12-11T12:42:51.762635+00:00",
+        "http_status": 200,
+        "matching_seller_credits": []
+      },
+      {
+        "kind": "escrow",
+        "observed_at": "2026-12-11T12:43:59.732603+00:00",
+        "http_status": 200,
+        "state": "OPENED",
+        "status": "CLAIMED",
+        "paid_at": "2026-12-10T10:23:42+00:00",
+        "completed_at": null,
+        "documented_eligible_at": "2026-12-11T10:24:42+00:00"
+      },
+      {
+        "kind": "seller_wallet",
+        "observed_at": "2026-12-11T12:44:06.141283+00:00",
+        "http_status": 200,
+        "main_balance_minor": 0,
+        "escrow_balance_minor": 98000
+      },
+      {
+        "kind": "seller_history",
+        "observed_at": "2026-12-11T12:44:13.132247+00:00",
+        "http_status": 200,
+        "matching_seller_credits": []
+      }
+    ],
+    "signature_validated_imports": [],
+    "provider_webhook_delivery_proven": false
+  },
+  "observations_proven": [
+    "eligible claim acknowledged HTTP 200",
+    "response and independent follow-up OPENED/CLAIMED, completedAt null",
+    "seller available balance 0; escrow balance 98000 kobo",
+    "no matching seller release credit in two subsequent scoped history reads"
+  ],
+  "not_proven": [
+    "actual escrow.claimed callback arriving on EC2",
+    "buyer notification delivery",
+    "automatic release after a fresh 24-hour claim window",
+    "dispute during a pending claim preventing release",
+    "live-mode parity"
+  ]
+}

@@ -86,8 +86,9 @@ def test_all_parcels_required_and_delivery_notice_is_idempotent(courier):
         )
         recipients, title, body, _hrefs = order_updates.context(db, event, utcnow())
         assert recipients == [order.buyer_id] and "Courier" in title
-        assert "24 hours" in body and "seller may request" in body
-        assert "does not start this period" in body
+        assert "If the seller requests payment release, MartsPlaza will notify you" in body
+        assert "Courier delivery alone does not start" in body
+        assert "24 hours" not in body
         assert (
             db.scalar(
                 select(func.count())

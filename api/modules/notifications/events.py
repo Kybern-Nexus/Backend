@@ -22,11 +22,13 @@ from .models import EmailDelivery, PushDelivery
 from .activity import SOURCE_EVENTS as ACTIVITY_EVENTS
 from .seller_reviews import STATES as REVIEW_EVENTS
 from .order_updates import EVENTS as ORDER_EVENTS
+from . import payluk_claims
 
 SOURCE_EVENTS = {
     "notifications.offer_issued",
     "notifications.agreement_accepted",
     "notifications.receipt_reminder",
+    payluk_claims.EVENT,
     *REVIEW_EVENTS,
     *ORDER_EVENTS,
     *ACTIVITY_EVENTS,
@@ -47,6 +49,8 @@ def _context(db, event, now):
         from .activity import context as activity_context
 
         return activity_context(db, event, now)
+    if event.event_type == payluk_claims.EVENT:
+        return payluk_claims.context(db, event, now, settings)
     if event.event_type in ORDER_EVENTS:
         from .order_updates import context as order_context
 
@@ -151,7 +155,7 @@ def accept_event(db, event, *, now=None):
                             "notifications.reservation_expired",
                         }
                         else "order"
-                        if event.event_type == "notifications.receipt_reminder"
+                        if event.event_type in {"notifications.receipt_reminder", payluk_claims.EVENT}
                         or event.event_type in ORDER_EVENTS
                         or event.event_type in ACTIVITY_EVENTS
                         else "conversation"
