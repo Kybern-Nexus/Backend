@@ -170,19 +170,13 @@ async def prepare(factory, actor, order_id, config, *, adapter=None):
     api = adapter or service.adapter_for(config)
     try:
         if refresh:
-            origin = await call(
-                factory,
-                config,
-                lambda: api.validate_address(
-                    address_payload(frozen["origin"], origin_email)
-                ),
+            from .checkout_quotes import validate_address_resilient
+
+            origin = await validate_address_resilient(
+                factory, config, api, frozen["origin"], origin_email
             )
-            destination = await call(
-                factory,
-                config,
-                lambda: api.validate_address(
-                    address_payload(request["command"]["address"], dest_email)
-                ),
+            destination = await validate_address_resilient(
+                factory, config, api, request["command"]["address"], dest_email
             )
             for raw, submitted in (
                 (origin, frozen["origin"]),

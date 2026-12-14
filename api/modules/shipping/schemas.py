@@ -62,6 +62,7 @@ class CheckoutAddress(BaseModel):
     recipient: str = Field(min_length=2, max_length=100)
     phone: str = Field(pattern=r"^(?:\+234|0)[789][01][0-9]{8}$", repr=False)
     line: str = Field(min_length=8, max_length=300)
+    landmark: str | None = Field(default=None, max_length=200)
     city: str = Field(min_length=2, max_length=100)
     state: str = Field(min_length=2, max_length=100)
     country: Literal["NG"] = "NG"

@@ -99,13 +99,79 @@ async def call(factory, config, function):
         service.release(factory, config, lease, cooldown)
 
 
-def address_payload(address, email):
+def _address_candidates(address) -> list[str]:
+    """Build ordered geocodable address candidates while preserving state/city accuracy."""
+    import re
+
+    line = " ".join(str(address.get("line") or "").split())
+    city = " ".join(str(address.get("city") or "").split())
+    state = " ".join(str(address.get("state") or "").split())
+    candidates: list[str] = []
+
+    def add(value: str) -> None:
+        if value and value not in candidates:
+            candidates.append(value)
+
+    add(f"{line}, {city}, {state}, Nigeria")
+
+    # Strip descriptive Nigerian unit/landmark prefixes (e.g. "Shop 2 complex opposite ...")
+    cleaned = re.sub(
+        r"^(?:shop|suite|flat|room|block|plot|house|no\.?)\s*[a-z0-9/-]*[\s,.-]*(?:the\s+complex\s+)?",
+        "",
+        line,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"^(?:opposite|opp\.?|beside|near|behind|by|after|before)\s+",
+        "",
+        cleaned.strip(),
+        flags=re.IGNORECASE,
+    ).strip(" ,.-")
+    if cleaned and len(cleaned) >= 4 and cleaned.casefold() != line.casefold():
+        add(f"{cleaned}, {city}, {state}, Nigeria")
+
+    if city and state:
+        add(f"{city}, {state}, Nigeria")
+    return candidates
+
+
+def address_payload(address, email, *, address_text: str | None = None):
     return {
         "name": address["recipient"],
         "email": email,
         "phone": service.phone(address["phone"]),
-        "address": f"{address['line']}, {address['city']}, {address['state']}, Nigeria",
+        "address": address_text
+        or f"{address['line']}, {address['city']}, {address['state']}, Nigeria",
     }
+
+
+async def validate_address_resilient(factory, config, api, address, email):
+    """Try full street address first; fall back to cleaned/city-state if geocoder rejects."""
+    candidates = _address_candidates(address)
+    last_exc = None
+    for idx, text in enumerate(candidates):
+        payload = address_payload(address, email, address_text=text)
+        try:
+            raw = await call(factory, config, lambda p=payload: api.validate_address(p))
+        except Exception as exc:
+            # Never retry on rate-limit 429 or internal 5xx/network timeout if last candidate
+            if isinstance(exc, HTTPException) and exc.status_code == 429:
+                raise
+            last_exc = exc
+            if idx < len(candidates) - 1 and (
+                isinstance(exc, (ValueError, KeyError, TypeError))
+                or (isinstance(exc, HTTPException) and exc.status_code in {400, 404, 422})
+                or exc.__class__.__name__ in {"ShippingRejected", "ProviderRejected"}
+            ):
+                continue
+            raise
+        if address_matches(raw, address, config):
+            return raw
+        if idx == len(candidates) - 1:
+            return raw
+    if last_exc is not None:
+        raise last_exc
+    service.reject("Unable to validate delivery address", 422)
 
 
 def address_matches(raw, submitted, config):
@@ -166,8 +232,8 @@ async def rates(factory, actor, body, config, *, adapter=None):
                 )
             return service.view(old, config)
         merchant = db.get(User, store.owner_id)
-        origin_payload = address_payload(frozen["origin"], merchant.email)
-        destination_payload = address_payload(command["address"], user.email)
+        origin_email = merchant.email
+        destination_email = user.email
         row = Operation(
             id=uuid4(),
             actor_id=actor,
@@ -197,11 +263,11 @@ async def rates(factory, actor, body, config, *, adapter=None):
             service.reject(
                 "The merchant needs to update an unsupported shipping category", 422
             )
-        origin = await call(
-            factory, config, lambda: api.validate_address(origin_payload)
+        origin = await validate_address_resilient(
+            factory, config, api, frozen["origin"], origin_email
         )
-        destination = await call(
-            factory, config, lambda: api.validate_address(destination_payload)
+        destination = await validate_address_resilient(
+            factory, config, api, command["address"], destination_email
         )
         for raw, submitted in (
             (origin, frozen["origin"]),
