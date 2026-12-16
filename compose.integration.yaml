@@ -22,6 +22,8 @@ x-worker-base: &worker-base
   depends_on:
     migrate:
       condition: service_completed_successfully
+    rabbitmq:
+      condition: service_healthy
   healthcheck:
     test:
       - CMD
@@ -34,6 +36,26 @@ x-worker-base: &worker-base
     start_period: 20s
 
 services:
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *default-logging
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-martsplaza}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-martsplaza_integ_mq}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-martsplaza}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - default
+
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.5
     restart: unless-stopped
@@ -79,6 +101,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
       elasticsearch:
         condition: service_healthy
     healthcheck:
@@ -178,6 +202,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
     command:
       - venv/bin/python
       - -m
@@ -202,6 +228,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
       elasticsearch:
         condition: service_healthy
     command:
@@ -222,6 +250,7 @@ services:
 
 volumes:
   search-data:
+  rabbitmq-data:
 
 networks:
   default:

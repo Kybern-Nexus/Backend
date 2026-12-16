@@ -381,9 +381,13 @@ def validate_snapshot(db, op, choice, config, *, selection=None):
         service.reject(
             "Your basket or shipping details changed. Calculate delivery again"
         )
+    def _norm_address(addr):
+        return {k: v for k, v in addr.items() if v is not None}
+
     if (
         not choice.address
-        or choice.address.model_dump(mode="json") != saved["command"]["address"]
+        or _norm_address(choice.address.model_dump(mode="json"))
+        != _norm_address(saved["command"]["address"])
     ):
         service.reject("The delivery address changed. Calculate delivery again")
     return saved["packing"]
