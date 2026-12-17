@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Supported musl wheels are available for all compiled application dependencies.
-FROM python:3.14.8-alpine3.24@sha256:f6a589d43c42b9e7f7dc67a12d37132491f362859a5d750607710cc56da3bc72 AS python-base
+FROM python:3.14.10-alpine3.24@sha256:5862d971d1f0ae26b258cefa4e893556b1d3aba81bd2ff30888704ad378bab67 AS python-base
 
 FROM python-base AS base
 
