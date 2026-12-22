@@ -351,17 +351,29 @@ def public_unit_dict(product, variant, unit):
 
 
 def variant_dict(
-    db, product, variant, *, private=False, variant_photos=None, default_variant_id=None
+    db,
+    product,
+    variant,
+    *,
+    private=False,
+    variant_photos=None,
+    default_variant_id=None,
+    preloaded_units=None,
 ):
     asking, minimum = effective(product, variant)
-    units = [
-        unit_dict(u) if private else public_unit_dict(product, variant, u)
-        for u in db.execute(
+    unit_rows = (
+        preloaded_units
+        if preloaded_units is not None
+        else db.execute(
             select(Unit)
             .where(Unit.variant_id == variant.id)
             .where(True if private else Unit.active.is_(True))
             .order_by(Unit.name)
         ).scalars()
+    )
+    units = [
+        unit_dict(u) if private else public_unit_dict(product, variant, u)
+        for u in unit_rows
     ]
     photos = list(variant_photos) if variant_photos is not None else []
     data = {
@@ -392,23 +404,22 @@ def variant_dict(
     return data
 
 
-def product_dict(db, product, *, private=False):
-    from api.modules.media.service import trusted_gallery, trusted_logo
-
-    store = db.get(Store, product.store_id)
-    photos = trusted_gallery(db, product)
+def _assemble_product_dict(
+    db,
+    product,
+    *,
+    store,
+    logo_url,
+    photos,
+    variant_rows,
+    units_by_variant=None,
+    private=False,
+):
     photos_by_variant = {}
     for photo in photos:
         vid = photo.get("variant_id")
         if vid:
             photos_by_variant.setdefault(vid, []).append(photo)
-
-    query = (
-        select(Variant).where(Variant.product_id == product.id).order_by(Variant.sku)
-    )
-    if not private:
-        query = query.where(Variant.active.is_(True))
-    variant_rows = list(db.execute(query).scalars())
 
     default_vid = getattr(product, "default_variant_id", None)
     if default_vid and not any(v.id == default_vid for v in variant_rows):
@@ -416,7 +427,7 @@ def product_dict(db, product, *, private=False):
     if default_vid is None and variant_rows:
         default_vid = variant_rows[0].id
     if default_vid:
-        variant_rows.sort(key=lambda v: v.id != default_vid)
+        variant_rows = sorted(variant_rows, key=lambda v: v.id != default_vid)
 
     serialized_variants = [
         variant_dict(
@@ -426,6 +437,11 @@ def product_dict(db, product, *, private=False):
             private=private,
             variant_photos=photos_by_variant.get(str(v.id), []),
             default_variant_id=default_vid,
+            preloaded_units=(
+                units_by_variant.get(v.id, [])
+                if units_by_variant is not None
+                else None
+            ),
         )
         for v in variant_rows
     ]
@@ -452,7 +468,7 @@ def product_dict(db, product, *, private=False):
             "name": store.store_name,
             "slug": store.slug,
             "location": store.location,
-            "logo_url": trusted_logo(db, store),
+            "logo_url": logo_url,
             "verification_state": getattr(store, "verification_state", "unverified"),
             "is_verified": getattr(store, "verification_state", "unverified")
             == "verified",
@@ -480,6 +496,143 @@ def product_dict(db, product, *, private=False):
     if private:
         result["private_minimum_minor"] = product.private_minimum_minor
     return result
+
+
+def product_dict(db, product, *, private=False):
+    from api.modules.media.service import trusted_gallery, trusted_logo
+
+    store = db.get(Store, product.store_id)
+    photos = trusted_gallery(db, product)
+    query = (
+        select(Variant).where(Variant.product_id == product.id).order_by(Variant.sku)
+    )
+    if not private:
+        query = query.where(Variant.active.is_(True))
+    variant_rows = list(db.execute(query).scalars())
+    return _assemble_product_dict(
+        db,
+        product,
+        store=store,
+        logo_url=trusted_logo(db, store),
+        photos=photos,
+        variant_rows=variant_rows,
+        private=private,
+    )
+
+
+def product_dicts(db, products, *, private=False):
+    """Batch-hydrate a list of products in ~5 queries instead of O(N*7)."""
+    items = list(products)
+    if not items:
+        return []
+    if len(items) == 1:
+        return [product_dict(db, items[0], private=private)]
+
+    from api.modules.media.models import MediaAsset, ProductPhoto
+    from api.modules.media.service import (
+        logo_asset_id,
+        trusted_gallery,
+        url as media_url,
+    )
+
+    product_ids = [p.id for p in items]
+    store_ids = {p.store_id for p in items}
+
+    stores = {
+        s.id: s for s in db.scalars(select(Store).where(Store.id.in_(store_ids)))
+    }
+
+    logo_ids = {}
+    for sid, st in stores.items():
+        if st and st.logo_url:
+            aid = logo_asset_id(st.logo_url)
+            if aid:
+                logo_ids[sid] = aid
+    logo_assets = (
+        {
+            a.id: a
+            for a in db.scalars(
+                select(MediaAsset).where(
+                    MediaAsset.id.in_(set(logo_ids.values())),
+                    MediaAsset.product_id.is_(None),
+                    MediaAsset.state == "public",
+                )
+            )
+        }
+        if logo_ids
+        else {}
+    )
+    logos_by_store = {}
+    for sid, aid in logo_ids.items():
+        asset = logo_assets.get(aid)
+        if asset and asset.store_id == sid:
+            logos_by_store[sid] = media_url(asset.id)
+
+    v_query = (
+        select(Variant)
+        .where(Variant.product_id.in_(product_ids))
+        .order_by(Variant.sku)
+    )
+    if not private:
+        v_query = v_query.where(Variant.active.is_(True))
+    all_variants = list(db.scalars(v_query))
+    variants_by_product: dict = {}
+    for v in all_variants:
+        variants_by_product.setdefault(v.product_id, []).append(v)
+
+    units_by_variant: dict = {}
+    if all_variants:
+        u_query = (
+            select(Unit)
+            .where(Unit.variant_id.in_([v.id for v in all_variants]))
+            .order_by(Unit.name)
+        )
+        if not private:
+            u_query = u_query.where(Unit.active.is_(True))
+        for u in db.scalars(u_query):
+            units_by_variant.setdefault(u.variant_id, []).append(u)
+
+    photo_rows = db.execute(
+        select(ProductPhoto.product_id, MediaAsset, ProductPhoto.variant_id)
+        .join(MediaAsset, MediaAsset.id == ProductPhoto.asset_id)
+        .where(
+            ProductPhoto.product_id.in_(product_ids),
+            MediaAsset.product_id == ProductPhoto.product_id,
+            MediaAsset.state == "public",
+        )
+        .order_by(ProductPhoto.position, ProductPhoto.asset_id)
+    ).all()
+    galleries_by_product: dict = {}
+    for pid, asset, vid in photo_rows:
+        galleries_by_product.setdefault(pid, []).append(
+            {
+                "id": str(asset.id),
+                "url": media_url(asset.id),
+                "variant_id": str(vid) if vid else None,
+            }
+        )
+
+    results = []
+    for p in items:
+        store = stores.get(p.store_id)
+        if not store:
+            continue
+        photos = galleries_by_product.get(p.id)
+        if photos is None:
+            photos = trusted_gallery(db, p) if p.image_url else []
+        results.append(
+            _assemble_product_dict(
+                db,
+                p,
+                store=store,
+                logo_url=logos_by_store.get(p.store_id),
+                photos=photos,
+                variant_rows=variants_by_product.get(p.id, []),
+                units_by_variant=units_by_variant,
+                private=private,
+            )
+        )
+    return results
 
 
 def public_product(db, ident):
@@ -510,14 +663,14 @@ def public_list(db, *, store_id=None, page=1, size=20):
     )
     if store_id:
         query = query.where(Product.store_id == store_id)
-    return [
-        product_dict(db, p)
-        for p in db.execute(
+    rows = list(
+        db.execute(
             query.order_by(Product.created_at.desc(), Product.id)
             .offset((page - 1) * size)
             .limit(size)
         ).scalars()
-    ]
+    )
+    return product_dicts(db, rows)
 
 
 def quote(db, product_id, variant_id, unit_id, quantity, *, reserved_credit=Decimal(0)):

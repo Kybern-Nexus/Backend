@@ -214,9 +214,12 @@ def mobile_refresh(
         .with_for_update()
     )
     if cred.consumed_at is not None:
-        if session and session.revoked_at is None:
-            session.revoked_at = now
-            db.commit()
+        # Allow a brief 10s grace window for concurrent/retried mobile requests
+        # without revoking the entire session; revoke on later replay attempts.
+        if (now - cred.consumed_at) > timedelta(seconds=10):
+            if session and session.revoked_at is None:
+                session.revoked_at = now
+                db.commit()
         raise HTTPException(401, "Refresh token already used", headers=PRIVATE)
     if not session or not sessions.active(session, now) or cred.expires_at <= now:
         raise HTTPException(401, "Refresh token expired", headers=PRIVATE)

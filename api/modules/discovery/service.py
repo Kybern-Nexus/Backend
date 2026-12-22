@@ -373,8 +373,10 @@ def feed(
                 else_=0,
             )
             order.insert(0, rank.desc())
-        rows = db.scalars(base.order_by(*order).offset((page - 1) * size).limit(size))
-        items = [catalog.product_dict(db, product) for product in rows]
+        rows = list(
+            db.scalars(base.order_by(*order).offset((page - 1) * size).limit(size))
+        )
+        items = catalog.product_dicts(db, rows)
         consistency = "current"
     return {
         "items": items,
@@ -534,15 +536,30 @@ def search(db, base, scope, q, category, store_id, weights, page, size):
     finally:
         if adapter:
             adapter.close()
-    items = []
+    ordered_hits = []
     for hit in hits:
         try:
             ident = UUID(hit["_source"]["id"])
             revision = int(hit["_source"]["revision"])
         except (KeyError, TypeError, ValueError):
             continue
-        product = db.scalar(base.where(CatalogProduct.id == ident))
-        state = db.get(SearchState, ident)
+        ordered_hits.append((ident, revision))
+    if not ordered_hits:
+        return []
+    hit_ids = [ident for ident, _ in ordered_hits]
+    products_by_id = {
+        p.id: p for p in db.scalars(base.where(CatalogProduct.id.in_(hit_ids)))
+    }
+    states_by_id = {
+        s.product_id: s
+        for s in db.scalars(
+            select(SearchState).where(SearchState.product_id.in_(hit_ids))
+        )
+    }
+    matched_products = []
+    for ident, revision in ordered_hits:
+        product = products_by_id.get(ident)
+        state = states_by_id.get(ident)
         if product and state and state.revision == revision:
-            items.append(catalog.product_dict(db, product))
-    return items
+            matched_products.append(product)
+    return catalog.product_dicts(db, matched_products)

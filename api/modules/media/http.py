@@ -250,10 +250,47 @@ def update_gallery(
             select(ProductPhoto).where(ProductPhoto.product_id == product.id)
         )
     }
+    if body.variant_assignments:
+        from api.modules.catalog.models import CatalogVariant
+
+        requested_vids = {
+            vid for vid in body.variant_assignments.values() if vid is not None
+        }
+        if requested_vids:
+            owned_vids = set(
+                db.scalars(
+                    select(CatalogVariant.id).where(
+                        CatalogVariant.product_id == product.id,
+                        CatalogVariant.id.in_(requested_vids),
+                    )
+                )
+            )
+            if requested_vids - owned_vids:
+                raise HTTPException(
+                    422, "Choose a variant that belongs to this product."
+                )
     for position, photo_asset_id in enumerate(order):
         rows[photo_asset_id].position = position
         if body.variant_assignments and photo_asset_id in body.variant_assignments:
             rows[photo_asset_id].variant_id = body.variant_assignments[photo_asset_id]
+    if body.variant_assignments:
+        per_variant: dict[UUID, int] = {}
+        shared_count = 0
+        for row in rows.values():
+            if row.variant_id is None:
+                shared_count += 1
+            else:
+                per_variant[row.variant_id] = per_variant.get(row.variant_id, 0) + 1
+        if shared_count > service.MAX_PRODUCT_PHOTOS:
+            raise HTTPException(
+                409,
+                "A product can have up to ten shared photos. Remove one before reassigning.",
+            )
+        if any(count > service.MAX_VARIANT_PHOTOS for count in per_variant.values()):
+            raise HTTPException(
+                409,
+                "Each variant can have up to five photos. Remove one before reassigning.",
+            )
     product.image_url = service.url(order[0]) if order else None
     product.version += 1
     db.commit()

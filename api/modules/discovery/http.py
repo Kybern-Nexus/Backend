@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 from api.v1.database.db import get_db
 from api.infrastructure.identity.http import current_user, PRIVATE
-from api.infrastructure.identity.sessions import cookie_names
+from api.infrastructure.identity.transport import account_credentials
 from api.v1.utils.config import settings
 from . import schemas, service
 
@@ -15,8 +15,7 @@ router = APIRouter(prefix="/api/v1/discovery", tags=["Discovery preferences"])
 
 
 async def optional_user(request: Request, db: Session = Depends(get_db)):
-    names = cookie_names(settings)
-    if any(request.cookies.get(names[name]) for name in ("access", "refresh")):
+    if account_credentials(request, settings):
         return await current_user(request, db)
     return None
 

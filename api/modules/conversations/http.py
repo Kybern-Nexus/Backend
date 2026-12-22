@@ -45,11 +45,8 @@ def relationship(row, db):
     from api.v1.app.user.models.user_model import User
 
     store = db.get(Store, row.store_id)
-    buyer = (
-        db.get(User, participants.account_id(db, row.buyer_id))
-        if participants.account_id(db, row.buyer_id)
-        else None
-    )
+    buyer_account_id = participants.account_id(db, row.buyer_id)
+    buyer = db.get(User, buyer_account_id) if buyer_account_id else None
     return {
         "id": str(row.id),
         "store_id": str(row.store_id),

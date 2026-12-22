@@ -40,7 +40,7 @@ def products(
         if adapter:
             adapter.close()
     db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
-    items = []
+    ordered_hits = []
     for hit in hits:
         # Re-hydrate from authority: an old index is never permission to show a
         # draft/suspended store, stale price, arbitrary _source or another store.
@@ -49,24 +49,41 @@ def products(
             revision = int(hit["_source"]["revision"])
         except (KeyError, TypeError, ValueError):
             continue
-        product = db.execute(
-            select(CatalogProduct)
-            .join(Store, Store.id == CatalogProduct.store_id)
-            .where(
-                CatalogProduct.id == ident,
-                CatalogProduct.state == "published",
-                Store.deleted_at.is_(None),
-                Store.store_status == StoreStatus.ACTIVE,
+        ordered_hits.append((ident, revision))
+    items = []
+    if ordered_hits:
+        hit_ids = [ident for ident, _ in ordered_hits]
+        products_by_id = {
+            p.id: p
+            for p in db.scalars(
+                select(CatalogProduct)
+                .join(Store, Store.id == CatalogProduct.store_id)
+                .where(
+                    CatalogProduct.id.in_(hit_ids),
+                    CatalogProduct.state == "published",
+                    Store.deleted_at.is_(None),
+                    Store.store_status == StoreStatus.ACTIVE,
+                )
             )
-        ).scalar_one_or_none()
-        state = db.get(SearchState, ident)
-        if not product or not state or state.revision != revision:
-            continue
-        if store_id and product.store_id != store_id:
-            continue
-        if category and product.category != category:
-            continue
-        items.append(service.product_dict(db, product))
+        }
+        states_by_id = {
+            s.product_id: s
+            for s in db.scalars(
+                select(SearchState).where(SearchState.product_id.in_(hit_ids))
+            )
+        }
+        matched = []
+        for ident, revision in ordered_hits:
+            product = products_by_id.get(ident)
+            state = states_by_id.get(ident)
+            if not product or not state or state.revision != revision:
+                continue
+            if store_id and product.store_id != store_id:
+                continue
+            if category and product.category != category:
+                continue
+            matched.append(product)
+        items = service.product_dicts(db, matched)
     return {
         "items": items,
         "page": page,

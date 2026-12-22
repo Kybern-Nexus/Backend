@@ -122,21 +122,23 @@ def public_stores(
 
 @router.get("/merchant/products")
 def merchant_products(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=500),
     size: int = Query(20, ge=1, le=100),
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
     store = service.owned_store(db, user)
-    rows = db.execute(
-        select(CatalogProduct)
-        .where(CatalogProduct.store_id == store.id)
-        .order_by(CatalogProduct.created_at.desc(), CatalogProduct.id)
-        .offset((page - 1) * size)
-        .limit(size)
-    ).scalars()
+    rows = list(
+        db.execute(
+            select(CatalogProduct)
+            .where(CatalogProduct.store_id == store.id)
+            .order_by(CatalogProduct.created_at.desc(), CatalogProduct.id)
+            .offset((page - 1) * size)
+            .limit(size)
+        ).scalars()
+    )
     return {
-        "items": [service.product_dict(db, p, private=True) for p in rows],
+        "items": service.product_dicts(db, rows, private=True),
         "page": page,
         "size": size,
     }
