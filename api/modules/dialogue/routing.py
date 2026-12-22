@@ -12,7 +12,7 @@ from api.infrastructure.jobs.models import utcnow
 from api.infrastructure.telemetry import diagnostic
 
 from . import adapter, budget, context, expression
-from .interpretation import propose
+from .interpretation import fast_interpret, propose
 from .models import Invocation, RouteRun
 from .observability import failure
 
@@ -221,16 +221,23 @@ async def routed_turn(factory, prepared, route, *, timeout_seconds=8):
         raise adapter.ModelUnavailable(last)
 
     try:
-        proposal, selected = await stage(
-            "interpretation",
-            route.candidates,
-            prepared.context,
-            lambda result: propose(
-                prepared.context.latest_buyer_text,
-                result.interpretation,
+        fast = fast_interpret(prepared.context.latest_buyer_text, prepared.context)
+        if fast is not None:
+            proposal = propose(
+                prepared.context.latest_buyer_text, fast, prepared.context
+            )
+            selected = route.candidates[0]
+        else:
+            proposal, selected = await stage(
+                "interpretation",
+                route.candidates,
                 prepared.context,
-            ),
-        )
+                lambda result: propose(
+                    prepared.context.latest_buyer_text,
+                    result.interpretation,
+                    prepared.context,
+                ),
+            )
         with factory.begin() as db:
             guard(db, actor, prepared)
         original, action, request = expression.prepare(

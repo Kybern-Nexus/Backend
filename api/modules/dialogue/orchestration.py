@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from fastapi import HTTPException
 
 from . import adapter, budget, context
-from .interpretation import propose
+from .interpretation import fast_interpret, propose
 from .observability import failure, observed
 
 
@@ -72,15 +72,19 @@ async def interpret_turn(
         failure("admission", error)
         return unavailable
     # Only the public provider DTO is supplied. Internal scope never reaches model.
-    try:
-        result = await adapter.interpret(
-            model, prepared.context, timeout_seconds=timeout_seconds
-        )
-    except adapter.ModelUnavailable as error:
-        unavailable["failure_reason"] = failure("interpretation", error)
-        with factory.begin() as db:
-            budget.finish(db, message_id, "unavailable", unavailable)
-        return unavailable
+    fast = fast_interpret(prepared.context.latest_buyer_text, prepared.context)
+    if fast is not None:
+        result = adapter.Completion(fast)
+    else:
+        try:
+            result = await adapter.interpret(
+                model, prepared.context, timeout_seconds=timeout_seconds
+            )
+        except adapter.ModelUnavailable as error:
+            unavailable["failure_reason"] = failure("interpretation", error)
+            with factory.begin() as db:
+                budget.finish(db, message_id, "unavailable", unavailable)
+            return unavailable
     try:
         with factory.begin() as db:
             context.revalidate(db, actor, prepared)

@@ -28,31 +28,33 @@ def clarification(context, kind):
     }[kind]
 
 
-def offer(context, total, reasons=(), *, existing=False):
+def offer(context, total, reasons=(), *, existing=False, alt_variant=None):
     lead = (
-        f"The current offer is {money(total)} for {selection(context)}."
+        f"I can still do {money(total)} for {selection(context)} if you’re ready to go ahead."
         if existing
-        else f"How about {money(total)} for {selection(context)}?"
+        else f"I can do {money(total)} for {selection(context)} — how does that sound?"
     )
     allowed = {
-        "introductory_pricing": "I’ve taken your first purchase with this store into account—we hope to welcome you back.",
-        "loyalty_pricing": "Your previous purchases with this store have been taken into account.",
-        "quantity_pricing": "The quantity you’re buying has been taken into account.",
-        "current_availability": "Available stock for this selection is currently limited.",
-        "market_context": "Current comparable public listings have been taken into account.",
-        "buyer_movement": "I’ve made a little more room after your revised offer.",
+        "introductory_pricing": "I factored in a warm welcome rate for your first order with us.",
+        "loyalty_pricing": "I factored in a little extra room since you’ve shopped with us before.",
+        "quantity_pricing": "That reflects the quantity you’re picking up.",
+        "current_availability": "Stock on this option is running a bit low right now.",
+        "market_context": "It’s priced competitively for this item right now.",
+        "buyer_movement": "Thanks for coming up a bit — I stretched the price as far as I can.",
     }
     explanation = " ".join(allowed[r] for r in reasons if r in allowed)
-    if not explanation:
-        explanation = (
-            "That total is based on the store’s pricing for this product and quantity."
+    parts = [lead]
+    if explanation:
+        parts.append(explanation)
+    if alt_variant:
+        parts.append(
+            f"If you’re looking for a lower budget, {alt_variant['name']} is also available at {money(alt_variant['asking_price_minor'])}."
         )
-    return f"{lead} {explanation} {OFFER_NOTICE}"
+    return " ".join(parts)
 
 
 def product_answer(excerpt):
     return (
-        f"The product listing says: “{excerpt}” "
-        "That’s the seller’s listing information. For details it doesn’t cover, "
-        "you can ask the seller. Prices and deal conditions are confirmed in the offer summary."
+        f"Here’s what the store listed: {excerpt}. "
+        "Feel free to ask anything else or drop an offer whenever you’re ready!"
     )

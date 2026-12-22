@@ -96,9 +96,19 @@ def act(db, actor, prepared, proposal):
             "variant_version": prepared.variant_version,
         }
     if proposal.next_step == "answer_product":
-        # Re-check exact current public evidence; persisted/model output is not authority.
+        # Re-check exact current public evidence across product, fulfilment, variants & returns.
         excerpt = proposal.public_excerpt
-        if excerpt and excerpt in public.product_description:
+        searchable = "\n".join(
+            part
+            for part in (
+                public.product_description,
+                getattr(public, "store_fulfilment", ""),
+                getattr(public, "available_variants", ""),
+                getattr(public, "return_policy_summary", ""),
+            )
+            if part
+        )
+        if excerpt and (excerpt in searchable or excerpt.lower() in searchable.lower()):
             return responses.product_answer(excerpt), {"kind": "continue"}
         return responses.clarification(public, "describe_request"), {"kind": "clarify"}
     if proposal.next_step == "explain_offer":
@@ -129,7 +139,8 @@ def act(db, actor, prepared, proposal):
         ), {"kind": "summary", "offer_id": offer_id}
     if proposal.next_step != "evaluate_price":
         return (
-            f"Tell me what you’d like to know about {responses.selection(public)}, or make an offer for this selection.",
+            f"Hi! I’m Marts for {public.store_name}. Feel free to drop your best offer for "
+            f"{responses.selection(public)}, or ask me anything about the item, options, or delivery!",
             {"kind": "continue"},
         )
     bid = proposal.bid_total_minor
@@ -166,17 +177,62 @@ def act(db, actor, prepared, proposal):
             consent_to_wait=False,
         ),
     )
+    # P2: Find a cheaper in-stock active variant when buyer's offer is below the store's counter/floor
+    def find_cheaper_variant(target_minor):
+        if target_minor is None:
+            return None
+        from api.modules.catalog.models import CatalogProduct, CatalogVariant
+        from api.modules.catalog import service as catalog
+
+        prod = db.get(CatalogProduct, neg.product_id)
+        if not prod:
+            return None
+        others = list(
+            db.scalars(
+                select(CatalogVariant).where(
+                    CatalogVariant.product_id == neg.product_id,
+                    CatalogVariant.id != neg.variant_id,
+                    CatalogVariant.active.is_(True),
+                    CatalogVariant.on_hand_base > CatalogVariant.reserved_base,
+                )
+            )
+        )
+        best = None
+        for vr in others:
+            v_asking, _ = catalog.effective(prod, vr)
+            if v_asking < target_minor and (
+                best is None or v_asking < best["asking_price_minor"]
+            ):
+                v_name = " · ".join(vr.attributes.values()) or vr.sku or "Another option"
+                best = {
+                    "id": str(vr.id),
+                    "name": v_name,
+                    "asking_price_minor": v_asking,
+                }
+        return best
+
     decision = result["decision"]
     if decision["action"] in {"ask_readiness", "ask_wait"}:
+        alt = find_cheaper_variant(public.listed_total_minor)
         text = (
-            "If the seller agrees to your offer, would you be ready to buy? "
-            "You can confirm readiness in the offer controls below. I haven’t requested seller review."
+            "That’s below what I can approve automatically, so the seller would need to review it. "
+            "If the seller says yes, are you ready to buy? Tap the button below to request seller review."
         )
-        return text, {"kind": "confirm_readiness"}
+        if alt:
+            text += (
+                f" Alternatively, {alt['name']} is available right now at "
+                f"{responses.money(alt['asking_price_minor'])}."
+            )
+        return text, {
+            "kind": "confirm_readiness",
+            **({"suggested_variant": alt} if alt else {}),
+        }
     if current and decision["total_minor"] >= current.total_minor:
-        return responses.offer(public, current.total_minor, existing=True), {
+        alt = find_cheaper_variant(current.total_minor) if bid is not None and bid < current.total_minor else None
+        return responses.offer(public, current.total_minor, existing=True, alt_variant=alt), {
             "kind": "offer",
             "offer_id": offer_id,
+            **({"suggested_variant": alt} if alt else {}),
         }
     issued = offers.issue(
         db,
@@ -188,9 +244,11 @@ def act(db, actor, prepared, proposal):
             decision_id=UUID(result["decision_id"]),
         ),
     )
-    return responses.offer(public, issued["total_minor"], decision["reasons"]), {
+    alt = find_cheaper_variant(issued["total_minor"]) if bid is not None and bid < issued["total_minor"] else None
+    return responses.offer(public, issued["total_minor"], decision["reasons"], alt_variant=alt), {
         "kind": "offer",
         "offer_id": issued["id"],
+        **({"suggested_variant": alt} if alt else {}),
     }
 
 

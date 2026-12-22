@@ -140,6 +140,85 @@ def prepare(db, user, negotiation_id, message_id):
     quote = catalog.quote(db, neg.product_id, neg.variant_id, neg.unit_id, neg.quantity)
     current_text = conversations.message_dict(conv, message)["text"]
     offer, marker = current_offer(db, neg, conv, store)
+
+    # Gather safe public store fulfilment, active variants, and return policy summaries (zero private floors).
+    store_fulfilment = ""
+    try:
+        from api.modules.commerce import fulfilment as store_fulfilment_mod
+
+        f_public = store_fulfilment_mod.public_view(db, store)
+        terms = (f_public or {}).get("terms") or {}
+        d_terms = terms.get("delivery") or {}
+        p_terms = terms.get("pickup") or {}
+        f_parts = []
+        if d_terms.get("enabled"):
+            cov = d_terms.get("coverage")
+            d_states = d_terms.get("states") or []
+            where = (
+                "nationwide across Nigeria"
+                if cov == "nationwide"
+                else (
+                    f"to {', '.join(d_states[:8])}"
+                    + (" and more" if len(d_states) > 8 else "")
+                    if d_states
+                    else "to supported Nigerian states"
+                )
+            )
+            min_d, max_d = d_terms.get("estimated_min_days"), d_terms.get("estimated_max_days")
+            eta = f" ({min_d}–{max_d} days)" if min_d and max_d else ""
+            f_parts.append(f"Delivery is available {where}{eta}.")
+        if p_terms.get("enabled"):
+            ready_d = p_terms.get("ready_within_days")
+            ready_txt = f" (ready within {ready_d} day{'s' if ready_d != 1 else ''})" if ready_d else ""
+            f_parts.append(f"Store pickup is available{ready_txt}.")
+        if not f_parts:
+            f_parts.append("Fulfilment options are confirmed at checkout.")
+        store_fulfilment = " ".join(f_parts)[:600]
+    except Exception:
+        store_fulfilment = ""
+
+    available_variants = ""
+    try:
+        v_rows = list(
+            db.scalars(
+                select(CatalogVariant)
+                .where(
+                    CatalogVariant.product_id == product.id,
+                    CatalogVariant.active.is_(True),
+                )
+                .order_by(CatalogVariant.sku)
+                .limit(12)
+            )
+        )
+        if len(v_rows) > 1:
+            from . import responses as dlg_responses
+
+            v_parts = []
+            for vr in v_rows:
+                v_label = " · ".join(vr.attributes.values()) or vr.sku or "Option"
+                v_asking, _ = catalog.effective(product, vr)
+                in_stock = vr.on_hand_base > vr.reserved_base
+                v_parts.append(
+                    f"{v_label} ({dlg_responses.money(v_asking)}, {'in stock' if in_stock else 'out of stock'})"
+                )
+            available_variants = "; ".join(v_parts)[:1000]
+    except Exception:
+        available_variants = ""
+
+    return_policy_summary = "MartsPlaza Buyer Protection covers faulty, damaged, wrong, or undelivered items."
+    try:
+        from api.modules.commerce import returns as returns_mod
+
+        rp = returns_mod.public_policy(db, store.id)
+        if rp and rp.get("change_of_mind_accepted"):
+            days = rp.get("window_days") or 3
+            return_policy_summary = (
+                f"Change-of-mind returns accepted within {days} days. "
+                + return_policy_summary
+            )[:400]
+    except Exception:
+        pass
+
     values = dict(
         store_name=store.store_name,
         product_name=product.name,
@@ -153,6 +232,9 @@ def prepare(db, user, negotiation_id, message_id):
         pending_offer_minor=pending_offer(
             db, source, message.id, neg, product, variant
         ),
+        store_fulfilment=store_fulfilment,
+        available_variants=available_variants,
+        return_policy_summary=return_policy_summary,
     )
     try:
         context = Context(**values)
