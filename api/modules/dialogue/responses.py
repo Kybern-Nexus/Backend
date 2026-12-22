@@ -43,9 +43,9 @@ def offer(context, total, reasons=(), *, existing=False, alt_variant=None):
         "buyer_movement": "Thanks for coming up a bit — I stretched the price as far as I can.",
     }
     explanation = " ".join(allowed[r] for r in reasons if r in allowed)
-    parts = [lead]
-    if explanation:
-        parts.append(explanation)
+    if not explanation:
+        explanation = "That’s based on the store’s current pricing for this quantity."
+    parts = [lead, explanation]
     if alt_variant:
         parts.append(
             f"If you’re looking for a lower budget, {alt_variant['name']} is also available at {money(alt_variant['asking_price_minor'])}."

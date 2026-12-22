@@ -131,6 +131,9 @@ def test_context_is_bounded_and_has_no_private_or_identifier_fields():
         "current_offer",
         "listed_total_minor",
         "pending_offer_minor",
+        "store_fulfilment",
+        "available_variants",
+        "return_policy_summary",
     }
     with pytest.raises(ValidationError):
         context(minimum=1)

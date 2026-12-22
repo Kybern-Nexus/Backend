@@ -217,7 +217,7 @@ def prepare(db, user, negotiation_id, message_id):
                 + return_policy_summary
             )[:400]
     except Exception:
-        pass
+        return_policy_summary = "MartsPlaza Buyer Protection covers faulty, damaged, wrong, or undelivered items."
 
     values = dict(
         store_name=store.store_name,
