@@ -59,11 +59,24 @@ def upload(
     file: UploadFile = File(...),
     expected_version: int | None = Form(None, ge=1),
     command_id: UUID | None = Form(None),
+    variant_id: UUID | None = Form(None),
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
     # Authorize before decoding or writing. Never accept client keys/buckets/purposes.
     product = catalog.owned_product(db, user, ident)
+    if variant_id is not None:
+        from api.modules.catalog.models import CatalogVariant
+
+        variant = db.scalar(
+            select(CatalogVariant).where(
+                CatalogVariant.id == variant_id,
+                CatalogVariant.product_id == product.id,
+            )
+        )
+        if not variant:
+            file.file.close()
+            raise HTTPException(404, "Product variant not found")
     raw = file.file.read(settings.MEDIA_MAX_BYTES + 1)
     if len(raw) > settings.MEDIA_MAX_BYTES:
         file.file.close()
@@ -84,14 +97,43 @@ def upload(
                 )
             if not asset or asset.state != "public":
                 raise HTTPException(409, "This upload was removed. Choose a new photo.")
+            existing_photo = db.scalar(
+                select(ProductPhoto).where(
+                    ProductPhoto.product_id == product.id,
+                    ProductPhoto.asset_id == asset.id,
+                )
+            )
             file.file.close()
-            return {"id": str(asset.id), "url": service.url(asset.id)}
+            return {
+                "id": str(asset.id),
+                "url": service.url(asset.id),
+                "variant_id": (
+                    str(existing_photo.variant_id)
+                    if existing_photo and existing_photo.variant_id
+                    else None
+                ),
+            }
     catalog.require_version(product, expected_version)
     service.seed_gallery(db, product)
     photos = service.trusted_gallery(db, product)
-    if len(photos) >= service.MAX_PRODUCT_PHOTOS:
+    if variant_id is not None:
+        variant_photos = [
+            p for p in photos if p.get("variant_id") == str(variant_id)
+        ]
+        if len(variant_photos) >= service.MAX_VARIANT_PHOTOS:
+            raise HTTPException(
+                409,
+                "Each variant can have up to five photos. Remove one before uploading.",
+            )
+    else:
+        shared_photos = [p for p in photos if not p.get("variant_id")]
+        if len(shared_photos) >= service.MAX_PRODUCT_PHOTOS:
+            raise HTTPException(
+                409, "A product can have up to ten photos. Remove one before uploading."
+            )
+    if len(photos) >= service.MAX_TOTAL_GALLERY_PHOTOS:
         raise HTTPException(
-            409, "A product can have up to ten photos. Remove one before uploading."
+            409, "Maximum product photo gallery capacity reached."
         )
     if not service.acquire_transform():
         raise HTTPException(429, "Image processor busy", headers={"Retry-After": "2"})
@@ -110,14 +152,23 @@ def upload(
         db.add(asset)
         db.flush()
         db.add(
-            ProductPhoto(product_id=product.id, asset_id=asset.id, position=len(photos))
+            ProductPhoto(
+                product_id=product.id,
+                asset_id=asset.id,
+                variant_id=variant_id,
+                position=len(photos),
+            )
         )
         if not photos:
             product.image_url = service.url(asset.id)
         product.version += 1
         commit_attempted = True
         db.commit()
-        return {"id": str(asset.id), "url": service.url(asset.id)}
+        return {
+            "id": str(asset.id),
+            "url": service.url(asset.id),
+            "variant_id": str(variant_id) if variant_id else None,
+        }
     except Exception:
         db.rollback()
         # A failed commit acknowledgement may still represent a committed asset.
@@ -137,8 +188,9 @@ def upload(
 class GalleryUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_version: int = Field(ge=1)
-    asset_ids: list[UUID] = Field(max_length=service.MAX_PRODUCT_PHOTOS)
+    asset_ids: list[UUID] = Field(max_length=service.MAX_TOTAL_GALLERY_PHOTOS)
     cover_id: UUID | None = None
+    variant_assignments: dict[UUID, UUID | None] | None = None
 
 
 def remove_photo(db, product, asset):
@@ -198,8 +250,10 @@ def update_gallery(
             select(ProductPhoto).where(ProductPhoto.product_id == product.id)
         )
     }
-    for position, ident in enumerate(order):
-        rows[ident].position = position
+    for position, photo_asset_id in enumerate(order):
+        rows[photo_asset_id].position = position
+        if body.variant_assignments and photo_asset_id in body.variant_assignments:
+            rows[photo_asset_id].variant_id = body.variant_assignments[photo_asset_id]
     product.image_url = service.url(order[0]) if order else None
     product.version += 1
     db.commit()

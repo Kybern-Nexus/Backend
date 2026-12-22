@@ -38,6 +38,16 @@ class CatalogProduct(Base):
     asking_price_minor = Column(BigInteger, nullable=False)
     private_minimum_minor = Column(BigInteger)
     negotiable = Column(Boolean, nullable=False, default=False)
+    default_variant_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "catalog_variants.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_catalog_products_default_variant",
+        ),
+        nullable=True,
+    )
     state = Column(String(16), nullable=False, default="draft", index=True)
     version = Column(Integer, nullable=False, default=1)
     created_at = Column(

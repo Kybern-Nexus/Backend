@@ -65,6 +65,7 @@ class ProductUpdate(Input):
     asking_price_minor: Money | None = None
     private_minimum_minor: Money | None = None
     negotiable: bool | None = None
+    default_variant_id: UUID | None = None
     state: Literal["draft", "published", "archived"] | None = None
 
 

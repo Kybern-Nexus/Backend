@@ -16,6 +16,8 @@ from .models import MediaAsset, ProductPhoto
 
 WIDTHS = (320, 768, 1600)
 MAX_PRODUCT_PHOTOS = 10
+MAX_VARIANT_PHOTOS = 5
+MAX_TOTAL_GALLERY_PHOTOS = 100
 # Catalog photos, store logos and review photos share one process memory budget.
 processing = BoundedSemaphore(settings.MEDIA_TRANSFORM_CONCURRENCY)
 
@@ -194,9 +196,9 @@ def cover_asset(db, product):
 
 
 def trusted_gallery(db, product):
-    assets = list(
-        db.scalars(
-            select(MediaAsset)
+    rows = list(
+        db.execute(
+            select(MediaAsset, ProductPhoto.variant_id)
             .join(ProductPhoto, ProductPhoto.asset_id == MediaAsset.id)
             .where(
                 ProductPhoto.product_id == product.id,
@@ -205,15 +207,26 @@ def trusted_gallery(db, product):
                 MediaAsset.state == "public",
             )
             .order_by(ProductPhoto.position, ProductPhoto.asset_id)
-            .limit(MAX_PRODUCT_PHOTOS)
-        )
+            .limit(MAX_TOTAL_GALLERY_PHOTOS)
+        ).all()
     )
     cover = cover_asset(db, product)
-    if not assets and cover:
-        assets = [cover]
-    elif cover and any(a.id == cover.id for a in assets):
-        assets.sort(key=lambda a: a.id != cover.id)
-    return [{"id": str(a.id), "url": url(a.id)} for a in assets]
+    if not rows and cover:
+        rows = [(cover, None)]
+    elif (
+        cover
+        and not getattr(product, "default_variant_id", None)
+        and any(a.id == cover.id for a, _ in rows)
+    ):
+        rows.sort(key=lambda pair: pair[0].id != cover.id)
+    return [
+        {
+            "id": str(a.id),
+            "url": url(a.id),
+            "variant_id": str(vid) if vid else None,
+        }
+        for a, vid in rows
+    ]
 
 
 def trusted_image(db, product):

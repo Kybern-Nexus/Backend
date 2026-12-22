@@ -173,8 +173,22 @@ def update_product(db, user, ident, body):
     for key, value in body.model_dump(
         exclude_unset=True, exclude={"expected_version"}
     ).items():
-        if value is None and key not in {"private_minimum_minor", "image_url"}:
+        if value is None and key not in {
+            "private_minimum_minor",
+            "image_url",
+            "default_variant_id",
+        }:
             reject("Required product fields cannot be cleared")
+        if key == "default_variant_id" and value is not None:
+            variant = db.scalar(
+                select(Variant).where(
+                    Variant.id == value, Variant.product_id == product.id
+                )
+            )
+            if not variant:
+                reject("Selected featured variant does not belong to this product", 404)
+            if not variant.active:
+                reject("Featured variant must be active")
         setattr(product, key, str(value) if key == "image_url" and value else value)
     db.flush()
     if product.state == "published":
@@ -336,7 +350,9 @@ def public_unit_dict(product, variant, unit):
     }
 
 
-def variant_dict(db, product, variant, *, private=False):
+def variant_dict(
+    db, product, variant, *, private=False, variant_photos=None, default_variant_id=None
+):
     asking, minimum = effective(product, variant)
     units = [
         unit_dict(u) if private else public_unit_dict(product, variant, u)
@@ -347,11 +363,15 @@ def variant_dict(db, product, variant, *, private=False):
             .order_by(Unit.name)
         ).scalars()
     ]
+    photos = list(variant_photos) if variant_photos is not None else []
     data = {
         "id": str(variant.id),
         "sku": variant.sku,
         "attributes": variant.attributes,
         "asking_price_minor": asking,
+        "image_url": photos[0]["url"] if photos else None,
+        "images": photos,
+        "is_default": bool(default_variant_id and variant.id == default_variant_id),
         "available": bool(
             variant.active and variant.on_hand_base > variant.reserved_base
         )
@@ -377,11 +397,54 @@ def product_dict(db, product, *, private=False):
 
     store = db.get(Store, product.store_id)
     photos = trusted_gallery(db, product)
+    photos_by_variant = {}
+    for photo in photos:
+        vid = photo.get("variant_id")
+        if vid:
+            photos_by_variant.setdefault(vid, []).append(photo)
+
     query = (
         select(Variant).where(Variant.product_id == product.id).order_by(Variant.sku)
     )
     if not private:
         query = query.where(Variant.active.is_(True))
+    variant_rows = list(db.execute(query).scalars())
+
+    default_vid = getattr(product, "default_variant_id", None)
+    if default_vid and not any(v.id == default_vid for v in variant_rows):
+        default_vid = None
+    if default_vid is None and variant_rows:
+        default_vid = variant_rows[0].id
+    if default_vid:
+        variant_rows.sort(key=lambda v: v.id != default_vid)
+
+    serialized_variants = [
+        variant_dict(
+            db,
+            product,
+            v,
+            private=private,
+            variant_photos=photos_by_variant.get(str(v.id), []),
+            default_variant_id=default_vid,
+        )
+        for v in variant_rows
+    ]
+
+    featured_variant = serialized_variants[0] if serialized_variants else None
+    cover_url = (
+        featured_variant["image_url"]
+        if featured_variant and featured_variant.get("image_url")
+        else (photos[0]["url"] if photos else None)
+    )
+    active_prices = [
+        v["asking_price_minor"] for v in serialized_variants if v.get("active", True)
+    ]
+    price_range_minor = (
+        [min(active_prices), max(active_prices)]
+        if active_prices and min(active_prices) != max(active_prices)
+        else None
+    )
+
     result = {
         "id": str(product.id),
         "store": {
@@ -400,8 +463,10 @@ def product_dict(db, product, *, private=False):
         "description": product.description,
         "category": product.category,
         "attributes": product.attributes,
-        "image_url": photos[0]["url"] if photos else None,
+        "image_url": cover_url,
         "images": photos,
+        "default_variant_id": str(default_vid) if default_vid else None,
+        "price_range_minor": price_range_minor,
         "currency": product.currency,
         "quantity_kind": product.quantity_kind,
         "base_unit": product.base_unit,
@@ -410,10 +475,7 @@ def product_dict(db, product, *, private=False):
         "negotiable": product.negotiable,
         "state": product.state,
         "version": product.version,
-        "variants": [
-            variant_dict(db, product, v, private=private)
-            for v in db.execute(query).scalars()
-        ],
+        "variants": serialized_variants,
     }
     if private:
         result["private_minimum_minor"] = product.private_minimum_minor

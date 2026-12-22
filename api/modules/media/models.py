@@ -55,9 +55,19 @@ class ProductPhoto(Base):
         ForeignKey("catalog_media_assets.id", ondelete="CASCADE"),
         primary_key=True,
     )
+    variant_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "catalog_variants.id",
+            ondelete="SET NULL",
+            name="fk_catalog_product_photos_variant",
+        ),
+        nullable=True,
+        index=True,
+    )
     position = Column(Integer, nullable=False)
     __table_args__ = (
         CheckConstraint(
-            "position >= 0 AND position < 10", name="ck_product_photo_position"
+            "position >= 0 AND position < 100", name="ck_product_photo_position"
         ),
     )
