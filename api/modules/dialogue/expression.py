@@ -7,6 +7,7 @@ Writing has its own durable budget reservation and encrypted replay result.
 import asyncio
 import hashlib
 import re
+import unicodedata
 from dataclasses import dataclass, replace
 from uuid import NAMESPACE_URL, uuid5
 
@@ -68,8 +69,8 @@ _SLOT = re.compile(r"\{\{amount_[0-9]+\}\}")
 _UNSAFE = re.compile(
     r"https?://|www\.|[<>]|"
     r"(?:private\s+)?minimum\s+price|price\s+floor|profit\s+margin|"
-    r"\b(?:payment\s+(?:received|confirmed|complete|made)|"
-    r"order\s+(?:confirmed|placed|completed)|"
+    r"\b(?:payment\s+(?:is\s+)?(?:received|confirmed|complete|completed|made|accepted)|"
+    r"order\s+(?:is\s+)?(?:confirmed|placed|completed)|"
     r"stock\s+(?:is\s+)?(?:reserved|held|secured)|"
     r"deal\s+(?:is\s+)?(?:accepted|closed|confirmed|finalized)|"
     r"free\s+(?:delivery|shipping|gift)|lifetime\s+warranty)\b|"
@@ -107,7 +108,8 @@ def validate(text, original, *, overbid=False, public=None):
     if _SLOT.findall(text) != _SLOT.findall(source):
         raise ModelUnavailable("changed_expression_amounts")
     prose = _SLOT.sub("", text)
-    numeric_prose = prose
+    normalized_prose = unicodedata.normalize("NFKC", prose)
+    numeric_prose = normalized_prose
     if public is not None:
         quantity = (
             public.quantity.rstrip("0").rstrip(".")
@@ -123,12 +125,14 @@ def validate(text, original, *, overbid=False, public=None):
             getattr(public, "return_policy_summary", ""),
         ):
             if fact:
-                for token in re.findall(r"[0-9]+(?:[.,][0-9]+)?", fact):
+                for token in re.findall(
+                    r"[0-9]+(?:[.,][0-9]+)?", unicodedata.normalize("NFKC", fact)
+                ):
                     numeric_prose = numeric_prose.replace(token, "")
     extra_large_numbers = re.search(r"\b[0-9]{3,}\b", numeric_prose)
     if (
         extra_large_numbers
-        or _UNSAFE.search(prose)
+        or _UNSAFE.search(normalized_prose)
         or "{" in prose
         or "}" in prose
     ):

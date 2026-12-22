@@ -30,9 +30,9 @@ def clarification(context, kind):
 
 def offer(context, total, reasons=(), *, existing=False, alt_variant=None):
     lead = (
-        f"I can still do {money(total)} for {selection(context)} if you’re ready to go ahead."
+        f"How about {money(total)} for {selection(context)}? That offer is still open whenever you’re ready."
         if existing
-        else f"I can do {money(total)} for {selection(context)} — how does that sound?"
+        else f"How about {money(total)} for {selection(context)} — does that work for you?"
     )
     allowed = {
         "introductory_pricing": "I factored in a warm welcome rate for your first order with us.",
