@@ -40,6 +40,7 @@ class Context(Input):
     pending_offer_minor: int | None = Field(default=None, gt=0)
     store_fulfilment: str = Field(default="", max_length=600)
     available_variants: str = Field(default="", max_length=1000)
+    available_stock: str = Field(default="", max_length=80)
     return_policy_summary: str = Field(default="", max_length=400)
 
     @model_validator(mode="after")

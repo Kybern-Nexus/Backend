@@ -32,6 +32,10 @@ def issue(
 ):
     result = service.issue(db, user, ident, body)
     db.commit()
+    from api.modules.conversations.realtime import publish_sync
+
+    if isinstance(result, dict) and result.get("conversation_id"):
+        publish_sync(result["conversation_id"], "thread.updated")
     return result
 
 
@@ -51,4 +55,8 @@ def accept(
 ):
     result = service.accept(db, user, ident, body)
     db.commit()
+    from api.modules.conversations.realtime import publish_sync
+
+    if isinstance(result, dict) and result.get("conversation_id"):
+        publish_sync(result["conversation_id"], "thread.updated")
     return result

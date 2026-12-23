@@ -380,6 +380,32 @@ def message(
     _mark_read(db, conv, user)
     result = service.message_dict(conv, row)
     db.commit()
+    from .realtime import publish_sync
+
+    publish_sync(conv.id, "thread.updated")
+    try:
+        from api.modules.notifications.mobile_push import send_expo_push
+
+        store = db.get(Store, conv.store_id)
+        buyer_uid = participants.account_id(db, conv.buyer_id)
+        if row.author == "buyer" and store and store.owner_id:
+            send_expo_push(
+                db,
+                store.owner_id,
+                title=f"New message for {store.store_name}",
+                body=body.text[:140],
+                data={"conversation_id": str(conv.id), "role": "seller"},
+            )
+        elif row.author == "seller" and buyer_uid:
+            send_expo_push(
+                db,
+                buyer_uid,
+                title=store.store_name if store else "Store reply",
+                body=body.text[:140],
+                data={"conversation_id": str(conv.id), "role": "buyer"},
+            )
+    except Exception:
+        return result
     return result
 
 
@@ -422,6 +448,9 @@ def control(
     _, store = service.access(db, user, row.conversation_id)
     result = service.negotiation_dict(db, row, store)
     db.commit()
+    from .realtime import publish_sync
+
+    publish_sync(row.conversation_id, "thread.updated")
     return result
 
 
@@ -436,6 +465,9 @@ def review(
     row = service.request_review(db, user, ident, body)
     result = service.review_dict(row)
     db.commit()
+    from .realtime import publish_sync
+
+    publish_sync(row.conversation_id, "thread.updated")
     return result
 
 
@@ -450,6 +482,9 @@ def decide(
     row = service.decide_review(db, user, ident, body)
     result = service.review_dict(row)
     db.commit()
+    from .realtime import publish_sync
+
+    publish_sync(row.conversation_id, "thread.updated")
     return result
 
 

@@ -1,6 +1,6 @@
 """Render authorized facts; raw model prose, audits and floors have no input here."""
 
-OFFER_NOTICE = "Review the offer’s conditions and expiry below. Stock is not held by this conversation."
+OFFER_NOTICE = "Stock is not held until payment."
 
 
 def money(minor):

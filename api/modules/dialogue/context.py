@@ -219,6 +219,13 @@ def prepare(db, user, negotiation_id, message_id):
     except Exception:
         return_policy_summary = "MartsPlaza Buyer Protection covers faulty, damaged, wrong, or undelivered items."
 
+    avail_qty = max(0, variant.on_hand_base - variant.reserved_base)
+    avail_text = (
+        f"{str(avail_qty).rstrip('0').rstrip('.') if '.' in str(avail_qty) else avail_qty} {product.base_unit} available"
+        if avail_qty > 0
+        else "Currently out of stock"
+    )
+
     values = dict(
         store_name=store.store_name,
         product_name=product.name,
@@ -234,6 +241,7 @@ def prepare(db, user, negotiation_id, message_id):
         ),
         store_fulfilment=store_fulfilment,
         available_variants=available_variants,
+        available_stock=avail_text[:80],
         return_policy_summary=return_policy_summary,
     )
     try:

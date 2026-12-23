@@ -20,6 +20,7 @@ from api.infrastructure.payluk_execution_models import (
 )
 from api.infrastructure.payluk_models import PaylukCustomerBinding, PaylukWebhookIntake
 from api.modules.admin.models import AdminSession, AdminUser  # noqa: F401
+from api.modules.notifications.mobile_push import MobilePushDevice  # noqa: F401
 from api.modules.catalog.models import (
     CatalogProduct,
     CatalogUnit,

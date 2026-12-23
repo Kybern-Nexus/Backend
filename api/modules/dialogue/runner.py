@@ -104,6 +104,7 @@ def act(db, actor, prepared, proposal):
                 public.product_description,
                 getattr(public, "store_fulfilment", ""),
                 getattr(public, "available_variants", ""),
+                getattr(public, "available_stock", ""),
                 getattr(public, "return_policy_summary", ""),
             )
             if part
@@ -138,6 +139,18 @@ def act(db, actor, prepared, proposal):
             "Check the conditions before confirming. No deal has been accepted yet."
         ), {"kind": "summary", "offer_id": offer_id}
     if proposal.next_step != "evaluate_price":
+        if public.history:
+            if current:
+                return (
+                    f"I hear you — right now my offer is {responses.money(current.total_minor)} for "
+                    f"{responses.selection(public)}. What amount works closer to your budget, or is there "
+                    "anything else you'd like to check about stock, options, or delivery?"
+                ), {"kind": "continue"}
+            if public.listed_total_minor:
+                return (
+                    f"Got it — {responses.selection(public)} is listed at {responses.money(public.listed_total_minor)}. "
+                    "Drop an amount you have in mind or ask me anything about stock, options, or delivery!"
+                ), {"kind": "continue"}
         return (
             f"Hi! I’m Marts for {public.store_name}. Feel free to drop your best offer for "
             f"{responses.selection(public)}, or ask me anything about the item, options, or delivery!",
@@ -348,6 +361,9 @@ async def process_ready(factory, event_id, *, model=None, limits=None):
                 check_queue_fence(prepared, turn)
         except HTTPException:
             return discard(db, message_id)
+    from api.modules.conversations.realtime import publish_async
+
+    await publish_async(prepared.conversation_id, "marts.typing")
     try:
         if model is None:
             try:
@@ -391,4 +407,26 @@ async def process_ready(factory, event_id, *, model=None, limits=None):
             if turn and turn.state == "queued":
                 queue.recovery(db, turn, invocation.deadline_at + timedelta(seconds=5))
         return "pending"
-    return commit_reply(factory, message_id, status=result["status"])
+    outcome_state = commit_reply(factory, message_id, status=result["status"])
+    await publish_async(prepared.conversation_id, "thread.updated")
+    if outcome_state == "replied":
+        try:
+            from api.modules.conversations import participants
+            from api.modules.notifications.mobile_push import send_expo_push
+
+            with factory.begin() as db:
+                buyer_uid = participants.account_id(db, buyer_id)
+                if buyer_uid:
+                    send_expo_push(
+                        db,
+                        buyer_uid,
+                        title=f"Marts · {prepared.context.store_name}",
+                        body="Marts replied to your negotiation. Tap to view.",
+                        data={
+                            "conversation_id": str(prepared.conversation_id),
+                            "role": "buyer",
+                        },
+                    )
+        except Exception:
+            outcome_state = outcome_state
+    return outcome_state

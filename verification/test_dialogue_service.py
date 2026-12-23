@@ -102,6 +102,7 @@ def test_projection_holds_no_business_connection_and_has_no_private_fields(chat)
         "pending_offer_minor",
         "store_fulfilment",
         "available_variants",
+        "available_stock",
         "return_policy_summary",
     }
     for internal in chat[1:]:
