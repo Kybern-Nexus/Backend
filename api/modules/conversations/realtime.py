@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 from api.infrastructure.clients import create_redis_client
 from api.infrastructure.identity import sessions
-from api.infrastructure.identity.native_auth import authenticate_native
+from api.modules.mobile_auth.http import authenticate_mobile_bearer
 from api.v1.database.db import SessionLocal
 from api.v1.utils.config import settings
 
@@ -107,7 +107,7 @@ def _authorize_ws(websocket: WebSocket, ident: UUID) -> bool:
     with SessionLocal() as db:
         try:
             if token:
-                user = authenticate_native(websocket, db, token)
+                user, _ = authenticate_mobile_bearer(db, token, settings)
             else:
                 access_cookie = websocket.cookies.get(
                     sessions.cookie_names(settings)["access"]
