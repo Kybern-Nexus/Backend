@@ -82,7 +82,11 @@ class EndpointRateLimit:
         self.scope = scope
 
     async def __call__(self, request: Request):
-        from api.v1.app.cart.managers.cart_manager import response
+        from fastapi_limiter import FastAPILimiter
+
+        client = getattr(FastAPILimiter, "redis", None)
+        if client is None:
+            return
 
         route = getattr(request.scope.get("route"), "path", self.scope)
         peer = request.client.host if request.client else "unknown"
@@ -103,7 +107,7 @@ class EndpointRateLimit:
             f"api-rate:{{martsplaza-{self.scope}}}:actor:{opaque(actor + route)}",
         ]
         try:
-            wait = await response.eval(SCRIPT, 2, *keys, self.per_ip, self.per_actor)
+            wait = await client.eval(SCRIPT, 2, *keys, self.per_ip, self.per_actor)
         except (RedisError, RuntimeError, AttributeError):
             return
         if wait:
