@@ -30,6 +30,7 @@ class BrowserBoundary:
             "/api/v1/mobile/auth/" + path
             for path in (
                 "login",
+                "google",
                 "refresh",
                 "register",
                 "resend-verification",
