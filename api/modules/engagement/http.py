@@ -51,30 +51,49 @@ def count(product_id: UUID, db: Session = Depends(get_db)):
 def mine(
     response: Response,
     kind: Kind,
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=500),
     size: int = Query(20, ge=1, le=100),
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
     response.headers.update(PRIVATE)
-    rows = db.execute(
-        select(Engagement.product_id, CatalogProduct.name, Store.store_name)
-        .join(CatalogProduct, CatalogProduct.id == Engagement.product_id)
-        .join(Store, Store.id == CatalogProduct.store_id)
-        .where(Engagement.user_id == user.id, Engagement.kind == kind, *visible())
-        .order_by(Engagement.created_at.desc(), Engagement.product_id)
-        .offset((page - 1) * size)
-        .limit(size)
+    rows = list(
+        db.execute(
+            select(Engagement.product_id, CatalogProduct, Store.store_name)
+            .join(CatalogProduct, CatalogProduct.id == Engagement.product_id)
+            .join(Store, Store.id == CatalogProduct.store_id)
+            .where(Engagement.user_id == user.id, Engagement.kind == kind, *visible())
+            .order_by(Engagement.created_at.desc(), Engagement.product_id)
+            .offset((page - 1) * size)
+            .limit(size)
+        )
     )
-    return {
-        "items": [
+    from api.modules.catalog import service as catalog_service
+
+    hydrated = {
+        item["id"]: item
+        for item in catalog_service.product_dicts(db, [r[1] for r in rows])
+    }
+    items = []
+    for product_id, product_row, store_name in rows:
+        pid = str(product_id)
+        card = hydrated.get(pid) or {}
+        items.append(
             {
-                "product_id": str(r.product_id),
-                "name": r.name,
-                "store_name": r.store_name,
+                "product_id": pid,
+                "name": product_row.name,
+                "store_name": store_name,
+                "store_id": str(product_row.store_id),
+                "category": product_row.category,
+                "image_url": card.get("image_url"),
+                "asking_price_minor": card.get("asking_price_minor"),
+                "currency": card.get("currency", "NGN"),
+                "negotiable": card.get("negotiable", False),
+                "available": card.get("available", True),
             }
-            for r in rows
-        ],
+        )
+    return {
+        "items": items,
         "page": page,
     }
 

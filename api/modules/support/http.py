@@ -8,11 +8,47 @@ from sqlalchemy.orm import Session
 
 from api.modules.admin.auth import PRIVATE
 from api.modules.admin.auth import current_admin as current_user
+from api.infrastructure.identity.http import current_user as account_current_user
 from api.v1.database.db import get_db
 
 from . import access
 
 router = APIRouter(prefix="/api/v1/support", tags=["Human support"])
+
+
+class InquiryBody(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    category: str = Field(min_length=2, max_length=60)
+    subject: str = Field(min_length=3, max_length=160)
+    message: str = Field(min_length=10, max_length=2000)
+    order_reference: str | None = Field(default=None, max_length=64)
+
+
+@router.post("/inquiries", status_code=201)
+def submit_inquiry(
+    body: InquiryBody,
+    response: Response,
+    user=Depends(account_current_user),
+):
+    import logging
+    from uuid import uuid4
+
+    ref = f"SUP-{uuid4().hex[:8].upper()}"
+    logging.getLogger("martsplaza.support").info(
+        "support.inquiry.submitted ref=%s user_id=%s category=%s order_ref=%s",
+        ref,
+        user.id,
+        body.category,
+        body.order_reference or "",
+    )
+    response.headers.update(PRIVATE)
+    return {
+        "reference": ref,
+        "status": "received",
+        "category": body.category,
+        "subject": body.subject,
+        "message": "Your support request has been received. Our team will respond via email.",
+    }
 
 
 class Code(BaseModel):

@@ -26,11 +26,14 @@ api_router.include_router(category_resource.router)
 from api.modules.catalog.http import router as catalog_router
 api_router.include_router(catalog_router)
 api_router.include_router(homepage_resource.router)
-api_router.include_router(cart_resource.router)
-api_router.include_router(order_resource.router)
-# Legacy bargaining/finalization cannot bypass versioned store authority.
-# New authoritative offers and agreements arrive in P-01/P-03.
-api_router.include_router(notification_resource.router)
+from api.v1.utils.config import settings as _router_settings  # noqa: E402
+
+if getattr(_router_settings, "ENVIRONMENT", "development") != "production":
+    api_router.include_router(cart_resource.router, include_in_schema=False)
+    api_router.include_router(order_resource.router, include_in_schema=False)
+    # Legacy bargaining/finalization cannot bypass versioned store authority.
+    # New authoritative offers and agreements arrive in P-01/P-03.
+    api_router.include_router(notification_resource.router, include_in_schema=False)
 api_router.include_router(conversation_router)
 api_router.include_router(conversation_ws_router)
 api_router.include_router(pricepal_router)

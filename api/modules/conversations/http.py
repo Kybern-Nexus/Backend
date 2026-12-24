@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from api.infrastructure.identity.http import current_user
+from api.infrastructure.identity.limiting import EndpointRateLimit
 from api.modules.catalog.observability import observed
 from api.modules.catalog.service import owned_store
 from api.modules.media.service import trusted_logo
@@ -367,7 +368,12 @@ def detail(
     }
 
 
-@router.post("/{ident}/messages", status_code=201)
+chat_limit = EndpointRateLimit(per_ip=90, per_actor=45, scope="chat")
+
+
+@router.post(
+    "/{ident}/messages", status_code=201, dependencies=[Depends(chat_limit)]
+)
 @observed("conversation.write")
 def message(
     ident: UUID,
@@ -421,7 +427,9 @@ def mark_read(
     return {"conversation_id": str(conv.id), "last_read_version": version}
 
 
-@router.post("/{ident}/negotiations", status_code=201)
+@router.post(
+    "/{ident}/negotiations", status_code=201, dependencies=[Depends(chat_limit)]
+)
 @observed("conversation.write")
 def start(
     ident: UUID,

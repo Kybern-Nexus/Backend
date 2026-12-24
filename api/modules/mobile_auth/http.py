@@ -349,3 +349,98 @@ def mobile_reset_password(
     result = recovery.reset(payload, Response(), db)
     response.headers.update(PRIVATE)
     return result
+
+
+class MobileGoogleAuthBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id_token: str | None = Field(default=None, max_length=4096)
+    access_token: str | None = Field(default=None, max_length=4096)
+    device_id: str | None = Field(default=None, max_length=128)
+    platform: str = Field(default="unknown", max_length=32)
+
+
+@router.post("/google", dependencies=[Depends(login_limiter)])
+async def mobile_google_login(
+    body: MobileGoogleAuthBody,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    import httpx
+    from api.v1.app.enums.enums import AuthProvider
+
+    response.headers.update(PRIVATE)
+    if not body.id_token and not body.access_token:
+        raise HTTPException(400, "Provide a Google id_token or access_token")
+
+    profile: dict | None = None
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            if body.id_token:
+                res = await client.get(
+                    "https://oauth2.googleapis.com/tokeninfo",
+                    params={"id_token": body.id_token},
+                )
+            else:
+                res = await client.get(
+                    "https://www.googleapis.com/oauth2/v3/userinfo",
+                    headers={"Authorization": f"Bearer {body.access_token}"},
+                )
+        if res.status_code != 200:
+            raise HTTPException(401, "Invalid or expired Google credential")
+        profile = res.json()
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(502, "Unable to verify Google sign-in right now") from None
+
+    email = str(profile.get("email") or "").strip().lower()
+    email_verified = str(profile.get("email_verified") or "").lower() in {"true", "1"}
+    if not email or not email_verified:
+        raise HTTPException(401, "Google account email is not verified")
+
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        first_name = str(profile.get("given_name") or email.split("@")[0])[:50]
+        last_name = str(profile.get("family_name") or "User")[:50]
+        user = User(
+            first_name=first_name or "User",
+            last_name=last_name or "User",
+            email=email,
+            hashed_password=pwd_context.hash(secrets.token_urlsafe(32)),
+            photo_url=str(profile.get("picture") or "")[:500] or None,
+            email_verified=True,
+            auth_provider=AuthProvider.GOOGLE,
+            is_active=True,
+        )
+        db.add(user)
+        db.flush()
+    else:
+        if user.deleted_at is not None or not user.is_active:
+            raise HTTPException(403, "Account is not active")
+        if not user.email_verified:
+            user.email_verified = True
+        if not user.photo_url and profile.get("picture"):
+            user.photo_url = str(profile["picture"])[:500]
+
+    now = utcnow()
+    session = MobileSession(
+        id=uuid4(),
+        user_id=user.id,
+        device_id=(body.device_id or "mobile")[:128],
+        platform=(body.platform or "unknown")[:32],
+        version=1,
+        created_at=now,
+        expires_at=now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+    )
+    db.add(session)
+    db.flush()
+    access_token = _issue_access_token(session, now)
+    refresh_token = _issue_refresh_token(db, session, now)
+    db.commit()
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+        "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        "user_data": user_payload(user),
+    }

@@ -1,7 +1,11 @@
 """Bounded Elasticsearch HTTP adapter. No caller-controlled DSL, host or index."""
 
+import threading
 from typing import Protocol
 import httpx
+
+_ES_POOL_LOCK = threading.Lock()
+_ES_POOL: dict[tuple, "Elasticsearch"] = {}
 
 MAPPING = {
     "dynamic": "strict",
@@ -57,16 +61,18 @@ class ProjectionPort(Protocol):
 
 
 class Elasticsearch:
-    def __init__(self, settings):
+    def __init__(self, settings, *, pooled: bool = False):
         url = settings.SEARCH_URL.get_secret_value()
         if not url:
             raise SearchUnavailable("Search is not configured")
+        self._pooled = pooled
         self.client = httpx.Client(
             base_url=url.rstrip("/") + "/",
             verify=settings.SERVICE_CA_FILE or True,
             timeout=httpx.Timeout(
                 settings.IO_TIMEOUT_SECONDS, connect=settings.IO_CONNECT_TIMEOUT_SECONDS
             ),
+            limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
             headers={
                 "Authorization": "ApiKey " + settings.SEARCH_API_KEY.get_secret_value()
             }
@@ -76,7 +82,8 @@ class Elasticsearch:
         )
 
     def close(self):
-        self.client.close()
+        if not self._pooled:
+            self.client.close()
 
     def request(self, method, path, *, body=None, params=None, allowed=()):
         try:
@@ -159,3 +166,23 @@ class Elasticsearch:
         return self.request("POST", alias + "/_search", body=body).json()["hits"][
             "hits"
         ]
+
+
+def shared_elasticsearch(settings) -> Elasticsearch:
+    """Return a pooled Elasticsearch client reused across requests."""
+    url = settings.SEARCH_URL.get_secret_value()
+    if not url:
+        raise SearchUnavailable("Search is not configured")
+    key = (
+        url.rstrip("/"),
+        settings.SEARCH_API_KEY.get_secret_value(),
+        settings.SERVICE_CA_FILE or True,
+        settings.IO_TIMEOUT_SECONDS,
+        settings.IO_CONNECT_TIMEOUT_SECONDS,
+    )
+    with _ES_POOL_LOCK:
+        instance = _ES_POOL.get(key)
+        if instance is None or instance.client.is_closed:
+            instance = Elasticsearch(settings, pooled=True)
+            _ES_POOL[key] = instance
+        return instance

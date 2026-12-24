@@ -245,7 +245,50 @@ def snapshot(db, store, choice, *, buyer_id=None, selection=None):
     }
 
 
+def _saved_address_redis_key(user_id) -> str:
+    return f"martsplaza:saved-address:{user_id}"
+
+
+def save_address(user, body):
+    import json
+    import logging
+    from api.v1.utils.config import settings
+
+    data = body.model_dump(mode="json")
+    redis_url = getattr(settings, "REDIS_URL", None)
+    raw_url = redis_url.get_secret_value() if hasattr(redis_url, "get_secret_value") else redis_url
+    if raw_url:
+        try:
+            import redis
+
+            client = redis.Redis.from_url(str(raw_url), socket_connect_timeout=1, socket_timeout=1)
+            client.setex(_saved_address_redis_key(user.id), 365 * 24 * 3600, json.dumps(data))
+            client.close()
+        except Exception as exc:
+            logging.getLogger(__name__).debug("Saved address Redis write skipped: %s", exc)
+    return {"address": data}
+
+
 def saved_address(db, user):
+    import json
+    import logging
+    from api.v1.utils.config import settings
+
+    redis_url = getattr(settings, "REDIS_URL", None)
+    raw_url = redis_url.get_secret_value() if hasattr(redis_url, "get_secret_value") else redis_url
+    if raw_url:
+        try:
+            import redis
+
+            client = redis.Redis.from_url(str(raw_url), socket_connect_timeout=1, socket_timeout=1)
+            raw = client.get(_saved_address_redis_key(user.id))
+            client.close()
+            if raw:
+                addr = json.loads(raw)
+                if isinstance(addr, dict) and addr.get("line") and addr.get("city") and addr.get("state"):
+                    return {"address": addr}
+        except Exception as exc:
+            logging.getLogger(__name__).debug("Saved address Redis read skipped: %s", exc)
     rows = db.scalars(
         select(CheckoutReview)
         .where(CheckoutReview.buyer_id == user.id)

@@ -39,6 +39,16 @@ def read_saved_address(
     return fulfilment.saved_address(db, user)
 
 
+@router.put("/saved-address")
+def write_saved_address(
+    body: fulfilment_schemas.Address,
+    response: Response,
+    user=Depends(current_user),
+):
+    response.headers.update(PRIVATE)
+    return fulfilment.save_address(user, body)
+
+
 @router.get("/stores/{store_id}")
 def store_options(store_id: UUID, response: Response, db: Session = Depends(get_db)):
     response.headers.update(PRIVATE)

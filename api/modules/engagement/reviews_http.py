@@ -54,7 +54,7 @@ def visible_target(db, kind, target_id):
 def listing(
     kind: Target,
     target_id: UUID,
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=500),
     size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
@@ -89,7 +89,7 @@ def listing(
 @router.get("/threads/{review_id}/comments")
 def comments(
     review_id: UUID,
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=500),
     size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):

@@ -7,11 +7,13 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 from api.v1.database.db import get_db
 from api.infrastructure.identity.http import current_user, PRIVATE
+from api.infrastructure.identity.limiting import EndpointRateLimit
 from api.infrastructure.identity.transport import account_credentials
 from api.v1.utils.config import settings
 from . import schemas, service
 
 router = APIRouter(prefix="/api/v1/discovery", tags=["Discovery preferences"])
+discovery_limit = EndpointRateLimit(per_ip=180, per_actor=120, scope="discovery")
 
 
 async def optional_user(request: Request, db: Session = Depends(get_db)):
@@ -94,7 +96,7 @@ def update_merchant_location(
     return result
 
 
-@router.get("/products")
+@router.get("/products", dependencies=[Depends(discovery_limit)])
 def products(
     response: Response,
     mode: Literal["latest", "for_you"] = "latest",

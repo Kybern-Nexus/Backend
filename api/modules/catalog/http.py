@@ -124,15 +124,47 @@ def public_stores(
 def merchant_products(
     page: int = Query(1, ge=1, le=500),
     size: int = Query(20, ge=1, le=100),
+    q: str = Query("", max_length=120),
+    state: str | None = Query(None, pattern=r"^(draft|published|archived)$"),
+    low_stock: bool = Query(False),
     user=Depends(current_user),
     db: Session = Depends(get_db),
 ):
+    from sqlalchemy import exists, or_
+    from .models import CatalogVariant
+
     store = service.owned_store(db, user)
+    stmt = select(CatalogProduct).where(CatalogProduct.store_id == store.id)
+    if state:
+        stmt = stmt.where(CatalogProduct.state == state)
+    term = q.strip()
+    if term:
+        pattern = f"%{term}%"
+        sku_match = exists(
+            select(CatalogVariant.id).where(
+                CatalogVariant.product_id == CatalogProduct.id,
+                CatalogVariant.sku.ilike(pattern),
+            )
+        )
+        stmt = stmt.where(
+            or_(
+                CatalogProduct.name.ilike(pattern),
+                CatalogProduct.category.ilike(pattern),
+                sku_match,
+            )
+        )
+    if low_stock:
+        low_match = exists(
+            select(CatalogVariant.id).where(
+                CatalogVariant.product_id == CatalogProduct.id,
+                CatalogVariant.active.is_(True),
+                (CatalogVariant.on_hand_base - CatalogVariant.reserved_base) < 5,
+            )
+        )
+        stmt = stmt.where(low_match)
     rows = list(
         db.execute(
-            select(CatalogProduct)
-            .where(CatalogProduct.store_id == store.id)
-            .order_by(CatalogProduct.created_at.desc(), CatalogProduct.id)
+            stmt.order_by(CatalogProduct.created_at.desc(), CatalogProduct.id)
             .offset((page - 1) * size)
             .limit(size)
         ).scalars()
@@ -243,7 +275,7 @@ def move(
 @router.get("/merchant/variants/{ident}/movements")
 def history(
     ident: UUID,
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=500),
     size: int = Query(20, ge=1, le=100),
     user=Depends(current_user),
     db: Session = Depends(get_db),
@@ -267,7 +299,7 @@ def history(
 def products(
     response: Response,
     store_id: UUID | None = None,
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=500),
     size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):

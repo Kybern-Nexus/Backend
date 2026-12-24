@@ -71,40 +71,45 @@ def _buyer_shipping_tracking(db, row):
         return []
 
 
-def output(row, *, db=None):
+def output(row, *, db=None, prefetched=None):
     from . import reservations, shipments, receipts, disputes
     from .payment_models import PaymentAttempt, PaymentRecovery
     from api.infrastructure.payluk_checkout_models import PaylukOrderCheckout
 
-    sandbox_claim = db.get(PaylukOrderCheckout, row.id) if db is not None else None
+    if prefetched is not None:
+        sandbox_claim = prefetched["sandbox_claims"].get(row.id)
+        attempts = prefetched["attempts_by_order"].get(row.id, [])
+        recovery_open = row.id in prefetched["recovery_open_orders"]
+    else:
+        sandbox_claim = db.get(PaylukOrderCheckout, row.id) if db is not None else None
+        attempts = (
+            list(
+                db.scalars(
+                    select(PaymentAttempt)
+                    .where(PaymentAttempt.order_id == row.id)
+                    .order_by(PaymentAttempt.created_at.desc(), PaymentAttempt.id.desc())
+                )
+            )
+            if db is not None
+            else []
+        )
+        recovery_open = (
+            bool(
+                db.scalar(
+                    select(PaymentRecovery.attempt_id)
+                    .join(PaymentAttempt)
+                    .where(
+                        PaymentAttempt.order_id == row.id, PaymentRecovery.state == "open"
+                    )
+                    .limit(1)
+                )
+            )
+            if db is not None
+            else False
+        )
 
     tracking = shipments.view(db, row) if db is not None else None
     holds = reservations.order_summary(db, row) if db is not None else []
-    attempts = (
-        list(
-            db.scalars(
-                select(PaymentAttempt)
-                .where(PaymentAttempt.order_id == row.id)
-                .order_by(PaymentAttempt.created_at.desc(), PaymentAttempt.id.desc())
-            )
-        )
-        if db is not None
-        else []
-    )
-    recovery_open = (
-        bool(
-            db.scalar(
-                select(PaymentRecovery.attempt_id)
-                .join(PaymentAttempt)
-                .where(
-                    PaymentAttempt.order_id == row.id, PaymentRecovery.state == "open"
-                )
-                .limit(1)
-            )
-        )
-        if db is not None
-        else False
-    )
     canonical = (
         next(
             (attempt for attempt in attempts if attempt.state == "confirmed"),
@@ -123,6 +128,7 @@ def output(row, *, db=None):
     if db is not None and isinstance(snapshot, dict) and isinstance(snapshot.get("items"), list):
         raw_items = snapshot["items"]
         if any(not item.get("product_image_url") for item in raw_items):
+            prefetched_photos = prefetched.get("product_photos") if prefetched is not None else None
             enriched_items = []
             for item in raw_items:
                 if item.get("product_image_url") or not item.get("product_id"):
@@ -132,9 +138,12 @@ def output(row, *, db=None):
                     product_id = UUID(str(item["product_id"]))
                 except (ValueError, TypeError):
                     product_id = None
-                product = db.get(CatalogProduct, product_id) if product_id else None
-                photos = trusted_gallery(db, product) if product else []
-                photo_url = photos[0]["url"] if photos else None
+                if prefetched_photos is not None and product_id in prefetched_photos:
+                    photo_url = prefetched_photos[product_id]
+                else:
+                    product = db.get(CatalogProduct, product_id) if product_id else None
+                    photos = trusted_gallery(db, product) if product else []
+                    photo_url = photos[0]["url"] if photos else None
                 enriched_items.append({**item, "product_image_url": photo_url})
             snapshot = {**snapshot, "items": enriched_items}
 
@@ -372,6 +381,73 @@ def cancel(db, ident, order_id):
     return output(row, db=db)
 
 
+def outputs(rows, *, db):
+    """Batch-prefetch per-order payment, recovery, and thumbnail data for listings."""
+    if not rows:
+        return []
+    from collections import defaultdict
+    from .payment_models import PaymentAttempt, PaymentRecovery
+    from api.infrastructure.payluk_checkout_models import PaylukOrderCheckout
+    from api.modules.catalog.models import CatalogProduct
+    from api.modules.media.service import trusted_gallery
+
+    order_ids = [row.id for row in rows]
+    sandbox_claims = {
+        c.order_id: c
+        for c in db.scalars(
+            select(PaylukOrderCheckout).where(PaylukOrderCheckout.order_id.in_(order_ids))
+        )
+    }
+    attempts_by_order: dict = defaultdict(list)
+    for attempt in db.scalars(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.order_id.in_(order_ids))
+        .order_by(PaymentAttempt.created_at.desc(), PaymentAttempt.id.desc())
+    ):
+        attempts_by_order[attempt.order_id].append(attempt)
+
+    recovery_open_orders = set(
+        db.scalars(
+            select(PaymentAttempt.order_id)
+            .join(PaymentRecovery, PaymentRecovery.attempt_id == PaymentAttempt.id)
+            .where(
+                PaymentAttempt.order_id.in_(order_ids),
+                PaymentRecovery.state == "open",
+            )
+            .distinct()
+        )
+    )
+
+    missing_product_ids: set[UUID] = set()
+    for row in rows:
+        snap = row.snapshot
+        if isinstance(snap, dict) and isinstance(snap.get("items"), list):
+            for item in snap["items"]:
+                if not item.get("product_image_url") and item.get("product_id"):
+                    try:
+                        missing_product_ids.add(UUID(str(item["product_id"])))
+                    except (ValueError, TypeError):
+                        continue
+
+    product_photos: dict[UUID, str | None] = {}
+    if missing_product_ids:
+        for prod in db.scalars(
+            select(CatalogProduct).where(CatalogProduct.id.in_(missing_product_ids))
+        ):
+            photos = trusted_gallery(db, prod)
+            product_photos[prod.id] = photos[0]["url"] if photos else None
+        for pid in missing_product_ids:
+            product_photos.setdefault(pid, None)
+
+    prefetched = {
+        "sandbox_claims": sandbox_claims,
+        "attempts_by_order": attempts_by_order,
+        "recovery_open_orders": recovery_open_orders,
+        "product_photos": product_photos,
+    }
+    return [output(row, db=db, prefetched=prefetched) for row in rows]
+
+
 def listing(db, ident, *, page=1, state="all", query=""):
     checkout.buyer(db, ident)
     effective = case(
@@ -403,15 +479,17 @@ def listing(db, ident, *, page=1, state="all", query=""):
     count = db.scalar(
         select(func.count()).select_from(CheckoutOrder).where(*predicates)
     )
-    rows = db.scalars(
-        select(CheckoutOrder)
-        .where(*predicates)
-        .order_by(CheckoutOrder.created_at.desc(), CheckoutOrder.id.desc())
-        .offset((page - 1) * 20)
-        .limit(20)
+    rows = list(
+        db.scalars(
+            select(CheckoutOrder)
+            .where(*predicates)
+            .order_by(CheckoutOrder.created_at.desc(), CheckoutOrder.id.desc())
+            .offset((page - 1) * 20)
+            .limit(20)
+        )
     )
     return {
-        "items": [output(row, db=db) for row in rows],
+        "items": outputs(rows, db=db),
         "total": count,
         "page": page,
         "page_size": 20,

@@ -3,10 +3,56 @@
 import asyncio
 import hashlib
 import json
+import logging
 import re
+import time
 from datetime import timedelta
 from uuid import uuid4, uuid5
 from zoneinfo import ZoneInfo
+
+logger = logging.getLogger(__name__)
+
+_SHIPBUBBLE_MEM_CACHE: dict[str, tuple[float, object]] = {}
+_CATEGORIES_TTL_SECONDS = 6 * 3600
+_ORIGIN_TTL_SECONDS = 24 * 3600
+
+
+def _cache_get(config, key: str):
+    now = time.monotonic()
+    entry = _SHIPBUBBLE_MEM_CACHE.get(key)
+    if entry and entry[0] > now:
+        return entry[1]
+    redis_url = getattr(config, "REDIS_URL", None)
+    raw_url = redis_url.get_secret_value() if hasattr(redis_url, "get_secret_value") else redis_url
+    if raw_url:
+        try:
+            import redis
+
+            client = redis.Redis.from_url(str(raw_url), socket_connect_timeout=1, socket_timeout=1)
+            raw = client.get(key)
+            client.close()
+            if raw:
+                val = json.loads(raw)
+                _SHIPBUBBLE_MEM_CACHE[key] = (now + 300, val)
+                return val
+        except Exception as exc:
+            logger.debug("Shipbubble cache read skipped: %s", exc)
+    return None
+
+
+def _cache_set(config, key: str, value, ttl: int) -> None:
+    _SHIPBUBBLE_MEM_CACHE[key] = (time.monotonic() + ttl, value)
+    redis_url = getattr(config, "REDIS_URL", None)
+    raw_url = redis_url.get_secret_value() if hasattr(redis_url, "get_secret_value") else redis_url
+    if raw_url:
+        try:
+            import redis
+
+            client = redis.Redis.from_url(str(raw_url), socket_connect_timeout=1, socket_timeout=1)
+            client.setex(key, ttl, json.dumps(value))
+            client.close()
+        except Exception as exc:
+            logger.debug("Shipbubble cache write skipped: %s", exc)
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -255,17 +301,32 @@ async def rates(factory, actor, body, config, *, adapter=None):
         db.add(row)
         ident = row.id
     api = adapter or service.adapter_for(config)
+    use_cache = adapter is None
+    scope_key = service.scope(config)
     state, response = "unknown", None
     try:
-        cats = await call(factory, config, api.categories)
+        cat_cache_key = f"shipbubble:categories:{scope_key}"
+        cats = _cache_get(config, cat_cache_key) if use_cache else None
+        if cats is None:
+            cats = await call(factory, config, api.categories)
+            if use_cache and isinstance(cats, list) and cats:
+                _cache_set(config, cat_cache_key, cats, _CATEGORIES_TTL_SECONDS)
         supported = {c["id"] for c in cats}
         if any(p["category_id"] not in supported for p in frozen["parcels"]):
             service.reject(
                 "The merchant needs to update an unsupported shipping category", 422
             )
-        origin = await validate_address_resilient(
-            factory, config, api, frozen["origin"], origin_email
-        )
+        origin_digest = hashlib.sha256(
+            service.encoded({"origin": frozen["origin"], "email": origin_email}).encode()
+        ).hexdigest()
+        origin_cache_key = f"shipbubble:origin:{scope_key}:{origin_digest}"
+        origin = _cache_get(config, origin_cache_key) if use_cache else None
+        if origin is None:
+            origin = await validate_address_resilient(
+                factory, config, api, frozen["origin"], origin_email
+            )
+            if use_cache and address_matches(origin, frozen["origin"], config):
+                _cache_set(config, origin_cache_key, origin, _ORIGIN_TTL_SECONDS)
         destination = await validate_address_resilient(
             factory, config, api, command["address"], destination_email
         )

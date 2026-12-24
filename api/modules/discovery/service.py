@@ -12,7 +12,13 @@ from api.infrastructure.jobs.models import utcnow
 from api.modules.catalog import service as catalog
 from api.modules.catalog.models import CatalogProduct
 from api.modules.commerce.fulfilment_schemas import State
-from api.modules.search.adapter import Elasticsearch, SearchUnavailable
+from api.modules.search.adapter import (
+    Elasticsearch,
+    SearchUnavailable,
+    shared_elasticsearch,
+)
+
+_DEFAULT_ES = Elasticsearch
 from api.modules.search.pipeline import alias
 from api.modules.search.models import SearchState
 from api.v1.app.store.models.store_model import Store
@@ -514,7 +520,11 @@ def search(db, base, scope, q, category, store_id, weights, page, size):
             }
     adapter = None
     try:
-        adapter = Elasticsearch(settings)
+        adapter = (
+            shared_elasticsearch(settings)
+            if Elasticsearch is _DEFAULT_ES
+            else Elasticsearch(settings)
+        )
         hits = adapter.request(
             "POST",
             alias() + "/_search",

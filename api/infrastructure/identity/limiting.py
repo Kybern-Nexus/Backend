@@ -71,3 +71,47 @@ class BrowserRateLimit:
                     "Cache-Control": "no-store, private",
                 },
             )
+
+
+class EndpointRateLimit:
+    """Atomic Redis per-IP / per-actor rate limit for high-cost public & chat routes."""
+
+    def __init__(self, *, per_ip: int = 120, per_actor: int = 60, scope: str = "api"):
+        self.per_ip = per_ip
+        self.per_actor = per_actor
+        self.scope = scope
+
+    async def __call__(self, request: Request):
+        from api.v1.app.cart.managers.cart_manager import response
+
+        route = getattr(request.scope.get("route"), "path", self.scope)
+        peer = request.client.host if request.client else "unknown"
+        auth = request.headers.get("authorization") or request.cookies.get(
+            getattr(settings, "ACCESS_COOKIE_NAME", "access_token"), ""
+        )
+        actor = auth[:128] if auth else f"peer:{peer}"
+
+        def opaque(value: str) -> str:
+            return hmac.new(
+                settings.SECRET_KEY.get_secret_value().encode(),
+                value.encode(),
+                hashlib.sha256,
+            ).hexdigest()
+
+        keys = [
+            f"api-rate:{{martsplaza-{self.scope}}}:ip:{opaque(peer + route)}",
+            f"api-rate:{{martsplaza-{self.scope}}}:actor:{opaque(actor + route)}",
+        ]
+        try:
+            wait = await response.eval(SCRIPT, 2, *keys, self.per_ip, self.per_actor)
+        except (RedisError, RuntimeError, AttributeError):
+            return
+        if wait:
+            raise HTTPException(
+                429,
+                "Too many requests. Please slow down and try again shortly.",
+                headers={
+                    "Retry-After": str(wait),
+                    "Cache-Control": "no-store, private",
+                },
+            )
