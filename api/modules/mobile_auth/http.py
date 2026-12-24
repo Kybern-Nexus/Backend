@@ -422,25 +422,12 @@ async def mobile_google_login(
         if not user.photo_url and profile.get("picture"):
             user.photo_url = str(profile["picture"])[:500]
 
-    now = utcnow()
-    session = MobileSession(
-        id=uuid4(),
-        user_id=user.id,
+    platform = body.platform if body.platform in {"ios", "android", "unknown"} else "unknown"
+    result = create_session(
+        db,
+        user,
         device_id=(body.device_id or "mobile")[:128],
-        platform=(body.platform or "unknown")[:32],
-        version=1,
-        created_at=now,
-        expires_at=now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        platform=platform,
     )
-    db.add(session)
-    db.flush()
-    access_token = _issue_access_token(session, now)
-    refresh_token = _issue_refresh_token(db, session, now)
     db.commit()
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "token_type": "bearer",
-        "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        "user_data": user_payload(user),
-    }
+    return result
