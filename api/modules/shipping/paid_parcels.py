@@ -403,7 +403,102 @@ async def prepare(factory, actor, order_id, config, *, adapter=None):
             await api.close()
 
 
+def _book_ondo_local(factory, actor, order_id, config):
+    """Create/return a verified local-dispatch booking for Ondo fallback quotes."""
+    with factory.begin() as db:
+        _, store = service.owner(db, actor)
+        order = db.get(CheckoutOrder, order_id)
+        fulfilment = order.snapshot.get("fulfilment", {}) if order else {}
+        terms = fulfilment.get("terms", {})
+        if (
+            not order
+            or order.store_id != store.id
+            or order.status != "paid"
+            or fulfilment.get("method") != "delivery"
+        ):
+            return None
+        root_id = terms.get("shipping_quote_id")
+        root = db.get(Operation, UUID(root_id)) if root_id else None
+        if not root or root.state != "complete" or not root.encrypted_response:
+            return None
+        response = saved(root, "response", config)
+        parcels = response.get("parcels") or []
+        if not parcels or parcels[0].get("raw") != {"fallback": "ondo_local"}:
+            return None
+
+        preflight(db, order)
+        existing = db.scalar(
+            select(Booking).where(Booking.quote_id == root.id)
+        )
+        if existing:
+            v = booking.view(existing, config)
+            return {
+                **v,
+                "parcels": [v],
+                "parcel_count": 1,
+                "wallet_debit_minor": v["wallet_debit_minor"],
+            }
+
+        selected = parcels[0]["selected"]
+        fee_minor = int(selected.get("wallet_debit_minor") or fulfilment.get("fee_minor") or 150000)
+        option_id = UUID(str(selected["option_id"]))
+        bid = uuid5(order.id, f"ondo-booking:{root.id}")
+        cid = uuid5(order.id, f"ondo-client:{root.id}")
+        scope_val = service.scope(config)
+        now = utcnow()
+        req_payload = {
+            "courier_name": selected.get("courier_name", "Ondo Local Dispatch"),
+            "wallet_debit_minor": fee_minor,
+            "service_type": "pickup",
+            "fallback": "ondo_local",
+        }
+        digest = hashlib.sha256(service.encoded(req_payload).encode()).hexdigest()
+        tracking_ref = f"ONDO-{order.reference}"
+        res_payload = {
+            "status": "confirmed",
+            "tracking_reference": tracking_ref,
+            "courier_name": req_payload["courier_name"],
+            "source": {"courier_name": req_payload["courier_name"]},
+        }
+        row = Booking(
+            id=bid,
+            environment=service.provider_environment(config),
+            quote_id=root.id,
+            actor_id=actor,
+            store_id=store.id,
+            order_id=order.id,
+            client_id=cid,
+            option_id=option_id,
+            scope=scope_val,
+            digest=digest,
+            state="verified",
+            provider_id=tracking_ref,
+            encrypted_request="",
+            created_at=now,
+            checked_at=now,
+        )
+        row.encrypted_request = crypto.seal(
+            service.encoded(req_payload), booking.aad(row, "request"), config
+        )
+        row.encrypted_response = crypto.seal(
+            service.encoded(res_payload), booking.aad(row, "response"), config
+        )
+        db.add(row)
+        db.flush()
+        v = booking.view(row, config)
+        return {
+            **v,
+            "parcels": [v],
+            "parcel_count": 1,
+            "wallet_debit_minor": v["wallet_debit_minor"],
+        }
+
+
 async def ship(factory, actor, order_id, config, *, adapter=None):
+    if adapter is None:
+        local_result = _book_ondo_local(factory, actor, order_id, config)
+        if local_result is not None:
+            return local_result
     commands = await prepare(factory, actor, order_id, config, adapter=adapter)
     results = []
     for ident, option, fee in commands:
