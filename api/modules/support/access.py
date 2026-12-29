@@ -43,6 +43,7 @@ PERMISSIONS = frozenset(
         "shipping.operate",
         "analytics.read",
         "audit.read",
+        "announcements.send",
     }
 )
 

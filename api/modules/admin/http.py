@@ -1660,3 +1660,8 @@ async def reconcile_release_case(
     db.commit()
     response.headers.update(PRIVATE)
     return result
+
+
+from .controls_http import router as _controls_router  # noqa: E402
+
+router.include_router(_controls_router)

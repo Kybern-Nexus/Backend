@@ -273,17 +273,26 @@ def delete_own_account(
         )
         .count()
     )
-    open_disputes = (
-        db.query(DisputeCase.id)
-        .join(CheckoutOrder, CheckoutOrder.id == DisputeCase.order_id)
-        .filter(
-            or_(
-                CheckoutOrder.buyer_id == user.id,
-                CheckoutOrder.store_id.in_(store_ids) if store_ids else False,
-            ),
-            DisputeCase.closed_at.is_(None),
+    now = utcnow()
+    from api.modules.commerce import disputes as commerce_disputes
+
+    user_disputes = list(
+        db.scalars(
+            select(DisputeCase)
+            .join(CheckoutOrder, CheckoutOrder.id == DisputeCase.order_id)
+            .filter(
+                or_(
+                    CheckoutOrder.buyer_id == user.id,
+                    CheckoutOrder.store_id.in_(store_ids) if store_ids else False,
+                )
+            )
         )
-        .count()
+    )
+    open_disputes = sum(
+        1
+        for case in user_disputes
+        if commerce_disputes.state(db, case, now)
+        not in {"resolved", "closed", "resolution_agreed"}
     )
     pending_holds = (
         db.query(FinanceCase.id)
