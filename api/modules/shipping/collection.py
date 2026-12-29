@@ -29,12 +29,10 @@ def bound(db, order, planned, config):
     from .paid_parcels import saved
 
     request, response = saved(root, "request", config), saved(root, "response", config)
-    expected = {
-        ident
-        for ident, _ in paid_scope.parcels(
-            db, order, request["packing"], response, planned
-        )
-    }
+    raw_parcels = response.get("parcels") or []
+    is_ondo_local = bool(
+        raw_parcels and raw_parcels[0].get("raw") == {"fallback": "ondo_local"}
+    )
     rows = list(
         db.scalars(
             select(ShippingBooking)
@@ -42,6 +40,26 @@ def bound(db, order, planned, config):
             .order_by(ShippingBooking.created_at, ShippingBooking.id)
         )
     )
+    from api.v1.app.store.models.store_model import Store
+
+    store = db.get(Store, order.store_id)
+    if not store or any(row.actor_id != store.owner_id for row in rows):
+        raise ValueError("Parcel owner changed")
+    if is_ondo_local:
+        if any(
+            row.store_id != order.store_id
+            or row.scope != scope
+            or row.quote_id != root.id
+            for row in rows
+        ):
+            raise ValueError("Parcel scope changed")
+        return rows, 1
+    expected = {
+        ident
+        for ident, _ in paid_scope.parcels(
+            db, order, request["packing"], response, planned
+        )
+    }
     if any(
         row.store_id != order.store_id
         or row.scope != scope
@@ -49,12 +67,6 @@ def bound(db, order, planned, config):
         for row in rows
     ):
         raise ValueError("Parcel scope changed")
-    # The booking actor must be the original store owner, not an arbitrary user.
-    from api.v1.app.store.models.store_model import Store
-
-    store = db.get(Store, order.store_id)
-    if not store or any(row.actor_id != store.owner_id for row in rows):
-        raise ValueError("Parcel owner changed")
     for row in rows:
         op = db.get(ShippingOperation, row.quote_id)
         source = saved(op, "request", config) if op else {}
