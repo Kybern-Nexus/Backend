@@ -129,6 +129,7 @@ async def _process_event(factory, event_id, *, adapter=None, now=None):
         row.state, row.updated_at = "running", now
         recovery(db, row, row.lease_until, event_type)
         ident, title, body = row.id, data[1], data[2]
+        target_user_id = row.user_id
         href = data[3].get(row.user_id) if len(data) > 3 and isinstance(data[3], dict) else None
         subscription_id = subscription.id if subscription else None
     try:
@@ -173,7 +174,36 @@ async def _process_event(factory, event_id, *, adapter=None, now=None):
             recovery(db, row, row.available_at, event_type)
         else:
             row.state = "failed" if outcome == "retry" else outcome
-        return row.state
+        final_state = row.state
+    if not is_push and adapter is None and final_state == "accepted":
+        try:
+            from .mobile_push import send_expo_push
+
+            push_data: dict[str, str] = {}
+            if isinstance(href, str) and href:
+                if "/seller/orders/" in href:
+                    push_data = {
+                        "order_id": href.rstrip("/").split("/")[-1],
+                        "role": "seller",
+                    }
+                elif "/orders/" in href:
+                    push_data = {
+                        "order_id": href.rstrip("/").split("/")[-1],
+                        "role": "buyer",
+                    }
+                elif "/seller/proceeds" in href or "/seller/payouts" in href:
+                    push_data = {"screen": "proceeds", "role": "seller"}
+            with factory() as push_db:
+                send_expo_push(
+                    push_db,
+                    target_user_id,
+                    title=str(title)[:120],
+                    body=str(body)[:220],
+                    data=push_data,
+                )
+        except Exception:
+            return final_state
+    return final_state
 
 
 async def process_event(factory, event_id, *, adapter=None, now=None):
