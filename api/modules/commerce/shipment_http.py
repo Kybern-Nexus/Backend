@@ -101,6 +101,9 @@ def dispatch(
         if previous else collection.confirm(db, order, fulfilment_scope.plan(db, order), body, settings)
     )
     shipments.advance(db, user, order_id, command)
+    from . import receipts
+
+    receipts.ensure_ondo_local_evidence(db, order_id)
     result = shipments.merchant_read(db, user, order_id)
     db.commit()
     response.headers.update(PRIVATE)

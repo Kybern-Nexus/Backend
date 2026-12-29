@@ -63,6 +63,69 @@ def handover(db, order_id):
     )
 
 
+def ensure_ondo_local_evidence(db, order_id):
+    """For dispatched Ondo Local Dispatch orders, allow buyer receipt confirmation."""
+    from uuid import uuid5
+    from .order_models import CheckoutOrder
+    from .shipment_models import OrderFulfilment
+    from .shipment_lifecycle import FulfilmentControl, digest
+    from . import fulfilment_scope
+    from api.modules.shipping.models import ShippingBooking
+
+    existing = db.scalar(
+        select(LifecycleEvent).where(
+            LifecycleEvent.order_id == order_id,
+            LifecycleEvent.kind == "carrier_delivered",
+        )
+    )
+    if existing is not None:
+        return existing
+    physical = db.get(OrderFulfilment, order_id)
+    if not physical or physical.state != "dispatched":
+        return None
+    local_booking = db.scalar(
+        select(ShippingBooking).where(
+            ShippingBooking.order_id == order_id,
+            ShippingBooking.state == "verified",
+            ShippingBooking.provider_id.like("ONDO-%"),
+        )
+    )
+    if local_booking is None:
+        return None
+    order = db.get(CheckoutOrder, order_id)
+    if not order or order.status != "paid":
+        return None
+    planned = fulfilment_scope.plan(db, order)
+    control = db.get(FulfilmentControl, order.id)
+    if control is None:
+        control = FulfilmentControl(order_id=order.id, revision=0, failed_attempts=0)
+        db.add(control)
+    control.revision += 1
+    facts = {
+        "item_ids": list(planned["item_quantities"]),
+        "item_quantities": planned["item_quantities"],
+        "scope_version": planned["scope_version"],
+        "receipt_confirmed": False,
+        "funds_released": False,
+        "source": "ondo_local_dispatch",
+        "booking_id": str(local_booking.id),
+        "carrier": "Ondo Local Dispatch",
+        "tracking_reference": local_booking.provider_id or "",
+    }
+    event = LifecycleEvent(
+        order_id=order.id,
+        client_id=uuid5(order.id, "ondo-local-delivery-ready"),
+        sequence=control.revision,
+        kind="carrier_delivered",
+        fingerprint=digest(facts),
+        data=facts,
+        occurred_at=utcnow(),
+    )
+    db.add(event)
+    db.flush()
+    return event
+
+
 def receipt_evidence(db, order_id):
     """Code-verified handover or canonical courier delivery permits buyer review.
 
@@ -70,16 +133,17 @@ def receipt_evidence(db, order_id):
     The existing receipt foreign key references this immutable lifecycle evidence.
     """
     proof = handover(db, order_id)
-    return (
-        proof
-        if proof is not None
-        else db.scalar(
-            select(LifecycleEvent).where(
-                LifecycleEvent.order_id == order_id,
-                LifecycleEvent.kind == "carrier_delivered",
-            )
+    if proof is not None:
+        return proof
+    delivered = db.scalar(
+        select(LifecycleEvent).where(
+            LifecycleEvent.order_id == order_id,
+            LifecycleEvent.kind == "carrier_delivered",
         )
     )
+    if delivered is not None:
+        return delivered
+    return ensure_ondo_local_evidence(db, order_id)
 
 
 def uses_provider_release_request(db, order_id):
