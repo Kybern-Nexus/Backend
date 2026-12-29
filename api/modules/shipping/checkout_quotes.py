@@ -240,6 +240,30 @@ def address_matches(raw, submitted, config):
     )
 
 
+def _is_intra_ondo(origin_addr: dict, dest_addr: dict) -> tuple[bool, bool]:
+    orig_state = str(origin_addr.get("state") or "").strip().casefold()
+    dest_state = str(dest_addr.get("state") or "").strip().casefold()
+    if orig_state != "ondo" or dest_state != "ondo":
+        return False, False
+    orig_city = str(origin_addr.get("city") or "").strip().casefold()
+    dest_city = str(dest_addr.get("city") or "").strip().casefold()
+    return True, ("akure" in orig_city and "akure" in dest_city)
+
+
+def _ondo_fallback_option(ident, index: int, within_akure: bool) -> dict:
+    fee_minor = 150000 if within_akure else 250000
+    return {
+        "option_id": str(uuid5(ident, f"ondo-local-{index}")),
+        "courier_name": "Ondo Local Dispatch",
+        "service_type": "pickup",
+        "customer_rate_minor": fee_minor,
+        "wallet_debit_minor": fee_minor,
+        "currency": "NGN",
+        "delivery_estimate": "Same day – 24 hours" if within_akure else "1 – 2 days",
+        "pickup_estimate": "Within 24 hours",
+    }
+
+
 async def rates(factory, actor, body, config, *, adapter=None):
     service.configure(config)
     with factory.begin() as db:
@@ -304,42 +328,76 @@ async def rates(factory, actor, body, config, *, adapter=None):
     api = adapter or service.adapter_for(config)
     use_cache = adapter is None
     scope_key = service.scope(config)
+    intra_ondo, within_akure = _is_intra_ondo(frozen["origin"], command["address"])
+    allow_ondo_fallback = (
+        use_cache
+        and intra_ondo
+        and getattr(config, "ONDO_LOCAL_FALLBACK_ENABLED", True)
+    )
     state, response = "unknown", None
     try:
-        cat_cache_key = f"shipbubble:categories:{scope_key}"
-        cats = _cache_get(config, cat_cache_key) if use_cache else None
-        if cats is None:
-            cats = await call(factory, config, api.categories)
-            if use_cache and isinstance(cats, list) and cats:
-                _cache_set(config, cat_cache_key, cats, _CATEGORIES_TTL_SECONDS)
-        supported = {c["id"] for c in cats}
-        if any(p["category_id"] not in supported for p in frozen["parcels"]):
-            service.reject(
-                "The merchant needs to update an unsupported shipping category", 422
-            )
-        origin_digest = hashlib.sha256(
-            service.encoded({"origin": frozen["origin"], "email": origin_email}).encode()
-        ).hexdigest()
-        origin_cache_key = f"shipbubble:origin:{scope_key}:{origin_digest}"
-        origin = _cache_get(config, origin_cache_key) if use_cache else None
-        if origin is None:
-            origin = await validate_address_resilient(
-                factory, config, api, frozen["origin"], origin_email
-            )
-            if use_cache and address_matches(origin, frozen["origin"], config):
-                _cache_set(config, origin_cache_key, origin, _ORIGIN_TTL_SECONDS)
-        destination = await validate_address_resilient(
-            factory, config, api, command["address"], destination_email
-        )
-        for raw, submitted in (
-            (origin, frozen["origin"]),
-            (destination, command["address"]),
-        ):
-            if not address_matches(raw, submitted, config):
+        origin = None
+        destination = None
+        skip_provider_rates = False
+        try:
+            cat_cache_key = f"shipbubble:categories:{scope_key}"
+            cats = _cache_get(config, cat_cache_key) if use_cache else None
+            if cats is None:
+                cats = await call(factory, config, api.categories)
+                if use_cache and isinstance(cats, list) and cats:
+                    _cache_set(config, cat_cache_key, cats, _CATEGORIES_TTL_SECONDS)
+            supported = {c["id"] for c in cats}
+            if any(p["category_id"] not in supported for p in frozen["parcels"]):
                 service.reject(
-                    "The validated delivery location does not match the supplied state or coverage. Check the address before checkout",
-                    422,
+                    "The merchant needs to update an unsupported shipping category", 422
                 )
+            origin_digest = hashlib.sha256(
+                service.encoded({"origin": frozen["origin"], "email": origin_email}).encode()
+            ).hexdigest()
+            origin_cache_key = f"shipbubble:origin:{scope_key}:{origin_digest}"
+            origin = _cache_get(config, origin_cache_key) if use_cache else None
+            if origin is None:
+                origin = await validate_address_resilient(
+                    factory, config, api, frozen["origin"], origin_email
+                )
+                if use_cache and address_matches(origin, frozen["origin"], config):
+                    _cache_set(config, origin_cache_key, origin, _ORIGIN_TTL_SECONDS)
+            destination = await validate_address_resilient(
+                factory, config, api, command["address"], destination_email
+            )
+            for raw, submitted in (
+                (origin, frozen["origin"]),
+                (destination, command["address"]),
+            ):
+                if not address_matches(raw, submitted, config):
+                    service.reject(
+                        "The validated delivery location does not match the supplied state or coverage. Check the address before checkout",
+                        422,
+                    )
+        except Exception as prep_exc:
+            if allow_ondo_fallback and not (
+                isinstance(prep_exc, HTTPException) and prep_exc.status_code == 429
+            ):
+                logger.warning(
+                    "shipping.ondo_fallback.prep exc=%s: %s",
+                    type(prep_exc).__name__,
+                    prep_exc,
+                )
+                origin = {
+                    "provider_reference": 0,
+                    "city": frozen["origin"].get("city", "Akure"),
+                    "state": "Ondo",
+                    "country": "NG",
+                }
+                destination = {
+                    "provider_reference": 0,
+                    "city": command["address"].get("city", "Akure"),
+                    "state": "Ondo",
+                    "country": "NG",
+                }
+                skip_provider_rates = True
+            else:
+                raise
         pickup = (
             utcnow().astimezone(ZoneInfo(config.SHIPPING_TIMEZONE)).date()
             + timedelta(days=1)
@@ -356,58 +414,58 @@ async def rates(factory, actor, body, config, *, adapter=None):
                 "pickup_date": pickup,
                 "service_type": "pickup",
             }
-            rate_key = None
-            raw = None
-            if use_cache:
-                total_wt = sum(
-                    float(item.get("unit_weight") or 0) * float(item.get("quantity") or 1)
-                    for item in (parcel.get("package_items") or [])
-                )
-                rate_digest = hashlib.sha256(
-                    service.encoded(
-                        {
-                            "origin_reference": origin["provider_reference"],
-                            "destination_reference": destination["provider_reference"],
-                            "category_id": parcel["category_id"],
-                            "dimensions_cm": parcel["dimensions_cm"],
-                            "weight_tier": round(total_wt * 2) / 2,
-                            "pickup_date": pickup,
-                        }
-                    ).encode()
-                ).hexdigest()
-                rate_key = f"shipbubble:rates:{scope_key}:{rate_digest}"
-                raw = _cache_get(config, rate_key)
-            if raw is None:
-                raw = await call(
-                    factory, config, lambda request=request: api.rates(request)
-                )
-                if use_cache and rate_key and isinstance(raw, dict):
-                    _cache_set(config, rate_key, raw, _RATES_TTL_SECONDS)
-            public, _ = service.normalize_rates(raw, uuid5(ident, str(i)), "pickup")
-            if not public["options"] and use_cache and getattr(
-                config, "ONDO_LOCAL_FALLBACK_ENABLED", True
-            ):
-                orig_state = str(frozen["origin"].get("state") or "").strip().casefold()
-                dest_state = str(command["address"].get("state") or "").strip().casefold()
-                if orig_state == "ondo" and dest_state == "ondo":
-                    orig_city = str(frozen["origin"].get("city") or "").strip().casefold()
-                    dest_city = str(command["address"].get("city") or "").strip().casefold()
-                    within_akure = "akure" in orig_city and "akure" in dest_city
-                    fee_minor = 150000 if within_akure else 250000
-                    public["options"] = [
-                        {
-                            "option_id": str(uuid5(ident, f"ondo-local-{i}")),
-                            "courier_name": "Ondo Local Dispatch",
-                            "service_type": "pickup",
-                            "customer_rate_minor": fee_minor,
-                            "wallet_debit_minor": fee_minor,
-                            "currency": "NGN",
-                            "delivery_estimate": "Same day – 24 hours"
-                            if within_akure
-                            else "1 – 2 days",
-                            "pickup_estimate": "Within 24 hours",
-                        }
-                    ]
+            if skip_provider_rates:
+                raw = {"fallback": "ondo_local"}
+                public = {"options": [_ondo_fallback_option(ident, i, within_akure)]}
+            else:
+                rate_key = None
+                raw = None
+                if use_cache:
+                    total_wt = sum(
+                        float(item.get("unit_weight") or 0)
+                        * float(item.get("quantity") or 1)
+                        for item in (parcel.get("package_items") or [])
+                    )
+                    rate_digest = hashlib.sha256(
+                        service.encoded(
+                            {
+                                "origin_reference": origin["provider_reference"],
+                                "destination_reference": destination["provider_reference"],
+                                "category_id": parcel["category_id"],
+                                "dimensions_cm": parcel["dimensions_cm"],
+                                "weight_tier": round(total_wt * 2) / 2,
+                                "pickup_date": pickup,
+                            }
+                        ).encode()
+                    ).hexdigest()
+                    rate_key = f"shipbubble:rates:{scope_key}:{rate_digest}"
+                    raw = _cache_get(config, rate_key)
+                if raw is None:
+                    try:
+                        raw = await call(
+                            factory, config, lambda request=request: api.rates(request)
+                        )
+                        if use_cache and rate_key and isinstance(raw, dict):
+                            _cache_set(config, rate_key, raw, _RATES_TTL_SECONDS)
+                    except Exception as rate_exc:
+                        if allow_ondo_fallback:
+                            logger.warning(
+                                "shipping.ondo_fallback.rates exc=%s: %s",
+                                type(rate_exc).__name__,
+                                rate_exc,
+                            )
+                            raw = {"fallback": "ondo_local"}
+                            public = {
+                                "options": [_ondo_fallback_option(ident, i, within_akure)]
+                            }
+                        else:
+                            raise
+                if raw != {"fallback": "ondo_local"}:
+                    public, _ = service.normalize_rates(
+                        raw, uuid5(ident, str(i)), "pickup"
+                    )
+                    if not public["options"] and allow_ondo_fallback:
+                        public["options"] = [_ondo_fallback_option(ident, i, within_akure)]
             selected, index = select_rate(public["options"], config)
             parcels.append(
                 {
@@ -466,7 +524,8 @@ async def rates(factory, actor, body, config, *, adapter=None):
         raise
     except (ValueError, TypeError, KeyError):
         state = "review"
-    except Exception:  # noqa: BLE001 -- persist ambiguous upstream outcomes
+    except Exception as exc:  # noqa: BLE001 -- persist ambiguous upstream outcomes
+        logger.warning("shipping.quote.unknown exc=%s: %s", type(exc).__name__, exc)
         state = "unknown"
     finally:
         if adapter is None:
