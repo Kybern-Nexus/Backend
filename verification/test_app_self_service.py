@@ -86,7 +86,7 @@ def _browser_client(factory, user_id):
     app.dependency_overrides[get_db] = dep
     now = utcnow()
     with factory.begin() as db:
-        pair = sessions.issue(db, db.get(User, user_id), settings, now=now)
+        pair = sessions.create(db, db.get(User, user_id), settings, now=now)
     client = TestClient(app)
     names = sessions.cookie_names(settings)
     client.cookies.set(names["access"], pair.access)
@@ -110,7 +110,7 @@ def test_waitlist_webhook_sync_hmac_and_rejection(isolated_db, monkeypatch):
 
     payload = {
         "id": str(uuid4()),
-        "email": f"waitlist.{uuid4().hex[:8]}@example.test",
+        "email": f"waitlist.{uuid4().hex[:8]}@example.com",
         "role": "seller",
         "createdAt": (utcnow() - timedelta(minutes=5)).isoformat(),
     }
@@ -188,7 +188,8 @@ def test_staff_work_auto_created_on_finance_case(isolated_db):
                 id=review_id,
                 buyer_id=buyer_id,
                 store_id=store_id,
-                fingerprint=uuid4().hex,
+                client_id=uuid4(),
+                request={},
                 snapshot={},
                 created_at=now,
                 expires_at=now + timedelta(hours=1),
@@ -434,7 +435,8 @@ def test_automated_clean_account_deletion_and_obligation_block(isolated_db):
                 id=review_id,
                 buyer_id=uid,
                 store_id=store_id,
-                fingerprint=uuid4().hex,
+                client_id=uuid4(),
+                request={},
                 snapshot={},
                 created_at=now,
                 expires_at=now + timedelta(hours=1),

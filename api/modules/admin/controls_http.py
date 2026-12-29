@@ -130,6 +130,7 @@ def reset_staff_mfa(
     if not grant or grant.state == "revoked":
         access.reject()
     now = utcnow()
+    grant.state = "invited"
     grant.secret_ciphertext = None
     grant.pending_ciphertext = None
     grant.pending_until = None
@@ -602,13 +603,7 @@ def publish_platform_announcement(
     event = jobs.enqueue(
         db,
         "platform.announcement",
-        {
-            "title": body.title,
-            "body": body.body,
-            "audience": body.audience,
-            "published_by": str(user.id),
-            "published_at": now.isoformat(),
-        },
+        {"actor_id": user.id},
     )
     access.audit(
         db,
@@ -618,6 +613,7 @@ def publish_platform_announcement(
         {
             "event_id": str(event.id),
             "title": body.title,
+            "body": body.body,
             "audience": body.audience,
         },
         now=now,

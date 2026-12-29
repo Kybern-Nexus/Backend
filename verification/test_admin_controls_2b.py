@@ -87,6 +87,7 @@ def test_reset_staff_mfa_and_self_reset_block(operator):  # noqa: F811
 
     with factory() as db:
         grant = db.get(StaffGrant, target_id)
+        assert grant.state == "invited"
         assert grant.secret_ciphertext is None
         assert (
             db.scalars(
@@ -182,7 +183,8 @@ def test_reassign_and_unassign_dispute_with_coi_guard(operator):  # noqa: F811
                 id=review_id,
                 buyer_id=buyer_id,
                 store_id=store_id,
-                fingerprint=uuid4().hex,
+                client_id=uuid4(),
+                request={},
                 snapshot={},
                 created_at=now,
                 expires_at=now + timedelta(hours=1),
