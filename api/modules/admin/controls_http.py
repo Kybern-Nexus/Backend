@@ -595,9 +595,7 @@ def publish_platform_announcement(
     db: Session = Depends(get_db),
 ):
     check_csrf(request, db)
-    grant = _require_admin(
-        db, request, user, "announcements.send", "staff.manage", fresh_mfa=True
-    )
+    grant = _require_admin(db, request, user, "staff.manage", fresh_mfa=True)
     if not body.acknowledged:
         raise HTTPException(422, "Explicit operator confirmation is required")
     now = utcnow()
