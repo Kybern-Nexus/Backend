@@ -67,7 +67,7 @@ class PhoneOtpVerify(BaseModel):
 
 
 def _normalize_ng_phone(user: User, raw_phone: str) -> str:
-    from api.infrastructure.payluk import CustomerProfile
+    from api.infrastructure.payluk_customers import CustomerProfile
 
     try:
         return CustomerProfile(

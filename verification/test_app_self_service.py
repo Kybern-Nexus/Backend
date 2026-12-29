@@ -203,9 +203,9 @@ def test_staff_work_auto_created_on_finance_case(isolated_db):
                 store_id=store_id,
                 review_id=review_id,
                 client_id=uuid4(),
-                fingerprint=uuid4().hex,
                 status="paid",
                 snapshot={},
+                financial_terms={},
                 created_at=now,
                 expires_at=now + timedelta(hours=1),
             )
@@ -450,9 +450,9 @@ def test_automated_clean_account_deletion_and_obligation_block(isolated_db):
                 store_id=store_id,
                 review_id=review_id,
                 client_id=uuid4(),
-                fingerprint=uuid4().hex,
                 status="payment_pending",
                 snapshot={},
+                financial_terms={},
                 created_at=now,
                 expires_at=now + timedelta(hours=1),
             )

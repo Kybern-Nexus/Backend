@@ -47,7 +47,7 @@ class UserManager:
 
         # Normalize and check uniqueness if phone is being updated
         if data_to_update.get("phone"):
-            from api.infrastructure.payluk import CustomerProfile
+            from api.infrastructure.payluk_customers import CustomerProfile
 
             raw_phone = str(data_to_update["phone"]).strip()
             try:
