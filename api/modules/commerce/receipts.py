@@ -63,7 +63,7 @@ def handover(db, order_id):
     )
 
 
-def ensure_ondo_local_evidence(db, order_id, *, persist: bool = True):
+def ensure_ondo_local_evidence(db, order_id, *, persist: bool = True, now=None):
     """For dispatched Ondo Local Dispatch orders, allow buyer receipt confirmation."""
     from types import SimpleNamespace
     from uuid import uuid5
@@ -123,13 +123,16 @@ def ensure_ondo_local_evidence(db, order_id, *, persist: bool = True):
         "carrier": "Ondo Local Dispatch",
         "tracking_reference": local_booking.provider_id or "",
     }
+    event_time = local_booking.checked_at or now or utcnow()
+    if now is not None and event_time > now:
+        event_time = now
     if not persist:
         return SimpleNamespace(
             id=None,
             order_id=order.id,
             kind="carrier_delivered",
             data=facts,
-            occurred_at=local_booking.checked_at or utcnow(),
+            occurred_at=event_time,
         )
     control = db.get(FulfilmentControl, order.id)
     if control is None:
@@ -143,7 +146,7 @@ def ensure_ondo_local_evidence(db, order_id, *, persist: bool = True):
         kind="carrier_delivered",
         fingerprint=digest(facts),
         data=facts,
-        occurred_at=utcnow(),
+        occurred_at=event_time,
     )
     db.add(event)
     db.flush()
@@ -366,7 +369,7 @@ def confirm(db, buyer_id, order_id, command, *, now=None):
     )
     if not order:
         reject("Order unavailable", 404)
-    ensure_ondo_local_evidence(db, order.id, persist=True)
+    ensure_ondo_local_evidence(db, order.id, persist=True, now=now)
     payload = command.model_dump(mode="json")
     payload["items"].sort(key=lambda i: i["item_id"])
     fingerprint = digest(payload)
