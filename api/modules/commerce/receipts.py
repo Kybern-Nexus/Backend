@@ -63,12 +63,12 @@ def handover(db, order_id):
     )
 
 
-def ensure_ondo_local_evidence(db, order_id):
+def ensure_ondo_local_evidence(db, order_id, *, persist: bool = True):
     """For dispatched Ondo Local Dispatch orders, allow buyer receipt confirmation."""
+    from types import SimpleNamespace
     from uuid import uuid5
     from .order_models import CheckoutOrder
-    from .shipment_models import OrderFulfilment
-    from .shipment_lifecycle import FulfilmentControl, digest
+    from .shipment_models import FulfilmentControl, OrderFulfilment
     from . import fulfilment_scope
     from api.modules.shipping.models import ShippingBooking
 
@@ -96,11 +96,6 @@ def ensure_ondo_local_evidence(db, order_id):
     if not order or order.status != "paid":
         return None
     planned = fulfilment_scope.plan(db, order)
-    control = db.get(FulfilmentControl, order.id)
-    if control is None:
-        control = FulfilmentControl(order_id=order.id, revision=0, failed_attempts=0)
-        db.add(control)
-    control.revision += 1
     facts = {
         "item_ids": list(planned["item_quantities"]),
         "item_quantities": planned["item_quantities"],
@@ -112,6 +107,19 @@ def ensure_ondo_local_evidence(db, order_id):
         "carrier": "Ondo Local Dispatch",
         "tracking_reference": local_booking.provider_id or "",
     }
+    if not persist:
+        return SimpleNamespace(
+            id=None,
+            order_id=order.id,
+            kind="carrier_delivered",
+            data=facts,
+            occurred_at=local_booking.checked_at or utcnow(),
+        )
+    control = db.get(FulfilmentControl, order.id)
+    if control is None:
+        control = FulfilmentControl(order_id=order.id, revision=0, failed_attempts=0)
+        db.add(control)
+    control.revision += 1
     event = LifecycleEvent(
         order_id=order.id,
         client_id=uuid5(order.id, "ondo-local-delivery-ready"),
@@ -143,7 +151,7 @@ def receipt_evidence(db, order_id):
     )
     if delivered is not None:
         return delivered
-    return ensure_ondo_local_evidence(db, order_id)
+    return ensure_ondo_local_evidence(db, order_id, persist=False)
 
 
 def uses_provider_release_request(db, order_id):
@@ -342,6 +350,7 @@ def confirm(db, buyer_id, order_id, command, *, now=None):
     )
     if not order:
         reject("Order unavailable", 404)
+    ensure_ondo_local_evidence(db, order.id, persist=True)
     payload = command.model_dump(mode="json")
     payload["items"].sort(key=lambda i: i["item_id"])
     fingerprint = digest(payload)
