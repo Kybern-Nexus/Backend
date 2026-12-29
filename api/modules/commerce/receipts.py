@@ -95,11 +95,27 @@ def ensure_ondo_local_evidence(db, order_id, *, persist: bool = True):
     order = db.get(CheckoutOrder, order_id)
     if not order or order.status != "paid":
         return None
-    planned = fulfilment_scope.plan(db, order)
+    packed = fulfilment_scope.latest(db, order.id)
+    if packed and packed.quantities:
+        item_quantities = dict(packed.quantities)
+        scope_version = str(packed.scope_version)
+    else:
+        item_quantities = {
+            str(i.id): text(i.quantity)
+            for i in db.scalars(
+                select(LedgerItem)
+                .where(LedgerItem.order_id == order.id)
+                .order_by(LedgerItem.id)
+            )
+            if i.quantity > 0
+        }
+        scope_version = str(
+            uuid5(fulfilment_scope.NAMESPACE, digest([str(order.id), item_quantities]))
+        )
     facts = {
-        "item_ids": list(planned["item_quantities"]),
-        "item_quantities": planned["item_quantities"],
-        "scope_version": planned["scope_version"],
+        "item_ids": list(item_quantities),
+        "item_quantities": item_quantities,
+        "scope_version": scope_version,
         "receipt_confirmed": False,
         "funds_released": False,
         "source": "ondo_local_dispatch",
