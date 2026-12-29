@@ -147,6 +147,11 @@ def main():
                     from api.modules.shipping.tracking import sweep as sweep_shipping
 
                     sweep_shipping(SessionLocal, settings)
+                    from api.modules.commerce.packaging_sla import (
+                        sweep as sweep_packaging_sla,
+                    )
+
+                    sweep_packaging_sla(SessionLocal, settings)
                     from api.modules.commerce.reservations import expire_due
 
                     with SessionLocal.begin() as db:

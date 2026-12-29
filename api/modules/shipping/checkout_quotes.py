@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 _SHIPBUBBLE_MEM_CACHE: dict[str, tuple[float, object]] = {}
 _CATEGORIES_TTL_SECONDS = 6 * 3600
 _ORIGIN_TTL_SECONDS = 24 * 3600
+_RATES_TTL_SECONDS = 15 * 60
 
 
 def _cache_get(config, key: str):
@@ -355,10 +356,58 @@ async def rates(factory, actor, body, config, *, adapter=None):
                 "pickup_date": pickup,
                 "service_type": "pickup",
             }
-            raw = await call(
-                factory, config, lambda request=request: api.rates(request)
-            )
+            rate_key = None
+            raw = None
+            if use_cache:
+                total_wt = sum(
+                    float(item.get("unit_weight") or 0) * float(item.get("quantity") or 1)
+                    for item in (parcel.get("package_items") or [])
+                )
+                rate_digest = hashlib.sha256(
+                    service.encoded(
+                        {
+                            "origin_reference": origin["provider_reference"],
+                            "destination_reference": destination["provider_reference"],
+                            "category_id": parcel["category_id"],
+                            "dimensions_cm": parcel["dimensions_cm"],
+                            "weight_tier": round(total_wt * 2) / 2,
+                            "pickup_date": pickup,
+                        }
+                    ).encode()
+                ).hexdigest()
+                rate_key = f"shipbubble:rates:{scope_key}:{rate_digest}"
+                raw = _cache_get(config, rate_key)
+            if raw is None:
+                raw = await call(
+                    factory, config, lambda request=request: api.rates(request)
+                )
+                if use_cache and rate_key and isinstance(raw, dict):
+                    _cache_set(config, rate_key, raw, _RATES_TTL_SECONDS)
             public, _ = service.normalize_rates(raw, uuid5(ident, str(i)), "pickup")
+            if not public["options"] and use_cache and getattr(
+                config, "ONDO_LOCAL_FALLBACK_ENABLED", True
+            ):
+                orig_state = str(frozen["origin"].get("state") or "").strip().casefold()
+                dest_state = str(command["address"].get("state") or "").strip().casefold()
+                if orig_state == "ondo" and dest_state == "ondo":
+                    orig_city = str(frozen["origin"].get("city") or "").strip().casefold()
+                    dest_city = str(command["address"].get("city") or "").strip().casefold()
+                    within_akure = "akure" in orig_city and "akure" in dest_city
+                    fee_minor = 150000 if within_akure else 250000
+                    public["options"] = [
+                        {
+                            "option_id": str(uuid5(ident, f"ondo-local-{i}")),
+                            "courier_name": "Ondo Local Dispatch",
+                            "service_type": "pickup",
+                            "customer_rate_minor": fee_minor,
+                            "wallet_debit_minor": fee_minor,
+                            "currency": "NGN",
+                            "delivery_estimate": "Same day – 24 hours"
+                            if within_akure
+                            else "1 – 2 days",
+                            "pickup_estimate": "Within 24 hours",
+                        }
+                    ]
             selected, index = select_rate(public["options"], config)
             parcels.append(
                 {
