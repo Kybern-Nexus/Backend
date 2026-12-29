@@ -272,6 +272,7 @@ class Settings(BaseSettings):
     PAYLUK_CAPTURE_PENDING_WINDOW_SECONDS: int = Field(default=86400, ge=300, le=604800)
     PAYLUK_PROFILE_BINDING_KEY: SecretStr = SecretStr("")
     PAYLUK_ENCRYPTION_KEYS: SecretStr = SecretStr("{}")
+    WAITLIST_WEBHOOK_SECRET: SecretStr = SecretStr("")
     PAYLUK_ACTIVE_KEY_ID: str = Field(default="v1", pattern=r"^[a-zA-Z0-9_-]{1,32}$")
     PRICEPAL_MODEL_PROVIDER: Literal["disabled", "gemini", "groq"] = "gemini"
     PRICEPAL_MODEL_FALLBACK_PROVIDER: Literal["disabled", "gemini", "groq"] = "groq"

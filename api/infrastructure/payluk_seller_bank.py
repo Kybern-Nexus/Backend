@@ -567,7 +567,7 @@ def enroll(
                 reject("Enter a valid Nigerian phone number", 422)
             if user.phone and user_profile(user).phone != normalized:
                 reject(
-                    "Change your existing contact number through account support before continuing",
+                    "Update your contact number in Account Profile before continuing",
                     409,
                 )
             if not user.phone:

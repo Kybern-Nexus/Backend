@@ -228,6 +228,13 @@ def validate_selection(db, ident, body, cart, now, *, credit_order_id=None):
         ] > variant.on_hand_base - variant.reserved_base + credits.get(
             variant_id, Decimal(0)
         ):
+            if reservations.expire_for_variant(db, variant_id, now=now):
+                db.refresh(variant)
+        if quantities[
+            variant_id
+        ] > variant.on_hand_base - variant.reserved_base + credits.get(
+            variant_id, Decimal(0)
+        ):
             reject(
                 "The combined quantity for a product is unavailable. Review your cart."
             )

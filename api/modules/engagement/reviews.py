@@ -167,3 +167,6 @@ def report(db, user, review_id, reason):
         .values(review_id=review_id, actor_id=user.id, reason=reason)
         .on_conflict_do_nothing()
     )
+    from api.modules.support.work import ensure_item
+
+    ensure_item(db, review_id=review_id)

@@ -181,6 +181,29 @@ def release(db, reservation_id, *, now=None, expired_only=False, skip_locked=Fal
     return {**result(row, now), "changed": True}
 
 
+def expire_for_variant(db, variant_id, *, now=None, limit=50):
+    """Lazily release expired reservations for a single variant at checkout."""
+    now = instant(now)
+    ids = list(
+        db.scalars(
+            select(StockReservation.id)
+            .where(
+                StockReservation.variant_id == variant_id,
+                StockReservation.state == "active",
+                StockReservation.expires_at <= now,
+            )
+            .order_by(StockReservation.expires_at, StockReservation.id)
+            .limit(limit)
+        )
+    )
+    expired = 0
+    for ident in ids:
+        value = release(db, ident, now=now, expired_only=True, skip_locked=True)
+        if value and value["state"] == "expired" and value.get("changed"):
+            expired += 1
+    return expired
+
+
 def expire_due(db, *, now=None, limit=100):
     now = instant(now)
     if type(limit) is not int or not 1 <= limit <= 1000:

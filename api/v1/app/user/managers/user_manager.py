@@ -45,6 +45,38 @@ class UserManager:
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
 
+        # Normalize and check uniqueness if phone is being updated
+        if data_to_update.get("phone"):
+            from api.infrastructure.payluk import CustomerProfile
+
+            raw_phone = str(data_to_update["phone"]).strip()
+            try:
+                normalized_phone = CustomerProfile(
+                    user.first_name or "User",
+                    user.last_name or "Account",
+                    user.email,
+                    raw_phone,
+                ).phone
+            except ValueError:
+                raise HTTPException(
+                    status_code=422, detail="Enter a valid Nigerian phone number."
+                ) from None
+            duplicate = (
+                db.query(User.id)
+                .filter(
+                    User.phone == normalized_phone,
+                    User.id != user.id,
+                    User.deleted_at.is_(None),
+                )
+                .first()
+            )
+            if duplicate:
+                raise HTTPException(
+                    status_code=409,
+                    detail="This phone number is already linked to another account.",
+                )
+            data_to_update = {**data_to_update, "phone": normalized_phone}
+
         # Fields allowed to be updated
         allowed_fields = ["first_name", "last_name", "photo_url", "phone"]
         

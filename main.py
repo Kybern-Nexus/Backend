@@ -70,6 +70,38 @@ async def index():
     }
 
 
+@app.get("/healthz", include_in_schema=False)
+async def healthz():
+    return {"status": "ok"}
+
+
+@app.get("/readyz", include_in_schema=False)
+async def readyz():
+    from sqlalchemy import text
+    from api.v1.database.db import SessionLocal
+
+    checks = {"database": "error", "redis": "error"}
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+        checks["database"] = "ok"
+    except Exception:
+        checks["database"] = "error"
+    try:
+        redis = FastAPILimiter.redis
+        if redis is not None:
+            await redis.ping()
+            checks["redis"] = "ok"
+    except Exception:
+        checks["redis"] = "error"
+    ready = all(v == "ok" for v in checks.values())
+    return JSONResponse(
+        status_code=200 if ready else 503,
+        content={"status": "ready" if ready else "degraded", "checks": checks},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 # Add CORS Middleware
 app.add_middleware(
     CORSMiddleware,

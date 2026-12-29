@@ -105,7 +105,7 @@ async def enroll(
         ):
             raise HTTPException(
                 409,
-                "Update your existing phone through account support",
+                "Update your phone number in Account Profile before continuing",
                 headers=PRIVATE,
             )
         if not user.phone:

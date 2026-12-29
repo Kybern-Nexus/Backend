@@ -81,6 +81,31 @@ def conflict(db, row, user_id):
     )
 
 
+def ensure_item(db, *, review_id=None, finance_id=None):
+    """Idempotently enqueue a StaffWork item the instant a ReviewReport or FinanceCase is persisted."""
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    if bool(review_id) == bool(finance_id):
+        raise ValueError("Provide exactly one of review_id or finance_id")
+    values = {
+        "id": uuid4(),
+        "reference": "SW-" + secrets.token_hex(6).upper(),
+        "created_at": utcnow(),
+        "revision": 0,
+    }
+    if review_id is not None:
+        values["review_id"] = review_id
+        conflict_col = [StaffWork.review_id]
+    else:
+        values["finance_id"] = finance_id
+        conflict_col = [StaffWork.finance_id]
+    db.execute(
+        pg_insert(StaffWork)
+        .values(**values)
+        .on_conflict_do_nothing(index_elements=conflict_col)
+    )
+
+
 def sync(db):
     # Trusted operator operation. No unassigned work is exposed through staff APIs.
     db.execute(

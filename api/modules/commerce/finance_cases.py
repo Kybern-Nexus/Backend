@@ -107,6 +107,9 @@ def open_case(db, kind, target_id, reason, *, financial_hold=False, now=None):
     )
     db.add(row)
     db.flush()
+    from api.modules.support.work import ensure_item
+
+    ensure_item(db, finance_id=row.id)
     return row
 
 

@@ -251,5 +251,29 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
         ) from None
 
 
+@router.post("/sessions/revoke-all")
+def revoke_all_sessions(
+    request: Request,
+    response: Response,
+    user=Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """Revoke every active web and mobile session belonging to the current user."""
+    try:
+        check_csrf(request, db)
+        sessions.revoke_user(db, user.id)
+        db.commit()
+        sessions.clear_cookies(response, settings)
+        response.headers.update(PRIVATE)
+        return {"message": "Signed out of all devices"}
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication temporarily unavailable",
+            headers=PRIVATE,
+        ) from None
+
+
 # All browser flows share this cookie-only router; legacy auth routes are unmounted.
 from . import oauth, recovery, oauth_links  # noqa: E402,F401
