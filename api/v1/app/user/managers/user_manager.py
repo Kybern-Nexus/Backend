@@ -61,10 +61,19 @@ class UserManager:
                 raise HTTPException(
                     status_code=422, detail="Enter a valid Nigerian phone number."
                 ) from None
+            phone_variants = (
+                [
+                    normalized_phone,
+                    "+234" + normalized_phone[1:],
+                    "234" + normalized_phone[1:],
+                ]
+                if normalized_phone.startswith("0") and len(normalized_phone) == 11
+                else [normalized_phone]
+            )
             duplicate = (
                 db.query(User.id)
                 .filter(
-                    User.phone == normalized_phone,
+                    User.phone.in_(phone_variants),
                     User.id != user.id,
                     User.deleted_at.is_(None),
                 )

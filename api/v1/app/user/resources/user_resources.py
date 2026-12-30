@@ -82,6 +82,12 @@ def _normalize_ng_phone(user: User, raw_phone: str) -> str:
         ) from None
 
 
+def _phone_variants(normalized: str) -> list[str]:
+    if normalized.startswith("0") and len(normalized) == 11:
+        return [normalized, "+234" + normalized[1:], "234" + normalized[1:]]
+    return [normalized]
+
+
 @router.post("/phone/request-otp")
 async def request_phone_otp(
     body: PhoneOtpRequest,
@@ -99,7 +105,7 @@ async def request_phone_otp(
     duplicate = (
         db.query(User.id)
         .filter(
-            User.phone == normalized,
+            User.phone.in_(_phone_variants(normalized)),
             User.id != user.id,
             User.deleted_at.is_(None),
         )
@@ -188,7 +194,7 @@ async def verify_phone_otp(
     duplicate = (
         db.query(User.id)
         .filter(
-            User.phone == normalized,
+            User.phone.in_(_phone_variants(normalized)),
             User.id != user.id,
             User.deleted_at.is_(None),
         )

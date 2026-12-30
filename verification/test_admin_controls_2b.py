@@ -190,6 +190,7 @@ def test_reassign_and_unassign_dispute_with_coi_guard(operator):  # noqa: F811
                 expires_at=now + timedelta(hours=1),
             )
         )
+        db.flush()
         db.add(
             CheckoutOrder(
                 id=order_id,
@@ -205,6 +206,7 @@ def test_reassign_and_unassign_dispute_with_coi_guard(operator):  # noqa: F811
                 expires_at=now + timedelta(hours=1),
             )
         )
+        db.flush()
         db.add(
             DisputeCase(
                 id=case_id,

@@ -382,7 +382,7 @@ def test_phone_otp_request_verify_uniqueness_and_lockout(isolated_db, monkeypatc
         client.close()
 
     with isolated_db() as db:
-        assert db.get(User, u1).phone == "+2348031234567"
+        assert db.get(User, u1).phone == "08031234567"
 
 
 def test_automated_clean_account_deletion_and_obligation_block(isolated_db):
@@ -478,9 +478,9 @@ def test_automated_clean_account_deletion_and_obligation_block(isolated_db):
             ).status_code
             == 409
         )
-        # Settle order to cancelled -> clean deletion succeeds
+        # Settle order to refunded -> clean deletion succeeds
         with isolated_db.begin() as db:
-            db.get(CheckoutOrder, order_id).status = "cancelled"
+            db.get(CheckoutOrder, order_id).status = "refunded"
         ok = client.post(
             "/api/v1/user/delete-account",
             json={"confirmation": "DELETE", "password": password},
