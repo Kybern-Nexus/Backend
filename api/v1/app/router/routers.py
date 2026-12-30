@@ -19,8 +19,6 @@ from api.infrastructure.identity.http import router as browser_router
 api_router.include_router(browser_router)
 api_router.include_router(user_resources.router)
 api_router.include_router(anonymous_auth.router)
-# api_router.include_router(google_auth_resource.router)
-# Privileged workspace deferred to E-04; legacy bearer routes removed.
 api_router.include_router(store_resource.router)
 api_router.include_router(category_resource.router)
 from api.modules.catalog.http import router as catalog_router
@@ -104,13 +102,15 @@ api_router.include_router(store_credit_router)
 
 from api.infrastructure.payluk_checkout_http import router as payluk_checkout_router
 api_router.include_router(payluk_checkout_router, prefix="/api/v1/commerce/payluk")
-api_router.include_router(payluk_checkout_router, prefix="/api/v1/commerce/payluk-test", include_in_schema=False)
+if getattr(_router_settings, "ENVIRONMENT", "development") != "production":
+    api_router.include_router(payluk_checkout_router, prefix="/api/v1/commerce/payluk-test", include_in_schema=False)
 import api.infrastructure.payluk_release  # noqa: F401
 import api.infrastructure.payluk_payout  # noqa: F401
 
 from api.modules.shipping.http import router as shipping_test_router
 api_router.include_router(shipping_test_router, prefix="/api/v1/commerce/shipping")
-api_router.include_router(shipping_test_router, prefix="/api/v1/commerce/shipping-test", include_in_schema=False)
+if getattr(_router_settings, "ENVIRONMENT", "development") != "production":
+    api_router.include_router(shipping_test_router, prefix="/api/v1/commerce/shipping-test", include_in_schema=False)
 
 from api.modules.shipping.webhook import router as shipbubble_webhook_router
 api_router.include_router(shipbubble_webhook_router)

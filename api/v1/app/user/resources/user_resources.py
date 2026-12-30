@@ -244,7 +244,7 @@ def delete_own_account(
     from api.modules.commerce.orchestration_models import FinanceCase
     from api.modules.commerce.order_models import CheckoutOrder
     from api.v1.app.store.models.store_model import Store
-    from api.v1.app.user.managers.auth_manager import pwd_context
+    from api.v1.utils.passwords import pwd_context
 
     check_csrf(request, db)
     if body.confirmation.strip().upper() != "DELETE":

@@ -90,17 +90,6 @@ def delete_store(
     return manager.delete_store(store_id, db, reason=reason)
 
 
-# @router.put("suspend/{store_id}", status_code=status.HTTP_200_OK, summary="Suspend a store")
-# async def suspend_store(
-#         store_id: str,
-#         request: Request,
-#         current_user: User = Depends(oauth2_schema),
-# ):
-#     is_admin(request)
-#     manager = StoreManager(current_user)
-#     return manager.suspend_store(store_id)
-
-
 @router.get("/public/{store_id}")
 def public_identity(store_id: str, response: Response, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"

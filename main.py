@@ -8,9 +8,6 @@ from api.v1.app.router.routers import api_router
 from api.v1.utils.config import settings
 from fastapi_limiter import FastAPILimiter
 
-# from api.v1.utils.auth2 import AnonymousUserMiddleware
-# from api.redis.redis_client import create_index
-
 # Setup CORS origins
 def _normalize_origins(origins):
     normalized = set()
@@ -115,9 +112,6 @@ app.add_middleware(
 from api.infrastructure.identity.boundary import BrowserBoundary
 app.add_middleware(BrowserBoundary)
 app.add_middleware(DiagnosticMiddleware)
-
-# add anonymous user middleware
-# app.add_middleware(AnonymousUserMiddleware)
 
 
 # Graceful Uvicorn Shutdown

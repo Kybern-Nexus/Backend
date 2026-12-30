@@ -118,7 +118,7 @@ class UserManager:
         """
         Updates the user's password in SQLAlchemy.
         """
-        from api.v1.app.user.managers.auth_manager import pwd_context
+        from api.v1.utils.passwords import pwd_context
 
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
