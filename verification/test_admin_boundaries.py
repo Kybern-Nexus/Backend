@@ -525,3 +525,47 @@ def test_later_marketplace_registration_still_excludes_personal_store(operator):
         ).status_code
         == 403
     )
+
+
+def test_native_login_missing_csrf_returns_403_no_store(operator, monkeypatch):
+    from types import SimpleNamespace
+
+    from api.infrastructure.identity.boundary import BrowserBoundary
+    from api.v1.app.cart.managers import cart_manager
+    from api.v1.database import db as database
+
+    _, factory, uid, _, _, _ = operator
+    with factory() as db:
+        email = db.get(AdminUser, uid).email
+
+    async def allow_rate_limit(*args):
+        return 0
+
+    monkeypatch.setattr(cart_manager, "response", SimpleNamespace(eval=allow_rate_limit))
+    monkeypatch.setattr(database, "SessionLocal", factory)
+
+    local = FastAPI()
+    local.include_router(native_auth_router)
+    local.add_middleware(BrowserBoundary)
+
+    def dependency():
+        with factory() as db:
+            yield db
+
+    local.dependency_overrides[get_db] = dependency
+    payload = {"email": email, "password": "Synthetic-password!1"}
+
+    with TestClient(local) as client:
+        for req_headers in (
+            {},
+            {"Origin": settings.CORS_ORIGINS[0]},
+            {"Origin": settings.CORS_ORIGINS[0], "X-CSRF-Token": "invalid-token"},
+        ):
+            response = client.post(
+                "/api/v1/admin/auth/login",
+                json=payload,
+                headers=req_headers,
+            )
+            assert response.status_code == 403, response.text
+            assert response.json()["detail"] == "Invalid request verification"
+            assert "no-store" in response.headers.get("cache-control", "").lower()

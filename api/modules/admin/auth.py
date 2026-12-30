@@ -180,7 +180,12 @@ def admin_login(
         request.state.browser_session = existing_session
         check_admin_csrf(request, db)
     else:
-        identity_csrf.validate(db, request.cookies, request.headers, settings)
+        try:
+            identity_csrf.validate(db, request.cookies, request.headers, settings)
+        except identity_csrf.InvalidCSRF:
+            raise HTTPException(
+                403, "Invalid request verification", headers=PRIVATE
+            ) from None
     admin = db.scalar(
         select(AdminUser).where(AdminUser.email == body.email.strip().lower())
     )
