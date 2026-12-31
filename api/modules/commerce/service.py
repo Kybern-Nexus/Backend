@@ -16,10 +16,19 @@ from api.v1.app.store.models.store_model import Store
 from .models import Cart
 
 MAX_ITEMS = 100
+SELF_PURCHASE_DETAIL = "You cannot purchase from your own store"
 
 
 def reject(message, code=409):
     raise HTTPException(code, message)
+
+
+def _store_owner_for_product(db, product_id):
+    return db.scalar(
+        select(Store.owner_id)
+        .join(CatalogProduct, CatalogProduct.store_id == Store.id)
+        .where(CatalogProduct.id == product_id)
+    )
 
 
 def locked_cart(db, owner_id):
@@ -78,6 +87,9 @@ def agreement_for(db, owner_id, agreement_id, product, variant, unit, quantity):
 def put_item(db, owner_id, body):
     from . import reservations
 
+    store_owner_id = _store_owner_for_product(db, body.product_id)
+    if store_owner_id is not None and store_owner_id == owner_id:
+        reject(SELF_PURCHASE_DETAIL, 422)
     row = locked_cart(db, owner_id)
     key = selection_key(
         body.product_id, body.variant_id, body.unit_id, body.agreement_id
@@ -105,6 +117,8 @@ def put_item(db, owner_id, body):
     variant = db.get(CatalogVariant, body.variant_id)
     unit = db.get(CatalogUnit, body.unit_id)
     store = db.get(Store, product.store_id)
+    if store and store.owner_id == owner_id:
+        reject(SELF_PURCHASE_DETAIL, 422)
     agreement = (
         agreement_for(
             db,
@@ -199,11 +213,19 @@ def view(db, owner_id, *, selection=None):
                     item["expires_at"] = agreement.expires_at
                 else:
                     item["total_minor"] = quote["total_minor"]
-                item["availability"] = "available"
+                if store and store.owner_id == owner_id:
+                    item["availability"] = "unavailable"
+                    item["notice"] = "You cannot purchase from your own store."
+                else:
+                    item["availability"] = "available"
         except HTTPException:
-            item["notice"] = (
-                "This selection needs review before checkout. Availability or terms may have changed."
-            )
+            owned_store = db.get(Store, UUID(saved["store_id"]))
+            if owned_store and owned_store.owner_id == owner_id:
+                item["notice"] = "You cannot purchase from your own store."
+            else:
+                item["notice"] = (
+                    "This selection needs review before checkout. Availability or terms may have changed."
+                )
         group = groups.setdefault(
             saved["store_id"],
             {
@@ -252,9 +274,15 @@ def merge_guest(db, guest_id, user_id):
         owner: locked_cart(db, owner) for owner in sorted((guest_id, user_id), key=str)
     }
     source, target = rows[guest_id], rows[user_id]
+    owned_store_ids = {
+        str(sid)
+        for sid in db.scalars(select(Store.id).where(Store.owner_id == user_id))
+    }
     items = {item["key"]: item for item in target.items}
     # Listed quantities combine exactly; one agreement can never be multiplied.
     for item in source.items:
+        if item.get("store_id") in owned_store_ids:
+            continue
         existing = items.get(item["key"])
         if existing and not item["agreement_id"]:
             try:
@@ -281,6 +309,9 @@ def add_agreement(db, owner_id, agreement_id, expected_revision):
     neg = db.get(NegotiationSession, agreement.negotiation_id)
     if not neg:
         reject("Agreement unavailable", 404)
+    store_owner_id = _store_owner_for_product(db, neg.product_id)
+    if store_owner_id is not None and store_owner_id == owner_id:
+        reject(SELF_PURCHASE_DETAIL, 422)
     from .schemas import PutItem
 
     return put_item(

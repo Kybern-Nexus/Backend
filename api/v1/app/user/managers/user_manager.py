@@ -4,7 +4,9 @@
 
 from fastapi import HTTPException, status
 from api.v1.utils.decorators import service_handler
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User 
 from api.v1.utils.logger import logger
 from api.v1.app.user.schemas.responses.user import UserResponse
@@ -22,6 +24,12 @@ class UserManager:
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+        store_id = db.execute(
+            select(Store.id)
+            .where(Store.owner_id == user.id, Store.deleted_at.is_(None))
+            .limit(1)
+        ).scalar_one_or_none()
+
         return {
             "id": user.id,
             "email": user.email,
@@ -32,6 +40,8 @@ class UserManager:
             "auth_provider": user.auth_provider,
             "phone": user.phone,
             "has_password": bool(user.hashed_password),
+            "has_store": store_id is not None,
+            "store_id": str(store_id) if store_id else None,
             "created_at": user.created_at,
         }
 

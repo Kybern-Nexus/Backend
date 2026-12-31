@@ -241,6 +241,13 @@ def submit(db, ident, review_id, body):
     )
     if not review:
         reject("Checkout review unavailable", 404)
+    from api.v1.app.store.models.store_model import Store
+
+    store_owner_id = db.scalar(
+        select(Store.owner_id).where(Store.id == review.store_id)
+    )
+    if store_owner_id == ident:
+        reject("You cannot purchase from your own store", 422)
     now = utcnow()
     if review.expires_at <= now:
         reject("This review has expired. Prepare a new review from your cart.")

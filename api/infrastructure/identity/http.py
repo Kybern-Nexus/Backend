@@ -63,23 +63,21 @@ def check_csrf(request, db):
 
 
 def user_payload(user, db: Session | None = None):
-    has_store = False
+    store_id = None
     if db is not None:
-        has_store = (
-            db.execute(
-                select(Store.id)
-                .where(Store.owner_id == user.id, Store.deleted_at.is_(None))
-                .limit(1)
-            ).scalar_one_or_none()
-            is not None
-        )
+        store_id = db.execute(
+            select(Store.id)
+            .where(Store.owner_id == user.id, Store.deleted_at.is_(None))
+            .limit(1)
+        ).scalar_one_or_none()
     return {
         "id": str(user.id),
         "email": user.email,
         "first_name": user.first_name,
         "last_name": user.last_name,
         "role": user.role.value,
-        "has_store": has_store,
+        "has_store": store_id is not None,
+        "store_id": str(store_id) if store_id else None,
     }
 
 
