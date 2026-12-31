@@ -23,7 +23,7 @@ from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.anonymous_user import AnonymousSession, GUEST_COOKIE
 from api.v1.app.user.models.user_model import User
 from api.v1.app.user.resources import user_resources
-from api.v1.database import registry  # noqa: F401
+from api.v1.database import db as database, registry  # noqa: F401
 from api.v1.database.db import engine, get_db
 from api.v1.utils.config import settings
 from api.v1.utils.passwords import pwd_context
@@ -36,7 +36,7 @@ CART_PATH = "/api/v1/commerce/cart"
 
 
 @pytest.fixture
-def isolated_db():
+def isolated_db(monkeypatch):
     assert engine.url.database == "backend_verify"
     connection = engine.connect()
     outer = connection.begin()
@@ -45,6 +45,7 @@ def isolated_db():
         join_transaction_mode="create_savepoint",
         expire_on_commit=False,
     )
+    monkeypatch.setattr(database, "SessionLocal", factory)
     try:
         yield factory
     finally:
@@ -369,6 +370,7 @@ def test_merge_guest_drops_own_store_items_and_preserves_other_stores(isolated_d
             ),
         )
         commerce_service.merge_guest(db, guest_id, merchant_a)
+        db.flush()
         merged = db.get(Cart, merchant_a)
         assert merged is not None
         assert len(merged.items) == 1

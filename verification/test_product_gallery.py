@@ -7,7 +7,7 @@ import pytest
 from PIL import Image
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import select, func
+from sqlalchemy import delete, select, func
 from verification.test_catalog import catalog, seeded, identity, work  # noqa: F401
 from api.modules.media import http, service
 from api.modules.media.models import MediaAsset, ProductPhoto
@@ -291,33 +291,50 @@ def test_untrusted_product_media_never_enters_cart_projection(gallery):
     factory, _, ident, _, _ = gallery
     from api.modules.catalog import service as catalog_service
     from api.modules.commerce import service as commerce_service, schemas
+    from api.modules.commerce.models import Cart
     from api.modules.catalog.models import CatalogVariant, CatalogUnit
+    from api.v1.app.enums.enums import RoleType
     from api.v1.app.user.models.user_model import User
-    from api.v1.app.store.models.store_model import Store
 
-    with factory.begin() as db:
-        product = db.get(CatalogProduct, ident)
-        product.image_url = "https://untrusted.invalid/tracker.png"
-        actor = db.get(Store, product.store_id).owner_id
-        buyer = db.get(User, actor)
-        variant = db.scalar(
-            select(CatalogVariant).where(CatalogVariant.product_id == ident)
-        )
-        unit = db.scalar(
-            select(CatalogUnit).where(
-                CatalogUnit.variant_id == variant.id, CatalogUnit.name == "kg"
+    buyer_id = uuid4()
+    try:
+        with factory.begin() as db:
+            product = db.get(CatalogProduct, ident)
+            product.image_url = "https://untrusted.invalid/tracker.png"
+            db.add(
+                User(
+                    id=buyer_id,
+                    email=f"gallery-buyer-{buyer_id.hex[:10]}@example.test",
+                    first_name="Gallery",
+                    last_name="Buyer",
+                    role=RoleType.BUYER,
+                    email_verified=True,
+                    is_active=True,
+                )
             )
-        )
-        result = commerce_service.put_item(
-            db,
-            buyer.id,
-            schemas.PutItem(
-                product_id=ident,
-                variant_id=variant.id,
-                unit_id=unit.id,
-                quantity="0.5",
-                expected_revision=0,
-            ),
-        )
-        assert result["stores"][0]["items"][0]["product_image_url"] is None
-        assert catalog_service.product_dict(db, product)["image_url"] is None
+            db.flush()
+            variant = db.scalar(
+                select(CatalogVariant).where(CatalogVariant.product_id == ident)
+            )
+            unit = db.scalar(
+                select(CatalogUnit).where(
+                    CatalogUnit.variant_id == variant.id, CatalogUnit.name == "kg"
+                )
+            )
+            result = commerce_service.put_item(
+                db,
+                buyer_id,
+                schemas.PutItem(
+                    product_id=ident,
+                    variant_id=variant.id,
+                    unit_id=unit.id,
+                    quantity="0.5",
+                    expected_revision=0,
+                ),
+            )
+            assert result["stores"][0]["items"][0]["product_image_url"] is None
+            assert catalog_service.product_dict(db, product)["image_url"] is None
+    finally:
+        with factory.begin() as db:
+            db.execute(delete(Cart).where(Cart.owner_id == buyer_id))
+            db.execute(delete(User).where(User.id == buyer_id))

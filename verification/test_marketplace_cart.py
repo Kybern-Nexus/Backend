@@ -207,12 +207,27 @@ def test_multi_store_groups_keep_independent_selections(buyer_cart):
     chat, _ = buyer_cart
     product, variant, unit = seeded((chat[0], chat[1], chat[3]))
     store = uuid4()
+    second_merchant = uuid4()
     try:
         with chat[0].begin() as db:
+            from api.v1.app.enums.enums import RoleType
+
+            db.add(
+                User(
+                    id=second_merchant,
+                    email=f"second-merchant-{second_merchant.hex[:10]}@example.test",
+                    first_name="Second",
+                    last_name="Merchant",
+                    role=RoleType.MERCHANT,
+                    email_verified=True,
+                    is_active=True,
+                )
+            )
+            db.flush()
             db.add(
                 Store(
                     id=store,
-                    owner_id=chat[2],
+                    owner_id=second_merchant,
                     store_name="Another synthetic store",
                     location="Lagos",
                     address="Synthetic",
@@ -262,6 +277,7 @@ def test_multi_store_groups_keep_independent_selections(buyer_cart):
             db.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(events)))
             db.execute(delete(SearchState).where(SearchState.product_id == product))
             db.execute(delete(Store).where(Store.id == store))
+            db.execute(delete(User).where(User.id == second_merchant))
 
 
 def test_http_requires_cookie_and_csrf_and_groups_by_server_store(buyer_cart):

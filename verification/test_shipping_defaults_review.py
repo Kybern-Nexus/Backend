@@ -103,9 +103,22 @@ def test_zero_revision_drafts_cannot_quote_until_seller_confirms_actual_facts(
 ):
     factory, actor, cfg = shipping
     store_id = catalog[2]
+    buyer_id = uuid4()
     try:
         with factory.begin() as db:
             merchant = db.get(User, actor)
+            db.add(
+                User(
+                    id=buyer_id,
+                    email=f"defaults-buyer-{buyer_id.hex[:10]}@example.test",
+                    first_name="Synthetic",
+                    last_name="Buyer",
+                    role=RoleType.BUYER,
+                    email_verified=True,
+                    is_active=True,
+                )
+            )
+            db.flush()
             store = db.get(Store, store_id)
             store.store_status = StoreStatus.ACTIVE
             store.business_hours = {"mon": ["09:00", "17:00"]}
@@ -152,7 +165,7 @@ def test_zero_revision_drafts_cannot_quote_until_seller_confirms_actual_facts(
             product.state = "published"
             cart.put_item(
                 db,
-                actor,
+                buyer_id,
                 cart_schemas.PutItem(
                     product_id=product.id,
                     variant_id=variant.id,
@@ -201,7 +214,7 @@ def test_zero_revision_drafts_cannot_quote_until_seller_confirms_actual_facts(
         with pytest.raises(HTTPException, match="Delivery is not enabled"):
             asyncio.run(
                 shipping_service.checkout_rates(
-                    factory, actor, command, cfg, adapter=provider
+                    factory, buyer_id, command, cfg, adapter=provider
                 )
             )
         with factory.begin() as db:
@@ -218,7 +231,7 @@ def test_zero_revision_drafts_cannot_quote_until_seller_confirms_actual_facts(
         with pytest.raises(HTTPException, match="(?i)(pickup|collection|address)"):
             asyncio.run(
                 shipping_service.checkout_rates(
-                    factory, actor, command, cfg, adapter=provider
+                    factory, buyer_id, command, cfg, adapter=provider
                 )
             )
         with factory.begin() as db:
@@ -226,7 +239,7 @@ def test_zero_revision_drafts_cannot_quote_until_seller_confirms_actual_facts(
                 db, db.get(User, actor), packing.Update(expected_revision=0, **config)
             )
             assert confirmed["revision"] == 1
-            plan = packing.plan(db, actor, store_id)
+            plan = packing.plan(db, buyer_id, store_id)
             assert (
                 plan["origin"]["city"] == "Akure" and plan["origin"]["state"] == "Ondo"
             )
@@ -238,4 +251,10 @@ def test_zero_revision_drafts_cannot_quote_until_seller_confirms_actual_facts(
             }
     finally:
         with factory.begin() as db:
-            db.execute(delete(Cart).where(Cart.owner_id == actor))
+            from api.modules.shipping.models import ShippingOperation
+
+            db.execute(
+                delete(ShippingOperation).where(ShippingOperation.actor_id == buyer_id)
+            )
+            db.execute(delete(Cart).where(Cart.owner_id == buyer_id))
+            db.execute(delete(User).where(User.id == buyer_id))

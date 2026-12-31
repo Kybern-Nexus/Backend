@@ -102,12 +102,27 @@ def test_only_selected_store_is_removed_atomically(prepared):
     ctx, _, _ = prepared
     product, variant, unit = seeded((ctx[0], ctx[1], ctx[3]))
     extra = uuid4()
+    second_merchant = uuid4()
     try:
         with ctx[0].begin() as db:
+            from api.v1.app.enums.enums import RoleType
+
+            db.add(
+                User(
+                    id=second_merchant,
+                    email=f"second-order-merchant-{second_merchant.hex[:10]}@example.test",
+                    first_name="Second",
+                    last_name="Merchant",
+                    role=RoleType.MERCHANT,
+                    email_verified=True,
+                    is_active=True,
+                )
+            )
+            db.flush()
             db.add(
                 Store(
                     id=extra,
-                    owner_id=ctx[2],
+                    owner_id=second_merchant,
                     store_name="Synthetic second order store " + str(extra),
                     location="Lagos",
                     address="Synthetic",
@@ -138,6 +153,7 @@ def test_only_selected_store_is_removed_atomically(prepared):
         with ctx[0].begin() as db:
             db.get(CatalogProduct, product).store_id = ctx[3]
             db.execute(delete(Store).where(Store.id == extra))
+            db.execute(delete(User).where(User.id == second_merchant))
 
 
 def test_parallel_submissions_have_one_order_and_one_cart_mutation(prepared):

@@ -140,6 +140,7 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(
     product, variant, unit = seeded(catalog)
     p = profile(category_id=999 if assignment_mode == "bad_category" else 1)
     other = profile(name="Unrelated kg default")
+    buyer_id = uuid4()
     address = {
         "recipient": "Synthetic Buyer",
         "phone": "08030000001",
@@ -151,8 +152,20 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(
     try:
         with factory.begin() as db:
             user = db.get(User, actor)
-            from api.v1.app.enums.enums import StoreStatus
+            from api.v1.app.enums.enums import RoleType, StoreStatus
 
+            db.add(
+                User(
+                    id=buyer_id,
+                    email=f"packing-buyer-{buyer_id.hex[:10]}@example.test",
+                    first_name="Synthetic",
+                    last_name="Buyer",
+                    role=RoleType.BUYER,
+                    email_verified=True,
+                    is_active=True,
+                )
+            )
+            db.flush()
             db.get(Store, store_id).store_status = StoreStatus.ACTIVE
             from api.modules.commerce.fulfilment import defaults
 
@@ -185,7 +198,7 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(
             )
             cart_service.put_item(
                 db,
-                actor,
+                buyer_id,
                 cart_schemas.PutItem(
                     product_id=product,
                     variant_id=variant,
@@ -209,12 +222,12 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(
         if assignment_mode in {"unconfirmed", "missing", "bad_weight", "bad_category"}:
             with pytest.raises(HTTPException) as failure:
                 asyncio.run(
-                    service.checkout_rates(factory, actor, command, cfg, adapter=api)
+                    service.checkout_rates(factory, buyer_id, command, cfg, adapter=api)
                 )
             assert failure.value.status_code in {409, 422}
             return
         result = asyncio.run(
-            service.checkout_rates(factory, actor, command, cfg, adapter=api)
+            service.checkout_rates(factory, buyer_id, command, cfg, adapter=api)
         )
         assert result["state"] == "complete", result
         assert result["result"]["parcel_count"] == 1
@@ -254,7 +267,7 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(
             with pytest.raises(HTTPException, match="address changed"):
                 validate_snapshot(db, op, choice, cfg)
             choice.address = schemas.CheckoutAddress(**address)
-            cart = db.get(Cart, actor)
+            cart = db.get(Cart, buyer_id)
             cart.items = [{**cart.items[0], "quantity": "5"}]
             with pytest.raises(
                 HTTPException, match="basket or shipping details changed"
@@ -262,7 +275,13 @@ def test_real_cart_quote_freezes_parcels_address_and_current_amounts(
                 validate_snapshot(db, op, choice, cfg)
     finally:
         with factory.begin() as db:
-            db.execute(delete(Cart).where(Cart.owner_id == actor))
+            from api.modules.shipping.models import ShippingOperation
+
+            db.execute(
+                delete(ShippingOperation).where(ShippingOperation.actor_id == buyer_id)
+            )
+            db.execute(delete(Cart).where(Cart.owner_id == buyer_id))
+            db.execute(delete(User).where(User.id == buyer_id))
             db.execute(
                 delete(FulfilmentSettings).where(
                     FulfilmentSettings.store_id == store_id
