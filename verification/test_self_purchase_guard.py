@@ -55,7 +55,7 @@ def isolated_db(monkeypatch):
 
 def _create_user(factory, *, role: RoleType, password: str | None = None):
     user_id = uuid4()
-    email = f"self-purchase-{user_id.hex[:10]}@example.test"
+    email = f"self-purchase-{user_id.hex[:10]}@example.com"
     with factory.begin() as db:
         db.add(
             User(
