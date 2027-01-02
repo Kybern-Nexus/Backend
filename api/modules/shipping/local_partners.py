@@ -21,6 +21,7 @@ from api.modules.commerce.ledger_models import LedgerItem
 from api.modules.commerce.order_models import CheckoutOrder
 from api.modules.commerce.shipment_models import (
     FulfilmentControl,
+    FulfilmentEvent,
     LifecycleEvent,
     OrderFulfilment,
 )
@@ -503,6 +504,9 @@ def merchant_local_dispatch(
         "picked_up_at": link.picked_up_at.isoformat() if link.picked_up_at else None,
         "delivered_at": link.delivered_at.isoformat() if link.delivered_at else None,
         "handover_code_verified": link.handover_code_verified,
+        "support_phone": (partner.support_phone or partner.whatsapp_phone)
+        if partner is not None
+        else None,
     }
 
 
@@ -529,12 +533,16 @@ def buyer_local_dispatch(db: Session, order: CheckoutOrder, config=None) -> dict
             fulfilment is not None and fulfilment.state == "dispatched"
         ):
             code = local_delivery_code(order.id, booking_row.id)
+    support_phone = None
+    if partner is not None and link.rider_status in {"picked_up", "delivered"}:
+        support_phone = partner.support_phone or partner.whatsapp_phone
     return {
         "partner_name": partner.display_name if partner else "Ondo Local Dispatch",
         "rider_status": link.rider_status,
         "picked_up_at": link.picked_up_at.isoformat() if link.picked_up_at else None,
         "delivered_at": link.delivered_at.isoformat() if link.delivered_at else None,
         "delivery_code": code,
+        "support_phone": support_phone,
     }
 
 
@@ -612,6 +620,55 @@ def _update_booking_status(
     booking_row.checked_at = now
 
 
+def _ensure_dispatched_for_local_rider(
+    db: Session,
+    order: CheckoutOrder,
+    booking_row: ShippingBooking,
+    link: ShippingRiderLink,
+    carrier_name: str,
+    now,
+    *,
+    notify: bool = True,
+) -> OrderFulfilment | None:
+    """Advance packed local-dispatch orders to dispatched when the rider confirms pickup/delivery."""
+    from api.modules.commerce import fulfilment_scope
+    from api.modules.notifications.order_updates import publish as publish_order_update
+
+    fulfilment = db.get(OrderFulfilment, order.id, with_for_update=True)
+    if fulfilment is None or fulfilment.method != "delivery":
+        return fulfilment
+    if fulfilment.state == "packed":
+        fulfilment.state = "dispatched"
+        fulfilment.revision += 1
+        existing_dispatch = db.scalar(
+            select(FulfilmentEvent).where(
+                FulfilmentEvent.order_id == order.id,
+                FulfilmentEvent.kind == "dispatched",
+            )
+        )
+        if existing_dispatch is None:
+            packed = fulfilment_scope.latest(db, order.id)
+            facts = {
+                "source": "carrier_reported",
+                "carrier": carrier_name,
+                "tracking_reference": booking_row.provider_id or "",
+                "packing_id": str(packed.id) if packed else None,
+            }
+            ev = FulfilmentEvent(
+                order_id=order.id,
+                client_id=uuid5(order.id, f"rider-pickup:{link.id}"),
+                kind="dispatched",
+                fingerprint=ledger_digest(facts),
+                data=facts,
+                occurred_at=now,
+            )
+            db.add(ev)
+            db.flush()
+            if notify:
+                publish_order_update(db, ev)
+    return fulfilment
+
+
 def record_pickup(
     db: Session,
     link: ShippingRiderLink,
@@ -631,6 +688,8 @@ def record_pickup(
     if not order or not booking_row:
         raise HTTPException(404, "Dispatch link unavailable")
 
+    partner = get_partner(db, locked.partner_code or DEFAULT_PARTNER_CODE)
+    carrier_name = partner.display_name if partner else "Ondo Local Dispatch"
     locked.rider_status = "picked_up"
     locked.picked_up_at = now
     if rider_name:
@@ -638,6 +697,9 @@ def record_pickup(
     if rider_phone:
         locked.rider_phone = rider_phone.strip()[:32]
     _update_booking_status(db, booking_row, "picked_up", now, config)
+    _ensure_dispatched_for_local_rider(
+        db, order, booking_row, locked, carrier_name, now, notify=True
+    )
 
     db.flush()
     return rider_view(db, locked)
@@ -709,7 +771,9 @@ def record_delivery(
     locked.delivered_by_source = source
     _update_booking_status(db, booking_row, "delivered", now, config)
 
-    fulfilment = db.get(OrderFulfilment, order.id, with_for_update=True)
+    fulfilment = _ensure_dispatched_for_local_rider(
+        db, order, booking_row, locked, carrier_name, now, notify=False
+    )
 
     existing_delivered = db.scalar(
         select(LifecycleEvent).where(
@@ -721,11 +785,7 @@ def record_delivery(
         # Buyer receipt may already be open (dispatched local orders); still notify and remind.
         publish_order_update(db, existing_delivered)
         schedule_reminders(db, existing_delivered)
-    if (
-        existing_delivered is None
-        and fulfilment is not None
-        and fulfilment.state == "dispatched"
-    ):
+    if existing_delivered is None and fulfilment is not None:
         packed = fulfilment_scope.latest(db, order.id)
         if packed and packed.quantities:
             item_quantities = dict(packed.quantities)

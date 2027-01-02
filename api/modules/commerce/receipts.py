@@ -81,7 +81,7 @@ def ensure_ondo_local_evidence(db, order_id, *, persist: bool = True, now=None):
     if existing is not None:
         return existing
     physical = db.get(OrderFulfilment, order_id)
-    if not physical or physical.state != "dispatched":
+    if not physical:
         return None
     local_booking = db.scalar(
         select(ShippingBooking).where(
@@ -92,6 +92,18 @@ def ensure_ondo_local_evidence(db, order_id, *, persist: bool = True, now=None):
     )
     if local_booking is None:
         return None
+    if physical.state != "dispatched":
+        from api.modules.shipping.local_dispatch_models import ShippingRiderLink
+
+        rider_done = db.scalar(
+            select(ShippingRiderLink.id).where(
+                ShippingRiderLink.booking_id == local_booking.id,
+                ShippingRiderLink.revoked_at.is_(None),
+                ShippingRiderLink.rider_status == "delivered",
+            )
+        )
+        if rider_done is None:
+            return None
     order = db.get(CheckoutOrder, order_id)
     if not order or order.status != "paid":
         return None
