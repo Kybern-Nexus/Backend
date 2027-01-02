@@ -465,7 +465,7 @@ def build_whatsapp_payload(
         "Rider update link (tap when picked up & delivered):",
         rider_url,
         "",
-        "Important: Ask the buyer to tap Confirm Receipt in MartsPlaza at delivery.",
+        "At delivery: 1) Ask the buyer for their 6-digit handover code and enter it in the link above. 2) Once verified, ask the buyer to tap Confirm Receipt in MartsPlaza.",
     ]
     text = "\n".join(lines)
     whatsapp_url = None
@@ -523,8 +523,12 @@ def buyer_local_dispatch(db: Session, order: CheckoutOrder, config=None) -> dict
         return None
     partner = get_partner(db, link.partner_code or DEFAULT_PARTNER_CODE)
     code: str | None = None
-    if link.rider_status == "picked_up":
-        code = local_delivery_code(order.id, booking_row.id)
+    if link.rider_status != "delivered":
+        fulfilment = db.get(OrderFulfilment, order.id)
+        if link.rider_status == "picked_up" or (
+            fulfilment is not None and fulfilment.state == "dispatched"
+        ):
+            code = local_delivery_code(order.id, booking_row.id)
     return {
         "partner_name": partner.display_name if partner else "Ondo Local Dispatch",
         "rider_status": link.rider_status,

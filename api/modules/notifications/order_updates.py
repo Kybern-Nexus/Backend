@@ -111,6 +111,16 @@ def context(db, event, now):
                 "Courier collection reported",
                 "Courier tracking reports collection has started. Open your order for each parcel’s progress. This does not confirm buyer receipt or release payment.",
             )
+        else:
+            from api.modules.shipping import local_partners
+
+            local_info = local_partners.buyer_local_dispatch(db, order)
+            if local_info is not None:
+                partner_name = local_info.get("partner_name") or "your delivery rider"
+                title, body = (
+                    "Order on the way — get your delivery code ready",
+                    f"Your order is on the way with {partner_name}. Open your order in MartsPlaza to get your 6-digit handover code ready — the rider will ask for it at delivery, then ask you to tap Confirm Receipt.",
+                )
     elif event.event_type == "notifications.order_pickup_ready":
         if (
             fulfilment.method != "pickup"
