@@ -249,7 +249,7 @@ def test_unknown_and_wrong_store_keys_rejected_422_in_db(buyer_cart):
     ctx, _ = buyer_cart
     second_merchant = uuid4()
     second_store = uuid4()
-    p_other = None
+    p_other, v_other, u_other = seeded((ctx[0], ctx[1], ctx[3]))
     try:
         saved = _add_three_items(ctx)
         store_group = next(
@@ -259,6 +259,8 @@ def test_unknown_and_wrong_store_keys_rejected_422_in_db(buyer_cart):
 
         # Create a second store with its own item in the same buyer's cart
         with ctx[0].begin() as db:
+            from api.modules.catalog.models import CatalogProduct
+
             db.add(
                 User(
                     id=second_merchant,
@@ -270,6 +272,7 @@ def test_unknown_and_wrong_store_keys_rejected_422_in_db(buyer_cart):
                     is_active=True,
                 )
             )
+            db.flush()
             db.add(
                 Store(
                     id=second_store,
@@ -280,7 +283,8 @@ def test_unknown_and_wrong_store_keys_rejected_422_in_db(buyer_cart):
                     store_status=StoreStatus.ACTIVE,
                 )
             )
-        p_other, v_other, u_other = seeded((ctx[0], second_merchant, second_store))
+            db.flush()
+            db.get(CatalogProduct, p_other).store_id = second_store
         with ctx[0].begin() as db:
             updated = service.put_item(
                 db,
@@ -340,17 +344,29 @@ def test_unknown_and_wrong_store_keys_rejected_422_in_db(buyer_cart):
         assert exc_wrong_store.value.status_code == 422
     finally:
         with ctx[0].begin() as db:
+            from sqlalchemy import select
+            from api.infrastructure.jobs.models import (
+                InboxReceipt,
+                OutboxEvent,
+                WorkReplayAudit,
+            )
             from api.modules.catalog.models import CatalogProduct
+            from api.modules.search.models import SearchState
             from verification.receipt_cleanup import clear_receipt_work
 
             clear_receipt_work(db, [ctx[2]])
             db.execute(delete(CheckoutOrder).where(CheckoutOrder.buyer_id == ctx[2]))
             db.execute(delete(CheckoutReview).where(CheckoutReview.buyer_id == ctx[2]))
-            if p_other is not None:
-                prod = db.get(CatalogProduct, p_other)
-                if prod is not None:
-                    prod.store_id = ctx[3]
-                    db.flush()
+            db.execute(delete(CatalogProduct).where(CatalogProduct.id == p_other))
+            events = select(OutboxEvent.id).where(
+                OutboxEvent.refs["product_id"].astext == str(p_other)
+            )
+            db.execute(delete(InboxReceipt).where(InboxReceipt.event_id.in_(events)))
+            db.execute(
+                delete(WorkReplayAudit).where(WorkReplayAudit.event_id.in_(events))
+            )
+            db.execute(delete(OutboxEvent).where(OutboxEvent.id.in_(events)))
+            db.execute(delete(SearchState).where(SearchState.product_id == p_other))
             db.execute(delete(Store).where(Store.id == second_store))
             db.execute(delete(User).where(User.id == second_merchant))
 
