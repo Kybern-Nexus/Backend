@@ -255,7 +255,7 @@ def _is_intra_ondo(origin_addr: dict, dest_addr: dict) -> tuple[bool, bool]:
 
 
 def _ondo_fallback_option(ident, index: int, within_akure: bool) -> dict:
-    fee_minor = 150000 if within_akure else 250000
+    fee_minor = (150000 if within_akure else 250000) if index == 0 else 0
     return {
         "option_id": str(uuid5(ident, f"ondo-local-{index}")),
         "courier_name": "Ondo Local Dispatch",
@@ -495,6 +495,7 @@ async def rates(factory, actor, body, config, *, adapter=None):
                         raw, uuid5(ident, str(i)), "pickup"
                     )
                     if not public["options"] and allow_ondo_fallback:
+                        raw = {"fallback": "ondo_local"}
                         public["options"] = [local_options.get(i) or _ondo_fallback_option(ident, i, within_akure)]
             selected, index = select_rate(public["options"], config)
             parcels.append(

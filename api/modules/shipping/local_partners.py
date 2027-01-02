@@ -190,7 +190,12 @@ def quote_for_route(
     *,
     partner: ShippingLocalPartner | None = None,
 ) -> tuple[dict, dict] | None:
-    """Return (meta_dict, checkout_option_dict) for an active partner, or None."""
+    """Return (meta_dict, checkout_option_dict) for an active partner, or None.
+
+    Local partner dispatch charges one flat/zone trip fee per store order (one
+    rider pickup), so parcel 0 carries the full fee and secondary parcels
+    (index > 0) carry 0 minor units.
+    """
     row = partner or find_matching_partner(db, origin_addr, dest_addr, require_enabled=True)
     if row is None or not row.enabled:
         return None
@@ -198,13 +203,14 @@ def quote_for_route(
     if resolved is None:
         return None
     fee_minor, eta = resolved
+    parcel_fee_minor = fee_minor if index == 0 else 0
     option = {
         "option_id": str(uuid5(ident, f"local-partner-{row.partner_code}-{index}")),
         "courier_name": row.display_name,
         "partner_code": row.partner_code,
         "service_type": "pickup",
-        "customer_rate_minor": fee_minor,
-        "wallet_debit_minor": fee_minor,
+        "customer_rate_minor": parcel_fee_minor,
+        "wallet_debit_minor": parcel_fee_minor,
         "currency": "NGN",
         "delivery_estimate": eta,
         "pickup_estimate": "Within 24 hours",
