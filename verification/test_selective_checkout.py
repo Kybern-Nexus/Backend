@@ -160,9 +160,9 @@ def _add_three_items(ctx):
             ctx[2],
             schemas.PutItem(
                 expected_revision=c1["revision"],
-                product_id=p2.id,
-                variant_id=v2.id,
-                unit_id=u2.id,
+                product_id=p2,
+                variant_id=v2,
+                unit_id=u2,
                 quantity="1",
             ),
         )
@@ -171,9 +171,9 @@ def _add_three_items(ctx):
             ctx[2],
             schemas.PutItem(
                 expected_revision=c2["revision"],
-                product_id=p3.id,
-                variant_id=v3.id,
-                unit_id=u3.id,
+                product_id=p3,
+                variant_id=v3,
+                unit_id=u3,
                 quantity="1",
             ),
         )
@@ -274,7 +274,8 @@ def test_unknown_and_wrong_store_keys_rejected_422_in_db(buyer_cart):
                     id=second_store,
                     owner_id=second_merchant,
                     store_name="Second Selective Store",
-                    store_slug=f"second-selective-{second_store.hex[:8]}",
+                    location="Synthetic Lagos",
+                    address="12 Test Way",
                     store_status=StoreStatus.ACTIVE,
                 )
             )
@@ -285,9 +286,9 @@ def test_unknown_and_wrong_store_keys_rejected_422_in_db(buyer_cart):
                 ctx[2],
                 schemas.PutItem(
                     expected_revision=saved["revision"],
-                    product_id=p_other.id,
-                    variant_id=v_other.id,
-                    unit_id=u_other.id,
+                    product_id=p_other,
+                    variant_id=v_other,
+                    unit_id=u_other,
                     quantity="1",
                 ),
             )
