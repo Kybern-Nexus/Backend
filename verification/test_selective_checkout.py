@@ -249,6 +249,7 @@ def test_unknown_and_wrong_store_keys_rejected_422_in_db(buyer_cart):
     ctx, _ = buyer_cart
     second_merchant = uuid4()
     second_store = uuid4()
+    p_other = None
     try:
         saved = _add_three_items(ctx)
         store_group = next(
@@ -339,11 +340,17 @@ def test_unknown_and_wrong_store_keys_rejected_422_in_db(buyer_cart):
         assert exc_wrong_store.value.status_code == 422
     finally:
         with ctx[0].begin() as db:
+            from api.modules.catalog.models import CatalogProduct
             from verification.receipt_cleanup import clear_receipt_work
 
             clear_receipt_work(db, [ctx[2]])
             db.execute(delete(CheckoutOrder).where(CheckoutOrder.buyer_id == ctx[2]))
             db.execute(delete(CheckoutReview).where(CheckoutReview.buyer_id == ctx[2]))
+            if p_other is not None:
+                prod = db.get(CatalogProduct, p_other)
+                if prod is not None:
+                    prod.store_id = ctx[3]
+                    db.flush()
             db.execute(delete(Store).where(Store.id == second_store))
             db.execute(delete(User).where(User.id == second_merchant))
 
