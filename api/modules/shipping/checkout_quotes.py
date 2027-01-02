@@ -290,8 +290,10 @@ async def rates(factory, actor, body, config, *, adapter=None):
             service.reject("Store unavailable", 404)
         if not fulfilment_view(db, store)["terms"]["delivery"]["enabled"]:
             service.reject("Delivery is not enabled for this store")
-        frozen = packing.plan(db, actor, store.id)
+        frozen = packing.plan(db, actor, store.id, item_keys=body.item_keys)
         command = body.model_dump(mode="json")
+        if command.get("item_keys") is None:
+            command.pop("item_keys", None)
         digest = hashlib.sha256(
             service.encoded({"command": command, "packing": frozen}).encode()
         ).hexdigest()

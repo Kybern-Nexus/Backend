@@ -251,7 +251,7 @@ def split(profile, quantity, total_minor, *, name, description, line_key):
     return result
 
 
-def plan(db, buyer_id, store_id, *, selection=None):
+def plan(db, buyer_id, store_id, *, selection=None, item_keys=None):
     from api.modules.commerce.service import locked_cart, view
 
     if selection is None:
@@ -273,9 +273,19 @@ def plan(db, buyer_id, store_id, *, selection=None):
     assignments = {str(a.variant_id): a.profile_id for a in parsed.assignments}
     from types import SimpleNamespace
 
+    store_items = [item for item in selection.items if item["store_id"] == str(store_id)]
+    if item_keys is not None:
+        wanted = {str(k) for k in item_keys}
+        available_keys = {item["key"] for item in store_items}
+        if not wanted or not wanted.issubset(available_keys):
+            raise HTTPException(
+                422,
+                "Review your selected items for this store before calculating delivery",
+            )
+        store_items = [item for item in store_items if item["key"] in wanted]
     store_selection = SimpleNamespace(
         revision=selection.revision,
-        items=[item for item in selection.items if item["store_id"] == str(store_id)],
+        items=store_items,
     )
     group = next(
         (

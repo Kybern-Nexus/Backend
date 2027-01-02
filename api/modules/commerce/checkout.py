@@ -128,13 +128,16 @@ def prepare(db, ident, body):
 
 def validate_selection(db, ident, body, cart, now, *, credit_order_id=None):
     """Shared live checks; never create a review, order, charge or stock hold."""
+    from types import SimpleNamespace
+
     if cart.revision != body.expected_revision:
         reject("Your cart changed. Refresh and review it before checkout.")
-    selected = [i for i in cart.items if i["store_id"] == str(body.store_id)]
-    if not selected or {i["key"] for i in selected} != {
-        str(k) for k in body.expected_totals
-    }:
-        reject("Review all selections for this store before checkout.")
+    store_items = [i for i in cart.items if i["store_id"] == str(body.store_id)]
+    expected_keys = {str(k) for k in body.expected_totals}
+    store_keys = {i["key"] for i in store_items}
+    if not expected_keys or not expected_keys.issubset(store_keys):
+        reject("Review your selected items for this store before checkout.", 422)
+    selected = [i for i in store_items if i["key"] in expected_keys]
     store = db.scalar(
         select(Store)
         .where(Store.id == body.store_id)
@@ -145,7 +148,10 @@ def validate_selection(db, ident, body, cart, now, *, credit_order_id=None):
         reject("Store unavailable", 404)
     if store.owner_id == ident:
         reject("You cannot purchase from your own store", 422)
-    fulfilment_terms = fulfilment.snapshot(db, store, body.fulfilment, buyer_id=ident, selection=cart)
+    selected_cart = SimpleNamespace(revision=cart.revision, items=selected)
+    fulfilment_terms = fulfilment.snapshot(
+        db, store, body.fulfilment, buyer_id=ident, selection=selected_cart
+    )
     for model, field in (
         (CatalogProduct, "product_id"),
         (CatalogVariant, "variant_id"),

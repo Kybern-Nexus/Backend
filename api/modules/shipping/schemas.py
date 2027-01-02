@@ -73,3 +73,4 @@ class CheckoutRates(BaseModel):
     client_id: UUID
     store_id: UUID
     address: CheckoutAddress
+    item_keys: list[UUID] | None = Field(default=None, min_length=1, max_length=100)
