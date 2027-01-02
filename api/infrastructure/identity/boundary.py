@@ -24,6 +24,7 @@ class BrowserBoundary:
             return await self.app(scope, receive, send)
         request = Request(scope)
         mobile_auth = request.url.path.startswith("/api/v1/mobile/auth/")
+        rider_link = request.url.path.startswith("/api/v1/shipping/rider/")
         # Only these anonymous, token-in-body native endpoints need no browser
         # challenge. Other Bearer mutations must authenticate before exemption.
         anonymous_native_auth = not request.cookies and request.url.path in {
@@ -44,11 +45,13 @@ class BrowserBoundary:
             or request.headers.get("authorization")
             or request.url.path.startswith("/api/v1/auth/")
             or mobile_auth
+            or rider_link
         )
         if (
             request.method not in {"GET", "HEAD", "OPTIONS"}
             and private
             and not anonymous_native_auth
+            and not rider_link
         ):
 
             def verify():
@@ -113,15 +116,18 @@ class BrowserBoundary:
                 headers = [
                     (k, v)
                     for k, v in message.get("headers", [])
-                    if k.lower() not in {b"cache-control", b"vary"}
+                    if k.lower()
+                    not in {b"cache-control", b"vary", *(({b"x-robots-tag"} if rider_link else set()))}
                 ]
+                extra = [
+                    (b"cache-control", b"no-store, private"),
+                    (b"vary", variation),
+                ]
+                if rider_link:
+                    extra.append((b"x-robots-tag", b"noindex, nofollow"))
                 message = dict(
                     message,
-                    headers=headers
-                    + [
-                        (b"cache-control", b"no-store, private"),
-                        (b"vary", variation),
-                    ],
+                    headers=headers + extra,
                 )
             await send(message)
 
@@ -156,6 +162,7 @@ class BrowserBoundary:
         )
         if (
             mobile_auth
+            or rider_link
             or request.url.path.startswith("/api/v1/auth/")
             or media_upload
             or conversation_body
@@ -176,6 +183,7 @@ class BrowserBoundary:
             if (
                 request.url.path.startswith("/api/v1/auth/")
                 or mobile_auth
+                or rider_link
                 or media_upload
                 or conversation_body
             ) and message["type"] == "http.request":

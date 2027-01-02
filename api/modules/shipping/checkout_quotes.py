@@ -64,8 +64,12 @@ from api.v1.app.enums.enums import StoreStatus
 from api.v1.app.store.models.store_model import Store
 from api.v1.app.user.models.user_model import User
 
-from . import crypto, packing, service
+from . import crypto, local_partners, packing, service
 from .models import ShippingOperation as Operation
+
+
+class _LocalPrimary(Exception):
+    """Internal signal: a primary-routed local partner serves this route; skip Shipbubble."""
 
 
 def hours(estimate):
@@ -334,12 +338,36 @@ async def rates(factory, actor, body, config, *, adapter=None):
         and intra_ondo
         and getattr(config, "ONDO_LOCAL_FALLBACK_ENABLED", True)
     )
+    local_options: dict[int, dict] = {}
+    local_primary = False
+    if use_cache:
+        with factory() as partner_db:
+            partner_row = local_partners.find_matching_partner(
+                partner_db, frozen["origin"], command["address"]
+            )
+            if partner_row is not None:
+                local_primary = partner_row.routing_mode == "primary"
+                for n in range(len(frozen["parcels"])):
+                    quoted = local_partners.quote_for_route(
+                        partner_db,
+                        frozen["origin"],
+                        command["address"],
+                        ident,
+                        n,
+                        partner=partner_row,
+                    )
+                    if quoted:
+                        local_options[n] = quoted[1]
+                if len(local_options) != len(frozen["parcels"]):
+                    local_options, local_primary = {}, False
     state, response = "unknown", None
     try:
         origin = None
         destination = None
         skip_provider_rates = False
         try:
+            if local_primary:
+                raise _LocalPrimary()
             cat_cache_key = f"shipbubble:categories:{scope_key}"
             cats = _cache_get(config, cat_cache_key) if use_cache else None
             if cats is None:
@@ -375,7 +403,7 @@ async def rates(factory, actor, body, config, *, adapter=None):
                         422,
                     )
         except Exception as prep_exc:
-            if allow_ondo_fallback and not (
+            if (allow_ondo_fallback or isinstance(prep_exc, _LocalPrimary)) and not (
                 isinstance(prep_exc, HTTPException) and prep_exc.status_code == 429
             ):
                 logger.warning(
@@ -416,7 +444,7 @@ async def rates(factory, actor, body, config, *, adapter=None):
             }
             if skip_provider_rates:
                 raw = {"fallback": "ondo_local"}
-                public = {"options": [_ondo_fallback_option(ident, i, within_akure)]}
+                public = {"options": [local_options.get(i) or _ondo_fallback_option(ident, i, within_akure)]}
             else:
                 rate_key = None
                 raw = None
@@ -456,7 +484,7 @@ async def rates(factory, actor, body, config, *, adapter=None):
                             )
                             raw = {"fallback": "ondo_local"}
                             public = {
-                                "options": [_ondo_fallback_option(ident, i, within_akure)]
+                                "options": [local_options.get(i) or _ondo_fallback_option(ident, i, within_akure)]
                             }
                         else:
                             raise
@@ -465,7 +493,7 @@ async def rates(factory, actor, body, config, *, adapter=None):
                         raw, uuid5(ident, str(i)), "pickup"
                     )
                     if not public["options"] and allow_ondo_fallback:
-                        public["options"] = [_ondo_fallback_option(ident, i, within_akure)]
+                        public["options"] = [local_options.get(i) or _ondo_fallback_option(ident, i, within_akure)]
             selected, index = select_rate(public["options"], config)
             parcels.append(
                 {

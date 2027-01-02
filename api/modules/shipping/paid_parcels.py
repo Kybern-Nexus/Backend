@@ -11,7 +11,7 @@ from sqlalchemy import select
 from api.infrastructure.jobs.models import utcnow
 from api.modules.commerce.order_models import CheckoutOrder
 
-from . import booking, crypto, paid_scope, schemas, service
+from . import booking, crypto, local_partners, paid_scope, schemas, service
 from .checkout_quotes import address_matches, address_payload, call, select_paid_rates
 from .models import ShippingBooking as Booking
 from .models import ShippingOperation as Operation
@@ -403,6 +403,11 @@ async def prepare(factory, actor, order_id, config, *, adapter=None):
             await api.close()
 
 
+def selected_partner_code(parcels):
+    selected = (parcels[0].get("selected") or {}) if parcels else {}
+    return selected.get("partner_code") or local_partners.DEFAULT_PARTNER_CODE
+
+
 def _book_ondo_local(factory, actor, order_id, config):
     """Create/return a verified local-dispatch booking for Ondo fallback quotes."""
     with factory.begin() as db:
@@ -431,12 +436,18 @@ def _book_ondo_local(factory, actor, order_id, config):
             select(Booking).where(Booking.quote_id == root.id)
         )
         if existing:
+            local_partners.mint_rider_link(
+                db, existing, order, selected_partner_code(parcels), config
+            )
             v = booking.view(existing, config)
             return {
                 **v,
                 "parcels": [v],
                 "parcel_count": 1,
                 "wallet_debit_minor": v["wallet_debit_minor"],
+                "local_dispatch": local_partners.merchant_local_dispatch(
+                    db, existing, config
+                ),
             }
 
         selected = parcels[0]["selected"]
@@ -448,6 +459,7 @@ def _book_ondo_local(factory, actor, order_id, config):
         now = utcnow()
         req_payload = {
             "courier_name": selected.get("courier_name", "Ondo Local Dispatch"),
+            "partner_code": selected.get("partner_code"),
             "wallet_debit_minor": fee_minor,
             "service_type": "pickup",
             "fallback": "ondo_local",
@@ -485,12 +497,16 @@ def _book_ondo_local(factory, actor, order_id, config):
         )
         db.add(row)
         db.flush()
+        local_partners.mint_rider_link(
+            db, row, order, selected_partner_code(parcels), config
+        )
         v = booking.view(row, config)
         return {
             **v,
             "parcels": [v],
             "parcel_count": 1,
             "wallet_debit_minor": v["wallet_debit_minor"],
+            "local_dispatch": local_partners.merchant_local_dispatch(db, row, config),
         }
 
 

@@ -71,6 +71,17 @@ def _buyer_shipping_tracking(db, row):
         return []
 
 
+def _buyer_local_dispatch(db, row):
+    if not settings.SHIPPING_ENABLED or row.status != "paid":
+        return None
+    try:
+        from api.modules.shipping import local_partners
+
+        return local_partners.buyer_local_dispatch(db, row, settings)
+    except Exception:
+        return None
+
+
 def output(row, *, db=None, prefetched=None):
     from . import reservations, shipments, receipts, disputes
     from .payment_models import PaymentAttempt, PaymentRecovery
@@ -179,6 +190,7 @@ def output(row, *, db=None, prefetched=None):
         "reservations": holds,
         "fulfilment_tracking": tracking,
         "shipping_tracking": _buyer_shipping_tracking(db, row) if db is not None else [],
+        "local_dispatch": _buyer_local_dispatch(db, row) if db is not None else None,
         "disputes": case_summary,
         "receipt_confirmation": receipts.summary(db, row, tracking=tracking)
         if db is not None

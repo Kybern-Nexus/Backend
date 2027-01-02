@@ -843,6 +843,25 @@ def list_orders(
             )
         )
     rows = db.execute(stmt).all()
+    local_info: dict = {}
+    order_ids = [o.id for o, _ in rows]
+    if order_ids:
+        from api.modules.shipping import local_partners
+
+        for b in db.scalars(
+            select(ShippingBooking).where(ShippingBooking.order_id.in_(order_ids))
+        ):
+            if not local_partners.is_local_dispatch_booking(b):
+                continue
+            link = local_partners.active_rider_link(db, b.id)
+            code = (link.partner_code if link else None) or local_partners.DEFAULT_PARTNER_CODE
+            partner = local_partners.get_partner(db, code)
+            local_info[b.order_id] = {
+                "booking_id": str(b.id),
+                "partner_code": code,
+                "partner_name": partner.display_name if partner else "Local dispatch",
+                "rider_status": link.rider_status if link else "awaiting_pickup",
+            }
     response.headers.update(PRIVATE)
     return {
         "items": [
@@ -858,6 +877,9 @@ def list_orders(
                 ),
                 "method": (o.snapshot.get("fulfilment") or {}).get("method"),
                 "created_at": o.created_at,
+                "booking_id": (local_info.get(o.id) or {}).get("booking_id"),
+                "is_local_dispatch": o.id in local_info,
+                "local_dispatch": local_info.get(o.id),
             }
             for o, store_name in rows
         ]

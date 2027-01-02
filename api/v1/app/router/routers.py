@@ -115,5 +115,10 @@ if getattr(_router_settings, "ENVIRONMENT", "development") != "production":
 from api.modules.shipping.webhook import router as shipbubble_webhook_router
 api_router.include_router(shipbubble_webhook_router)
 
+from api.modules.shipping.rider_http import router as rider_link_router
+api_router.include_router(rider_link_router)
+from api.modules.admin.local_dispatch_http import router as admin_local_dispatch_router
+api_router.include_router(admin_local_dispatch_router)
+
 from api.modules.buyer_wallet.funding_http import router as refund_funding_router
 api_router.include_router(refund_funding_router)

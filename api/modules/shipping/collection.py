@@ -83,6 +83,14 @@ def parcel_info(db, row, number, config):
     from .schemas import PackageItem
 
     public = booking.view(row, config)
+    local_info = None
+    from . import local_partners
+
+    if local_partners.is_local_dispatch_booking(row):
+        try:
+            local_info = local_partners.merchant_local_dispatch(db, row, config)
+        except Exception:
+            local_info = None
     op = db.get(ShippingOperation, row.quote_id)
     source = saved(op, "request", config) if op else {}
     items = source.get("command", {}).get("package_items", [])
@@ -100,6 +108,7 @@ def parcel_info(db, row, number, config):
     return {
         "number": number,
         "contents": contents,
+        "local_dispatch": local_info,
         **{
             key: value
             for key, value in public.items()

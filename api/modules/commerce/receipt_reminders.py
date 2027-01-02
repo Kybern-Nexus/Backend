@@ -14,6 +14,20 @@ from . import receipts, shipments
 from .ledger_models import LedgerItem
 from .order_models import CheckoutOrder
 from .receipt_models import ReceiptReminder
+from .shipment_models import LifecycleEvent
+
+
+def _proof(db, order_id):
+    """Verified handover, else carrier/rider-reported local delivery evidence."""
+    proof = receipts.handover(db, order_id)
+    if proof is not None:
+        return proof
+    return db.scalar(
+        select(LifecycleEvent).where(
+            LifecycleEvent.order_id == order_id,
+            LifecycleEvent.kind == "carrier_delivered",
+        )
+    )
 
 HOURS = {"commerce.receipt.remind_first": 24, "commerce.receipt.remind_final": 48}
 
@@ -46,7 +60,7 @@ def record(db, event, *, now=None):
     )
     if not order:
         return
-    proof = receipts.handover(db, order.id)
+    proof = _proof(db, order.id)
     if not proof or str(proof.id) != event.refs["handover_id"]:
         return
     due = proof.occurred_at + timedelta(hours=hours)

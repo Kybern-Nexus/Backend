@@ -451,6 +451,14 @@ def merchant_record(db, order):
                     for row in rows
                 ]
                 shipping_booking = {**parcels[0], "parcels": parcels, "parcel_count": len(parcels)}
+                from api.modules.shipping import local_partners
+
+                if local_partners.is_local_dispatch_booking(rows[0]):
+                    shipping_booking["local_dispatch"] = local_partners.merchant_local_dispatch(
+                        db, rows[0], settings
+                    )
+                    for parcel in parcels[:1]:
+                        parcel["local_dispatch"] = shipping_booking["local_dispatch"]
         except Exception:
             shipping_booking = None
     return {
